@@ -271,6 +271,43 @@ class LibreBookingExtensionTest extends TestCase
         $this->assertSame('[]', $environment->render(name: self::TEMPLATE, context: ['text' => null]));
     }
 
+    #[DataProvider('urlEncodedValues')]
+    public function testUrlencodeEncodesLikeTheSmartyModifier(mixed $value, string $expected): void
+    {
+        $environment = $this->environmentWithTemplate(source: '{{ value|urlencode }}');
+
+        $this->assertSame($expected, $environment->render(name: self::TEMPLATE, context: ['value' => $value]));
+        $this->assertSame($expected, (new SmartyPage())->UrlEncode($value));
+    }
+
+    /**
+     * @return array<string, array{mixed, string}>
+     */
+    public static function urlEncodedValues(): array
+    {
+        return [
+            'a space becomes a plus' => ['a b', 'a+b'],
+            'a plus is encoded' => ['a+b', 'a%2Bb'],
+            'a URL with a query string' => ['/schedule.php?sid=1&rid=2', '%2Fschedule.php%3Fsid%3D1%26rid%3D2'],
+            'HTML special characters' => ['<a href="x">\'&', '%3Ca+href%3D%22x%22%3E%27%26'],
+            'a tilde is encoded' => ['~user', '%7Euser'],
+            'UTF-8' => ['café', 'caf%C3%A9'],
+            'an integer' => [42, '42'],
+            'null' => [null, ''],
+        ];
+    }
+
+    /**
+     * Twig's own url_encode filter follows RFC 3986, so the two filters
+     * are not interchangeable.
+     */
+    public function testUrlencodeDiffersFromTwigUrlEncode(): void
+    {
+        $environment = $this->environmentWithTemplate(source: '{{ value|urlencode }} {{ value|url_encode }}');
+
+        $this->assertSame('a+b%7E a%20b~', $environment->render(name: self::TEMPLATE, context: ['value' => 'a b~']));
+    }
+
     private function environmentWithTemplate(string $source): Environment
     {
         $environment = new Environment(loader: new ArrayLoader(templates: [self::TEMPLATE => $source]));
