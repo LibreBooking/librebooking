@@ -37,14 +37,37 @@ class LibreBookingExtension extends AbstractExtension
 
     private const PASSWORD_INPUT_TYPE = 'password';
 
+    private const DEFAULT_DATE_FORMAT_KEY = 'general_date';
+
+    /**
+     * The character of a PHP date format that stands for the name of the
+     * day, which PHP writes in English.
+     */
+    private const DAY_NAME_FORMAT = 'l';
+
+    private const FULL_DAY_NAMES = 'full';
+
+    private const DEFAULT_CURRENCY = 'USD';
+
+    private const NO_AMOUNT = 0.0;
+
+    private const JS_ARRAY_FLAGS = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+        | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR;
+
     /**
      * @param TemplateRenderer $renderer the renderer of the templates that
      *                                   use this extension. It has the
      *                                   validators that the validator
      *                                   function reads
+     * @param string $rootPath the path from the requested page back to
+     *                         Web/, which html_link puts in front of a
+     *                         relative address
      */
-    public function __construct(private Resources $resources, private TemplateRenderer $renderer)
-    {
+    public function __construct(
+        private Resources $resources,
+        private TemplateRenderer $renderer,
+        private string $rootPath
+    ) {
     }
 
     public function getFunctions(): array
@@ -89,6 +112,21 @@ class LibreBookingExtension extends AbstractExtension
             new TwigFunction(name: 'setfocus', callable: self::setFocus(...), options: self::RETURNS_HTML),
             new TwigFunction(name: 'formname', callable: self::formName(...), options: self::RETURNS_HTML),
             new TwigFunction(name: 'csrf_token', callable: self::csrfToken(...), options: self::RETURNS_HTML),
+
+            // Links and addresses. The addresses are text, which Twig escapes like any other value
+            new TwigFunction(name: 'html_link', callable: $this->htmlLink(...), options: self::RETURNS_HTML),
+            new TwigFunction(name: 'add_querystring', callable: self::addQueryString(...)),
+            new TwigFunction(name: 'resource_image', callable: self::resourceImage(...)),
+
+            // Names, dates and amounts. Smarty has two names for the date plugin, and the templates use both
+            new TwigFunction(name: 'fullname', callable: $this->fullName(...), options: self::RETURNS_HTML),
+            new TwigFunction(name: 'formatdate', callable: $this->formatDate(...), options: self::RETURNS_HTML),
+            new TwigFunction(name: 'format_date', callable: $this->formatDate(...), options: self::RETURNS_HTML),
+            new TwigFunction(name: 'formatcurrency', callable: $this->formatCurrency(...)),
+
+            new TwigFunction(name: 'js_array', callable: self::jsArray(...), options: self::RETURNS_HTML),
+            new TwigFunction(name: 'linebreak', callable: self::lineBreak(...)),
+            new TwigFunction(name: 'flush', callable: self::flushMarker(...), options: self::RETURNS_HTML),
         ];
     }
 
@@ -637,6 +675,263 @@ class LibreBookingExtension extends AbstractExtension
         }
 
         return constant($constant);
+    }
+
+    /**
+     * Replaces the Smarty html_link plugin, SmartyPage::PrintLink(): a
+     * link with the icon of a group of people.
+     *
+     * A Smarty plugin takes any extra parameter as an HTML attribute of the
+     * link. Here a template passes those in $attributes.
+     *
+     * @param string $key the translation key of the text of the link
+     * @param string $href the address. One that does not start with a
+     *                     slash is relative to Web/
+     * @param string|null $title the translation key of the title. Without
+     *                           one the title is the text of the link
+     * @param array<string, mixed> $attributes
+     */
+    private function htmlLink(string $key, string $href, ?string $title = null, array $attributes = []): string
+    {
+        $text = $this->resources->GetString($key);
+
+        return sprintf(
+            '<a href="%s" class="link-primary" title="%s" %s><i class="bi bi-people-fill me-1"></i>%s</a>',
+            self::escapeOnce(str_starts_with(haystack: $href, needle: '/') ? $href : $this->rootPath . $href),
+            self::escapeOnce($title === null ? $text : $this->resources->GetString($title)),
+            self::buildAttributes($attributes),
+            self::escapeOnce($text)
+        );
+    }
+
+    /**
+     * Replaces the Smarty add_querystring plugin,
+     * SmartyPage::AddQueryString(): the address of the requested page with
+     * one more parameter in its query string.
+     *
+     * The result is text. Twig escapes it, unlike Smarty, which writes the
+     * address as it is.
+     *
+     * @param string $key the name of a QueryStringKeys constant, as in
+     *                    'SHOW_FULL_WEEK'
+     * @param string|int|null $value null is an empty value, as in Smarty
+     * @throws InvalidArgumentException when $key is not such a name
+     */
+    private static function addQueryString(string $key, string|int|null $value): string
+    {
+        $constant = QueryStringKeys::class . '::' . $key;
+        if (!defined($constant)) {
+            throw new InvalidArgumentException(sprintf('"%s" is not the name of a query string key.', $key));
+        }
+
+        $url = new Url(ServiceLocator::GetServer()->GetUrl());
+        $url->AddQueryString(name: constant($constant), value: $value);
+
+        return $url->ToString();
+    }
+
+    /**
+     * Replaces the Smarty resource_image plugin,
+     * SmartyPage::GetResourceImage(): the address of an uploaded image of
+     * a resource.
+     *
+     * Like the plugin it takes the configured image address as relative to
+     * the address of the application unless it has "http://" in it.
+     *
+     * The result is text. Twig escapes it, unlike Smarty, which writes the
+     * address as it is.
+     *
+     * @param string $image the file name of the image
+     */
+    private static function resourceImage(string $image): string
+    {
+        $config = Configuration::Instance();
+        $imageUrl = (string) $config->GetKey(ConfigKeys::UPLOAD_IMAGE_URL);
+
+        if (!str_contains(haystack: $imageUrl, needle: 'http://')) {
+            $imageUrl = $config->GetScriptUrl() . '/' . $imageUrl;
+        }
+
+        return $imageUrl . '/' . $image;
+    }
+
+    /**
+     * Replaces the Smarty fullname plugin, SmartyPage::DisplayFullName():
+     * the name of a user in the configured format.
+     *
+     * Someone who is not an administrator gets the translation of
+     * "Private" in place of the name when the application hides the
+     * details of users.
+     *
+     * The name is escaped and keeps the entities it already has, because
+     * a stored name is HTML-encoded when it was saved through a web form
+     * and raw otherwise. The translation of "Private" is not escaped.
+     *
+     * Like the plugin it reads $ignorePrivacy and $csv as PHP's
+     * FILTER_VALIDATE_BOOLEAN does: true, 1, "1", "true", "on" and "yes"
+     * are true, and anything else is false. PHP itself would take "false"
+     * for true.
+     *
+     * @param mixed $ignorePrivacy show the name even when the application
+     *                             hides the details of users
+     * @param mixed $csv return the name for a quoted field of a CSV file:
+     *                   its quotes doubled and nothing escaped for HTML.
+     *                   Only for a template that is not escaped
+     */
+    private function fullName(?string $first, ?string $last, mixed $ignorePrivacy = false, mixed $csv = false): string
+    {
+        $ignorePrivacy = filter_var(value: $ignorePrivacy, filter: FILTER_VALIDATE_BOOLEAN);
+        $csv = filter_var(value: $csv, filter: FILTER_VALIDATE_BOOLEAN);
+
+        $hideUserDetails = Configuration::Instance()->GetKey(
+            configDef: ConfigKeys::PRIVACY_HIDE_USER_DETAILS,
+            converter: new BooleanConverter()
+        );
+
+        if (!$ignorePrivacy && $hideUserDetails && !ServiceLocator::GetServer()->GetUserSession()->IsAdmin) {
+            $private = $this->resources->GetString('Private');
+
+            return $csv ? self::escapeCsv($private) : $private;
+        }
+
+        $fullName = (string) new FullName(firstName: $first, lastName: $last);
+
+        return $csv ? self::escapeCsv($fullName) : self::escapeOnce($fullName);
+    }
+
+    /**
+     * Replaces SmartyPage::EscapeCsv(). It doubles the quotes of a value
+     * for a quoted field of a CSV file. The template writes the quotes
+     * around the field.
+     */
+    private static function escapeCsv(string $value): string
+    {
+        return str_replace(search: '"', replace: '""', subject: $value);
+    }
+
+    /**
+     * Replaces the Smarty formatdate and format_date plugins,
+     * SmartyPage::FormatDate(): a date as text, and nothing for no date.
+     *
+     * The result is not escaped, like the output of the Smarty plugin. It
+     * is made of the format, which comes from the template or from the
+     * translations, and of numbers and translated names.
+     *
+     * @param mixed $date a Date, or a string that Date::Parse() reads
+     * @param string|null $timezone the timezone to show the date in.
+     *                              Without one it is that of the date
+     * @param string|null $format a PHP date format. It is used as it is:
+     *                            the name of a day stays in English
+     * @param string $key the key of a date format of the translations,
+     *                    which is used when there is no $format. The name
+     *                    of a day is translated
+     */
+    private function formatDate(
+        mixed $date = null,
+        ?string $timezone = null,
+        ?string $format = null,
+        string $key = self::DEFAULT_DATE_FORMAT_KEY
+    ): string {
+        if (empty($date)) {
+            return '';
+        }
+
+        if (is_string($date)) {
+            $date = Date::Parse($date);
+        }
+
+        if ($timezone !== null) {
+            $date = $date->ToTimezone($timezone);
+        }
+
+        if ($format !== null) {
+            return $date->Format($format);
+        }
+
+        $format = (string) $this->resources->GetDateFormat($key);
+        $formatted = $date->Format($format);
+
+        if (!str_contains(haystack: $format, needle: self::DAY_NAME_FORMAT)) {
+            return $formatted;
+        }
+
+        return str_replace(
+            search: $date->Format(self::DAY_NAME_FORMAT),
+            replace: $this->resources->GetDays(self::FULL_DAY_NAMES)[$date->Weekday()],
+            subject: $formatted
+        );
+    }
+
+    /**
+     * Replaces the Smarty formatcurrency plugin,
+     * SmartyPage::FormatCurrency(): an amount of money in the format of
+     * the current language.
+     *
+     * The plugin can also do without PHP's intl extension. The
+     * application requires the extension, and this function does not have
+     * that.
+     *
+     * The result is text. Twig escapes it, unlike Smarty, which writes it
+     * as it is.
+     *
+     * @param mixed $amount anything that is not a number is no amount
+     * @param string|null $currency the ISO 4217 code of the currency.
+     *                              Null is the default currency, as in
+     *                              Smarty
+     */
+    private function formatCurrency(mixed $amount = null, ?string $currency = self::DEFAULT_CURRENCY): string
+    {
+        $formatter = new NumberFormatter(
+            locale: $this->resources->CurrentLanguage,
+            style: NumberFormatter::CURRENCY
+        );
+
+        return (string) $formatter->formatCurrency(
+            amount: is_numeric($amount) ? (float) $amount : self::NO_AMOUNT,
+            currency: $currency ?? self::DEFAULT_CURRENCY
+        );
+    }
+
+    /**
+     * Replaces the Smarty js_array plugin,
+     * SmartyPage::CreateJavascriptArray(): a list of strings as a
+     * JavaScript array, for a script in a page.
+     *
+     * The result is not escaped by Twig. The characters that could end the
+     * script or an HTML attribute are written as \u escapes.
+     *
+     * @param array<mixed> $array the keys are not used
+     */
+    private static function jsArray(array $array): string
+    {
+        return json_encode(
+            value: array_map(callback: strval(...), array: array_values($array)),
+            flags: self::JS_ARRAY_FLAGS
+        );
+    }
+
+    /**
+     * Replaces the Smarty linebreak plugin, SmartyPage::LineBreak(): the
+     * end of a line, for a template that has to be one line itself, as
+     * those of the CSV files are.
+     */
+    private static function lineBreak(): string
+    {
+        return "\n";
+    }
+
+    /**
+     * Replaces the Smarty flush plugin, SmartyPage::Flush(). It writes the
+     * same comment into the page.
+     *
+     * Unlike the plugin it does not call PHP's flush(). The renderer
+     * returns the page as one string, so there is no part of the page to
+     * send at that point, and flush() would only send the HTTP headers
+     * before the page is complete.
+     */
+    private static function flushMarker(): string
+    {
+        return '<!-- flushing -->';
     }
 
     /**

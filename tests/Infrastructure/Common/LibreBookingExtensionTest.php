@@ -680,7 +680,8 @@ class LibreBookingExtensionTest extends TestCase
     {
         return new LibreBookingExtension(
             resources: $resources,
-            renderer: $this->createStub(TemplateRenderer::class)
+            renderer: $this->createStub(TemplateRenderer::class),
+            rootPath: ''
         );
     }
 }
