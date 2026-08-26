@@ -27,6 +27,19 @@ class SmartyRenderer implements TemplateRenderer
     }
 
     /**
+     * Wrap an existing SmartyPage instance without constructing a new one.
+     * Preserves the page's template directories and already-assigned variables.
+     */
+    public static function wrap(SmartyPage $page): self
+    {
+        $instance = (new \ReflectionClass(objectOrClass: self::class))->newInstanceWithoutConstructor();
+        $instance->page = $page;
+        $language = Resources::GetInstance()->CurrentLanguage;
+        $instance->language = is_string(value: $language) ? $language : '';
+        return $instance;
+    }
+
+    /**
      * Returns the wrapped page, for callers that still need methods only
      * SmartyPage offers.
      */
