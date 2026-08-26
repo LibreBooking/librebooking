@@ -17,6 +17,13 @@ class LibreBookingExtensionTest extends TestCase
 {
     private const TEMPLATE = 'template.twig';
 
+    private const LABEL_FORMAT = '[%s]';
+
+    /**
+     * What the Smarty plugins write for submit=true and for submit="true".
+     */
+    private const SMARTY_SUBMIT_ATTRIBUTES = ['submit="1" ', 'submit="true" '];
+
     private Resources&MockObject $resources;
 
     public function setUp(): void
@@ -306,6 +313,354 @@ class LibreBookingExtensionTest extends TestCase
         $environment = $this->environmentWithTemplate(source: '{{ value|urlencode }} {{ value|url_encode }}');
 
         $this->assertSame('a+b%7E a%20b~', $environment->render(name: self::TEMPLATE, context: ['value' => 'a b~']));
+    }
+
+    /**
+     * @param array<string, mixed> $smartyParams the parameters that give the same HTML with the Smarty plugin
+     */
+    #[DataProvider('buttonsAndIndicators')]
+    public function testButtonOrIndicatorHasTheHtmlOfTheSmartyPlugin(
+        string $source,
+        string $expected,
+        string $smartyMethod,
+        array $smartyParams
+    ): void {
+        $this->translateEachKeyAs(format: self::LABEL_FORMAT);
+
+        $this->assertSame($expected, $this->environmentWithTemplate(source: $source)->render(name: self::TEMPLATE));
+        $this->assertSame(
+            $this->smartyPluginOutput(method: $smartyMethod, params: $smartyParams),
+            $this->environmentWithRealTranslations(source: $source)->render(name: self::TEMPLATE)
+        );
+    }
+
+    /**
+     * @return array<string, array{string, string, string, array<string, mixed>}>
+     */
+    public static function buttonsAndIndicators(): array
+    {
+        return [
+            'cancel_button' => [
+                '{{ cancel_button() }}',
+                '<button type="button" class="btn btn-outline-secondary btn-sm cancel " data-bs-dismiss="modal" >'
+                    . '[Cancel]</button>',
+                'CancelButton',
+                [],
+            ],
+            'cancel_button with everything' => [
+                "{{ cancel_button(key: 'Done', class: 'cancelDelete', attributes: {id: 'cancelCreateSlot'}) }}",
+                '<button type="button" class="btn btn-outline-secondary btn-sm cancel cancelDelete"'
+                    . ' data-bs-dismiss="modal" id="cancelCreateSlot" >[Done]</button>',
+                'CancelButton',
+                ['key' => 'Done', 'class' => 'cancelDelete', 'id' => 'cancelCreateSlot'],
+            ],
+            'update_button' => [
+                '{{ update_button() }}',
+                '<button type="button" class="btn btn-primary btn-sm save " >'
+                    . '<i class="bi bi-check2-circle"></i> [Update]</button>',
+                'UpdateButton',
+                [],
+            ],
+            'update_button with everything but submit' => [
+                "{{ update_button(key: 'SendAsEmail', class: 'w-100', attributes: {form: 'emailForm'}) }}",
+                '<button type="button" class="btn btn-primary btn-sm save  w-100 " form="emailForm" >'
+                    . '<i class="bi bi-check2-circle"></i> [SendAsEmail]</button>',
+                'UpdateButton',
+                ['key' => 'SendAsEmail', 'class' => 'w-100', 'form' => 'emailForm'],
+            ],
+            'add_button' => [
+                '{{ add_button() }}',
+                '<button type="button" class="btn btn-primary btn-sm save " >'
+                    . '<i class="bi bi-check2-circle"></i> [Add]</button>',
+                'AddButton',
+                [],
+            ],
+            'add_button with everything but submit' => [
+                "{{ add_button(key: 'Import', class: 'w-100', attributes: {id: 'confirmCreateOK'}) }}",
+                '<button type="button" class="btn btn-primary btn-sm save w-100" id="confirmCreateOK" >'
+                    . '<i class="bi bi-check2-circle"></i> [Import]</button>',
+                'AddButton',
+                ['key' => 'Import', 'class' => 'w-100', 'id' => 'confirmCreateOK'],
+            ],
+            'delete_button' => [
+                '{{ delete_button() }}',
+                '<button type="button" class="btn btn-danger btn-sm save " >'
+                    . '<i class="bi bi-trash3-fill"></i> [Delete]</button>',
+                'DeleteButton',
+                [],
+            ],
+            'delete_button with everything but submit' => [
+                "{{ delete_button(key: 'Reject', class: 'btn-sm w-100', attributes: {id: 'deleteUsers'}) }}",
+                '<button type="button" class="btn btn-danger btn-sm save btn-sm w-100" id="deleteUsers" >'
+                    . '<i class="bi bi-trash3-fill"></i> [Reject]</button>',
+                'DeleteButton',
+                ['key' => 'Reject', 'class' => 'btn-sm w-100', 'id' => 'deleteUsers'],
+            ],
+            'reset_button' => [
+                '{{ reset_button() }}',
+                '<button type="reset" class="btn btn-outline-secondary btn-sm " >'
+                    . '<i class="bi bi-arrow-counterclockwise me-1"></i>[Reset]</button>',
+                'ResetButton',
+                [],
+            ],
+            'reset_button with everything' => [
+                "{{ reset_button(key: 'Cancel', class: 'w-100', attributes: {id: 'clearFilter'}) }}",
+                '<button type="reset" class="btn btn-outline-secondary btn-sm w-100" id="clearFilter" >'
+                    . '<i class="bi bi-arrow-counterclockwise me-1"></i>[Cancel]</button>',
+                'ResetButton',
+                ['key' => 'Cancel', 'class' => 'w-100', 'id' => 'clearFilter'],
+            ],
+            'filter_button' => [
+                '{{ filter_button() }}',
+                '<button type="submit" class="btn btn-primary btn-sm " ><i class="bi bi-search"></i> [Filter]</button>',
+                'FilterButton',
+                [],
+            ],
+            'filter_button with everything' => [
+                "{{ filter_button(key: 'Update', class: 'w-100', attributes: {id: 'filter'}) }}",
+                '<button type="submit" class="btn btn-primary btn-sm w-100" id="filter" >'
+                    . '<i class="bi bi-search"></i> [Update]</button>',
+                'FilterButton',
+                ['key' => 'Update', 'class' => 'w-100', 'id' => 'filter'],
+            ],
+            'ok_button' => [
+                '{{ ok_button() }}',
+                '<button type="button" class="btn btn-primary btn-sm " >'
+                    . '<i class="bi bi-check2-circle"></i> [OK]</button>',
+                'OkButton',
+                [],
+            ],
+            'ok_button with everything' => [
+                "{{ ok_button(key: 'Done', class: 'w-100', attributes: {id: 'moveErrorOk'}) }}",
+                '<button type="button" class="btn btn-primary btn-sm w-100" id="moveErrorOk" >'
+                    . '<i class="bi bi-check2-circle"></i> [Done]</button>',
+                'OkButton',
+                ['key' => 'Done', 'class' => 'w-100', 'id' => 'moveErrorOk'],
+            ],
+            'several attributes keep their order' => [
+                "{{ ok_button(attributes: {id: 'ok', 'data-action': 'confirm', title: 'Go'}) }}",
+                '<button type="button" class="btn btn-primary btn-sm " id="ok" data-action="confirm" title="Go" >'
+                    . '<i class="bi bi-check2-circle"></i> [OK]</button>',
+                'OkButton',
+                ['id' => 'ok', 'data-action' => 'confirm', 'title' => 'Go'],
+            ],
+            'indicator' => [
+                '{{ indicator() }}',
+                '<span id="" class="spinner-border spinner-border-sm indicator d-none"></span>',
+                'DisplayIndicator',
+                [],
+            ],
+            'indicator with an id' => [
+                "{{ indicator('action-indicator') }}",
+                '<span id="action-indicator" class="spinner-border spinner-border-sm indicator d-none"></span>',
+                'DisplayIndicator',
+                ['id' => 'action-indicator'],
+            ],
+            'indicator with everything' => [
+                "{{ indicator(id: 'loading', size: 'lg', show: true, class: 'text-primary') }}",
+                '<span id="loading" class="spinner-border spinner-border-lg text-primary "></span>',
+                'DisplayIndicator',
+                ['id' => 'loading', 'size' => 'lg', 'show' => true, 'class' => 'text-primary'],
+            ],
+        ];
+    }
+
+    /**
+     * The Smarty plugins also write the submit parameter as an attribute of
+     * the button: submit="1" for submit=true and submit="true" for
+     * submit="true". That is the only difference.
+     *
+     * @param array<string, mixed> $smartyParams
+     */
+    #[DataProvider('submitButtons')]
+    public function testButtonThatSubmitsHasTheHtmlOfTheSmartyPluginWithoutASubmitAttribute(
+        string $source,
+        string $expected,
+        string $smartyMethod,
+        array $smartyParams
+    ): void {
+        $this->translateEachKeyAs(format: self::LABEL_FORMAT);
+
+        $this->assertSame($expected, $this->environmentWithTemplate(source: $source)->render(name: self::TEMPLATE));
+        $this->assertSame(
+            str_replace(
+                search: self::SMARTY_SUBMIT_ATTRIBUTES,
+                replace: '',
+                subject: $this->smartyPluginOutput(method: $smartyMethod, params: $smartyParams)
+            ),
+            $this->environmentWithRealTranslations(source: $source)->render(name: self::TEMPLATE)
+        );
+    }
+
+    /**
+     * @return array<string, array{string, string, string, array<string, mixed>}>
+     */
+    public static function submitButtons(): array
+    {
+        return [
+            'update_button has no save class' => [
+                '{{ update_button(submit: true) }}',
+                '<button type="submit" class="btn btn-primary btn-sm" >'
+                    . '<i class="bi bi-check2-circle"></i> [Update]</button>',
+                'UpdateButton',
+                ['submit' => true],
+            ],
+            'update_button with a class and an attribute' => [
+                "{{ update_button(submit: true, class: 'w-100', attributes: {form: 'permissionsForm'}) }}",
+                '<button type="submit" class="btn btn-primary btn-sm w-100 " form="permissionsForm" >'
+                    . '<i class="bi bi-check2-circle"></i> [Update]</button>',
+                'UpdateButton',
+                ['submit' => true, 'class' => 'w-100', 'form' => 'permissionsForm'],
+            ],
+            'update_button with submit as the string 1' => [
+                "{{ update_button(submit: '1') }}",
+                '<button type="submit" class="btn btn-primary btn-sm" >'
+                    . '<i class="bi bi-check2-circle"></i> [Update]</button>',
+                'UpdateButton',
+                ['submit' => '1'],
+            ],
+            'update_button where the Smarty template passes the string true' => [
+                "{{ update_button(submit: true, attributes: {form: 'permissionsForm'}) }}",
+                '<button type="submit" class="btn btn-primary btn-sm" form="permissionsForm" >'
+                    . '<i class="bi bi-check2-circle"></i> [Update]</button>',
+                'UpdateButton',
+                ['form' => 'permissionsForm', 'submit' => 'true'],
+            ],
+            'add_button' => [
+                '{{ add_button(submit: true) }}',
+                '<button type="submit" class="btn btn-primary btn-sm save " >'
+                    . '<i class="bi bi-check2-circle"></i> [Add]</button>',
+                'AddButton',
+                ['submit' => true],
+            ],
+            'delete_button' => [
+                '{{ delete_button(submit: true) }}',
+                '<button type="submit" class="btn btn-danger btn-sm save " >'
+                    . '<i class="bi bi-trash3-fill"></i> [Delete]</button>',
+                'DeleteButton',
+                ['submit' => true],
+            ],
+        ];
+    }
+
+    /**
+     * The Smarty plugin makes a button that submits whenever the submit
+     * parameter is there, also for submit=false.
+     */
+    public function testUpdateButtonWithSubmitFalseDoesNotSubmit(): void
+    {
+        $this->translateEachKeyAs(format: self::LABEL_FORMAT);
+        $environment = $this->environmentWithTemplate(source: '{{ update_button(submit: false) }}');
+
+        $this->assertSame(
+            '<button type="button" class="btn btn-primary btn-sm save " >'
+                . '<i class="bi bi-check2-circle"></i> [Update]</button>',
+            $environment->render(name: self::TEMPLATE)
+        );
+    }
+
+    /**
+     * The Smarty plugin writes two more spaces into the class attribute
+     * whenever the class parameter is there, also for class=''.
+     */
+    public function testUpdateButtonWithAnEmptyClassIsLikeOneWithoutAClass(): void
+    {
+        $this->translateEachKeyAs(format: self::LABEL_FORMAT);
+        $environment = $this->environmentWithTemplate(source: "{{ update_button(class: '') }}");
+
+        $this->assertSame(
+            '<button type="button" class="btn btn-primary btn-sm save " >'
+                . '<i class="bi bi-check2-circle"></i> [Update]</button>',
+            $environment->render(name: self::TEMPLATE)
+        );
+    }
+
+    /**
+     * The Smarty plugin shows the indicator whenever the show parameter is
+     * there, also for show=false.
+     */
+    public function testIndicatorWithShowFalseIsHidden(): void
+    {
+        $environment = $this->environmentWithTemplate(source: "{{ indicator(id: 'loading', show: false) }}");
+
+        $this->assertSame(
+            '<span id="loading" class="spinner-border spinner-border-sm indicator d-none"></span>',
+            $environment->render(name: self::TEMPLATE)
+        );
+    }
+
+    public function testButtonEscapesItsClassAndItsAttributeValuesAndKeepsExistingEntities(): void
+    {
+        $this->translateEachKeyAs(format: self::LABEL_FORMAT);
+        $environment = $this->environmentWithTemplate(
+            source: "{{ cancel_button(class: value, attributes: {'data-x': value}) }}"
+        );
+
+        $this->assertSame(
+            '<button type="button" class="btn btn-outline-secondary btn-sm cancel'
+                . ' &quot; onclick=&quot;alert(1) &amp; &lt;b&gt;" data-bs-dismiss="modal"'
+                . ' data-x="&quot; onclick=&quot;alert(1) &amp; &lt;b&gt;" >[Cancel]</button>',
+            $environment->render(name: self::TEMPLATE, context: ['value' => '" onclick="alert(1) &amp; <b>'])
+        );
+    }
+
+    /**
+     * Translations contain HTML, as with the Smarty plugins.
+     */
+    public function testButtonDoesNotEscapeItsLabel(): void
+    {
+        $this->translateEachKeyAs(format: '<em>%s</em>');
+        $environment = $this->environmentWithTemplate(source: '{{ cancel_button() }}');
+
+        $this->assertSame(
+            '<button type="button" class="btn btn-outline-secondary btn-sm cancel " data-bs-dismiss="modal" >'
+                . '<em>Cancel</em></button>',
+            $environment->render(name: self::TEMPLATE)
+        );
+    }
+
+    public function testIndicatorEscapesItsIdSizeAndClass(): void
+    {
+        $environment = $this->environmentWithTemplate(source: '{{ indicator(id: value, size: value, class: value) }}');
+
+        $this->assertSame(
+            '<span id="&quot;&lt;" class="spinner-border spinner-border-&quot;&lt; &quot;&lt; d-none"></span>',
+            $environment->render(name: self::TEMPLATE, context: ['value' => '"<'])
+        );
+    }
+
+    /**
+     * Makes the translation of a key the key itself in the given format.
+     */
+    private function translateEachKeyAs(string $format): void
+    {
+        $this->resources->method('GetString')->willReturnCallback(
+            static fn (string $key): string => sprintf($format, $key)
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $params
+     */
+    private function smartyPluginOutput(string $method, array $params): string
+    {
+        $page = new SmartyPage();
+
+        return $page->{$method}(
+            params: $params,
+            template: $page->createTemplate('string:')
+        );
+    }
+
+    /**
+     * The Smarty plugins take their translations from Resources::GetInstance().
+     */
+    private function environmentWithRealTranslations(string $source): Environment
+    {
+        $environment = new Environment(loader: new ArrayLoader(templates: [self::TEMPLATE => $source]));
+        $environment->addExtension(extension: new LibreBookingExtension(resources: Resources::GetInstance()));
+
+        return $environment;
     }
 
     private function environmentWithTemplate(string $source): Environment
