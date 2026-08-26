@@ -20,7 +20,10 @@ class TwigRenderer implements TemplateRenderer
 
     private PageValidators $validators;
 
-    public function __construct(?Resources $resources = null)
+    /**
+     * @param string $rootPath the path from the requested page back to Web/, which links are built from
+     */
+    public function __construct(?Resources $resources = null, string $rootPath = '')
     {
         $resources ??= Resources::GetInstance();
         $config = Configuration::Instance();
@@ -39,7 +42,9 @@ class TwigRenderer implements TemplateRenderer
             debug: $debugRequested || !$cacheTemplates
         );
 
-        $this->twig->addExtension(extension: new LibreBookingExtension(resources: $resources, renderer: $this));
+        $this->twig->addExtension(
+            extension: new LibreBookingExtension(resources: $resources, renderer: $this, rootPath: $rootPath)
+        );
 
         $this->validators = new PageValidators();
     }
