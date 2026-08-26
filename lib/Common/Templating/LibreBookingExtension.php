@@ -1,6 +1,8 @@
 <?php
 
+use LibreBooking\Common\Text\LinkifyText;
 use Twig\Extension\AbstractExtension;
+use Twig\TwigFilter;
 use Twig\TwigFunction;
 
 /**
@@ -13,6 +15,12 @@ class LibreBookingExtension extends AbstractExtension
 {
     private const ARGUMENT_SEPARATOR = ',';
 
+    /**
+     * Twig escapes the output of a template for HTML. A function or filter
+     * with this option returns HTML, which Twig then does not escape again.
+     */
+    private const RETURNS_HTML = ['is_safe' => ['html']];
+
     public function __construct(private Resources $resources)
     {
     }
@@ -20,8 +28,32 @@ class LibreBookingExtension extends AbstractExtension
     public function getFunctions(): array
     {
         return [
-            // Marked as safe HTML, so Twig does not escape the result. See translate()
-            new TwigFunction(name: 'translate', callable: $this->translate(...), options: ['is_safe' => ['html']]),
+            // See translate() for what is not escaped
+            new TwigFunction(name: 'translate', callable: $this->translate(...), options: self::RETURNS_HTML),
+        ];
+    }
+
+    /**
+     * Smarty's strtolower and count modifiers have no filter here. Twig's own
+     * lower and length filters replace them.
+     */
+    public function getFilters(): array
+    {
+        return [
+            new TwigFilter(
+                name: 'sanitize_rich_text',
+                callable: RichTextHtmlSanitizer::Sanitize(...),
+                options: self::RETURNS_HTML
+            ),
+            // pre_escape: Twig escapes the text first, unless it comes from a filter that returns HTML
+            new TwigFilter(
+                name: 'url2link',
+                callable: self::url2link(...),
+                options: self::RETURNS_HTML + ['pre_escape' => 'html']
+            ),
+            new TwigFilter(name: 'escape_once', callable: self::escapeOnce(...), options: self::RETURNS_HTML),
+            // The result is text, which Twig escapes like any other value
+            new TwigFilter(name: 'html_entity_decode', callable: self::htmlEntityDecode(...)),
         ];
     }
 
@@ -52,5 +84,51 @@ class LibreBookingExtension extends AbstractExtension
 
         // Resources::GetString() expects a list of strings. A null in it raises a deprecation there
         return $this->resources->GetString(key: $key, args: array_map(callback: strval(...), array: $values));
+    }
+
+    /**
+     * Replaces the Smarty url2link modifier, SmartyPage::CreateUrl().
+     *
+     * Use it directly after sanitize_rich_text, as in
+     * {{ text|sanitize_rich_text|url2link|nl2br }}. The HTML that the
+     * sanitizer returns is then kept as it is.
+     *
+     * Any other text is escaped by Twig before it gets here, unlike with
+     * the Smarty modifier, which keeps the HTML of whatever it is given.
+     * Twig decides that when it compiles the template. Sanitized HTML that
+     * comes from a variable, and not from the filter itself, is escaped
+     * too.
+     */
+    private static function url2link(mixed $text): string
+    {
+        return LinkifyText::linkify(text: (string) $text);
+    }
+
+    /**
+     * Replaces Smarty's escape:'html':'UTF-8':false. It escapes a value for
+     * HTML and leaves the entities it already has as they are. It is for
+     * stored text, which is HTML-encoded when it was saved through a web
+     * form and raw otherwise.
+     *
+     * Unlike Smarty it keeps a value that is not valid UTF-8, with the
+     * invalid bytes replaced. Smarty prints nothing for such a value.
+     */
+    private static function escapeOnce(mixed $value): string
+    {
+        return htmlspecialchars(
+            string: (string) $value,
+            flags: ENT_QUOTES | ENT_SUBSTITUTE,
+            encoding: 'UTF-8',
+            double_encode: false
+        );
+    }
+
+    /**
+     * Replaces the Smarty html_entity_decode modifier,
+     * SmartyPage::HtmlEntityDecode().
+     */
+    private static function htmlEntityDecode(mixed $value): string
+    {
+        return html_entity_decode((string) $value);
     }
 }

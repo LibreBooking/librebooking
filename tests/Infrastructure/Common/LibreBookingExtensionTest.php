@@ -5,6 +5,7 @@ declare(strict_types=1);
 require_once(__DIR__ . '/../../../lib/Common/namespace.php');
 require_once(__DIR__ . '/../../../Domain/namespace.php');
 
+use LibreBooking\Common\Text\LinkifyText;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
 use PHPUnit\Framework\TestCase;
@@ -138,6 +139,136 @@ class LibreBookingExtensionTest extends TestCase
         $environment = $this->environmentWithTemplate(source: "{{ translate('Greeting') }}");
 
         $this->assertSame('<b>Hello</b>', $environment->render(name: self::TEMPLATE));
+    }
+
+    public function testSanitizeRichTextRemovesUnsafeHtmlAndDoesNotEscapeTheRest(): void
+    {
+        $environment = $this->environmentWithTemplate(source: '{{ text|sanitize_rich_text }}');
+
+        $this->assertSame(
+            '<b>bold</b>',
+            $environment->render(name: self::TEMPLATE, context: ['text' => '<b>bold</b><script>alert(1)</script>'])
+        );
+    }
+
+    public function testUrl2LinkLinksAUrl(): void
+    {
+        $environment = $this->environmentWithTemplate(source: '{{ text|url2link }}');
+
+        $this->assertSame(
+            'visit <a href="http://example.com" target="_blank" rel="noopener noreferrer nofollow">'
+                . 'http://example.com</a> today',
+            $environment->render(name: self::TEMPLATE, context: ['text' => 'visit http://example.com today'])
+        );
+    }
+
+    /**
+     * Unlike the Smarty modifier, which keeps the HTML of whatever it is given.
+     */
+    public function testUrl2LinkEscapesTextThatIsNotSanitized(): void
+    {
+        $environment = $this->environmentWithTemplate(source: '{{ text|url2link }}');
+
+        $this->assertSame(
+            '&lt;script&gt;alert(1)&lt;/script&gt; <a href="http://example.com" target="_blank"'
+                . ' rel="noopener noreferrer nofollow">http://example.com</a>',
+            $environment->render(
+                name: self::TEMPLATE,
+                context: ['text' => '<script>alert(1)</script> http://example.com']
+            )
+        );
+    }
+
+    /**
+     * Twig decides what to escape when it compiles the template. It does not
+     * know that the variable holds sanitized HTML.
+     */
+    public function testUrl2LinkEscapesSanitizedTextThatComesFromAVariable(): void
+    {
+        $environment = $this->environmentWithTemplate(
+            source: '{% set clean = text|sanitize_rich_text %}{{ clean|url2link }}'
+        );
+
+        $this->assertSame(
+            '&lt;b&gt;bold&lt;/b&gt;',
+            $environment->render(name: self::TEMPLATE, context: ['text' => '<b>bold</b>'])
+        );
+    }
+
+    /**
+     * Twig does not escape the sanitized HTML again, so the links are the
+     * same as with the Smarty modifiers.
+     */
+    public function testSanitizedTextWithQuotesNextToAUrlIsLinkedLikeWithSmarty(): void
+    {
+        $text = 'see "http://example.com" and \'http://example.org\' and http://example.net\'s <i title="x">page</i>';
+        $environment = $this->environmentWithTemplate(source: '{{ text|sanitize_rich_text|url2link }}');
+
+        // What the Smarty modifiers sanitize_rich_text and url2link call
+        $withSmarty = LinkifyText::linkify(text: RichTextHtmlSanitizer::Sanitize($text));
+
+        $this->assertStringContainsString('<a href="http://example.net', $withSmarty);
+        $this->assertSame($withSmarty, $environment->render(name: self::TEMPLATE, context: ['text' => $text]));
+    }
+
+    /**
+     * The filters of a rich text, in the order the Smarty templates use them.
+     */
+    public function testRichTextIsSanitizedThenLinkedThenGivenLineBreaks(): void
+    {
+        $environment = $this->environmentWithTemplate(source: '{{ text|sanitize_rich_text|url2link|nl2br }}');
+
+        $this->assertSame(
+            '<b>see</b> <a href="http://example.com" target="_blank" rel="noopener noreferrer nofollow">'
+                . "http://example.com</a><br />\nnext",
+            $environment->render(
+                name: self::TEMPLATE,
+                context: ['text' => "<b>see</b> http://example.com<script>alert(1)</script>\nnext"]
+            )
+        );
+    }
+
+    public function testEscapeOnceEscapesForHtmlAndKeepsExistingEntities(): void
+    {
+        $environment = $this->environmentWithTemplate(source: '{{ text|escape_once }}');
+
+        $this->assertSame(
+            'a &amp; b &lt;i&gt; &quot;q&quot; &#039;s&#039; O&#039;Brien',
+            $environment->render(name: self::TEMPLATE, context: ['text' => 'a &amp; b <i> "q" \'s\' O&#039;Brien'])
+        );
+    }
+
+    /**
+     * Smarty's escape modifier prints nothing for such a value.
+     */
+    public function testEscapeOnceKeepsAValueThatIsNotValidUtf8(): void
+    {
+        $environment = $this->environmentWithTemplate(source: '{{ text|escape_once }}');
+
+        $this->assertSame(
+            "caf\u{FFFD}",
+            $environment->render(name: self::TEMPLATE, context: ['text' => "caf\xE9"])
+        );
+    }
+
+    /**
+     * The decoded text is escaped again by Twig, like any other value.
+     */
+    public function testHtmlEntityDecodeDecodesEntitiesToText(): void
+    {
+        $environment = $this->environmentWithTemplate(source: '{{ text|html_entity_decode }}');
+
+        $this->assertSame(
+            'Café &lt;b&gt;',
+            $environment->render(name: self::TEMPLATE, context: ['text' => 'Caf&eacute; &lt;b&gt;'])
+        );
+    }
+
+    public function testHtmlEntityDecodeAcceptsNull(): void
+    {
+        $environment = $this->environmentWithTemplate(source: '[{{ text|html_entity_decode }}]');
+
+        $this->assertSame('[]', $environment->render(name: self::TEMPLATE, context: ['text' => null]));
     }
 
     private function environmentWithTemplate(string $source): Environment
