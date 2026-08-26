@@ -1,7 +1,9 @@
 <?php
 
+use LibreBooking\Common\Templating\TemplateRenderer;
 use LibreBooking\Common\Text\LinkifyText;
 use Twig\Extension\AbstractExtension;
+use Twig\Markup;
 use Twig\TwigFilter;
 use Twig\TwigFunction;
 
@@ -29,7 +31,19 @@ class LibreBookingExtension extends AbstractExtension
 
     private const ICON_FILTER = '<i class="bi bi-search"></i> ';
 
-    public function __construct(private Resources $resources)
+    private const TEXTBOX_CLASS = 'form-control form-control-sm';
+
+    private const DEFAULT_INPUT_TYPE = 'text';
+
+    private const PASSWORD_INPUT_TYPE = 'password';
+
+    /**
+     * @param TemplateRenderer $renderer the renderer of the templates that
+     *                                   use this extension. It has the
+     *                                   validators that the validator
+     *                                   function reads
+     */
+    public function __construct(private Resources $resources, private TemplateRenderer $renderer)
     {
     }
 
@@ -48,6 +62,33 @@ class LibreBookingExtension extends AbstractExtension
             new TwigFunction(name: 'filter_button', callable: $this->filterButton(...), options: self::RETURNS_HTML),
             new TwigFunction(name: 'ok_button', callable: $this->okButton(...), options: self::RETURNS_HTML),
             new TwigFunction(name: 'indicator', callable: self::indicator(...), options: self::RETURNS_HTML),
+
+            // Forms and validation. See formKey() for the names of form fields
+            new TwigFunction(name: 'validator', callable: $this->validator(...), options: self::RETURNS_HTML),
+            new TwigFunction(
+                name: 'async_validator',
+                callable: $this->asyncValidator(...),
+                options: self::RETURNS_HTML
+            ),
+            new TwigFunction(
+                name: 'validation_group',
+                callable: self::validationGroup(...),
+                options: self::RETURNS_HTML
+            ),
+            // needs_context: Twig passes the variables of the template as the first argument
+            new TwigFunction(
+                name: 'textbox',
+                callable: $this->textbox(...),
+                options: self::RETURNS_HTML + ['needs_context' => true]
+            ),
+            new TwigFunction(
+                name: 'object_html_options',
+                callable: self::objectHtmlOptions(...),
+                options: self::RETURNS_HTML
+            ),
+            new TwigFunction(name: 'setfocus', callable: self::setFocus(...), options: self::RETURNS_HTML),
+            new TwigFunction(name: 'formname', callable: self::formName(...), options: self::RETURNS_HTML),
+            new TwigFunction(name: 'csrf_token', callable: self::csrfToken(...), options: self::RETURNS_HTML),
         ];
     }
 
@@ -311,6 +352,291 @@ class LibreBookingExtension extends AbstractExtension
             self::escapeOnce($class),
             $show ? '' : 'd-none'
         );
+    }
+
+    /**
+     * Replaces the Smarty validator plugin, SmartyPage::Validator(): the
+     * list items with the messages of a validator that failed, and nothing
+     * for one that passed or that the page does not have.
+     *
+     * The messages are not escaped, like the output of the Smarty plugin.
+     * Unlike Smarty the id is escaped.
+     *
+     * @param string $key the translation key of a message to show in place
+     *                    of the messages of the validator
+     */
+    private function validator(string $id, string $key = ''): string
+    {
+        $validator = $this->renderer->validators()->Get($id);
+        if ($validator->IsValid()) {
+            return '';
+        }
+
+        if ($key !== '') {
+            return '<li>' . $this->translate(key: $key) . '</li>';
+        }
+
+        $items = '';
+        foreach ($validator->Messages() ?? [] as $message) {
+            $items .= sprintf('<li id="%s">%s</li>', self::escapeOnce($id), $message);
+        }
+
+        return $items;
+    }
+
+    /**
+     * Replaces the Smarty async_validator plugin,
+     * SmartyPage::AsyncValidator(): the list item that a script shows when
+     * a form posted in the background fails the validator.
+     *
+     * Unlike Smarty the id is escaped.
+     *
+     * @param string $key the translation key of the message
+     */
+    private function asyncValidator(string $id, string $key = ''): string
+    {
+        return sprintf(
+            '<li class="asyncValidation" id="%s">%s</li>',
+            self::escapeOnce($id),
+            $key === '' ? '' : $this->translate(key: $key)
+        );
+    }
+
+    /**
+     * Replaces the Smarty validation_group block,
+     * SmartyPage::ValidationGroup(): the box around the messages of the
+     * validators, and nothing when there is no message.
+     *
+     * A Twig function has no body, so a template captures the validators
+     * first:
+     *
+     *     {% set messages %}{{ validator(id: 'fname') }}{% endset %}
+     *     {{ validation_group(messages, class: 'alert alert-danger') }}
+     *
+     * Unlike Smarty the class is escaped.
+     *
+     * @param mixed $content the list items. What a set block captured is
+     *                       HTML and is kept as it is. Any other value is
+     *                       text and is escaped
+     */
+    private static function validationGroup(mixed $content, string $class = 'error'): string
+    {
+        $items = trim($content instanceof Markup ? (string) $content : self::escapeOnce($content));
+        if ($items === '') {
+            return '';
+        }
+
+        // The line breaks and the indentation are those of the Smarty plugin
+        return '<div class="' . self::escapeOnce($class) . ' d-flex align-items-center">
+                    <i class="bi bi-exclamation-triangle-fill fs-2 me-3"></i>
+                    <div class="error-list">
+                        <ul class="list-unstyled">' . $items . '</ul>
+                    </div>
+                    <button type="button" class="btn-close ms-auto" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>';
+    }
+
+    /**
+     * Replaces the Smarty textbox plugin, SmartyPage::Textbox(): an input
+     * for a form field.
+     *
+     * The input shows the value that was posted for the field. Without one
+     * it shows the template variable that $value names. That is a variable
+     * of the template that calls the function, whether it was assigned to
+     * the renderer or given to the call that renders the template. The
+     * value is trimmed and escaped, and keeps the entities it already has.
+     *
+     * Like the plugin it takes "0" and an empty string as no value.
+     *
+     * Unlike the plugin an input of the type password never shows a value.
+     * A password that was posted is not written back into the page.
+     *
+     * A Smarty plugin takes any extra parameter as an HTML attribute of the
+     * input. Here a template passes those in $attributes, as in
+     * textbox(name: 'EMAIL', attributes: {size: '20'}). The attributes are
+     * written in the order of the Smarty plugin: a class that was given
+     * comes first, and the class that every input gets comes last.
+     *
+     * @param array<string, mixed> $context the variables of the template,
+     *                                      which Twig passes
+     * @param string $name the name of a FormKeys constant
+     * @param string $id the id of the input, which is the name of the form
+     *                   field when empty
+     * @param string|null $value the name of a template variable, and not a
+     *                           value
+     * @param string $placeholderkey the translation key of the placeholder
+     * @param mixed $required anything that is true makes the field
+     *                        required, as in required: 'required'
+     * @param array<string, mixed> $attributes
+     */
+    private function textbox(
+        array $context,
+        string $name,
+        string $type = self::DEFAULT_INPUT_TYPE,
+        string $id = '',
+        ?string $value = null,
+        string $class = '',
+        string $placeholderkey = '',
+        mixed $required = false,
+        array $attributes = []
+    ): string {
+        $fieldName = self::formKey(key: $name);
+
+        $attributes = $class === ''
+            ? $attributes + ['class' => self::TEXTBOX_CLASS]
+            : ['class' => $class . ' ' . self::TEXTBOX_CLASS] + $attributes;
+
+        if ($placeholderkey !== '') {
+            $attributes['placeholder'] = $this->resources->GetString($placeholderkey);
+        }
+
+        $type = $type === '' ? self::DEFAULT_INPUT_TYPE : strtolower($type);
+        $shownValue = $type === self::PASSWORD_INPUT_TYPE
+            ? ''
+            : self::textboxValue(context: $context, fieldName: $fieldName, variable: $value);
+
+        // The spacing is that of SmartyTextbox::Html()
+        return sprintf(
+            '<input type="%s" name="%s" id="%s" value="%s"%s %s />',
+            self::escapeOnce($type),
+            self::escapeOnce($fieldName),
+            self::escapeOnce($id === '' ? $fieldName : $id),
+            self::escapeOnce($shownValue),
+            $required ? ' required="required" ' : '',
+            self::buildAttributes($attributes)
+        );
+    }
+
+    /**
+     * @param array<string, mixed> $context
+     */
+    private static function textboxValue(array $context, string $fieldName, ?string $variable): string
+    {
+        $posted = ServiceLocator::GetServer()->GetForm($fieldName);
+
+        // A field posted as an array has no value to show again
+        $value = is_string($posted) ? $posted : '';
+
+        if (empty($value) && !empty($variable)) {
+            $value = $context[$variable] ?? '';
+        }
+
+        if (empty($value) || !(is_scalar($value) || $value instanceof Stringable)) {
+            return '';
+        }
+
+        return trim((string) $value);
+    }
+
+    /**
+     * Replaces the Smarty object_html_options plugin,
+     * SmartyPage::ObjectHtmlOptions(): one option of a select element for
+     * each object of a list.
+     *
+     * The plugin can also read properties in place of calling methods. No
+     * template uses that, and this function does not have it.
+     *
+     * @param iterable<object> $options
+     * @param string $key the name of the method that returns the value of
+     *                    an option
+     * @param string $label the name of the method that returns the text of
+     *                      an option
+     * @param mixed $selected the value of the option to select. Null
+     *                        selects what an empty string selects
+     */
+    private static function objectHtmlOptions(
+        iterable $options,
+        string $key,
+        string $label,
+        mixed $selected = ''
+    ): string {
+        $selected ??= '';
+
+        $html = '';
+        foreach ($options as $option) {
+            $value = $option->{$key}();
+            $text = self::escapeOnce($option->{$label}());
+
+            $html .= sprintf(
+                '<option label="%s" value="%s"%s>%s</option>',
+                $text,
+                self::escapeOnce($value),
+                $value == $selected ? ' selected="selected"' : '',
+                $text
+            );
+        }
+
+        return $html;
+    }
+
+    /**
+     * Replaces the Smarty setfocus plugin, SmartyPage::SetFocus(): a script
+     * that puts the cursor into the input of a form field.
+     *
+     * The plugin also takes the id of an element. No template uses that,
+     * and this function does not have it.
+     *
+     * @param string $key the name of a FormKeys constant
+     */
+    private static function setFocus(string $key): string
+    {
+        return sprintf(
+            '<script type="text/javascript">document.getElementById(\'%s\').focus();</script>',
+            self::formKey(key: $key)
+        );
+    }
+
+    /**
+     * Replaces the Smarty formname plugin, SmartyPage::GetFormName(): the
+     * name attribute of a form field.
+     *
+     * Unlike Smarty multi: false is the same as no multi. Smarty writes
+     * the brackets whenever the parameter is there.
+     *
+     * @param string $key the name of a FormKeys constant
+     * @param bool $multi whether the field is posted as a list
+     */
+    private static function formName(string $key, bool $multi = false): string
+    {
+        return sprintf("name='%s%s'", self::formKey(key: $key), $multi ? '[]' : '');
+    }
+
+    /**
+     * Replaces the Smarty csrf_token plugin, SmartyPage::CSRFToken(): the
+     * hidden input with the token of the session, which every form that is
+     * posted needs.
+     *
+     * Unlike Smarty the token is escaped.
+     */
+    private static function csrfToken(): string
+    {
+        return sprintf(
+            '<input type="hidden" id="csrf_token" name="%s" value="%s"/>',
+            FormKeys::CSRF_TOKEN,
+            self::escapeOnce(ServiceLocator::GetServer()->GetUserSession()->CSRFToken)
+        );
+    }
+
+    /**
+     * The name of the form field for the name of a FormKeys constant, as
+     * in 'EMAIL' or 'email' for FormKeys::EMAIL.
+     *
+     * Replaces FormKeys::Evaluate(), which evaluates the name as PHP code.
+     * Here a name that is not a constant of FormKeys is an error.
+     *
+     * The values of the constants have no character that needs escaping,
+     * in HTML or in a script.
+     *
+     * @throws InvalidArgumentException
+     */
+    private static function formKey(string $key): string
+    {
+        $constant = FormKeys::class . '::' . strtoupper($key);
+        if (!defined($constant)) {
+            throw new InvalidArgumentException(sprintf('"%s" is not the name of a form key.', $key));
+        }
+
+        return constant($constant);
     }
 
     /**
