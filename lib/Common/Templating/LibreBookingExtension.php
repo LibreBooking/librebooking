@@ -2,6 +2,7 @@
 
 use LibreBooking\Common\Templating\TemplateRenderer;
 use LibreBooking\Common\Text\LinkifyText;
+use LibreBooking\Common\Url\QueryStringReplacer;
 use Twig\Extension\AbstractExtension;
 use Twig\Markup;
 use Twig\TwigFilter;
@@ -51,8 +52,44 @@ class LibreBookingExtension extends AbstractExtension
 
     private const NO_AMOUNT = 0.0;
 
-    private const JS_ARRAY_FLAGS = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+    /**
+     * For a value that is written into a script of a page. The characters
+     * that could end the script or an HTML attribute become \u escapes.
+     */
+    private const SCRIPT_JSON_FLAGS = JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
         | JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR;
+
+    private const SCRIPT_PATH = 'scripts/';
+
+    private const STYLESHEET_PATH = 'css/';
+
+    private const VENDOR_PATH = 'assets/vendor/';
+
+    /**
+     * The table of a report, which is not sorted in the browser.
+     */
+    private const REPORT_RESULTS_TABLE = 'report-results';
+
+    /**
+     * The rows on a page of a table when none are configured.
+     */
+    private const DEFAULT_PAGE_SIZE = 50;
+
+    /**
+     * The page sizes that the user of a table can choose from.
+     */
+    private const PAGE_SIZES = [25, 50, 75, 100];
+
+    /**
+     * The page size of a DataTable that shows all of its rows.
+     */
+    private const DATA_TABLE_ALL_ROWS = -1;
+
+    private const FIRST_PAGE = 1;
+
+    private const PAGE_LINK_CLASS = 'page-link';
+
+    private const VIEW_ALL_LINK_CLASS = 'link-primary';
 
     /**
      * @param TemplateRenderer $renderer the renderer of the templates that
@@ -60,7 +97,8 @@ class LibreBookingExtension extends AbstractExtension
      *                                   validators that the validator
      *                                   function reads
      * @param string $rootPath the path from the requested page back to
-     *                         Web/, which html_link puts in front of a
+     *                         Web/, which html_link and the functions for
+     *                         scripts and stylesheets put in front of a
      *                         relative address
      */
     public function __construct(
@@ -127,6 +165,21 @@ class LibreBookingExtension extends AbstractExtension
             new TwigFunction(name: 'js_array', callable: self::jsArray(...), options: self::RETURNS_HTML),
             new TwigFunction(name: 'linebreak', callable: self::lineBreak(...)),
             new TwigFunction(name: 'flush', callable: self::flushMarker(...), options: self::RETURNS_HTML),
+
+            // The scripts and stylesheets of a page
+            new TwigFunction(name: 'jsfile', callable: $this->jsFile(...), options: self::RETURNS_HTML),
+            new TwigFunction(name: 'cssfile', callable: $this->cssFile(...), options: self::RETURNS_HTML),
+            new TwigFunction(name: 'vendor_js', callable: $this->vendorJs(...), options: self::RETURNS_HTML),
+            new TwigFunction(name: 'vendor_css', callable: $this->vendorCss(...), options: self::RETURNS_HTML),
+
+            // Tables. See dataTable() for what their scripts do not escape
+            new TwigFunction(name: 'datatable', callable: $this->dataTable(...), options: self::RETURNS_HTML),
+            new TwigFunction(
+                name: 'datatablefilter',
+                callable: $this->dataTableFilter(...),
+                options: self::RETURNS_HTML
+            ),
+            new TwigFunction(name: 'pagination', callable: $this->pagination(...), options: self::RETURNS_HTML),
         ];
     }
 
@@ -906,7 +959,7 @@ class LibreBookingExtension extends AbstractExtension
     {
         return json_encode(
             value: array_map(callback: strval(...), array: array_values($array)),
-            flags: self::JS_ARRAY_FLAGS
+            flags: self::SCRIPT_JSON_FLAGS
         );
     }
 
@@ -932,6 +985,360 @@ class LibreBookingExtension extends AbstractExtension
     private static function flushMarker(): string
     {
         return '<!-- flushing -->';
+    }
+
+    /**
+     * Replaces the Smarty jsfile plugin, SmartyPage::IncludeJavascriptFile():
+     * the script element of a script of the application.
+     *
+     * @param string $src the path of the file below Web/scripts/
+     */
+    private function jsFile(string $src): string
+    {
+        return $this->scriptElement(path: self::SCRIPT_PATH . $src);
+    }
+
+    /**
+     * Replaces the Smarty vendor_js plugin,
+     * SmartyPage::IncludeVendorJavascriptFile(): the script element of a
+     * bundled third-party script.
+     *
+     * @param string $src the path of the file below Web/assets/vendor/
+     */
+    private function vendorJs(string $src): string
+    {
+        return $this->scriptElement(path: self::VENDOR_PATH . $src);
+    }
+
+    /**
+     * Replaces the Smarty cssfile plugin, SmartyPage::IncludeCssFile(): the
+     * link element of a stylesheet of the application.
+     *
+     * @param string $src a file name, for a file in Web/css/, or a path
+     *                    with a slash in it, which is relative to Web/
+     */
+    private function cssFile(string $src): string
+    {
+        return $this->stylesheetElement(
+            path: str_contains(haystack: $src, needle: '/') ? $src : self::STYLESHEET_PATH . $src
+        );
+    }
+
+    /**
+     * Replaces the Smarty vendor_css plugin,
+     * SmartyPage::IncludeVendorCssFile(): the link element of a bundled
+     * third-party stylesheet.
+     *
+     * @param string $src the path of the file below Web/assets/vendor/
+     */
+    private function vendorCss(string $src): string
+    {
+        return $this->stylesheetElement(path: self::VENDOR_PATH . $src);
+    }
+
+    /**
+     * The address ends with the version of the application, so that a
+     * browser does not use the file that it cached from an earlier version.
+     *
+     * Unlike the Smarty plugins it escapes the address.
+     *
+     * @param string $path the path of the script, relative to Web/
+     */
+    private function scriptElement(string $path): string
+    {
+        return sprintf(
+            '<script type="text/javascript" src="%s?v=%s"></script>',
+            self::escapeOnce($this->rootPath . $path),
+            Configuration::VERSION
+        );
+    }
+
+    /**
+     * See scriptElement() for the version and the escaping.
+     *
+     * @param string $path the path of the stylesheet, relative to Web/
+     */
+    private function stylesheetElement(string $path): string
+    {
+        return sprintf(
+            "<link rel='stylesheet' type='text/css' href='%s?v=%s'/>",
+            self::escapeOnce($this->rootPath . $path),
+            Configuration::VERSION
+        );
+    }
+
+    /**
+     * Replaces the Smarty datatable plugin, SmartyPage::CreateDataTable():
+     * the script that turns a table into a DataTable with buttons to copy,
+     * export and print it. The server divides the rows into pages; see
+     * pagination().
+     *
+     * The script has translations in it, which are written as they are,
+     * like in Smarty: the translation files are trusted. The id of the
+     * table is encoded for the script, unlike in Smarty.
+     *
+     * @param string $tableId the id of the table element
+     * @param bool $responsive true to move the columns that do not fit the
+     *                         screen into a row below. It needs the
+     *                         Responsive library, which the header and the
+     *                         script includes load when they get
+     *                         Responsive=true
+     */
+    private function dataTable(string $tableId, bool $responsive = false): string
+    {
+        if ($tableId === self::REPORT_RESULTS_TABLE) {
+            $pagination = '"paging": false,
+                "lengthChange": false,
+                "searching": false,
+                "info": false,
+                "ordering": false,';
+        } else {
+            $pagination = '"paging": false, "info": false,';
+        }
+
+        // The listHiddenNodes renderer moves the real cell nodes into the expanded child
+        // row. The default renderer (listHidden) rebuilds them from the HTML captured when
+        // the table was created, so inline editors (x-editable, popover editor, flatpickr)
+        // lose their values, event handlers and state, and their ids get duplicated.
+        // A header with the class dtr-no-title passes it to the child row item, whose
+        // label datatable-responsive.js then hides.
+        $responsiveOptions = $responsive
+            ? '"responsive": { details: { renderer: DataTable.Responsive.renderer.listHiddenNodes() } },
+                "columnDefs": [{ targets: "dtr-no-title", className: "dtr-no-title" }],'
+            : '';
+
+        $searchText = $this->resources->GetString('Filter');
+        $noResultsFoundText = $this->resources->GetString('NoResultsFound');
+        $copyText = $this->resources->GetString('Copy');
+        $exportText = $this->resources->GetString('Export');
+        $printText = $this->resources->GetString('Print');
+        $showHideText = $this->resources->GetString('ShowHide');
+        $infoText = $this->resources->GetString('Info');
+        $lengthMenuText = $this->resources->GetString('LengthMenu');
+
+        return '<script>
+           var table =  new DataTable(' . self::tableSelector($tableId) . ', {
+                "searching": false,
+                "dom": \'<"d-flex justify-content-center flex-wrap"B><"d-flex justify-content-between flex-wrap mt-2"fil>rt<"d-flex justify-content-center"i><"d-flex justify-content-center"p><"clear">\',
+                ' . $pagination . '
+                ' . $responsiveOptions . '
+                "language": {
+                    search: "' . $searchText . '",
+                    info: "' . $infoText . '",
+                    infoEmpty: "' . $noResultsFoundText . '",
+                    infoFiltered: "",
+                    lengthMenu: "' . $lengthMenuText . '",
+                    zeroRecords: "' . $noResultsFoundText . '",
+                },
+                "buttons": [
+                    {
+                        extend: "copyHtml5",
+                        text: "<i class=\"bi bi-copy me-1\"></i><div class=\"d-none d-sm-inline-block\">' . $copyText . '</div>",
+                    },
+                    {
+                        extend: "excelHtml5",
+                        text: "<i class=\"bi bi-file-earmark-spreadsheet me-1\"></i><div class=\"d-none d-sm-inline-block\">' . $exportText . ' Excel</div>",
+                    },
+                    {
+                        extend: "pdfHtml5",
+                        text: "<i class=\"bi bi-filetype-pdf me-1\"></i><div class=\"d-none d-sm-inline-block\">' . $exportText . ' PDF</div>",
+                    },
+                    {
+                        extend: "print",
+                        text: "<i class=\"bi bi-printer me-1\"></i><div class=\"d-none d-sm-inline-block\">' . $printText . '</div>",
+                    },
+                    {
+                        extend: "colvis",
+                        text: "<i class=\"bi bi-list-check me-1\"></i><div class=\"d-none d-sm-inline-block\">' . $showHideText . '</div>",
+                    }
+                ],
+                "initComplete": function(settings, json) {
+                    $(".dt-buttons .btn-secondary").removeClass("btn-secondary").addClass("btn-primary");
+                    $(".dt-buttons").addClass("btn-group-sm");
+                    $(".buttons-collection").addClass("btn-sm");
+                },
+                "drawCallback": function (settings) {
+                    if (typeof setUpEditables !== "undefined") {
+                        setUpEditables();
+                    }
+                }
+            });
+        </script>
+        ';
+    }
+
+    /**
+     * Replaces the Smarty datatablefilter plugin,
+     * SmartyPage::CreateDataTableFilter(): the script that turns a table
+     * into a DataTable that the browser filters and sorts into pages.
+     *
+     * See dataTable() for what is escaped. The texts of "info" and
+     * "infoEmpty" are those of the plugin.
+     *
+     * @param string $tableId the id of the table element
+     */
+    private function dataTableFilter(string $tableId): string
+    {
+        $searchText = $this->resources->GetString('Filter');
+        $noResultsFoundText = $this->resources->GetString('NoResultsFound');
+        $infoText = $this->resources->GetString('Info');
+        $lengthMenuText = $this->resources->GetString('LengthMenu');
+
+        return '<script>
+           const tableFilter =  new DataTable(' . self::tableSelector($tableId) . ', {
+                "dom": \'<"d-flex justify-content-between my-1"fl><t>t<"d-flex justify-content-center"i><"d-flex justify-content-center"p><"clear">\',
+                "pageLength": ' . self::defaultPageSize() . ',
+                "lengthMenu": ' . $this->lengthMenu() . ',
+                language: {
+                    search: "' . $searchText . '",
+                    info: "' . $searchText . '",
+                    infoEmpty: "' . $infoText . '",
+                    infoFiltered: "",
+                    lengthMenu: "' . $lengthMenuText . '",
+                    zeroRecords: "' . $noResultsFoundText . '"
+                },
+                "drawCallback": function (settings) {
+                    if (typeof setUpEditables !== "undefined") {
+                        setUpEditables();
+                    }
+                }
+            });
+        </script>
+        ';
+    }
+
+    /**
+     * The CSS selector of a table as a JavaScript string, with its quotes.
+     */
+    private static function tableSelector(string $tableId): string
+    {
+        return json_encode(value: '#' . $tableId, flags: self::SCRIPT_JSON_FLAGS);
+    }
+
+    /**
+     * Replaces SmartyPage::GetDefaultDataTablePageSize().
+     */
+    private static function defaultPageSize(): int
+    {
+        $pageSize = (int) Configuration::Instance()->GetKey(ConfigKeys::DEFAULT_PAGE_SIZE);
+
+        return $pageSize > 0 ? $pageSize : self::DEFAULT_PAGE_SIZE;
+    }
+
+    /**
+     * Replaces SmartyPage::BuildDataTableLengthMenu(): the page sizes of a
+     * DataTable and their labels, as two JavaScript arrays in one. The
+     * configured page size is one of them, and the last one shows all rows.
+     */
+    private function lengthMenu(): string
+    {
+        $pageSizes = self::PAGE_SIZES;
+        $defaultPageSize = self::defaultPageSize();
+        if (!in_array(needle: $defaultPageSize, haystack: $pageSizes, strict: true)) {
+            $pageSizes[] = $defaultPageSize;
+            sort($pageSizes);
+        }
+
+        $labels = array_map(callback: strval(...), array: $pageSizes);
+        $labels[] = $this->resources->GetString('All');
+
+        return sprintf(
+            '[%s, %s]',
+            json_encode(value: array_merge($pageSizes, [self::DATA_TABLE_ALL_ROWS]), flags: JSON_THROW_ON_ERROR),
+            json_encode(value: $labels, flags: self::SCRIPT_JSON_FLAGS | JSON_UNESCAPED_UNICODE)
+        );
+    }
+
+    /**
+     * Replaces the Smarty pagination plugin, SmartyPage::CreatePagination():
+     * the count of the rows of a table that the server divides into pages,
+     * and a link to each page.
+     *
+     * The translations are written as they are, like in Smarty.
+     *
+     * @param PageInfo|null $pageInfo nothing is written without one, or
+     *                                for one without rows
+     */
+    private function pagination(?PageInfo $pageInfo): string
+    {
+        if ($pageInfo === null || empty($pageInfo->Total)) {
+            return '';
+        }
+
+        $pageSize = (int) $pageInfo->PageSize;
+        $currentPage = (int) $pageInfo->CurrentPage;
+        $totalPages = (int) $pageInfo->TotalPages;
+
+        $viewAll = $totalPages === self::FIRST_PAGE ? '' : self::pageLink(
+            page: self::FIRST_PAGE,
+            pageSize: PageInfo::All,
+            text: $this->resources->GetString('ViewAll'),
+            class: self::VIEW_ALL_LINK_CLASS
+        );
+        $count = sprintf(
+            '<div class="pagination-rows text-center mt-2">%s: %d - %d (%d)<span>&nbsp;</span>%s</div>',
+            $this->resources->GetString('Rows'),
+            $pageInfo->ResultsStart,
+            $pageInfo->ResultsEnd,
+            $pageInfo->Total,
+            $viewAll
+        );
+
+        $items = [
+            self::pageItem(page: max(self::FIRST_PAGE, $currentPage - 1), pageSize: $pageSize, text: '&laquo;'),
+        ];
+        for ($page = self::FIRST_PAGE; $page <= $totalPages; $page++) {
+            $items[] = self::pageItem(
+                page: $page,
+                pageSize: $pageSize,
+                text: (string) $page,
+                isCurrent: $page === $currentPage
+            );
+        }
+        $items[] = self::pageItem(page: min($totalPages, $currentPage + 1), pageSize: $pageSize, text: '&raquo;');
+
+        return $count . '<ul class="pagination justify-content-center flex-wrap">' . implode($items) . '</ul>';
+    }
+
+    /**
+     * @param string $text HTML, which is not escaped
+     */
+    private static function pageItem(int $page, int $pageSize, string $text, bool $isCurrent = false): string
+    {
+        return sprintf(
+            '<li class="%s">%s</li>',
+            $isCurrent ? 'active page-item' : 'page-item',
+            self::pageLink(page: $page, pageSize: $pageSize, text: $text)
+        );
+    }
+
+    /**
+     * Replaces SmartyPage::CreatePageLink(): a link to the requested page
+     * with another page number and page size in its query string.
+     *
+     * @param string $text HTML, which is not escaped
+     */
+    private static function pageLink(
+        int $page,
+        int $pageSize,
+        string $text,
+        string $class = self::PAGE_LINK_CLASS
+    ): string {
+        $url = QueryStringReplacer::replace(
+            url: ServiceLocator::GetServer()->GetUrl(),
+            key: QueryStringKeys::PAGE,
+            value: $page
+        );
+        $url = QueryStringReplacer::replace(url: $url, key: QueryStringKeys::PAGE_SIZE, value: $pageSize);
+
+        return sprintf(
+            '<a class="%s" href="%s" data-page="%d" data-page-size="%d">%s</a>',
+            $class,
+            htmlspecialchars(string: $url, flags: ENT_QUOTES | ENT_SUBSTITUTE, encoding: 'UTF-8'),
+            $page,
+            $pageSize,
+            $text
+        );
     }
 
     /**
