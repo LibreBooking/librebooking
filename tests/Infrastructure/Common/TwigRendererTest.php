@@ -182,6 +182,26 @@ class TwigRendererTest extends TestBase
         $this->assertTrue((new TwigRenderer())->environment()->hasExtension(LibreBookingExtension::class));
     }
 
+    /**
+     * And not those of Resources::GetInstance(), which is the fake of the test.
+     */
+    public function testTranslateUsesTheResourcesOfTheRenderer(): void
+    {
+        $resources = $this->createMock(Resources::class);
+        $resources->CurrentLanguage = $this->fakeResources->CurrentLanguage;
+        $resources->expects($this->once())
+            ->method('GetString')
+            ->with('Greeting', ['a', 'b'])
+            ->willReturn('from the resources of the renderer');
+
+        $renderer = new TwigRenderer(resources: $resources);
+        $renderer->environment()->setLoader(
+            loader: new ArrayLoader(templates: ['t.twig' => "{{ translate('Greeting', 'a,b') }}"])
+        );
+
+        $this->assertSame('from the resources of the renderer', $renderer->fetch(templateName: 't.twig'));
+    }
+
     public function testFetchLocalizedIsNotImplementedYet(): void
     {
         $this->expectException(LogicException::class);
