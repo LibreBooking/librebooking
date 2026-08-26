@@ -5,6 +5,7 @@ declare(strict_types=1);
 require_once(__DIR__ . '/../../../lib/Common/namespace.php');
 require_once(__DIR__ . '/../../../Domain/namespace.php');
 
+use LibreBooking\Common\Templating\TemplateRenderer;
 use LibreBooking\Common\Text\LinkifyText;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\MockObject\MockObject;
@@ -53,7 +54,7 @@ class LibreBookingExtensionTest extends TestCase
     {
         $functionNames = array_map(
             callback: static fn (TwigFunction $function): string => $function->getName(),
-            array: (new LibreBookingExtension(resources: $this->resources))->getFunctions()
+            array: $this->extension(resources: $this->resources)->getFunctions()
         );
 
         $this->assertNotContains('constant', $functionNames);
@@ -658,7 +659,7 @@ class LibreBookingExtensionTest extends TestCase
     private function environmentWithRealTranslations(string $source): Environment
     {
         $environment = new Environment(loader: new ArrayLoader(templates: [self::TEMPLATE => $source]));
-        $environment->addExtension(extension: new LibreBookingExtension(resources: Resources::GetInstance()));
+        $environment->addExtension(extension: $this->extension(resources: Resources::GetInstance()));
 
         return $environment;
     }
@@ -666,8 +667,20 @@ class LibreBookingExtensionTest extends TestCase
     private function environmentWithTemplate(string $source): Environment
     {
         $environment = new Environment(loader: new ArrayLoader(templates: [self::TEMPLATE => $source]));
-        $environment->addExtension(extension: new LibreBookingExtension(resources: $this->resources));
+        $environment->addExtension(extension: $this->extension(resources: $this->resources));
 
         return $environment;
+    }
+
+    /**
+     * The functions and filters of these tests do not use the renderer.
+     * LibreBookingExtensionFormTest has the tests of those that do.
+     */
+    private function extension(Resources $resources): LibreBookingExtension
+    {
+        return new LibreBookingExtension(
+            resources: $resources,
+            renderer: $this->createStub(TemplateRenderer::class)
+        );
     }
 }

@@ -39,7 +39,7 @@ class TwigRenderer implements TemplateRenderer
             debug: $debugRequested || !$cacheTemplates
         );
 
-        $this->twig->addExtension(extension: new LibreBookingExtension(resources: $resources));
+        $this->twig->addExtension(extension: new LibreBookingExtension(resources: $resources, renderer: $this));
 
         $this->validators = new PageValidators();
     }
