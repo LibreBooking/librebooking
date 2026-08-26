@@ -54,6 +54,7 @@ class LibreBookingExtension extends AbstractExtension
             new TwigFilter(name: 'escape_once', callable: self::escapeOnce(...), options: self::RETURNS_HTML),
             // The result is text, which Twig escapes like any other value
             new TwigFilter(name: 'html_entity_decode', callable: self::htmlEntityDecode(...)),
+            new TwigFilter(name: 'urlencode', callable: self::urlEncode(...)),
         ];
     }
 
@@ -130,5 +131,19 @@ class LibreBookingExtension extends AbstractExtension
     private static function htmlEntityDecode(mixed $value): string
     {
         return html_entity_decode((string) $value);
+    }
+
+    /**
+     * Replaces the Smarty urlencode modifier, SmartyPage::UrlEncode().
+     *
+     * It encodes a value for a query string with PHP's urlencode(), where
+     * a space becomes a plus sign. Twig's own url_encode filter encodes
+     * with rawurlencode(), where a space becomes %20.
+     *
+     * The result has no character that Twig escapes for HTML.
+     */
+    private static function urlEncode(mixed $value): string
+    {
+        return urlencode((string) $value);
     }
 }
