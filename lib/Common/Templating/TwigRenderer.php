@@ -18,6 +18,19 @@ class TwigRenderer implements TemplateRenderer
      */
     private array $vars = [];
 
+    private Resources $resources;
+
+    /**
+     * Path from the requested page back to Web/, used to build links.
+     */
+    private string $rootPath;
+
+    /**
+     * Renders the templates that have no .twig counterpart yet. Created on
+     * first use, so pages rendered entirely with Twig never set up Smarty.
+     */
+    private ?SmartyRenderer $smartyFallback = null;
+
     private PageValidators $validators;
 
     /**
@@ -26,6 +39,8 @@ class TwigRenderer implements TemplateRenderer
     public function __construct(?Resources $resources = null, ?string $rootPath = null)
     {
         $resources ??= Resources::GetInstance();
+        $this->resources = $resources;
+        $this->rootPath = $rootPath ?? '';
         $config = Configuration::Instance();
 
         // ?debug only counts in debug mode, otherwise any visitor could switch off the template cache
@@ -42,7 +57,7 @@ class TwigRenderer implements TemplateRenderer
             debug: $debugRequested || !$cacheTemplates
         );
 
-        $this->twig->addExtension(extension: new LibreBookingExtension(resources: $resources, rootPath: $rootPath ?? '', renderer: $this));
+        $this->twig->addExtension(extension: new LibreBookingExtension(resources: $resources, rootPath: $this->rootPath, renderer: $this));
 
         $this->validators = new PageValidators();
     }
@@ -58,6 +73,15 @@ class TwigRenderer implements TemplateRenderer
     public function assign(string $name, mixed $value): void
     {
         $this->vars[$name] = $value;
+    }
+
+    /**
+     * Twig is the primary engine; Smarty is only built the first time a template
+     * has no .twig counterpart.
+     */
+    private function smartyFallback(): SmartyRenderer
+    {
+        return $this->smartyFallback ??= new SmartyRenderer(resources: $this->resources, rootPath: $this->rootPath);
     }
 
     public function render(string $templateName, array $vars = []): string
@@ -106,7 +130,16 @@ class TwigRenderer implements TemplateRenderer
 
     public function renderControlTemplate(string $templateName, array $vars): string
     {
-        return $this->twig->render(name: $templateName, context: $vars);
+        $twigCandidate = str_ends_with(haystack: $templateName, needle: '.tpl')
+            ? substr(string: $templateName, offset: 0, length: -4) . '.twig'
+            : $templateName;
+
+        if ($this->twig->getLoader()->exists(name: $twigCandidate)) {
+            return $this->twig->render(name: $twigCandidate, context: $vars);
+        }
+
+        // No .twig template yet: let Smarty render the original .tpl
+        return $this->smartyFallback()->renderControlTemplate(templateName: $templateName, vars: $vars);
     }
 
     public function validators(): PageValidators
