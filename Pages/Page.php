@@ -11,6 +11,8 @@ require_once(ROOT_DIR . 'lib/Config/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Admin/ImageUploadDirectory.php');
 
 use Detection\MobileDetect;
+use LibreBooking\Common\Templating\EngineSelector;
+use LibreBooking\Common\Templating\TemplateEngine;
 use LibreBooking\Common\Templating\TemplateRenderer;
 use LibreBooking\Common\CssTheme;
 use LibreBooking\Common\ThemedFavicon;
@@ -682,11 +684,69 @@ abstract class Page implements IPage
      */
     protected function Display($templateName)
     {
-        if (!$this->InMaintenanceMode()) {
-            $this->smarty->display($templateName);
-        } else {
+        if ($this->InMaintenanceMode()) {
             $this->smarty->display('maintenance.tpl');
+            return;
         }
+
+        $twigName = $this->twigTemplateFor(templateName: $templateName);
+        if ($twigName === null) {
+            $this->smarty->display($templateName);
+            return;
+        }
+
+        $this->createTwigRenderer()->display(templateName: $twigName);
+    }
+
+    /**
+     * The Twig template to display in place of a template, or null when
+     * Smarty displays it: the template.engine setting is not "twig", or the
+     * template has not been migrated yet.
+     */
+    private function twigTemplateFor(string $templateName): ?string
+    {
+        if (TemplateEngine::configured() !== TemplateEngine::TWIG) {
+            return null;
+        }
+
+        return EngineSelector::existingTwigName(
+            templateName: $templateName,
+            directories: $this->templateDirectories()
+        );
+    }
+
+    /**
+     * A Twig renderer with everything the page has given to Smarty so far:
+     * the template directories, the variables and the validators.
+     */
+    private function createTwigRenderer(): TwigRenderer
+    {
+        // The same directories in the same order, so that Twig renders the
+        // template that was found
+        $twig = new TwigRenderer(
+            resources: Resources::GetInstance(),
+            rootPath: $this->path,
+            templateDirectories: $this->templateDirectories()
+        );
+
+        foreach ($this->smarty->getTemplateVars() as $name => $value) {
+            $twig->assign(name: $name, value: $value);
+        }
+
+        $twig->shareValidators(validators: $this->smarty->Validators);
+
+        return $twig;
+    }
+
+    /**
+     * The directories in which Smarty looks for the templates of the page,
+     * in the order they are searched.
+     *
+     * @return string[]
+     */
+    private function templateDirectories(): array
+    {
+        return (array) $this->smarty->getTemplateDir();
     }
 
     protected function DisplayCsv($templateName, $fileName)

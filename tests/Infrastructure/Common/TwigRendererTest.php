@@ -282,6 +282,48 @@ class TwigRendererTest extends TestBase
         );
     }
 
+    public function testTemplatesAreLookedUpInTheGivenDirectoriesInTheirOrder(): void
+    {
+        $first = $this->createTemplateDirectory(templates: ['other.twig' => 'other']);
+        $second = $this->createTemplateDirectory(templates: ['probe.twig' => 'second']);
+        $third = $this->createTemplateDirectory(templates: ['probe.twig' => 'third']);
+
+        $renderer = new TwigRenderer(templateDirectories: [$first, $second, $third]);
+
+        $this->assertSame('second', $renderer->fetch(templateName: 'probe.twig'));
+    }
+
+    /**
+     * Not even tpl/ and the directory of the language.
+     */
+    public function testNoOtherDirectoryIsSearchedThanTheGivenOnes(): void
+    {
+        $template = 'TwigRendererTest' . $this->uniqueName() . '.twig';
+        $this->createLocalizedTemplate(language: self::GERMAN, name: $template, source: 'german');
+        $this->fakeResources->CurrentLanguage = self::GERMAN;
+        $dir = $this->createTemplateDirectory(templates: ['probe.twig' => 'probe']);
+
+        $withDefaults = new TwigRenderer();
+        $withGiven = new TwigRenderer(templateDirectories: [$dir]);
+
+        $this->assertTrue($withDefaults->environment()->getLoader()->exists(name: $template));
+        $this->assertFalse($withGiven->environment()->getLoader()->exists(name: $template));
+    }
+
+    public function testSmartyLooksUpAControlTemplateInTheGivenDirectoriesInTheirOrder(): void
+    {
+        $first = $this->createTemplateDirectory(templates: ['other.tpl' => 'other']);
+        $second = $this->createTemplateDirectory(templates: ['probe.tpl' => 'second:{$id}']);
+        $third = $this->createTemplateDirectory(templates: ['probe.tpl' => 'third:{$id}']);
+
+        $renderer = new TwigRenderer(templateDirectories: [$first, $second, $third]);
+
+        $this->assertSame(
+            'second:agree',
+            $renderer->renderControlTemplate(templateName: 'probe.tpl', vars: ['id' => 'agree'])
+        );
+    }
+
     public function testTheLibreBookingExtensionIsRegistered(): void
     {
         $this->assertTrue((new TwigRenderer())->environment()->hasExtension(LibreBookingExtension::class));
