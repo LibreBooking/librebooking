@@ -193,6 +193,9 @@ class TwigRenderer implements TemplateRenderer
             foreach ($this->addedTemplateDirectories as $dir) {
                 $this->smartyFallback->addTemplateDirectory(dir: $dir);
             }
+            foreach ($this->vars as $name => $value) {
+                $this->smartyFallback->assign(name: $name, value: $value);
+            }
         }
 
         return $this->smartyFallback;
