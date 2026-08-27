@@ -32,6 +32,13 @@ class LibreBookingExtension extends AbstractExtension
 
     private const ICON_FILTER = '<i class="bi bi-search"></i> ';
 
+    private const CONTROL_PATH = 'Controls/';
+
+    /**
+     * Letters, digits and underscores, and nothing after them.
+     */
+    private const CONTROL_NAME_PATTERN = '/^\w+$/D';
+
     private const TEXTBOX_CLASS = 'form-control form-control-sm';
 
     private const DEFAULT_INPUT_TYPE = 'text';
@@ -95,7 +102,8 @@ class LibreBookingExtension extends AbstractExtension
      * @param TemplateRenderer $renderer the renderer of the templates that
      *                                   use this extension. It has the
      *                                   validators that the validator
-     *                                   function reads
+     *                                   function reads, and it renders the
+     *                                   templates of the controls
      * @param string $rootPath the path from the requested page back to
      *                         Web/, which html_link and the functions for
      *                         scripts and stylesheets put in front of a
@@ -123,6 +131,9 @@ class LibreBookingExtension extends AbstractExtension
             new TwigFunction(name: 'filter_button', callable: $this->filterButton(...), options: self::RETURNS_HTML),
             new TwigFunction(name: 'ok_button', callable: $this->okButton(...), options: self::RETURNS_HTML),
             new TwigFunction(name: 'indicator', callable: self::indicator(...), options: self::RETURNS_HTML),
+
+            // A control writes its own HTML
+            new TwigFunction(name: 'control', callable: $this->control(...), options: self::RETURNS_HTML),
 
             // Forms and validation. See formKey() for the names of form fields
             new TwigFunction(name: 'validator', callable: $this->validator(...), options: self::RETURNS_HTML),
@@ -443,6 +454,60 @@ class LibreBookingExtension extends AbstractExtension
             self::escapeOnce($class),
             $show ? '' : 'd-none'
         );
+    }
+
+    /**
+     * Replaces the Smarty control plugin, SmartyPage::DisplayControl(): the
+     * HTML of a control, such as a date picker or the input of a custom
+     * attribute.
+     *
+     * A Smarty plugin takes any extra parameter as a variable of the
+     * control. Here a template passes those in $params.
+     *
+     * The control writes its HTML itself, directly or with a template of
+     * its own, which the renderer of this extension renders. That HTML is
+     * returned as it is.
+     *
+     * @param string $type the name of a class in Controls/, as in
+     *                     'CaptchaControl'
+     * @param array<string, mixed> $params the variables of the control
+     * @throws InvalidArgumentException when $type is not such a name
+     */
+    private function control(string $type, array $params = []): string
+    {
+        $control = $this->createControl(type: $type);
+        foreach ($params as $name => $value) {
+            $control->Set(var: $name, value: $value);
+        }
+
+        ob_start();
+        try {
+            $control->PageLoad();
+
+            return (string) ob_get_contents();
+        } finally {
+            ob_end_clean();
+        }
+    }
+
+    /**
+     * The file of a control is only loaded for a name that is one word, so
+     * that a name cannot lead to a file outside of Controls/.
+     *
+     * @throws InvalidArgumentException
+     */
+    private function createControl(string $type): Control
+    {
+        $file = ROOT_DIR . self::CONTROL_PATH . $type . '.php';
+        if (preg_match(pattern: self::CONTROL_NAME_PATTERN, subject: $type) === 1 && is_file($file)) {
+            require_once $file;
+
+            if (is_subclass_of(object_or_class: $type, class: Control::class)) {
+                return new $type($this->renderer);
+            }
+        }
+
+        throw new InvalidArgumentException(sprintf('"%s" is not the name of a control.', $type));
     }
 
     /**
