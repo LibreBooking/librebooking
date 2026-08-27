@@ -147,6 +147,15 @@ class TwigRenderer implements TemplateRenderer
         return $this->validators;
     }
 
+    /**
+     * Uses the validators of the page being rendered, so the validator
+     * functions in its templates see the ones the page registered.
+     */
+    public function shareValidators(PageValidators $validators): void
+    {
+        $this->validators = $validators;
+    }
+
     public function isValid(): bool
     {
         try {
