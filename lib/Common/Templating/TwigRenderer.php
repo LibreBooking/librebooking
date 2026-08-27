@@ -1,5 +1,6 @@
 <?php
 
+use LibreBooking\Common\Templating\EngineSelector;
 use LibreBooking\Common\Templating\TemplateRenderer;
 use LibreBooking\Common\Templating\TwigEnvironmentFactory;
 
@@ -7,17 +8,14 @@ use LibreBooking\Common\Templating\TwigEnvironmentFactory;
  * Renders templates with Twig.
  *
  * Templates are looked up in tpl/ and in the directory of the language that
- * was current when the renderer was created.
+ * was current when the renderer was created, unless it is created with
+ * other directories.
  *
  * While the templates are being migrated, the template of a control that
  * has no .twig file yet is rendered by Smarty: see renderControlTemplate().
  */
 class TwigRenderer implements TemplateRenderer
 {
-    private const SMARTY_EXTENSION = '.tpl';
-
-    private const TWIG_EXTENSION = '.twig';
-
     private \Twig\Environment $twig;
 
     /**
@@ -39,6 +37,13 @@ class TwigRenderer implements TemplateRenderer
     private string $language;
 
     /**
+     * The directories given to the constructor, if any.
+     *
+     * @var string[]|null
+     */
+    private ?array $givenTemplateDirectories;
+
+    /**
      * The directories given to addTemplateDirectory(), for the Smarty
      * fallback.
      *
@@ -57,12 +62,22 @@ class TwigRenderer implements TemplateRenderer
 
     /**
      * @param string $rootPath the path from the requested page back to Web/, which links are built from
+     * @param string[]|null $templateDirectories the directories to look
+     *                                           templates up in, in the
+     *                                           order they are searched.
+     *                                           Without them: tpl/ and the
+     *                                           directory of the current
+     *                                           language
      */
-    public function __construct(?Resources $resources = null, string $rootPath = '')
-    {
+    public function __construct(
+        ?Resources $resources = null,
+        string $rootPath = '',
+        ?array $templateDirectories = null
+    ) {
         $resources ??= Resources::GetInstance();
         $this->resources = $resources;
         $this->rootPath = $rootPath;
+        $this->givenTemplateDirectories = $templateDirectories;
         // No language is loaded when the configured one is not supported
         $language = $resources->CurrentLanguage;
         $this->language = is_string(value: $language) ? $language : '';
@@ -154,27 +169,13 @@ class TwigRenderer implements TemplateRenderer
      */
     public function renderControlTemplate(string $templateName, array $vars): string
     {
-        $twigName = self::twigNameFor(templateName: $templateName);
+        $twigName = EngineSelector::twigName(templateName: $templateName);
 
         if ($twigName === $templateName || $this->twig->getLoader()->exists(name: $twigName)) {
             return $this->twig->render(name: $twigName, context: $vars);
         }
 
         return $this->smartyFallback()->renderControlTemplate(templateName: $templateName, vars: $vars);
-    }
-
-    /**
-     * The name of the .twig template that replaces a .tpl one. Any other
-     * name is returned as it is.
-     */
-    private static function twigNameFor(string $templateName): string
-    {
-        if (!str_ends_with(haystack: $templateName, needle: self::SMARTY_EXTENSION)) {
-            return $templateName;
-        }
-
-        return substr(string: $templateName, offset: 0, length: -strlen(self::SMARTY_EXTENSION))
-            . self::TWIG_EXTENSION;
     }
 
     /**
@@ -198,14 +199,14 @@ class TwigRenderer implements TemplateRenderer
     }
 
     /**
-     * The directories that every renderer has, in the order they are
-     * searched.
+     * The directories that the renderer has from its creation, in the order
+     * they are searched.
      *
      * @return string[]
      */
     private function templateDirectories(): array
     {
-        return [
+        return $this->givenTemplateDirectories ?? [
             ROOT_DIR . 'tpl',
             ROOT_DIR . 'lang/' . $this->language,
         ];
@@ -214,6 +215,15 @@ class TwigRenderer implements TemplateRenderer
     public function validators(): PageValidators
     {
         return $this->validators;
+    }
+
+    /**
+     * Uses the validators of the page being rendered, so the validator
+     * functions in its templates see the ones the page registered.
+     */
+    public function shareValidators(PageValidators $validators): void
+    {
+        $this->validators = $validators;
     }
 
     public function isValid(): bool

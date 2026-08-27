@@ -4,12 +4,33 @@ declare(strict_types=1);
 
 require_once(ROOT_DIR . 'Pages/Page.php');
 
+use LibreBooking\Common\Templating\TemplateEngine;
 use LibreBooking\Common\Templating\TemplateRenderer;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 class PageTest extends TestBase
 {
+    private const ENGLISH = 'en_us';
+
+    private const FRENCH = 'fr_fr';
+
+    /**
+     * The depth of a page in a directory of a directory of Web/.
+     */
+    private const NESTED_PAGE_DEPTH = 2;
+
+    /**
+     * Random bytes in the name of a fixture file, enough to keep the names
+     * of concurrent test runs apart.
+     */
+    private const UNIQUE_NAME_BYTES = 8;
+
     private string $tempDir = '';
+
+    /**
+     * @var string[]
+     */
+    private array $localizedTemplates = [];
 
     public function setUp(): void
     {
@@ -24,6 +45,8 @@ class PageTest extends TestBase
     {
         // Clean up temp files
         $this->removeDirectory($this->tempDir);
+        array_map(callback: unlink(...), array: $this->localizedTemplates);
+        $this->localizedTemplates = [];
         parent::tearDown();
     }
 
@@ -657,6 +680,170 @@ class PageTest extends TestBase
 
         $this->assertFalse($page->Renderer()->isValid());
         $this->assertSame(['failing' => $failing], $page->Renderer()->validators()->GetFailed());
+    }
+
+    /**
+     * @param array<string, string> $templates template source by file name
+     */
+    #[DataProvider('engineSelections')]
+    public function testDisplaySelectsTheEngineOfATemplate(
+        TemplateEngine $engine,
+        array $templates,
+        string $expected
+    ): void {
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::TEMPLATE_ENGINE, value: $engine->value);
+        $page = $this->createDisplayingPage(directories: [$templates]);
+        $page->Set(var: 'greeting', value: 'hello');
+
+        $this->assertSame($expected, $page->Render(templateName: 'probe.tpl'));
+    }
+
+    /**
+     * @return array<string, array{TemplateEngine, array<string, string>, string}>
+     */
+    public static function engineSelections(): array
+    {
+        $smarty = ['probe.tpl' => 'smarty:{$greeting}'];
+        $both = $smarty + ['probe.twig' => 'twig:{{ greeting }}'];
+
+        return [
+            'Smarty is configured and the template is migrated' => [TemplateEngine::SMARTY, $both, 'smarty:hello'],
+            'Twig is configured and the template is migrated' => [TemplateEngine::TWIG, $both, 'twig:hello'],
+            'Twig is configured and the template is not migrated' => [TemplateEngine::TWIG, $smarty, 'smarty:hello'],
+        ];
+    }
+
+    public function testTwigTemplateIsTakenFromTheFirstDirectoryThatHasIt(): void
+    {
+        $this->useTwig();
+        $page = $this->createDisplayingPage(directories: [
+            ['other.twig' => 'other'],
+            ['probe.twig' => 'second'],
+            ['probe.twig' => 'third'],
+        ]);
+
+        $this->assertSame('second', $page->Render(templateName: 'probe.tpl'));
+    }
+
+    /**
+     * Smarty keeps the directory of the language that was current when the
+     * page was created. Twig has to show the same template.
+     */
+    public function testTwigTemplateIsTheOneOfTheLanguageThatThePageWasCreatedWith(): void
+    {
+        $this->useTwig();
+        $name = 'PageTest' . bin2hex(random_bytes(self::UNIQUE_NAME_BYTES));
+        $this->createLocalizedTemplate(language: self::ENGLISH, name: $name . '.twig', source: 'english');
+        $this->createLocalizedTemplate(language: self::FRENCH, name: $name . '.twig', source: 'french');
+
+        $this->fakeResources->CurrentLanguage = self::ENGLISH;
+        $page = $this->createDisplayingPage(directories: []);
+        $this->fakeResources->CurrentLanguage = self::FRENCH;
+
+        $this->assertSame('english', $page->Render(templateName: $name . '.tpl'));
+    }
+
+    public function testTwigTemplateSeesTheValidatorsOfThePage(): void
+    {
+        $this->useTwig();
+        $page = $this->createDisplayingPage(directories: [
+            ['probe.twig' => "[{{ validator('failing', 'Failed') }}|{{ validator('passing', 'Passed') }}]"],
+        ]);
+        $failing = new FakeValidator();
+        $failing->_IsValid = false;
+        $passing = new FakeValidator();
+        $passing->_IsValid = true;
+        $page->RegisterValidator(validatorId: 'failing', validator: $failing);
+        $page->RegisterValidator(validatorId: 'passing', validator: $passing);
+
+        $this->assertSame('[<li>Failed</li>|]', $page->Render(templateName: 'probe.tpl'));
+    }
+
+    public function testTwigTemplateBuildsAddressesFromThePathOfThePage(): void
+    {
+        $this->useTwig();
+        $page = $this->createDisplayingPage(
+            directories: [['probe.twig' => "{{ jsfile('probe.js') }}"]],
+            pageDepth: self::NESTED_PAGE_DEPTH
+        );
+
+        $this->assertSame(
+            '<script type="text/javascript" src="' . str_repeat(string: '../', times: self::NESTED_PAGE_DEPTH)
+                . 'scripts/probe.js?v=' . Configuration::VERSION . '"></script>',
+            $page->Render(templateName: 'probe.tpl')
+        );
+    }
+
+    private function useTwig(): void
+    {
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::TEMPLATE_ENGINE, value: TemplateEngine::TWIG->value);
+    }
+
+    /**
+     * A page that looks for its templates in new directories with the given
+     * templates, after tpl/ and the directory of the language.
+     *
+     * @param array<int, array<string, string>> $directories for each
+     *                                                       directory, in the
+     *                                                       order they are
+     *                                                       searched, the
+     *                                                       template source
+     *                                                       by file name
+     */
+    private function createDisplayingPage(array $directories, int $pageDepth = 0): object
+    {
+        // Without the template cache nothing is written to tpl_c/twig
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::CACHE_TEMPLATES, value: false);
+
+        $paths = [];
+        foreach ($directories as $index => $templates) {
+            $path = $this->tempDir . '/templates' . $index;
+            mkdir($path);
+            foreach ($templates as $name => $source) {
+                file_put_contents(filename: $path . '/' . $name, data: $source);
+            }
+            $paths[] = $path;
+        }
+
+        return new class (templateDirectories: $paths, pageDepth: $pageDepth) extends Page {
+            /**
+             * @param string[] $templateDirectories
+             */
+            public function __construct(array $templateDirectories, int $pageDepth)
+            {
+                parent::__construct(pageDepth: $pageDepth);
+                foreach ($templateDirectories as $directory) {
+                    $this->smarty->AddTemplateDirectory(templateDirectory: $directory);
+                }
+            }
+
+            public function PageLoad()
+            {
+            }
+
+            public function Render(string $templateName): string
+            {
+                ob_start();
+                try {
+                    $this->Display($templateName);
+
+                    return (string) ob_get_contents();
+                } finally {
+                    ob_end_clean();
+                }
+            }
+        };
+    }
+
+    /**
+     * The file is in the directory of the language, next to its real
+     * templates, and is deleted after the test.
+     */
+    private function createLocalizedTemplate(string $language, string $name, string $source): void
+    {
+        $file = ROOT_DIR . 'lang/' . $language . '/' . $name;
+        file_put_contents(filename: $file, data: $source);
+        $this->localizedTemplates[] = $file;
     }
 
     private function CreateFormReadingPage(): object
