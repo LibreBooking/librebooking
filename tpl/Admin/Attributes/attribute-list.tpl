@@ -87,7 +87,7 @@
 		attributeList[{$attribute->Id()}] = {
 		id: {$attribute->Id()},
 		label: "{$attribute->Label()|escape:'javascript'}",
-		required: {$attribute->Required()},
+		required: {if $attribute->Required()}1{else}0{/if},
 		regex: "{$attribute->Regex()|escape:'javascript'}",
 		possibleValues: "{$attribute->PossibleValues()|escape:'javascript'}",
 		type: "{$attribute->Type()}",
