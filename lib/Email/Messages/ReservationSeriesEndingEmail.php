@@ -49,8 +49,8 @@ class ReservationSeriesEndingEmail extends EmailMessage
     public function Body()
     {
         $this->Set('ResourceName', $this->reservationSeries->Resource()->GetName());
-        $this->Set('Title', $this->reservationSeries->Title());
-        $this->Set('Description', $this->reservationSeries->Description());
+        $this->Set('Title', self::EscapeHtml($this->reservationSeries->Title()));
+        $this->Set('Description', self::EscapeHtml($this->reservationSeries->Description()));
         $this->Set('StartDate', $this->currentInstance->StartDate()->ToTimezone($this->timezone));
         $this->Set('EndDate', $this->currentInstance->EndDate()->ToTimezone($this->timezone));
         $this->Set('ReservationUrl', sprintf('%s?%s=%s', Pages::RESERVATION, QueryStringKeys::REFERENCE_NUMBER, $this->currentInstance->ReferenceNumber()));

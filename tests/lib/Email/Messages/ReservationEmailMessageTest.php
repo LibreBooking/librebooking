@@ -19,6 +19,9 @@ require_once(ROOT_DIR . 'lib/Email/Messages/ParticipantAddedEmail.php');
 
 class ReservationEmailMessageTest extends TestBase
 {
+    private const TITLE = '<img src=x onerror=alert(1)> &quot;legacy&quot;';
+    private const DESCRIPTION = "<a href=\"https://evil.example\">Verify</a>\nSmith &amp; Sons";
+
     public function setUp(): void
     {
         parent::setup();
@@ -391,6 +394,25 @@ class ReservationEmailMessageTest extends TestBase
         $this->assertStringNotContainsString('&amp;amp;', $body);
     }
 
+    public function testBodyEscapesTitleAndDescriptionWithoutDoubleEncoding()
+    {
+        $series = $this->Series(new TestReservation(), self::TITLE, self::DESCRIPTION);
+
+        $message = new ReservationCreatedEmail($this->Owner(), $series, 'en_us', new FakeAttributeRepository(), new FakeUserRepository());
+
+        $this->AssertTitleAndDescriptionEscaped($message->Body());
+    }
+
+    public function testAdminBodyEscapesTitleAndDescriptionWithoutDoubleEncoding()
+    {
+        $series = $this->Series(new TestReservation(), self::TITLE, self::DESCRIPTION);
+
+        $admin = new UserDto(10, 'Admin', 'User', 'admin@example.com', null, 'en_us');
+        $message = new ReservationCreatedEmailAdmin($admin, $this->Owner(), $series, $series->Resource(), new FakeAttributeRepository());
+
+        $this->AssertTitleAndDescriptionEscaped($message->Body());
+    }
+
     public function testParticipantsForwardUserMembersWithEscapedStrings()
     {
         $instance = new TestReservation();
@@ -446,7 +468,17 @@ class ReservationEmailMessageTest extends TestBase
         return $owner;
     }
 
-    private function Series(TestReservation $instance): TestReservationSeries
+    private function AssertTitleAndDescriptionEscaped(string $body): void
+    {
+        $this->assertStringContainsString('&lt;img src=x onerror=alert(1)&gt; &quot;legacy&quot;', $body);
+        $this->assertStringContainsString("&lt;a href=&quot;https://evil.example&quot;&gt;Verify&lt;/a&gt;<br />\nSmith &amp; Sons", $body);
+        $this->assertStringNotContainsString('<img src=x', $body);
+        $this->assertStringNotContainsString('<a href="https://evil.example"', $body);
+        $this->assertStringNotContainsString('&amp;quot;', $body);
+        $this->assertStringNotContainsString('&amp;amp;', $body);
+    }
+
+    private function Series(TestReservation $instance, string $title = 'Title', string $description = 'Description'): TestReservationSeries
     {
         $this->fakeResources->SetDateFormat('reservation_email', 'Y-m-d H:i');
         $this->fakeResources->SetDateFormat('google', 'Ymd\THis\Z');
@@ -457,8 +489,8 @@ class ReservationEmailMessageTest extends TestBase
         $series = new TestReservationSeries();
         $series->WithOwnerId(1);
         $series->WithResource($resource);
-        $series->WithTitle('Title');
-        $series->WithDescription('Description');
+        $series->WithTitle($title);
+        $series->WithDescription($description);
         $series->WithCurrentInstance($instance);
 
         return $series;
