@@ -126,6 +126,58 @@ class EmbeddedCalendarPresenterTest extends TestBase
         $this->assertTrue($this->page->_MonthDisplayed);
         $this->assertEquals(new DateRange($first, $last), $this->reservationRepository->_LastRange, 'end date at midnnight of next day to get all of last days reservations');
     }
+
+    public function testTitleFormatterEscapesTitleUserAndResource()
+    {
+        $this->fakeConfig->SetKey(ConfigKeys::PRIVACY_HIDE_USER_DETAILS, 'false');
+        $this->fakeConfig->SetKey(ConfigKeys::PRIVACY_HIDE_RESERVATION_DETAILS, 'false');
+        $payload = '<img src=x onerror=alert(1)>';
+        $reservation = $this->GetReservationListItem($payload, $payload, $payload);
+        $formatter = new EmbeddedCalendarTitleFormatter('UTC', 'agenda', 'title,user,resource');
+
+        $label = $formatter->Format($reservation, Date::Now());
+
+        $this->assertStringNotContainsString('<img', $label);
+        $this->assertSame(3, substr_count($label, '&lt;img src=x onerror=alert(1)&gt;'));
+        $this->assertSame(3, substr_count($label, '<br/>'));
+    }
+
+    public function testTitleFormatterDoesNotDoubleEncodeLegacyValues()
+    {
+        $this->fakeConfig->SetKey(ConfigKeys::PRIVACY_HIDE_USER_DETAILS, 'false');
+        $this->fakeConfig->SetKey(ConfigKeys::PRIVACY_HIDE_RESERVATION_DETAILS, 'false');
+        $reservation = $this->GetReservationListItem('say &quot;hi&quot; & bye', 'user', 'resource');
+        $formatter = new EmbeddedCalendarTitleFormatter('UTC', 'agenda', 'title');
+
+        $label = $formatter->Format($reservation, Date::Now());
+
+        $this->assertStringContainsString('say &quot;hi&quot; &amp; bye', $label);
+        $this->assertStringNotContainsString('&amp;quot;', $label);
+    }
+
+    public function testTitleFormatterHidesTitleAndUserWhenPrivacyEnabled()
+    {
+        $this->fakeConfig->SetKey(ConfigKeys::PRIVACY_HIDE_USER_DETAILS, 'true');
+        $this->fakeConfig->SetKey(ConfigKeys::PRIVACY_HIDE_RESERVATION_DETAILS, 'true');
+        $reservation = $this->GetReservationListItem('secret title', 'secret', 'resource name');
+        $formatter = new EmbeddedCalendarTitleFormatter('UTC', 'agenda', 'title,user,resource');
+
+        $label = $formatter->Format($reservation, Date::Now());
+
+        $this->assertStringNotContainsString('secret', $label);
+        $this->assertStringContainsString('<br/>resource name', $label);
+    }
+
+    private function GetReservationListItem(string $title, string $firstName, string $resourceName): ReservationListItem
+    {
+        $view = new TestReservationItemView(1, Date::Now(), Date::Now());
+        $view->Title = $title;
+        $view->FirstName = $firstName;
+        $view->LastName = '';
+        $view->ResourceName = $resourceName;
+
+        return new ReservationListItem($view);
+    }
 }
 
 class FakeEmbeddedCalendarPage extends FakePageBase implements IEmbeddedCalendarPage

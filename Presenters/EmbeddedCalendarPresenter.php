@@ -278,9 +278,9 @@ class EmbeddedCalendarTitleFormatter
         $allowRevervation = !Configuration::Instance()->GetKey(ConfigKeys::PRIVACY_HIDE_RESERVATION_DETAILS, new BooleanConverter());
 
         $dateText = $this->GetDateText($reservation, $boundDate);
-        $title = $reservation->GetTitle();
-        $resourceName = $reservation->GetResourceName();
-        $userName = $reservation->GetUserName();
+        $title = $this->Escape($reservation->GetTitle());
+        $resourceName = $this->Escape($reservation->GetResourceName());
+        $userName = $this->Escape($reservation->GetUserName());
         if (!$allowUser) {
             $userName = '';
         }
@@ -293,6 +293,15 @@ class EmbeddedCalendarTitleFormatter
         $format = str_replace('resource', !empty($resourceName) ? '<br/>' . $resourceName : '', $format);
 
         return $format;
+    }
+
+    /**
+     * The formatted label is rendered as raw HTML, so escape user-supplied
+     * values without double-encoding legacy entity-encoded rows.
+     */
+    private function Escape($value): string
+    {
+        return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8', false);
     }
 
     /**
