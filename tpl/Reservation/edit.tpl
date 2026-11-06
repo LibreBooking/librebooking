@@ -24,7 +24,7 @@
                         {translate key='AddToOutlook'}</a>
                 </li>
                 <li>
-                    <a href="http://www.google.com/calendar/event?action=TEMPLATE&text={$ReservationTitle|unescape:'html'|escape:'url'}&dates={formatdate date=$StartDate->ToUtc() key=google}/{formatdate date=$EndDate->ToUtc() key=google}&ctz={$StartDate->Timezone()}&details={$Description|unescape:'html'|escape:'url'}&location={$Resource->Name|unescape:'html'|escape:'url'}&trp=false&sprop=&sprop=name:"
+                    <a href="https://www.google.com/calendar/event?action=TEMPLATE&text={$ReservationTitle|unescape:'html'|escape:'url'}&dates={formatdate date=$StartDate->ToUtc() key=google}/{formatdate date=$EndDate->ToUtc() key=google}&ctz={$StartDate->Timezone()}&details={$Description|escape:'html':'UTF-8':false|escape:'url'}&location={$Resource->Name|unescape:'html'|escape:'url'}&trp=false&sprop=&sprop=name:"
                         target="_blank" rel="nofollow" class="dropdown-item">
                         <span class="bi bi-google"></span>
                         {translate key='AddToGoogleCalendar'}</a>
