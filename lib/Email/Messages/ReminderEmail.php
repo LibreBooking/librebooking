@@ -33,8 +33,8 @@ abstract class ReminderEmail extends EmailMessage
         $this->Set('StartDate', $this->reminder->StartDate()->ToTimezone($this->reminder->Timezone()));
         $this->Set('EndDate', $this->reminder->EndDate()->ToTimezone($this->reminder->Timezone()));
         $this->Set('ResourceName', $this->reminder->ResourceNames());
-        $this->Set('Title', $this->reminder->Title());
-        $this->Set('Description', $this->reminder->Description());
+        $this->Set('Title', self::EscapeHtml($this->reminder->Title()));
+        $this->Set('Description', self::EscapeHtml($this->reminder->Description()));
         $this->Set('ReservationUrl', sprintf(
             '%s?%s=%s',
             Pages::RESERVATION,

@@ -34,8 +34,8 @@ class MissedCheckinEmail extends EmailMessage
         $this->Set('StartDate', $this->reservation->StartDate->ToTimezone($this->reservation->OwnerTimezone));
         $this->Set('EndDate', $this->reservation->EndDate->ToTimezone($this->reservation->OwnerTimezone));
         $this->Set('ResourceName', $this->reservation->ResourceName);
-        $this->Set('Title', $this->reservation->Title);
-        $this->Set('Description', $this->reservation->Description);
+        $this->Set('Title', self::EscapeHtml($this->reservation->Title));
+        $this->Set('Description', self::EscapeHtml($this->reservation->Description));
         $this->Set('IsAutoRelease', $this->reservation->AutoReleaseMinutes != null);
         $this->Set('AutoReleaseTime', $this->reservation->StartDate->AddMinutes($this->reservation->AutoReleaseMinutes));
         $this->Set('ReservationUrl', sprintf(

@@ -109,8 +109,8 @@ abstract class ReservationEmailMessage extends EmailMessage
             $this->Set('ResourceImage', $resourceImage);
         }
 
-        $this->Set('Title', $this->reservationSeries->Title());
-        $this->Set('Description', $this->reservationSeries->Description());
+        $this->Set('Title', self::EscapeHtml($this->reservationSeries->Title()));
+        $this->Set('Description', self::EscapeHtml($this->reservationSeries->Description()));
 
         $repeatVariables = $context->GetRecurrenceInstances($this->timezone);
         $this->Set('RepeatDates', $repeatVariables['RepeatDates']);

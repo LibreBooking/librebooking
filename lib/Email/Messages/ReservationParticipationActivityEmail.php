@@ -64,8 +64,8 @@ class ReservationParticipationActivityEmail extends EmailMessage
         $this->Set('StartDate', $currentInstance->StartDate()->ToTimezone($this->timezone));
         $this->Set('EndDate', $currentInstance->EndDate()->ToTimezone($this->timezone));
         $this->Set('ResourceName', $this->series->Resource()->GetName());
-        $this->Set('Title', $this->series->Title());
-        $this->Set('Description', $this->series->Description());
+        $this->Set('Title', self::EscapeHtml($this->series->Title()));
+        $this->Set('Description', self::EscapeHtml($this->series->Description()));
         $this->Set('ReservationUrl', sprintf('%s?%s=%s', Pages::RESERVATION, QueryStringKeys::REFERENCE_NUMBER, $currentInstance->ReferenceNumber()));
         $this->Set('ParticipantDetails', self::EscapeHtml($this->participantDetails));
         $this->Set('InvitationAction', $this->invitationAction);
