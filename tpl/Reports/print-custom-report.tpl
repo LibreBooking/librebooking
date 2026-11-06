@@ -29,7 +29,7 @@
 			<tr>
 				{foreach from=$Definition->GetRow($row) item=data name=dataIterator}
 					{if $ReportCsvColumnView->ShouldShowCell($smarty.foreach.dataIterator.index)}
-						<td>{$data->Value()|escape}&nbsp;</td>
+						<td>{$data->Value()|escape:'html':'UTF-8':false}&nbsp;</td>
 					{/if}
 				{/foreach}
 			</tr>

@@ -57,7 +57,7 @@
         {capture "title"}
             {if !$hideDetails && $isResourcePermitted}
                 <div class="title">{translate key=Title}:
-                    {if $title neq ''}{$title|escape:'html'}{else}{translate key=NoTitleLabel}{/if}</div>
+                    {if $title neq ''}{$title|escape:'html':'UTF-8':false}{else}{translate key=NoTitleLabel}{/if}</div>
             {/if}
         {/capture}
         {$formatter->Add('title', $smarty.capture.title)}
@@ -108,7 +108,7 @@
         {capture "description"}
             {if !$hideDetails && $isResourcePermitted}
                 <div class="summary">{translate key=Description}:
-                    {if $summary neq ''}{$summary|truncate:300:"..."|escape:'html'|nl2br}{else}{translate key=NoDescriptionLabel}{/if}
+                    {if $summary neq ''}{$summary|truncate:300:"..."|escape:'html':'UTF-8':false|nl2br}{else}{translate key=NoDescriptionLabel}{/if}
                 </div>
             {/if}
         {/capture}

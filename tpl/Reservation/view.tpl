@@ -135,7 +135,7 @@
                             <label class="fw-bold">{translate key='ReservationDescription'}</label>
                             {if $Description neq ''}
                                 <br />
-                                {$Description|nl2br}
+                                {$Description|escape:'html':'UTF-8':false|nl2br}
                             {else}
                                 <span class="no-data fst-italic">{translate key='None'}</span>
                             {/if}

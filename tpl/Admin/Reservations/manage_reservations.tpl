@@ -238,9 +238,9 @@
 									{*{/if}*}
 								</td>
 								<td><span
-										class="reservationTitle">{if !empty($reservation->Title)}{$reservation->Title|escape:'html'}{else}{translate key='NoTitleLabel'}{/if}</span>
+										class="reservationTitle">{if !empty($reservation->Title)}{$reservation->Title|escape:'html':'UTF-8':false}{else}{translate key='NoTitleLabel'}{/if}</span>
 								</td>
-								<td class="description">{$reservation->Description|escape:'html'}</td>
+								<td class="description">{$reservation->Description|escape:'html':'UTF-8':false}</td>
 								<td class="date">
 									{formatdate date=$reservation->StartDate timezone=$Timezone key=short_reservation_date}
 								</td>

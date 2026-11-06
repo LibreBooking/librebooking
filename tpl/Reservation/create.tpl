@@ -311,7 +311,7 @@
                             {/if}
                         </label>
                         <textarea id="description" name="{FormKeys::DESCRIPTION}" class="form-control has-feedback"
-                            {if $DescriptionRequired}required="required" {/if}>{$Description}</textarea>
+                            {if $DescriptionRequired}required="required" {/if}>{$Description|escape:'html':'UTF-8':false}</textarea>
                     </div>
 
                 </div>

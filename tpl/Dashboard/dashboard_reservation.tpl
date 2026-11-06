@@ -6,7 +6,7 @@
     id="{$reservation->ReferenceNumber}">
     {*doesn't show pending approval reservations as orange in the Pending Approval Reservations displayer in the dashboard*}
     <div class="col-sm-3 col-12"><span class="reservationTitle" data-bs-custom-class="respopup-tooltip"
-            data-bs-html="true">{$reservation->Title|escape:'html'|default:$DefaultTitle}</span></div>
+            data-bs-html="true">{$reservation->Title|escape:'html':'UTF-8':false|default:$DefaultTitle}</span></div>
     <div class="col-sm-3 col-12">
         {fullname first=$reservation->FirstName|default:''|unescape:'html' last=$reservation->LastName|default:''|unescape:'html' ignorePrivacy=$reservation->IsUserOwner($UserId)}
         {if !$reservation->IsUserOwner($UserId)}<i class="bi bi-people-fill"></i> {/if}</div>
