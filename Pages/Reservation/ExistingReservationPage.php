@@ -204,7 +204,8 @@ class ExistingReservationPage extends ReservationPage implements IExistingReserv
 
     public function SetTitle($title)
     {
-        $this->Set('ReservationTitle', htmlspecialchars($title));
+        // Titles are stored either HTML-encoded or raw, so do not encode existing entities
+        $this->Set('ReservationTitle', htmlspecialchars((string)$title, ENT_QUOTES, 'UTF-8', false));
     }
 
     public function SetDescription($description)
