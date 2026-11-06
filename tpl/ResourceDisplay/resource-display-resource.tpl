@@ -10,8 +10,8 @@
                     {$reservation->GetUserName()|escape:'html':'UTF-8':false}
                 </span>
             </div>
-            <div class="fw-bold text-truncate" title="{$reservation->GetTitle()|default:$NoTitle}">
-                {$reservation->GetTitle()|default:$NoTitle}
+            <div class="fw-bold text-truncate" title="{$reservation->GetTitle()|default:$NoTitle|escape:'html':'UTF-8':false}">
+                {$reservation->GetTitle()|default:$NoTitle|escape:'html':'UTF-8':false}
             </div>
         </div>
     </div>

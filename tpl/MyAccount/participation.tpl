@@ -28,7 +28,7 @@
 						{assign var=referenceNumber value=$reservation->ReferenceNumber}
 						<tr>
 							<td><span class="reservationTitle"
-									data-reference-number="{$referenceNumber|escape:'html'}">{if !empty($reservation->Title)}{$reservation->Title|escape:'html'}{else}{translate key='NoTitleLabel'}{/if}</span>
+									data-reference-number="{$referenceNumber|escape:'html'}">{if !empty($reservation->Title)}{$reservation->Title|escape:'html':'UTF-8':false}{else}{translate key='NoTitleLabel'}{/if}</span>
 							</td>
 							<td>
 								<a href="{Pages::RESERVATION}?{QueryStringKeys::REFERENCE_NUMBER}={$referenceNumber}"
