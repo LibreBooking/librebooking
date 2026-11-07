@@ -7,7 +7,7 @@
     {/if}
     <td {$spantype|default:'col'}span="{$Slot->PeriodSpan()}" class="reserved {$class} {$OwnershipClass} clickres slot"
         resid="{$Slot->Id()}" {$color} {if $Draggable}draggable="true" {/if} data-resourceId="{$ResourceId}"
-        id="{$Slot->Id()}|{$Slot->Date()->Format('Ymd')}">{$Slot->Label($SlotLabelFactory)|escapequotes}</td>
+        id="{$Slot->Id()}|{$Slot->Date()->Format('Ymd')}">{$Slot->Label($SlotLabelFactory)|escape:'html':'UTF-8':false}</td>
 {/function}
 
 {function name=displayMyReserved}
@@ -30,7 +30,7 @@
 {function name=displayPastTime}
     <td {$spantype|default:'col'}span="{$Slot->PeriodSpan()}" ref="{$SlotRef}" class="pasttime slot"
         draggable="{$CanViewAdmin}" resid="{$Slot->Id()}" data-resourceId="{$ResourceId}">
-        {$Slot->Label($SlotLabelFactory)|escapequotes}</td>
+        {$Slot->Label($SlotLabelFactory)|escape:'html':'UTF-8':false}</td>
 {/function}
 
 {function name=displayReservable}
@@ -46,7 +46,7 @@
 
 {function name=displayUnreservable}
     <td {$spantype|default:'col'}span="{$Slot->PeriodSpan()}" class="unreservable slot">
-        {$Slot->Label($SlotLabelFactory)|escape}</td>
+        {$Slot->Label($SlotLabelFactory)|escape:'html':'UTF-8':false}</td>
 {/function}
 
 <h1 id="scheduleName" class="text-center"></h1>
@@ -72,7 +72,7 @@
                                 {assign var=slotformat value=short_reservation_date}
                             {/if}
                             {formatdate date=$slot->EndDate() key=$slotformat}
-                            {$slot->Label($SlotLabelFactory)|escapequotes}
+                            {$slot->Label($SlotLabelFactory)|escape:'html':'UTF-8':false}
                         </div>
                     {/if}
                 {/foreach}
