@@ -149,7 +149,7 @@
                                                                             data-begin="{$slot->Begin()}"
                                                                             data-end="{$slot->End()}" class="slot {$class}"
                                                                             data-refnum="{$referenceNumber}">
-                                                                            {$slot->Label($SlotLabelFactory)|escape|default:'&nbsp;'}
+                                                                            {$slot->Label($SlotLabelFactory)|escape:'html':'UTF-8':false|default:'&nbsp;'}
                                                                         </td>
                                                                     {/foreach}
                                                                 </tr>
