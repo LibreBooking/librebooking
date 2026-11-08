@@ -21,10 +21,11 @@ class EmailMessageRendererTest extends TestBase
     }
 
     /**
-     * The primary renderer must be a TwigRenderer (engine-select wiring).
+     * With template.engine set to twig, the primary renderer is a TwigRenderer.
      */
     public function testEmailUsesTwigRendererAsPrimary(): void
     {
+        $this->fakeConfig->SetKey(ConfigKeys::TEMPLATE_ENGINE, 'twig');
         $msg = $this->makeMessage();
         $this->assertInstanceOf(TwigRenderer::class, $msg->exposeRenderer());
     }
@@ -37,6 +38,15 @@ class EmailMessageRendererTest extends TestBase
     {
         $msg = $this->makeMessage();
         $this->assertInstanceOf(SmartyPage::class, $msg->exposeBCEmail());
+    }
+
+    /**
+     * template.engine defaults to Smarty, so emails keep rendering with Smarty.
+     */
+    public function testEmailUsesSmartyRendererByDefault(): void
+    {
+        $msg = $this->makeMessage();
+        $this->assertInstanceOf(SmartyRenderer::class, $msg->exposeRenderer());
     }
 
     /**

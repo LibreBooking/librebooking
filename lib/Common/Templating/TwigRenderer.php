@@ -115,6 +115,10 @@ class TwigRenderer implements TemplateRenderer
 
     public function fetch(string $templateName): string
     {
+        if (TemplateEngineOverride::SmartyRequested()) {
+            return $this->smartyFallback()->fetch(templateName: $templateName);
+        }
+
         $twigCandidate = self::twigNameFor(templateName: $templateName);
         if ($this->twig->getLoader()->exists(name: $twigCandidate)) {
             return $this->twig->render(name: $twigCandidate, context: $this->vars);
@@ -139,6 +143,10 @@ class TwigRenderer implements TemplateRenderer
      */
     public function fetchLocalized(string $templateName, bool $enforceCustomTemplate): string
     {
+        if (TemplateEngineOverride::SmartyRequested()) {
+            return $this->smartyFallback()->fetchLocalized(templateName: $templateName, enforceCustomTemplate: $enforceCustomTemplate);
+        }
+
         $langPath = ROOT_DIR . 'lang/';
         $localizedPath = $langPath . $this->language;
         $customTemplateName = str_ends_with(haystack: $templateName, needle: '.tpl')
@@ -197,6 +205,10 @@ class TwigRenderer implements TemplateRenderer
 
     public function renderControlTemplate(string $templateName, array $vars): string
     {
+        if (TemplateEngineOverride::SmartyRequested()) {
+            return $this->smartyFallback()->renderControlTemplate(templateName: $templateName, vars: $vars);
+        }
+
         $twigCandidate = str_ends_with(haystack: $templateName, needle: '.tpl')
             ? substr(string: $templateName, offset: 0, length: -4) . '.twig'
             : $templateName;
@@ -223,6 +235,10 @@ class TwigRenderer implements TemplateRenderer
      */
     public function renderPartial(string $templateName, array $vars): string
     {
+        if (TemplateEngineOverride::SmartyRequested()) {
+            return $this->smartyFallback()->render(templateName: $templateName, vars: $vars);
+        }
+
         // Compute the .twig candidate: replace trailing .tpl with .twig, or use as-is.
         $twigCandidate = str_ends_with($templateName, '.tpl')
             ? substr($templateName, 0, -4) . '.twig'
