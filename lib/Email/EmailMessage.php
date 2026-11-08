@@ -1,5 +1,7 @@
 <?php
 
+use LibreBooking\Common\Templating\TemplateEngine;
+use LibreBooking\Common\Templating\TemplateEngineOverride;
 use LibreBooking\Common\Templating\TemplateRenderer;
 
 abstract class EmailMessage implements IEmailMessage
@@ -35,7 +37,10 @@ abstract class EmailMessage implements IEmailMessage
         if (!empty($languageCode)) {
             $resources->SetLanguage($languageCode); // switch BEFORE renderer is created
         }
-        $this->renderer = new TwigRenderer($resources);
+        // Twig only when selected (template.engine, or ?template_engine in debug mode)
+        $this->renderer = TemplateEngineOverride::selectedEngine() === TemplateEngine::TWIG
+            ? new TwigRenderer(resources: $resources)
+            : new SmartyRenderer(resources: $resources);
         // BC alias: kept for subclasses that call $this->email->FetchLocalized() directly
         // (e.g. ReportEmailMessage). Shares the same $resources instance so language is in sync.
         $this->email = (new SmartyRenderer($resources))->smarty();

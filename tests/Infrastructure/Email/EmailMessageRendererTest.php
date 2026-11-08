@@ -5,6 +5,7 @@ declare(strict_types=1);
 require_once(__DIR__ . '/../../../lib/Common/namespace.php');
 require_once(__DIR__ . '/../../../lib/Email/namespace.php');
 
+use LibreBooking\Common\Templating\TemplateEngine;
 use LibreBooking\Common\Templating\TemplateRenderer;
 
 class EmailMessageRendererTest extends TestBase
@@ -21,10 +22,11 @@ class EmailMessageRendererTest extends TestBase
     }
 
     /**
-     * The primary renderer must be a TwigRenderer (engine-select wiring).
+     * With template.engine set to twig, the primary renderer is a TwigRenderer.
      */
     public function testEmailUsesTwigRendererAsPrimary(): void
     {
+        $this->fakeConfig->SetKey(ConfigKeys::TEMPLATE_ENGINE, 'twig');
         $msg = $this->makeMessage();
         $this->assertInstanceOf(TwigRenderer::class, $msg->exposeRenderer());
     }
@@ -37,6 +39,24 @@ class EmailMessageRendererTest extends TestBase
     {
         $msg = $this->makeMessage();
         $this->assertInstanceOf(SmartyPage::class, $msg->exposeBCEmail());
+    }
+
+    /**
+     * template.engine defaults to Smarty, so emails keep rendering with Smarty.
+     */
+    public function testEmailUsesSmartyRendererByDefault(): void
+    {
+        $msg = $this->makeMessage();
+        $this->assertInstanceOf(SmartyRenderer::class, $msg->exposeRenderer());
+    }
+
+    public function testEmailUsesTheEngineRequestedInDebugMode(): void
+    {
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::TEMPLATE_ENGINE, value: TemplateEngine::TWIG->value);
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::APP_DEBUG, value: true);
+        $this->fakeServer->SetQuerystring(name: QueryStringKeys::TEMPLATE_ENGINE, value: TemplateEngine::SMARTY->value);
+
+        $this->assertInstanceOf(SmartyRenderer::class, $this->makeMessage()->exposeRenderer());
     }
 
     /**
