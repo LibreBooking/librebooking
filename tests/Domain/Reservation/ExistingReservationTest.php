@@ -1284,4 +1284,31 @@ class ExistingReservationTest extends TestBase
         sort($removedReferenceNumbers);
         $this->assertEquals([2, 3, 4], $removedReferenceNumbers);
     }
+
+    public function testOriginalOwnerAndResourcesAreKeptAfterUpdate()
+    {
+        $primary = new FakeBookableResource(1);
+        $additional = new FakeBookableResource(2);
+
+        $series = new ExistingReservationSeries();
+        $series->WithOwner(100);
+        $series->WithPrimaryResource($primary);
+        $series->WithResource($additional);
+
+        $series->Update(200, new FakeBookableResource(3), 'title', 'description', $this->fakeUser);
+        $series->ChangeResources([new FakeBookableResource(4)]);
+
+        $this->assertEquals(200, $series->UserId());
+        $this->assertEquals(100, $series->OriginalUserId());
+        $this->assertEquals([$primary, $additional], $series->OriginalResources());
+    }
+
+    public function testOriginalResourcesUseTheLastPrimaryResourceLoaded()
+    {
+        $series = new ExistingReservationSeries();
+        $series->WithPrimaryResource(new FakeBookableResource(1));
+        $series->WithPrimaryResource(new FakeBookableResource(2));
+
+        $this->assertEquals([new FakeBookableResource(2)], $series->OriginalResources());
+    }
 }

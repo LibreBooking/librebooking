@@ -245,6 +245,24 @@ class PreReservationFactoryTest extends TestBase
         $this->assertSame(['NoResourcePermission'], $result->GetErrors());
     }
 
+    public function testUpdateRejectsTakingOverAnotherUsersReservation(): void
+    {
+        $session = new UserSession(self::USER_ID);
+        $session->Timezone = 'UTC';
+        $series = new ExistingReservationSeries();
+        $series->WithOwner(self::USER_ID + 1);
+        $series->WithPrimaryResource($this->resource);
+        $series->WithCurrentInstance(new TestReservation('ref', DateRange::Create('2026-10-11 10:00', '2026-10-11 11:00', 'UTC')));
+
+        // the attacker posts their own id as the owner, as in ReservationUpdatePresenter::BuildReservation()
+        $series->Update(self::USER_ID, $this->resource, 'Meeting', 'Meeting', $session);
+
+        $result = $this->factory->CreatePreUpdateService($session)->Validate($series);
+
+        $this->assertFalse($result->CanBeSaved());
+        $this->assertSame(['NoReservationAccess'], $result->GetErrors());
+    }
+
     private function adminSession(string $role): UserSession
     {
         $session = new UserSession(self::USER_ID);

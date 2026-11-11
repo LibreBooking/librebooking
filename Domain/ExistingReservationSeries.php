@@ -45,6 +45,21 @@ class ExistingReservationSeries extends ReservationSeries
      */
     private $_deleteReason;
 
+    /**
+     * @var int|string|null
+     */
+    private $_originalUserId = null;
+
+    /**
+     * @var BookableResource|null
+     */
+    private $_originalPrimaryResource = null;
+
+    /**
+     * @var BookableResource[]
+     */
+    private $_originalAdditionalResources = [];
+
     public function __construct()
     {
         parent::__construct();
@@ -70,6 +85,7 @@ class ExistingReservationSeries extends ReservationSeries
     public function WithOwner($userId)
     {
         $this->_userId = $userId;
+        $this->_originalUserId = $userId;
     }
 
     /**
@@ -78,6 +94,7 @@ class ExistingReservationSeries extends ReservationSeries
     public function WithPrimaryResource(BookableResource $resource)
     {
         $this->_resource = $resource;
+        $this->_originalPrimaryResource = $resource;
     }
 
     /**
@@ -102,6 +119,30 @@ class ExistingReservationSeries extends ReservationSeries
     public function WithResource(BookableResource $resource)
     {
         $this->AddResource($resource);
+        $this->_originalAdditionalResources[$resource->GetId()] = $resource;
+    }
+
+    /**
+     * Owner as loaded from the database, unaffected by Update()
+     * @return int|string|null
+     */
+    public function OriginalUserId()
+    {
+        return $this->_originalUserId;
+    }
+
+    /**
+     * Primary and additional resources as loaded from the database, unaffected by Update() and ChangeResources()
+     * @return BookableResource[]
+     */
+    public function OriginalResources(): array
+    {
+        $resources = array_values($this->_originalAdditionalResources);
+        if ($this->_originalPrimaryResource != null) {
+            array_unshift($resources, $this->_originalPrimaryResource);
+        }
+
+        return $resources;
     }
 
     /**
