@@ -67,7 +67,7 @@
                             <div class="d-grid mb-2 mt-3">
                                 <button type="submit" class="btn btn-primary btn-block" name="{{ constant('Actions::LOGIN') }}"
                                     value="submit">{{ translate('LogIn') }}</button>
-                                <input type="hidden" {{ formname(key: 'RESUME') }} value="{{ ResumeUrl }}" />
+                                <input type="hidden" {{ formname(key: 'RESUME') }} value="{{ ResumeUrl|escape_once }}" />
                             </div>
                         {% endif %}
 

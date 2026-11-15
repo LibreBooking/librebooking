@@ -33,9 +33,22 @@ abstract class Control
         $this->data[$var] = $value;
     }
 
+    /**
+     * Renders with the given renderer from now on, e.g. the page's Twig renderer for controls
+     * that were created before the page chose its template engine.
+     */
+    public function UseRenderer(TemplateRenderer $renderer): void
+    {
+        $this->renderer = $renderer;
+    }
+
     protected function Get($var)
     {
-        return $this->data[$var] ?? null;
+        // Like the Smarty data object this replaces, fall back to the page's variables
+        if (array_key_exists($var, $this->data)) {
+            return $this->data[$var];
+        }
+        return $this->renderer->getTemplateVars($var);
     }
 
     protected function Display($templateName)

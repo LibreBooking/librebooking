@@ -194,7 +194,11 @@ class LibreBookingExtension extends AbstractExtension implements GlobalsInterfac
              */
             new TwigFunction(
                 'dashboard_item',
-                static function (object $item): string {
+                function (Control $item): string {
+                    // Dashboard controls are created before the page picks its engine
+                    if ($this->renderer !== null) {
+                        $item->UseRenderer($this->renderer);
+                    }
                     ob_start();
                     $item->PageLoad();
                     return (string) ob_get_clean();
@@ -1273,9 +1277,7 @@ class LibreBookingExtension extends AbstractExtension implements GlobalsInterfac
             // HTML-escapes without re-encoding existing entities, for values that are
             // stored either HTML-encoded or raw.
             // Equivalent to Smarty's |escape:'html':'UTF-8':false modifier.
-            new TwigFilter('escape_once', static function (mixed $value): string {
-                return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8', false);
-            }, ['is_safe' => ['html']]),
+            new TwigFilter('escape_once', self::escapeOnce(...), ['is_safe' => ['html']]),
 
             // Converts a value to an integer.
             // Equivalent to SmartyPage::Intval.
@@ -1322,12 +1324,19 @@ class LibreBookingExtension extends AbstractExtension implements GlobalsInterfac
             // Truncates a string to a maximum length, appending a suffix.
             // Equivalent to Smarty's |truncate modifier (single-byte-safe via mb_strlen/mb_substr).
             // NOT marked is_safe — callers should pipe |nl2br or |escape as needed.
+            // Same result as Smarty's |truncate: the suffix counts towards the length and the
+            // text is cut after the last whole word
             new TwigFilter('truncate', static function (mixed $text, int $length = 80, string $suffix = '...'): string {
                 $str = (string) $text;
-                if (mb_strlen($str) > $length) {
-                    return mb_substr($str, 0, $length) . $suffix;
+                if ($length === 0) {
+                    return '';
                 }
-                return $str;
+                if (mb_strlen($str) <= $length) {
+                    return $str;
+                }
+                $length -= min($length, mb_strlen($suffix));
+                $cut = preg_replace('/\s+?(\S+)?$/u', '', mb_substr($str, 0, $length + 1));
+                return mb_substr($cut, 0, $length) . $suffix;
             }),
 
             // NOTE: The following Smarty modifiers are intentionally NOT added

@@ -82,6 +82,10 @@ class LoginGoldenTest extends GoldenTemplateTestCase
     {
         return [
             'defaults' => [[]],
+            // GetQuerystring() returns the redirect HTML-escaped; it must not be escaped twice
+            'redirect with several query parameters' => [[
+                'ResumeUrl' => '/web/schedule.php?sid=1&amp;sd=2026-01-01&amp;sds=2026-01-02',
+            ]],
             'ShowLoginError, empty message (falls back to translated LoginError)' => [[
                 'ShowLoginError' => true,
                 'LoginErrorMessage' => '',

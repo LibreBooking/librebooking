@@ -156,6 +156,34 @@ class ControlRendererTest extends TestCase
         $this->assertSame(42, $control->publicGet('x'));
     }
 
+    public function testGetFallsBackToRendererVariables(): void
+    {
+        $renderer = new SmartyRenderer();
+        $renderer->assign('Path', '/web/');
+        $renderer->assign('shadowed', 'page');
+        $control = $this->makeControl($renderer);
+        $control->publicSet('shadowed', 'control');
+
+        $this->assertSame('/web/', $control->publicGet('Path'));
+        $this->assertSame('control', $control->publicGet('shadowed'));
+    }
+
+    public function testUseRendererSwitchesTheRenderer(): void
+    {
+        $control = $this->makeControl();
+        $renderer = $this->createMock(TemplateRenderer::class);
+        $renderer->expects($this->once())
+            ->method('renderControlTemplate')
+            ->with('some.tpl', $this->identicalTo([]))
+            ->willReturn('OTHER');
+
+        $control->UseRenderer($renderer);
+        ob_start();
+        $control->publicDisplay('some.tpl');
+
+        $this->assertSame('OTHER', ob_get_clean());
+    }
+
     public function testGetMissingKeyReturnsNull(): void
     {
         $control = $this->makeControl();
