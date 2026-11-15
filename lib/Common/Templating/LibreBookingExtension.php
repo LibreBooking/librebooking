@@ -202,7 +202,7 @@ class LibreBookingExtension extends AbstractExtension implements GlobalsInterfac
             new TwigFunction(name: 'control', callable: $this->control(...), options: self::RETURNS_HTML),
             new TwigFunction(
                 name: 'dashboard_item',
-                callable: self::dashboardItem(...),
+                callable: $this->dashboardItem(...),
                 options: self::RETURNS_HTML
             ),
 
@@ -585,11 +585,13 @@ class LibreBookingExtension extends AbstractExtension implements GlobalsInterfac
      * Replaces {$dashboardItem->PageLoad()}: the HTML of an item of the
      * dashboard.
      *
-     * The presenter creates the items and gives them their renderer, which
-     * is not the renderer of this extension.
+     * The presenter creates the items before the page picks its engine, so
+     * they get the renderer of this extension here.
      */
-    private static function dashboardItem(DashboardItem $item): string
+    private function dashboardItem(DashboardItem $item): string
     {
+        $item->UseRenderer($this->renderer);
+
         return self::controlOutput(control: $item);
     }
 

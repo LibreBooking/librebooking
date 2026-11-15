@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 require_once(__DIR__ . '/../../../lib/Common/namespace.php');
+require_once(__DIR__ . '/../../../Controls/Control.php');
+require_once(__DIR__ . '/../../../Controls/Dashboard/DashboardItem.php');
 
 use Twig\Error\LoaderError;
 use Twig\Loader\ArrayLoader;
@@ -126,20 +128,6 @@ class TwigRendererTest extends TestBase
 
         $this->assertSame(
             'checkbox:agree',
-            $renderer->renderControlTemplate(templateName: 'control.twig', vars: ['id' => 'agree'])
-        );
-    }
-
-    /**
-     * Like SmartyRenderer.
-     */
-    public function testControlTemplateDoesNotSeeAssignedVariables(): void
-    {
-        $renderer = $this->rendererWithTemplates(templates: ['control.twig' => '[{{ page }}|{{ id }}]']);
-        $renderer->assign(name: 'page', value: 'schedule');
-
-        $this->assertSame(
-            '[|agree]',
             $renderer->renderControlTemplate(templateName: 'control.twig', vars: ['id' => 'agree'])
         );
     }
@@ -559,5 +547,74 @@ class TwigRendererTest extends TestBase
             $normalize($twigOut),
             'fetchLocalized must select the .twig file and produce output matching the .tpl'
         );
+    }
+
+
+    public function testRenderControlTemplateSeesPageVariables(): void
+    {
+        $renderer = new TwigRenderer();
+        $renderer->environment()->setLoader(new \Twig\Loader\ArrayLoader(['Control.twig' => '{{ Path }}|{{ own }}']));
+        $renderer->assign('Path', '/web/');
+
+        $this->assertSame('/web/|x', $renderer->renderControlTemplate('Control.tpl', ['own' => 'x']));
+    }
+
+    public function testDashboardItemRendersControlWithThePageRenderer(): void
+    {
+        $renderer = new TwigRenderer();
+        $renderer->environment()->setLoader(new \Twig\Loader\ArrayLoader([
+            'page' => '{{ dashboard_item(item) }}',
+            'Dashboard/widget.twig' => 'twig:{{ Path }}',
+        ]));
+        $renderer->assign('Path', '/web/');
+
+        // Dashboard controls are created with a Smarty renderer before the page picks its engine
+        $item = new class (new SmartyRenderer()) extends DashboardItem {
+            public function PageLoad(): void
+            {
+                $this->Display('widget.tpl');
+            }
+        };
+
+        $this->assertSame('twig:/web/', $renderer->render('page', ['item' => $item]));
+    }
+
+    public function testFetchLocalizedUsesTheLanguageOfTheRenderer(): void
+    {
+        $resources = Resources::GetInstance();
+        $previous = $resources->CurrentLanguage;
+        $resources->SetLanguage('de_de');
+        try {
+            $twig = new TwigRenderer(resources: $resources);
+            $smarty = new SmartyRenderer(resources: $resources);
+            foreach ([$twig, $smarty] as $renderer) {
+                $renderer->assign(name: 'AppTitle', value: 'LibreBooking');
+            }
+
+            $this->assertSame(
+                trim($smarty->fetchLocalized(templateName: 'ReportEmail.tpl', enforceCustomTemplate: false)),
+                trim($twig->fetchLocalized(templateName: 'ReportEmail.tpl', enforceCustomTemplate: false))
+            );
+        } finally {
+            $resources->SetLanguage($previous);
+        }
+    }
+
+    public function testDebugQueryParameterOnlyCountsInDebugMode(): void
+    {
+        $config = new FakeConfig();
+        $config->SetKey(ConfigKeys::CACHE_TEMPLATES, true);
+        Configuration::SetInstance($config);
+        $_GET['debug'] = '1';
+        try {
+            $config->SetKey(ConfigKeys::APP_DEBUG, false);
+            $this->assertFalse((new TwigRenderer())->environment()->isDebug());
+
+            $config->SetKey(ConfigKeys::APP_DEBUG, true);
+            $this->assertTrue((new TwigRenderer())->environment()->isDebug());
+        } finally {
+            unset($_GET['debug']);
+            Configuration::SetInstance(null);
+        }
     }
 }

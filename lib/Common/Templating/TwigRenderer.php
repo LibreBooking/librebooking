@@ -223,7 +223,8 @@ class TwigRenderer implements TemplateRenderer
         $twigName = EngineSelector::twigName(templateName: $templateName);
 
         if ($twigName === $templateName || $this->twig->getLoader()->exists(name: $twigName)) {
-            return $this->twig->render(name: $twigName, context: $vars);
+            // Page variables stay visible to control templates, as with Smarty's parent data
+            return $this->twig->render(name: $twigName, context: array_merge($this->vars, $vars));
         }
 
         return $this->smartyFallback()->renderControlTemplate(templateName: $templateName, vars: $vars);

@@ -59,17 +59,32 @@ class ControlTest extends TestBase
         $this->assertSame('second', $control->Read(var: 'text'));
     }
 
-    /**
-     * A control has its own variables. Those of the page it is on are not
-     * its to read.
-     */
-    public function testGetDoesNotReturnAVariableOfTheRenderer(): void
+    public function testGetFallsBackToAVariableOfTheRenderer(): void
     {
         $renderer = new SmartyRenderer();
         $renderer->assign(name: 'PageVariable', value: 'page');
+        $renderer->assign(name: 'Shadowed', value: 'page');
         $control = new ControlTestControl($renderer);
+        $control->Set(var: 'Shadowed', value: 'control');
 
-        $this->assertNull($control->Read(var: 'PageVariable'));
+        $this->assertSame('page', $control->Read(var: 'PageVariable'));
+        $this->assertSame('control', $control->Read(var: 'Shadowed'));
+    }
+
+    public function testUseRendererSwitchesTheRenderer(): void
+    {
+        $control = new ControlTestControl(new SmartyRenderer());
+        $renderer = $this->createMock(TemplateRenderer::class);
+        $renderer->expects($this->once())
+            ->method('renderControlTemplate')
+            ->with('Controls/Some.tpl', [])
+            ->willReturn('other');
+
+        $control->UseRenderer($renderer);
+
+        $this->expectOutputString('other');
+
+        $control->Show(templateName: 'Controls/Some.tpl');
     }
 
     public function testDisplayPrintsWhatTheRendererReturnsForTheControlsVariables(): void
