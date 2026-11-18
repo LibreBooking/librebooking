@@ -93,6 +93,9 @@
                                         {{ formname(key: 'ATTRIBUTE_IS_ADMIN_ONLY') }} id="ATTRIBUTE_IS_ADMIN_ONLY" />
                                     <label class="form-check-label"
                                         for="ATTRIBUTE_IS_ADMIN_ONLY">{{ translate('AdminOnly') }}</label>
+                                    <i class="attributeAdminOnlyHelp bi bi-question-circle-fill link-primary" tabindex="0" role="img"
+                                        aria-label="{{ translate('AdminOnlyHelp') }}" data-bs-toggle="tooltip"
+                                        title="{{ translate('AdminOnlyHelp') }}"></i>
                                 </div>
                             </div>
                             <div class="attributeIsPrivate form-group">
@@ -101,6 +104,9 @@
                                         id="attributePrivate" />
                                     <label class="form-check-label"
                                         for="attributePrivate">{{ translate('Private') }}</label>
+                                    <i class="bi bi-question-circle-fill link-primary" tabindex="0" role="img"
+                                        aria-label="{{ translate('PrivateHelp') }}" data-bs-toggle="tooltip"
+                                        title="{{ translate('PrivateHelp') }}"></i>
                                 </div>
                             </div>
 
@@ -110,6 +116,9 @@
                                         {{ formname(key: 'ATTRIBUTE_LIMIT_SCOPE') }} id="attributeLimitScope" />
                                     <label class="form-check-label"
                                         for="attributeLimitScope">{{ translate('LimitAttributeScope') }}</label>
+                                    <i class="bi bi-question-circle-fill link-primary" tabindex="0" role="img"
+                                        aria-label="{{ translate('LimitAttributeScopeHelp') }}" data-bs-toggle="tooltip"
+                                        title="{{ translate('LimitAttributeScopeHelp') }}"></i>
                                 </div>
                             </div>
                             <div class="attributeSecondary d-none form-group">
@@ -214,6 +223,9 @@
                                         {{ formname(key: 'ATTRIBUTE_IS_ADMIN_ONLY') }} id="editAttributeAdminOnly" />
                                     <label class="form-check-label"
                                         for="editAttributeAdminOnly">{{ translate('AdminOnly') }}</label>
+                                    <i class="attributeAdminOnlyHelp bi bi-question-circle-fill link-primary" tabindex="0" role="img"
+                                        aria-label="{{ translate('AdminOnlyHelp') }}" data-bs-toggle="tooltip"
+                                        title="{{ translate('AdminOnlyHelp') }}"></i>
                                 </div>
                             </div>
 
@@ -223,6 +235,9 @@
                                         id="editAttributePrivate" />
                                     <label class="form-check-label"
                                         for="editAttributePrivate">{{ translate('Private') }}</label>
+                                    <i class="bi bi-question-circle-fill link-primary" tabindex="0" role="img"
+                                        aria-label="{{ translate('PrivateHelp') }}" data-bs-toggle="tooltip"
+                                        title="{{ translate('PrivateHelp') }}"></i>
                                 </div>
                             </div>
 
@@ -232,6 +247,9 @@
                                         {{ formname(key: 'ATTRIBUTE_LIMIT_SCOPE') }} id="editAttributeLimitScope" />
                                     <label class="form-check-label"
                                         for="editAttributeLimitScope">{{ translate('LimitAttributeScope') }}</label>
+                                    <i class="bi bi-question-circle-fill link-primary" tabindex="0" role="img"
+                                        aria-label="{{ translate('LimitAttributeScopeHelp') }}" data-bs-toggle="tooltip"
+                                        title="{{ translate('LimitAttributeScopeHelp') }}"></i>
                                 </div>
                             </div>
 
@@ -305,7 +323,6 @@
     {{ include('javascript-includes.twig', {DataTable: true}) }}
     {{ jsfile(src: 'ajax-helpers.js') }}
     {{ jsfile(src: 'admin/attributes.js') }}
-    {{ vendor_js(src: 'jquery-form/3.09/jquery.form-3.09.min.js') }}
 
     <script type="text/javascript">
         $(document).ready(function() {
@@ -331,6 +348,10 @@
 
             var attributeManagement = new AttributeManagement(attributeOptions);
             attributeManagement.init();
+
+            document.querySelectorAll('#page-manage-attributes [data-bs-toggle="tooltip"]').forEach(function(element) {
+                new bootstrap.Tooltip(element);
+            });
         });
     </script>
 </div>
