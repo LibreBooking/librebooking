@@ -17,6 +17,7 @@ use Schedule;
 use Server;
 use ServiceLocator;
 use SmartyRenderer;
+use TimeInterval;
 use TwigRenderer;
 
 require_once(ROOT_DIR . 'lib/Common/namespace.php');
@@ -489,7 +490,7 @@ class DashboardGoldenTest extends GoldenTemplateTestCase
             true,
             true,
             1,
-            null,
+            TimeInterval::None(),
             null,
             null,
             null,
