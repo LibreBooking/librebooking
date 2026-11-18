@@ -570,8 +570,9 @@ class LibreBookingExtension extends AbstractExtension implements GlobalsInterfac
                     array $attributes = []
                 ): string {
                     // Replicate SmartyPage::Textbox: build $params then call AppendAttributes
-                    // AppendAttributes excludes ['value', 'type', 'name', 'placeholderkey', 'required'];
-                    // everything else (class, id, size, tabindex, placeholder, …) becomes attributes.
+                    // AppendAttributes excludes ['value', 'type', 'name', 'id', 'placeholderkey', 'required'];
+                    // everything else (class, size, tabindex, placeholder, …) becomes attributes.
+                    // The id is rendered by SmartyTextbox itself.
                     $cssClass = $class !== '' ? $class . ' form-control form-control-sm' : 'form-control form-control-sm';
 
                     $type = strtolower($type === '' ? 'text' : $type);
@@ -588,17 +589,13 @@ class LibreBookingExtension extends AbstractExtension implements GlobalsInterfac
                     //   - 'placeholder' (from placeholderkey) is always appended AFTER class.
                     //
                     // Mirror this insertion order here:
-                    //   class-provided  → class, id?, placeholder?, extras
-                    //   class-absent    → id?,  extras,  class,  placeholder?
+                    //   class-provided  → class, extras, placeholder?
+                    //   class-absent    → extras, class, placeholder?
                     $params = [];
 
                     $classWasProvided = $class !== '';
                     if ($classWasProvided) {
                         $params['class'] = $cssClass;
-                    }
-
-                    if ($id !== '') {
-                        $params['id'] = $id;
                     }
 
                     foreach ($attributes as $k => $v) {
@@ -643,7 +640,7 @@ class LibreBookingExtension extends AbstractExtension implements GlobalsInterfac
                     foreach ($options as $option) {
                         $_key   = $usemethod ? $option->$key() : $option->$key;
                         $_label = $usemethod ? $option->$label() : $option->$label;
-                        $isSelected = ($_key == $selected) ? 'selected="selected"' : '';
+                        $isSelected = ($_key == $selected) ? ' selected="selected"' : '';
                         $_key   = self::escapeOnce($_key);
                         $_label = self::escapeOnce($_label);
                         $builder->Append(sprintf(
