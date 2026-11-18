@@ -429,7 +429,7 @@ opacity-75">
         cookieName: "{{ CookieName }}",
         scheduleId: "{{ ScheduleId|escape_js }}",
         scriptUrl: '{{ ScriptUrl }}',
-        selectedResources: [{{ ResourceIds|join(',') }}],
+        selectedResources: {{ ResourceIds|json_encode }},
         specificDates: [{% for d in SpecificDates %}'{{ d.Format('Y-m-d') }}',{% endfor %}],
         updateReservationUrl: "{{ Path|raw }}ajax/reservation_move.php",
         lockTableHead: "{% if LockTableHead is defined %}{{ LockTableHead }}{% endif %}",

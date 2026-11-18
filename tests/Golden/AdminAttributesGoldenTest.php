@@ -398,7 +398,7 @@ class AdminAttributesGoldenTest extends GoldenTemplateTestCase
                 // Script includes
                 'ajax-helpers.js',
                 'admin/attributes.js',
-                'jquery-form',
+                'bootstrap.Tooltip',
                 // JS options
                 'AttributeManagement',
                 'submitUrl',
