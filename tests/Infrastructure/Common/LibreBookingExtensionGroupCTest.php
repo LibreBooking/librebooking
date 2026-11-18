@@ -77,7 +77,7 @@ class LibreBookingExtensionGroupCTest extends TestBase
     {
         $page = new SmartyPage();
         $params = ['key' => 'Yes', 'href' => 'my/page'];
-        $expected = $page->PrintLink($params, null);
+        $expected = $page->PrintLink($params, $page->createTemplate('string:'));
 
         // SmartyPage uses $this->RootPath which defaults to '' in SmartyPage
         $env = new \Twig\Environment(
@@ -111,7 +111,7 @@ class LibreBookingExtensionGroupCTest extends TestBase
         $_SERVER['QUERY_STRING'] = '';
 
         $page = new SmartyPage();
-        $expected = $page->AddQueryString(['key' => 'SORT_DIRECTION', 'value' => 'asc'], null);
+        $expected = $page->AddQueryString(['key' => 'SORT_DIRECTION', 'value' => 'asc'], $page->createTemplate('string:'));
 
         $env = $this->makeEnv("{{ add_querystring(key='SORT_DIRECTION', value='asc') }}");
         $actual = $env->render('t');
@@ -155,7 +155,7 @@ class LibreBookingExtensionGroupCTest extends TestBase
         $_SERVER['QUERY_STRING'] = '';
 
         $page = new SmartyPage();
-        $expected = $this->captureEcho(fn () => $page->SortColumn(['field' => 'name', 'key' => 'Yes'], null));
+        $expected = $page->SortColumn(['field' => 'name', 'key' => 'Yes'], $page->createTemplate('string:'));
 
         $env = $this->makeEnv("{{ sort_column(field='name', key='Yes') }}");
         $actual = $env->render('t');
@@ -226,7 +226,7 @@ class LibreBookingExtensionGroupCTest extends TestBase
         $this->fakeConfig->_ScriptUrl = 'http://example.com';
 
         $page = new SmartyPage();
-        $expected = $page->GetResourceImage(['image' => 'avatar.png'], null);
+        $expected = $page->GetResourceImage(['image' => 'avatar.png'], $page->createTemplate('string:'));
 
         $env = $this->makeEnv("{{ resource_image(image='avatar.png') }}");
         $actual = $env->render('t');
@@ -276,7 +276,7 @@ class LibreBookingExtensionGroupCTest extends TestBase
         $this->fakeConfig->SetKey(ConfigKeys::PRIVACY_HIDE_USER_DETAILS, false);
 
         $page = new SmartyPage();
-        $expected = $page->DisplayFullName(['first' => 'Jane', 'last' => 'Smith'], null);
+        $expected = $page->DisplayFullName(['first' => 'Jane', 'last' => 'Smith'], $page->createTemplate('string:'));
 
         $env = $this->makeEnv("{{ fullname(first='Jane', last='Smith') }}");
         $actual = $env->render('t');
@@ -313,7 +313,7 @@ class LibreBookingExtensionGroupCTest extends TestBase
         $actual = $env->render('t', ['d' => $date]);
 
         $page = new SmartyPage();
-        $expected = $page->FormatDate(['date' => $date], null);
+        $expected = $page->FormatDate(['date' => $date], $page->createTemplate('string:'));
 
         $this->assertSame($expected, $actual);
     }
@@ -336,7 +336,7 @@ class LibreBookingExtensionGroupCTest extends TestBase
         $actual = $env->render('t', ['d' => $date]);
 
         $page = new SmartyPage();
-        $expected = $page->FormatDate(['date' => $date, 'key' => 'general_date'], null);
+        $expected = $page->FormatDate(['date' => $date, 'key' => 'general_date'], $page->createTemplate('string:'));
 
         $this->assertSame($expected, $actual);
     }
@@ -354,7 +354,7 @@ class LibreBookingExtensionGroupCTest extends TestBase
     public function testFormatdateMatchesSmartyPageForStringDate(): void
     {
         $page = new SmartyPage();
-        $expected = $page->FormatDate(['date' => '2024-06-01T00:00:00'], null);
+        $expected = $page->FormatDate(['date' => '2024-06-01T00:00:00'], $page->createTemplate('string:'));
 
         $env = $this->makeEnv("{{ formatdate(date='2024-06-01T00:00:00') }}");
         $actual = $env->render('t');
@@ -375,7 +375,7 @@ class LibreBookingExtensionGroupCTest extends TestBase
     public function testFormatcurrencyMatchesSmartyPageOutput(): void
     {
         $page = new SmartyPage();
-        $expected = $this->captureEcho(fn () => $page->FormatCurrency(['amount' => 42.75, 'currency' => 'USD'], null));
+        $expected = $page->FormatCurrency(['amount' => 42.75, 'currency' => 'USD'], $page->createTemplate('string:'));
 
         $env = $this->makeEnv("{{ formatcurrency(amount=42.75, currency='USD') }}");
         $actual = $env->render('t');
@@ -389,7 +389,7 @@ class LibreBookingExtensionGroupCTest extends TestBase
         $actual = $env->render('t');
 
         $page = new SmartyPage();
-        $expected = $this->captureEcho(fn () => $page->FormatCurrency(['amount' => 'abc', 'currency' => 'USD'], null));
+        $expected = $page->FormatCurrency(['amount' => 'abc', 'currency' => 'USD'], $page->createTemplate('string:'));
 
         $this->assertSame($expected, $actual);
     }
@@ -408,7 +408,7 @@ class LibreBookingExtensionGroupCTest extends TestBase
     {
         $items = ['foo', 'bar', 'baz'];
         $page = new SmartyPage();
-        $expected = $page->CreateJavascriptArray(['array' => $items], null);
+        $expected = $page->CreateJavascriptArray(['array' => $items], $page->createTemplate('string:'));
 
         $env = $this->makeEnv('{{ js_array(array=items) }}');
         $actual = $env->render('t', ['items' => $items]);
@@ -445,7 +445,7 @@ class LibreBookingExtensionGroupCTest extends TestBase
     public function testLinebreakMatchesSmartyPage(): void
     {
         $page = new SmartyPage();
-        $expected = $page->LineBreak([], null);
+        $expected = $page->LineBreak([], $page->createTemplate('string:'));
 
         $env = $this->makeEnv('{{ linebreak() }}');
         $actual = $env->render('t');
@@ -466,7 +466,7 @@ class LibreBookingExtensionGroupCTest extends TestBase
     public function testFlushOutputMatchesSmartyPageEcho(): void
     {
         $page = new SmartyPage();
-        $expected = $this->captureEcho(fn () => $page->Flush([], null));
+        $expected = $this->captureEcho(fn () => $page->Flush([], $page->createTemplate('string:')));
 
         $env = $this->makeEnv('{{ flush() }}');
         $actual = $env->render('t');

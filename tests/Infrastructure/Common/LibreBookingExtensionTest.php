@@ -259,18 +259,6 @@ class LibreBookingExtensionTest extends TestCase
     // Group A: buttons & icons — parity tests vs SmartyPage
     // -------------------------------------------------------------------------
 
-    /**
-     * Helper: capture echoed output from a SmartyPage method.
-     *
-     * @param callable $callback
-     */
-    private function captureSmartyCb(callable $callback): string
-    {
-        ob_start();
-        $callback();
-        return ob_get_clean();
-    }
-
     // --- cancel_button -------------------------------------------------------
 
     public function testCancelButtonDefaultMatchesSmartyPage(): void
@@ -278,7 +266,7 @@ class LibreBookingExtensionTest extends TestCase
         $env = $this->makeEnv('{{ cancel_button() }}');
         $page = new SmartyPage();
 
-        $expected = $this->captureSmartyCb(fn () => $page->CancelButton(['key' => 'Cancel', 'class' => ''], null));
+        $expected = $page->CancelButton(['key' => 'Cancel', 'class' => ''], $page->createTemplate('string:'));
         $actual = $env->render('t');
 
         $this->assertSame($expected, $actual);
@@ -289,7 +277,7 @@ class LibreBookingExtensionTest extends TestCase
         $env = $this->makeEnv("{{ cancel_button(key='Close', class='my-class') }}");
         $page = new SmartyPage();
 
-        $expected = $this->captureSmartyCb(fn () => $page->CancelButton(['key' => 'Close', 'class' => 'my-class'], null));
+        $expected = $page->CancelButton(['key' => 'Close', 'class' => 'my-class'], $page->createTemplate('string:'));
         $actual = $env->render('t');
 
         $this->assertSame($expected, $actual);
@@ -300,7 +288,7 @@ class LibreBookingExtensionTest extends TestCase
         $env = $this->makeEnv("{{ cancel_button(key='Cancel', attributes={'id': 'mycancel'}) }}");
         $page = new SmartyPage();
 
-        $expected = $this->captureSmartyCb(fn () => $page->CancelButton(['key' => 'Cancel', 'class' => '', 'id' => 'mycancel'], null));
+        $expected = $page->CancelButton(['key' => 'Cancel', 'class' => '', 'id' => 'mycancel'], $page->createTemplate('string:'));
         $actual = $env->render('t');
 
         $this->assertSame($expected, $actual);
@@ -313,7 +301,7 @@ class LibreBookingExtensionTest extends TestCase
         $env = $this->makeEnv('{{ update_button() }}');
         $page = new SmartyPage();
 
-        $expected = $this->captureSmartyCb(fn () => $page->UpdateButton(['key' => 'Update'], null));
+        $expected = $page->UpdateButton(['key' => 'Update'], $page->createTemplate('string:'));
         $actual = $env->render('t');
 
         $this->assertSame($expected, $actual);
@@ -326,7 +314,7 @@ class LibreBookingExtensionTest extends TestCase
         $page = new SmartyPage();
 
         // Match SmartyPage: when submit key is present (truthy), type=submit; class is empty so class str is ''
-        $expected = $this->captureSmartyCb(fn () => $page->UpdateButton(['key' => 'Save', 'submit' => true], null));
+        $expected = $page->UpdateButton(['key' => 'Save', 'submit' => true], $page->createTemplate('string:'));
         $actual = $env->render('t');
 
         // Both should produce type="submit" and no "save" class (Smarty leaks submit="1" attribute — Twig omits it intentionally)
@@ -340,7 +328,7 @@ class LibreBookingExtensionTest extends TestCase
         $env = $this->makeEnv("{{ update_button(key='Update', attributes={'data-foo': 'bar'}) }}");
         $page = new SmartyPage();
 
-        $expected = $this->captureSmartyCb(fn () => $page->UpdateButton(['key' => 'Update', 'data-foo' => 'bar'], null));
+        $expected = $page->UpdateButton(['key' => 'Update', 'data-foo' => 'bar'], $page->createTemplate('string:'));
         $actual = $env->render('t');
 
         $this->assertSame($expected, $actual);
@@ -353,7 +341,7 @@ class LibreBookingExtensionTest extends TestCase
         $env = $this->makeEnv('{{ add_button() }}');
         $page = new SmartyPage();
 
-        $expected = $this->captureSmartyCb(fn () => $page->AddButton(['key' => 'Add', 'class' => ''], null));
+        $expected = $page->AddButton(['key' => 'Add', 'class' => ''], $page->createTemplate('string:'));
         $actual = $env->render('t');
 
         $this->assertSame($expected, $actual);
@@ -364,7 +352,7 @@ class LibreBookingExtensionTest extends TestCase
         $env = $this->makeEnv("{{ add_button(key='Add', attributes={'data-id': '42'}) }}");
         $page = new SmartyPage();
 
-        $expected = $this->captureSmartyCb(fn () => $page->AddButton(['key' => 'Add', 'class' => '', 'data-id' => '42'], null));
+        $expected = $page->AddButton(['key' => 'Add', 'class' => '', 'data-id' => '42'], $page->createTemplate('string:'));
         $actual = $env->render('t');
 
         $this->assertSame($expected, $actual);
@@ -377,7 +365,7 @@ class LibreBookingExtensionTest extends TestCase
         $env = $this->makeEnv('{{ delete_button() }}');
         $page = new SmartyPage();
 
-        $expected = $this->captureSmartyCb(fn () => $page->DeleteButton(['key' => 'Delete', 'class' => ''], null));
+        $expected = $page->DeleteButton(['key' => 'Delete', 'class' => ''], $page->createTemplate('string:'));
         $actual = $env->render('t');
 
         $this->assertSame($expected, $actual);
@@ -388,7 +376,7 @@ class LibreBookingExtensionTest extends TestCase
         $env = $this->makeEnv("{{ delete_button(key='Delete', attributes={'data-confirm': 'sure'}) }}");
         $page = new SmartyPage();
 
-        $expected = $this->captureSmartyCb(fn () => $page->DeleteButton(['key' => 'Delete', 'class' => '', 'data-confirm' => 'sure'], null));
+        $expected = $page->DeleteButton(['key' => 'Delete', 'class' => '', 'data-confirm' => 'sure'], $page->createTemplate('string:'));
         $actual = $env->render('t');
 
         $this->assertSame($expected, $actual);
@@ -401,7 +389,7 @@ class LibreBookingExtensionTest extends TestCase
         $env = $this->makeEnv('{{ reset_button() }}');
         $page = new SmartyPage();
 
-        $expected = $this->captureSmartyCb(fn () => $page->ResetButton(['key' => 'Reset', 'class' => ''], null));
+        $expected = $page->ResetButton(['key' => 'Reset', 'class' => ''], $page->createTemplate('string:'));
         $actual = $env->render('t');
 
         $this->assertSame($expected, $actual);
@@ -412,7 +400,7 @@ class LibreBookingExtensionTest extends TestCase
         $env = $this->makeEnv("{{ reset_button(key='Reset', attributes={'id': 'reset-btn'}) }}");
         $page = new SmartyPage();
 
-        $expected = $this->captureSmartyCb(fn () => $page->ResetButton(['key' => 'Reset', 'class' => '', 'id' => 'reset-btn'], null));
+        $expected = $page->ResetButton(['key' => 'Reset', 'class' => '', 'id' => 'reset-btn'], $page->createTemplate('string:'));
         $actual = $env->render('t');
 
         $this->assertSame($expected, $actual);
@@ -425,7 +413,7 @@ class LibreBookingExtensionTest extends TestCase
         $env = $this->makeEnv('{{ filter_button() }}');
         $page = new SmartyPage();
 
-        $expected = $this->captureSmartyCb(fn () => $page->FilterButton(['key' => 'Filter', 'class' => ''], null));
+        $expected = $page->FilterButton(['key' => 'Filter', 'class' => ''], $page->createTemplate('string:'));
         $actual = $env->render('t');
 
         $this->assertSame($expected, $actual);
@@ -436,7 +424,7 @@ class LibreBookingExtensionTest extends TestCase
         $env = $this->makeEnv("{{ filter_button(key='Filter', class='extra') }}");
         $page = new SmartyPage();
 
-        $expected = $this->captureSmartyCb(fn () => $page->FilterButton(['key' => 'Filter', 'class' => 'extra'], null));
+        $expected = $page->FilterButton(['key' => 'Filter', 'class' => 'extra'], $page->createTemplate('string:'));
         $actual = $env->render('t');
 
         $this->assertSame($expected, $actual);
@@ -447,7 +435,7 @@ class LibreBookingExtensionTest extends TestCase
         $env = $this->makeEnv("{{ filter_button(attributes={'data-filter': 'true'}) }}");
         $page = new SmartyPage();
 
-        $expected = $this->captureSmartyCb(fn () => $page->FilterButton(['key' => 'Filter', 'class' => '', 'data-filter' => 'true'], null));
+        $expected = $page->FilterButton(['key' => 'Filter', 'class' => '', 'data-filter' => 'true'], $page->createTemplate('string:'));
         $actual = $env->render('t');
 
         $this->assertSame($expected, $actual);
@@ -460,7 +448,7 @@ class LibreBookingExtensionTest extends TestCase
         $env = $this->makeEnv('{{ ok_button() }}');
         $page = new SmartyPage();
 
-        $expected = $this->captureSmartyCb(fn () => $page->OkButton(['key' => 'OK', 'class' => ''], null));
+        $expected = $page->OkButton(['key' => 'OK', 'class' => ''], $page->createTemplate('string:'));
         $actual = $env->render('t');
 
         $this->assertSame($expected, $actual);
@@ -471,7 +459,7 @@ class LibreBookingExtensionTest extends TestCase
         $env = $this->makeEnv("{{ ok_button(key='OK', attributes={'data-action': 'confirm'}) }}");
         $page = new SmartyPage();
 
-        $expected = $this->captureSmartyCb(fn () => $page->OkButton(['key' => 'OK', 'class' => '', 'data-action' => 'confirm'], null));
+        $expected = $page->OkButton(['key' => 'OK', 'class' => '', 'data-action' => 'confirm'], $page->createTemplate('string:'));
         $actual = $env->render('t');
 
         $this->assertSame($expected, $actual);
@@ -484,7 +472,7 @@ class LibreBookingExtensionTest extends TestCase
         $env = $this->makeEnv('{{ showhide_icon() }}');
         $page = new SmartyPage();
 
-        $expected = $this->captureSmartyCb(fn () => $page->ShowHideIcon(['class' => ''], null));
+        $expected = $page->ShowHideIcon(['class' => ''], $page->createTemplate('string:'));
         $actual = $env->render('t');
 
         $this->assertSame($expected, $actual);
@@ -495,7 +483,7 @@ class LibreBookingExtensionTest extends TestCase
         $env = $this->makeEnv("{{ showhide_icon(class='bi-eye') }}");
         $page = new SmartyPage();
 
-        $expected = $this->captureSmartyCb(fn () => $page->ShowHideIcon(['class' => 'bi-eye'], null));
+        $expected = $page->ShowHideIcon(['class' => 'bi-eye'], $page->createTemplate('string:'));
         $actual = $env->render('t');
 
         $this->assertSame($expected, $actual);
@@ -508,7 +496,7 @@ class LibreBookingExtensionTest extends TestCase
         $env = $this->makeEnv("{{ indicator(id='loading') }}");
         $page = new SmartyPage();
 
-        $expected = $this->captureSmartyCb(fn () => $page->DisplayIndicator(['id' => 'loading'], null));
+        $expected = $page->DisplayIndicator(['id' => 'loading'], $page->createTemplate('string:'));
         $actual = $env->render('t');
 
         $this->assertSame($expected, $actual);
@@ -519,7 +507,7 @@ class LibreBookingExtensionTest extends TestCase
         $env = $this->makeEnv("{{ indicator(id='loading', show=true) }}");
         $page = new SmartyPage();
 
-        $expected = $this->captureSmartyCb(fn () => $page->DisplayIndicator(['id' => 'loading', 'show' => true], null));
+        $expected = $page->DisplayIndicator(['id' => 'loading', 'show' => true], $page->createTemplate('string:'));
         $actual = $env->render('t');
 
         $this->assertSame($expected, $actual);
@@ -530,7 +518,7 @@ class LibreBookingExtensionTest extends TestCase
         $env = $this->makeEnv("{{ indicator(id='loading', size='lg') }}");
         $page = new SmartyPage();
 
-        $expected = $this->captureSmartyCb(fn () => $page->DisplayIndicator(['id' => 'loading', 'size' => 'lg'], null));
+        $expected = $page->DisplayIndicator(['id' => 'loading', 'size' => 'lg'], $page->createTemplate('string:'));
         $actual = $env->render('t');
 
         $this->assertSame($expected, $actual);
@@ -541,7 +529,7 @@ class LibreBookingExtensionTest extends TestCase
         $env = $this->makeEnv("{{ indicator(id='spinner', class='my-spinner') }}");
         $page = new SmartyPage();
 
-        $expected = $this->captureSmartyCb(fn () => $page->DisplayIndicator(['id' => 'spinner', 'class' => 'my-spinner'], null));
+        $expected = $page->DisplayIndicator(['id' => 'spinner', 'class' => 'my-spinner'], $page->createTemplate('string:'));
         $actual = $env->render('t');
 
         $this->assertSame($expected, $actual);
@@ -702,7 +690,7 @@ class LibreBookingExtensionTest extends TestCase
             }
         };
         $smartyPage->Validators->Register('field1', $v2);
-        $expected = $smartyPage->Validator(['id' => 'field1'], null);
+        $expected = $smartyPage->Validator(['id' => 'field1'], $smartyPage->createTemplate('string:'));
 
         $this->assertSame($expected, $actual);
         $this->assertStringContainsString('<li id="field1">', $actual);
@@ -780,7 +768,7 @@ class LibreBookingExtensionTest extends TestCase
             }
         };
         $smartyPage->Validators->Register('field2', $v2);
-        $expected = $smartyPage->Validator(['id' => 'field2', 'key' => 'Yes'], null);
+        $expected = $smartyPage->Validator(['id' => 'field2', 'key' => 'Yes'], $smartyPage->createTemplate('string:'));
 
         $this->assertSame($expected, $actual);
         $this->assertStringContainsString('<li>', $actual);
@@ -794,7 +782,7 @@ class LibreBookingExtensionTest extends TestCase
         $actual = $env->render('t');
 
         $page = new SmartyPage();
-        $expected = $page->AsyncValidator(['id' => 'myfield'], null);
+        $expected = $page->AsyncValidator(['id' => 'myfield'], $page->createTemplate('string:'));
 
         $this->assertSame($expected, $actual);
         $this->assertStringContainsString('class="asyncValidation"', $actual);
@@ -807,7 +795,7 @@ class LibreBookingExtensionTest extends TestCase
         $actual = $env->render('t');
 
         $page = new SmartyPage();
-        $expected = $page->AsyncValidator(['id' => 'myfield', 'key' => 'Yes'], null);
+        $expected = $page->AsyncValidator(['id' => 'myfield', 'key' => 'Yes'], $page->createTemplate('string:'));
 
         $this->assertSame($expected, $actual);
         $this->assertStringContainsString(Resources::GetInstance()->GetString('Yes'), $actual);
@@ -892,7 +880,7 @@ class LibreBookingExtensionTest extends TestCase
             'label' => 'Name',
             'usemethod' => true,
             'selected' => 2,
-        ], null);
+        ], $page->createTemplate('string:'));
 
         $this->assertSame($expected, $actual);
         $this->assertStringContainsString('selected="selected"', $actual);
@@ -917,7 +905,7 @@ class LibreBookingExtensionTest extends TestCase
             'label' => 'label',
             'usemethod' => false,
             'selected' => 10,
-        ], null);
+        ], $page->createTemplate('string:'));
 
         $this->assertSame($expected, $actual);
     }
@@ -952,7 +940,7 @@ class LibreBookingExtensionTest extends TestCase
         $actual = $env->render('t');
 
         $page = new SmartyPage();
-        $expected = $page->SetFocus(['key' => 'EMAIL'], null);
+        $expected = $page->SetFocus(['key' => 'EMAIL'], $page->createTemplate('string:'));
 
         $this->assertSame($expected, $actual);
         $this->assertStringContainsString('focus()', $actual);
@@ -965,7 +953,7 @@ class LibreBookingExtensionTest extends TestCase
         $actual = $env->render('t');
 
         $page = new SmartyPage();
-        $expected = $page->SetFocus(['id' => 'my-element'], null);
+        $expected = $page->SetFocus(['id' => 'my-element'], $page->createTemplate('string:'));
 
         $this->assertSame($expected, $actual);
     }
@@ -978,7 +966,7 @@ class LibreBookingExtensionTest extends TestCase
         $actual = $env->render('t');
 
         $page = new SmartyPage();
-        $expected = $page->GetFormName(['key' => 'EMAIL'], null);
+        $expected = $page->GetFormName(['key' => 'EMAIL'], $page->createTemplate('string:'));
 
         $this->assertSame($expected, $actual);
         $this->assertStringContainsString('name=', $actual);
@@ -991,7 +979,7 @@ class LibreBookingExtensionTest extends TestCase
         $actual = $env->render('t');
 
         $page = new SmartyPage();
-        $expected = $page->GetFormName(['key' => 'EMAIL', 'multi' => true], null);
+        $expected = $page->GetFormName(['key' => 'EMAIL', 'multi' => true], $page->createTemplate('string:'));
 
         $this->assertSame($expected, $actual);
         $this->assertStringContainsString('[]', $actual);
@@ -1073,9 +1061,7 @@ class LibreBookingExtensionTest extends TestCase
         $twigResult = $env->render('t', ['v' => 1, 'attr' => $attribute]);
 
         $page = new SmartyPage();
-        ob_start();
-        $page->ReadOnlyAttribute(['value' => 1, 'attribute' => $attribute], null);
-        $smartyResult = ob_get_clean();
+        $smartyResult = $page->ReadOnlyAttribute(['value' => 1, 'attribute' => $attribute], $page->createTemplate('string:'));
 
         $this->assertSame($smartyResult, $twigResult);
     }
@@ -1093,9 +1079,7 @@ class LibreBookingExtensionTest extends TestCase
         $twigResult = $env->render('t', ['v' => 'some text', 'attr' => $attribute]);
 
         $page = new SmartyPage();
-        ob_start();
-        $page->ReadOnlyAttribute(['value' => 'some text', 'attribute' => $attribute], null);
-        $smartyResult = ob_get_clean();
+        $smartyResult = $page->ReadOnlyAttribute(['value' => 'some text', 'attribute' => $attribute], $page->createTemplate('string:'));
 
         $this->assertSame($smartyResult, $twigResult);
     }

@@ -18,14 +18,6 @@ class LibreBookingExtensionGroupDTest extends TestBase
         return $env;
     }
 
-    /** Capture output echoed by a callable (for SmartyPage methods that echo). */
-    private function captureEcho(callable $cb): string
-    {
-        ob_start();
-        $cb();
-        return (string) ob_get_clean();
-    }
-
     // ── jsfile ────────────────────────────────────────────────────────────────
 
     public function testJsfileRendersScriptTag(): void
@@ -58,7 +50,7 @@ class LibreBookingExtensionGroupDTest extends TestBase
     public function testJsfileMatchesSmartyPageWithoutAsync(): void
     {
         $page = new SmartyPage(Resources::GetInstance(), 'http://example.com/');
-        $expected = $this->captureEcho(fn () => $page->IncludeJavascriptFile(['src' => 'my.js'], null));
+        $expected = $page->IncludeJavascriptFile(['src' => 'my.js'], $page->createTemplate('string:'));
 
         $env = $this->makeEnv("{{ jsfile(src='my.js') }}");
         $actual = $env->render('t');
@@ -69,7 +61,7 @@ class LibreBookingExtensionGroupDTest extends TestBase
     public function testJsfileMatchesSmartyPageWithAsync(): void
     {
         $page = new SmartyPage(Resources::GetInstance(), 'http://example.com/');
-        $expected = $this->captureEcho(fn () => $page->IncludeJavascriptFile(['src' => 'my.js', 'async' => true], null));
+        $expected = $page->IncludeJavascriptFile(['src' => 'my.js', 'async' => true], $page->createTemplate('string:'));
 
         $env = $this->makeEnv("{{ jsfile(src='my.js', async=true) }}");
         $actual = $env->render('t');
@@ -109,7 +101,7 @@ class LibreBookingExtensionGroupDTest extends TestBase
     public function testCssfileMatchesSmartyPageBareName(): void
     {
         $page = new SmartyPage(Resources::GetInstance(), 'http://example.com/');
-        $expected = $this->captureEcho(fn () => $page->IncludeCssFile(['src' => 'style.css'], null));
+        $expected = $page->IncludeCssFile(['src' => 'style.css'], $page->createTemplate('string:'));
 
         $env = $this->makeEnv("{{ cssfile(src='style.css') }}");
         $actual = $env->render('t');
@@ -120,7 +112,7 @@ class LibreBookingExtensionGroupDTest extends TestBase
     public function testCssfileMatchesSmartyPageWithPath(): void
     {
         $page = new SmartyPage(Resources::GetInstance(), 'http://example.com/');
-        $expected = $this->captureEcho(fn () => $page->IncludeCssFile(['src' => 'custom/theme.css'], null));
+        $expected = $page->IncludeCssFile(['src' => 'custom/theme.css'], $page->createTemplate('string:'));
 
         $env = $this->makeEnv("{{ cssfile(src='custom/theme.css') }}");
         $actual = $env->render('t');
@@ -142,7 +134,7 @@ class LibreBookingExtensionGroupDTest extends TestBase
     public function testVendorJsMatchesSmartyPage(): void
     {
         $page = new SmartyPage(Resources::GetInstance(), 'http://example.com/');
-        $expected = $this->captureEcho(fn () => $page->IncludeVendorJavascriptFile(['src' => 'lib.js'], null));
+        $expected = $page->IncludeVendorJavascriptFile(['src' => 'lib.js'], $page->createTemplate('string:'));
 
         $env = $this->makeEnv("{{ vendor_js(src='lib.js') }}");
         $actual = $env->render('t');
@@ -153,7 +145,7 @@ class LibreBookingExtensionGroupDTest extends TestBase
     public function testVendorJsWithAsyncMatchesSmartyPage(): void
     {
         $page = new SmartyPage(Resources::GetInstance(), 'http://example.com/');
-        $expected = $this->captureEcho(fn () => $page->IncludeVendorJavascriptFile(['src' => 'lib.js', 'async' => true], null));
+        $expected = $page->IncludeVendorJavascriptFile(['src' => 'lib.js', 'async' => true], $page->createTemplate('string:'));
 
         $env = $this->makeEnv("{{ vendor_js(src='lib.js', async=true) }}");
         $actual = $env->render('t');
@@ -175,7 +167,7 @@ class LibreBookingExtensionGroupDTest extends TestBase
     public function testVendorCssMatchesSmartyPage(): void
     {
         $page = new SmartyPage(Resources::GetInstance(), 'http://example.com/');
-        $expected = $this->captureEcho(fn () => $page->IncludeVendorCssFile(['src' => 'vendor.css'], null));
+        $expected = $page->IncludeVendorCssFile(['src' => 'vendor.css'], $page->createTemplate('string:'));
 
         $env = $this->makeEnv("{{ vendor_css(src='vendor.css') }}");
         $actual = $env->render('t');
@@ -219,7 +211,7 @@ class LibreBookingExtensionGroupDTest extends TestBase
         $this->fakeConfig->SetKey(ConfigKeys::DEFAULT_PAGE_SIZE, 50);
 
         $page = new SmartyPage(Resources::GetInstance(), 'http://example.com/');
-        $expected = $page->CreateDataTable(['tableId' => 'users-table']);
+        $expected = $page->CreateDataTable(['tableId' => 'users-table'], $page->createTemplate('string:'));
 
         $env = $this->makeEnv("{{ datatable(tableId='users-table') }}");
         $actual = $env->render('t');
@@ -232,7 +224,7 @@ class LibreBookingExtensionGroupDTest extends TestBase
         $this->fakeConfig->SetKey(ConfigKeys::DEFAULT_PAGE_SIZE, 50);
 
         $page = new SmartyPage(Resources::GetInstance(), 'http://example.com/');
-        $expected = $page->CreateDataTable(['tableId' => 'report-results']);
+        $expected = $page->CreateDataTable(['tableId' => 'report-results'], $page->createTemplate('string:'));
 
         $env = $this->makeEnv("{{ datatable(tableId='report-results') }}");
         $actual = $env->render('t');
@@ -256,7 +248,7 @@ class LibreBookingExtensionGroupDTest extends TestBase
         $pageInfo = new PageInfo(35, 2, 10);
 
         $page = new SmartyPage(Resources::GetInstance(), 'http://example.com/');
-        $expected = $page->CreatePagination(['pageInfo' => $pageInfo], null);
+        $expected = $page->CreatePagination(['pageInfo' => $pageInfo], $page->createTemplate('string:'));
 
         $env = $this->makeEnv('{{ pagination(PageInfo) }}');
         $actual = $env->render('t', ['PageInfo' => $pageInfo]);
@@ -293,7 +285,7 @@ class LibreBookingExtensionGroupDTest extends TestBase
         $this->fakeConfig->SetKey(ConfigKeys::DEFAULT_PAGE_SIZE, 50);
 
         $page = new SmartyPage(Resources::GetInstance(), 'http://example.com/');
-        $expected = $page->CreateDataTableFilter(['tableId' => 'filter-table']);
+        $expected = $page->CreateDataTableFilter(['tableId' => 'filter-table'], $page->createTemplate('string:'));
 
         $env = $this->makeEnv("{{ datatablefilter(tableId='filter-table') }}");
         $actual = $env->render('t');

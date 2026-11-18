@@ -35,7 +35,7 @@ class LibreBookingExtensionHtmlOptionsTest extends TestBase
         $tpl->assign('v', $values);
         $tpl->assign('o', $output);
         $tpl->assign('s', $selected);
-        return $this->smarty->fetch($tpl);
+        return $tpl->fetch();
     }
 
     /** Render {html_options options=... selected=...} with Smarty. */
@@ -46,7 +46,7 @@ class LibreBookingExtensionHtmlOptionsTest extends TestBase
         );
         $tpl->assign('opts', $options);
         $tpl->assign('s', $selected);
-        return $this->smarty->fetch($tpl);
+        return $tpl->fetch();
     }
 
     /** Build a Twig environment with LibreBookingExtension registered. */

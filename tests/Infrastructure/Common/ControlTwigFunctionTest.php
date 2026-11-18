@@ -51,7 +51,7 @@ class ControlTwigFunctionTest extends TestBase
         // Smarty side: capture DisplayControl output
         $smartyPage = new SmartyPage();
         $smartyExpected = $this->capture(
-            fn () => $smartyPage->DisplayControl(['type' => 'CaptchaControl'], null)
+            fn () => $smartyPage->DisplayControl(['type' => 'CaptchaControl'], $smartyPage->createTemplate('string:'))
         );
 
         // Twig side: the control() function needs a renderer.
@@ -104,7 +104,7 @@ class ControlTwigFunctionTest extends TestBase
         $smartyExpected = $this->capture(
             fn () => $smartyPage->DisplayControl(
                 array_merge(['type' => 'CheckboxControl'], $params),
-                null
+                $smartyPage->createTemplate('string:')
             )
         );
 

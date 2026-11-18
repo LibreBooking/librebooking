@@ -29,9 +29,7 @@ class LibreBookingExtensionGroupBServiceLocatorTest extends TestBase
         $actual = $env->render('t');
 
         $page = new SmartyPage();
-        ob_start();
-        $page->CSRFToken([], null);
-        $expected = ob_get_clean();
+        $expected = $page->CSRFToken([], $page->createTemplate('string:'));
 
         $this->assertSame($expected, $actual);
         $this->assertStringContainsString('csrf_token', $actual);
@@ -59,7 +57,7 @@ class LibreBookingExtensionGroupBServiceLocatorTest extends TestBase
         $actual = $env->render('t');
 
         $page = new SmartyPage();
-        $expected = $page->Textbox(['name' => 'EMAIL'], null);
+        $expected = $page->Textbox(['name' => 'EMAIL'], $page->createTemplate('string:'));
 
         $this->assertSame($expected, $actual);
         $this->assertStringContainsString('type="text"', $actual);
@@ -72,7 +70,7 @@ class LibreBookingExtensionGroupBServiceLocatorTest extends TestBase
         $actual = $env->render('t');
 
         $page = new SmartyPage();
-        $expected = $page->Textbox(['name' => 'EMAIL', 'class' => 'my-class'], null);
+        $expected = $page->Textbox(['name' => 'EMAIL', 'class' => 'my-class'], $page->createTemplate('string:'));
 
         $this->assertSame($expected, $actual);
         $this->assertStringContainsString('my-class form-control form-control-sm', $actual);
@@ -84,7 +82,7 @@ class LibreBookingExtensionGroupBServiceLocatorTest extends TestBase
         $actual = $env->render('t');
 
         $page = new SmartyPage();
-        $expected = $page->Textbox(['name' => 'PASSWORD', 'type' => 'password'], null);
+        $expected = $page->Textbox(['name' => 'PASSWORD', 'type' => 'password'], $page->createTemplate('string:'));
 
         $this->assertSame($expected, $actual);
         $this->assertStringContainsString('type="password"', $actual);
@@ -96,7 +94,7 @@ class LibreBookingExtensionGroupBServiceLocatorTest extends TestBase
         $actual = $env->render('t');
 
         $page = new SmartyPage();
-        $expected = $page->Textbox(['name' => 'EMAIL', 'required' => true], null);
+        $expected = $page->Textbox(['name' => 'EMAIL', 'required' => true], $page->createTemplate('string:'));
 
         $this->assertSame($expected, $actual);
         $this->assertStringContainsString('required="required"', $actual);
@@ -108,7 +106,7 @@ class LibreBookingExtensionGroupBServiceLocatorTest extends TestBase
         $actual = $env->render('t');
 
         $page = new SmartyPage();
-        $expected = $page->Textbox(['name' => 'EMAIL', 'placeholderkey' => 'EmailAddress'], null);
+        $expected = $page->Textbox(['name' => 'EMAIL', 'placeholderkey' => 'EmailAddress'], $page->createTemplate('string:'));
 
         $this->assertSame($expected, $actual);
     }
@@ -122,7 +120,7 @@ class LibreBookingExtensionGroupBServiceLocatorTest extends TestBase
 
         $page = new SmartyPage();
         $page->assign('EmailValue', 'user@example.com');
-        $expected = $page->Textbox(['name' => 'EMAIL', 'value' => 'EmailValue'], $page);
+        $expected = $page->Textbox(['name' => 'EMAIL', 'value' => 'EmailValue'], $page->createTemplate('string:'));
 
         $this->assertSame($expected, $actual);
         $this->assertStringContainsString('value="user@example.com"', $actual);
