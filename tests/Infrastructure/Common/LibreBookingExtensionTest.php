@@ -28,12 +28,6 @@ class LibreBookingExtensionTest extends TestCase
         return $env;
     }
 
-    public function testIsATwigExtension(): void
-    {
-        $ext = new LibreBookingExtension(Resources::GetInstance(), '');
-        $this->assertInstanceOf(\Twig\Extension\AbstractExtension::class, $ext);
-    }
-
     public function testConstantFunctionResolvesClassConstant(): void
     {
         $env = new \Twig\Environment(new \Twig\Loader\ArrayLoader([

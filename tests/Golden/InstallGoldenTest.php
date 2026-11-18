@@ -34,11 +34,17 @@ class InstallGoldenTest extends GoldenTemplateTestCase
         parent::tearDown();
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     private function baseVars(): array
     {
         return require __DIR__ . '/fixtures/install-base.php';
     }
 
+    /**
+     * @param array<string, mixed> $vars
+     */
     private function assertParity(string $tplName, string $twigName, array $vars): void
     {
         $expected = (new SmartyRenderer())->render($tplName, $vars);
@@ -67,6 +73,9 @@ class InstallGoldenTest extends GoldenTemplateTestCase
 
     // ── install.twig ─────────────────────────────────────────────────────────
 
+    /**
+     * @return array<string, array{array<string, mixed>}>
+     */
     public static function installBranchProvider(): array
     {
         return [
@@ -95,6 +104,9 @@ class InstallGoldenTest extends GoldenTemplateTestCase
         ];
     }
 
+    /**
+     * @param array<string, mixed> $overrides
+     */
     #[DataProvider('installBranchProvider')]
     public function testInstallBranchesMatchSmarty(array $overrides): void
     {
@@ -181,6 +193,9 @@ class InstallGoldenTest extends GoldenTemplateTestCase
 
     // ── configure.twig ───────────────────────────────────────────────────────
 
+    /**
+     * @return array<string, array{array<string, mixed>}>
+     */
     public static function configureBranchProvider(): array
     {
         return [
@@ -194,6 +209,9 @@ class InstallGoldenTest extends GoldenTemplateTestCase
         ];
     }
 
+    /**
+     * @param array<string, mixed> $overrides
+     */
     #[DataProvider('configureBranchProvider')]
     public function testConfigureBranchesMatchSmarty(array $overrides): void
     {

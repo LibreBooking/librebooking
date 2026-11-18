@@ -471,7 +471,7 @@ class DashboardGoldenTest extends GoldenTemplateTestCase
             true,
             true,
             1,
-            null,
+            TimeInterval::None(),
             null,
             null,
             null,

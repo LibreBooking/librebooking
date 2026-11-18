@@ -215,12 +215,6 @@ class AdminSchedulesGoldenTest extends GoldenTemplateTestCase
         return $layout;
     }
 
-    /** Build an empty single layout (no slots → foreachelse → "None") */
-    private function makeEmptyLayout(string $timezone = 'UTC'): ScheduleLayout
-    {
-        return new ScheduleLayout($timezone);
-    }
-
     /** Build a daily layout covering all 7 days */
     private function makeDailyLayout(string $timezone = 'UTC'): ScheduleLayout
     {

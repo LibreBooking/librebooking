@@ -37,7 +37,6 @@ class ErrorAndWaitBoxGoldenTest extends GoldenTemplateTestCase
         if (getenv('UPDATE_GOLDEN') === '1') {
             $this->captureSmartyBaseline('wait-box.tpl', $vars, 'wait-box');
             $this->markTestSkipped('Baseline captured from Smarty');
-            return;
         }
 
         $twigRenderer = new TwigRenderer();
@@ -55,7 +54,6 @@ class ErrorAndWaitBoxGoldenTest extends GoldenTemplateTestCase
         if (getenv('UPDATE_GOLDEN') === '1') {
             $this->captureSmartyBaseline('error.tpl', $vars, 'error');
             $this->markTestSkipped('Baseline captured from Smarty');
-            return;
         }
 
         $twigRenderer = new TwigRenderer();

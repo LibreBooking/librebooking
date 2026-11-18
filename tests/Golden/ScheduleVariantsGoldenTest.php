@@ -225,7 +225,7 @@ class ScheduleVariantsGoldenTest extends GoldenTemplateTestCase
     /**
      * Shared page chrome vars for any schedule variant (extends schedule.tpl/twig).
      *
-     * @param array<string,string> $factoryMap period/slot-Id -> dispatch name
+     * @param array<int,string> $factoryMap period/slot-Id -> dispatch name
      * @return array<string,mixed>
      */
     private function makeSchedulePageVars(array $factoryMap, object $dailyLayout, object $resource): array

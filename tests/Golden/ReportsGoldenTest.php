@@ -96,6 +96,9 @@ class ReportsGoldenTest extends GoldenTemplateTestCase
             public function GetColumns(): IReportColumns
             {
                 return new class () implements IReportColumns {
+                    /**
+                     * @param string $columnName
+                     */
                     public function Exists($columnName): bool
                     {
                         return true;
@@ -138,6 +141,9 @@ class ReportsGoldenTest extends GoldenTemplateTestCase
             public function GetColumns(): IReportColumns
             {
                 return new class () implements IReportColumns {
+                    /**
+                     * @param string $columnName
+                     */
                     public function Exists($columnName): bool
                     {
                         return false;
@@ -157,7 +163,7 @@ class ReportsGoldenTest extends GoldenTemplateTestCase
             public function GetData(): IReportData
             {
                 return new class () implements IReportData {
-                    /** @return array */
+                    /** @return array<int, array<string, mixed>> */
                     public function Rows(): array
                     {
                         return [];
@@ -182,7 +188,10 @@ class ReportsGoldenTest extends GoldenTemplateTestCase
             {
                 return [new ReportStringColumn('StartDate')];
             }
-            /** @return ReportCell[] */
+            /**
+             * @return ReportCell[]
+             * @param array<string, mixed> $row
+             */
             public function GetRow($row): array
             {
                 return [new ReportCell($row['start'] ?? 'Test Value', '1', 'string', '')];
@@ -276,7 +285,7 @@ class ReportsGoldenTest extends GoldenTemplateTestCase
             {
                 return 42;
             }
-            public function ReportName(): ?string
+            public function ReportName(): string
             {
                 return 'My Report';
             }

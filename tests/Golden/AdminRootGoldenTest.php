@@ -267,6 +267,10 @@ class AdminRootGoldenTest extends GoldenTemplateTestCase
         };
     }
 
+    /**
+     * @param int[] $groupIds
+     * @param int[] $resourceIds
+     */
     private function makeAnnouncement(
         int $id = 1,
         string $text = 'Hello world',

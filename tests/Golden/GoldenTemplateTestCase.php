@@ -12,6 +12,9 @@ abstract class GoldenTemplateTestCase extends TestCase
         return __DIR__ . '/baselines';
     }
 
+    /**
+     * @param array<string, mixed> $vars
+     */
     protected function captureSmartyBaseline(string $templateName, array $vars, string $baselineName): void
     {
         $renderer = new SmartyRenderer();
@@ -30,7 +33,6 @@ abstract class GoldenTemplateTestCase extends TestCase
         if (getenv('UPDATE_GOLDEN') === '1' || !file_exists($path)) {
             file_put_contents($path, $normalized);
             $this->markTestSkipped("Baseline written: $baselineName");
-            return;
         }
 
         $this->assertSame(file_get_contents($path), $normalized, "Golden mismatch: $baselineName");

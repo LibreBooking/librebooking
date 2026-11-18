@@ -220,6 +220,9 @@ class AdminUsersGoldenTest extends GoldenTemplateTestCase
 
     // ── Fixtures ─────────────────────────────────────────────────────────────
 
+    /**
+     * @param int[] $groupIds
+     */
     private function makeUser(
         int $id = 1,
         string $first = 'Alice',

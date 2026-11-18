@@ -114,6 +114,7 @@ class EmailBodiesGoldenTest extends GoldenTemplateTestCase
     /**
      * Verify that TwigRenderer::fetchLocalized fires the Twig branch (not Smarty fallback)
      * for a real on-disk .twig file, and that the output is non-empty HTML.
+     * @param array<string, mixed> $vars
      */
     private function assertTwigBranchFired(string $tplName, array $vars): void
     {

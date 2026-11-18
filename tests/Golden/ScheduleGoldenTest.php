@@ -262,7 +262,10 @@ class ScheduleGoldenTest extends GoldenTemplateTestCase
         ];
 
         $dailyLayout = new class ($periods, $allSlots) {
-            /** @param object[] $periods @param object[] $slots */
+            /**
+             * @param object[] $periods
+             * @param object[] $slots
+             */
             public function __construct(private array $periods, private array $slots)
             {
             }
@@ -331,7 +334,10 @@ class ScheduleGoldenTest extends GoldenTemplateTestCase
         $slot = $this->makeSlot(2, '2025-06-15 09:00:00', '2025-06-15 10:00:00', '');
 
         $dailyLayout = new class ($periods, [$slot]) {
-            /** @param object[] $periods @param object[] $slots */
+            /**
+             * @param object[] $periods
+             * @param object[] $slots
+             */
             public function __construct(private array $periods, private array $slots)
             {
             }
@@ -379,7 +385,7 @@ class ScheduleGoldenTest extends GoldenTemplateTestCase
     // ── interactive grid via full schedule page (4 dispatch branches) ──────────
 
     /**
-     * @param array<string,string> $factoryMap slot-Id -> dispatch name
+     * @param array<int,string> $factoryMap slot-Id -> dispatch name
      * @return array<string,mixed>
      */
     private function makeSchedulePageVars(array $factoryMap, object $dailyLayout, object $resource): array
@@ -478,7 +484,10 @@ class ScheduleGoldenTest extends GoldenTemplateTestCase
         ];
 
         $dailyLayout = new class ($periods, $slots) {
-            /** @param object[] $periods @param object[] $slots */
+            /**
+             * @param object[] $periods
+             * @param object[] $slots
+             */
             public function __construct(private array $periods, private array $slots)
             {
             }
@@ -517,7 +526,10 @@ class ScheduleGoldenTest extends GoldenTemplateTestCase
         ];
 
         $dailyLayout = new class ($periods, $slots) {
-            /** @param object[] $periods @param object[] $slots */
+            /**
+             * @param object[] $periods
+             * @param object[] $slots
+             */
             public function __construct(private array $periods, private array $slots)
             {
             }

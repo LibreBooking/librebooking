@@ -211,6 +211,9 @@ class AdminPaymentsGoldenTest extends GoldenTemplateTestCase
         return $v;
     }
 
+    /**
+     * @return array<string, mixed>
+     */
     private function baseVars(): array
     {
         return [

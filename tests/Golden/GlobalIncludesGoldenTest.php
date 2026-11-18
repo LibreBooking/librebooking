@@ -39,7 +39,6 @@ class GlobalIncludesGoldenTest extends GoldenTemplateTestCase
         if (getenv('UPDATE_GOLDEN') === '1') {
             $this->captureSmartyBaseline('globalheader.tpl', $vars, 'globalheader');
             $this->markTestSkipped('Baseline captured from Smarty');
-            return;
         }
 
         $twigRenderer = new TwigRenderer();
@@ -54,7 +53,6 @@ class GlobalIncludesGoldenTest extends GoldenTemplateTestCase
         if (getenv('UPDATE_GOLDEN') === '1') {
             $this->captureSmartyBaseline('globalfooter.tpl', $vars, 'globalfooter');
             $this->markTestSkipped('Baseline captured from Smarty');
-            return;
         }
 
         $twigRenderer = new TwigRenderer();
@@ -69,7 +67,6 @@ class GlobalIncludesGoldenTest extends GoldenTemplateTestCase
         if (getenv('UPDATE_GOLDEN') === '1') {
             $this->captureSmartyBaseline('javascript-includes.tpl', $vars, 'javascript-includes');
             $this->markTestSkipped('Baseline captured from Smarty');
-            return;
         }
 
         $twigRenderer = new TwigRenderer();
@@ -86,7 +83,6 @@ class GlobalIncludesGoldenTest extends GoldenTemplateTestCase
         if (getenv('UPDATE_GOLDEN') === '1') {
             $this->captureSmartyBaseline('globalheader.tpl', $vars, 'globalheader_full');
             $this->markTestSkipped('Baseline captured from Smarty');
-            return;
         }
 
         $twigRenderer = new TwigRenderer();
@@ -101,7 +97,6 @@ class GlobalIncludesGoldenTest extends GoldenTemplateTestCase
         if (getenv('UPDATE_GOLDEN') === '1') {
             $this->captureSmartyBaseline('globalfooter.tpl', $vars, 'globalfooter_full');
             $this->markTestSkipped('Baseline captured from Smarty');
-            return;
         }
 
         $twigRenderer = new TwigRenderer();
@@ -116,7 +111,6 @@ class GlobalIncludesGoldenTest extends GoldenTemplateTestCase
         if (getenv('UPDATE_GOLDEN') === '1') {
             $this->captureSmartyBaseline('javascript-includes.tpl', $vars, 'javascript-includes_full');
             $this->markTestSkipped('Baseline captured from Smarty');
-            return;
         }
 
         $twigRenderer = new TwigRenderer();

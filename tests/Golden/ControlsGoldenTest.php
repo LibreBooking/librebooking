@@ -93,20 +93,6 @@ class ControlsGoldenTest extends GoldenTemplateTestCase
         );
     }
 
-    /**
-     * Render Twig only and assert the output contains expected strings.
-     *
-     * @param array<string, mixed>  $vars
-     * @param string[] $expectedStrings
-     */
-    private function assertTwigControlContains(string $tplName, array $vars, array $expectedStrings): void
-    {
-        $html = (new TwigRenderer())->renderControlTemplate($tplName, $vars);
-        foreach ($expectedStrings as $needle) {
-            $this->assertStringContainsString($needle, $html, "Expected '$needle' in output of $tplName");
-        }
-    }
-
     // ── Controls/Checkbox ────────────────────────────────────────────────────
 
     public function testCheckboxUnchecked(): void
@@ -277,6 +263,9 @@ class ControlsGoldenTest extends GoldenTemplateTestCase
 
     // ── Controls/RecurrenceDiv ───────────────────────────────────────────────
 
+    /**
+     * @return array<string, mixed>
+     */
     private function makeRecurrenceVars(?string $prefix = null): array
     {
         $vars = [
@@ -318,6 +307,9 @@ class ControlsGoldenTest extends GoldenTemplateTestCase
 
     // ── Controls/Attributes/Checkbox ────────────────────────────────────────
 
+    /**
+     * @return array<string, mixed>
+     */
     private function makeAttrCheckboxVars(bool $readonly, bool $searchmode, string $value, bool $required = false, bool $tooltip = false): array
     {
         $attr = new LBAttribute(
@@ -389,6 +381,9 @@ class ControlsGoldenTest extends GoldenTemplateTestCase
 
     // ── Controls/Attributes/MultiLineTextbox ─────────────────────────────────
 
+    /**
+     * @return array<string, mixed>
+     */
     private function makeAttrMultiLineVars(bool $readonly, bool $searchmode, string $value = 'Test text', bool $required = false, bool $tooltip = false): array
     {
         $attr = new LBAttribute(
@@ -448,6 +443,9 @@ class ControlsGoldenTest extends GoldenTemplateTestCase
 
     // ── Controls/Attributes/SelectList ───────────────────────────────────────
 
+    /**
+     * @return array<string, mixed>
+     */
     private function makeAttrSelectListVars(bool $readonly, bool $searchmode, string $value = '', bool $required = false, bool $tooltip = false): array
     {
         $attr = new LBAttribute(
@@ -513,6 +511,9 @@ class ControlsGoldenTest extends GoldenTemplateTestCase
 
     // ── Controls/Attributes/SingleLineTextbox ────────────────────────────────
 
+    /**
+     * @return array<string, mixed>
+     */
     private function makeAttrSingleLineVars(bool $readonly, bool $searchmode, string $value = '', bool $required = false, bool $tooltip = false, bool $hasClass = true): array
     {
         $attr = new LBAttribute(
@@ -593,6 +594,7 @@ class ControlsGoldenTest extends GoldenTemplateTestCase
      * Attributes/Date.twig renders DatePickerSetupControl via {{ control(...) }}.
      * With Resources reset to default (deterministic), both engines should produce
      * identical output. We assert full parity.
+     * @return array<string, mixed>
      */
     private function makeAttrDateVars(bool $readonly, bool $searchmode, string $value = '', bool $required = false, bool $tooltip = false): array
     {

@@ -57,25 +57,27 @@ class ControlRendererTest extends TestCase
      * call and returns a sentinel string.
      *
      * @param string|null &$capturedName  Set to the $templateName argument
-     * @param array|null  &$capturedVars  Set to the $vars argument
+     * @param array<string, mixed>|null &$capturedVars  Set to the $vars argument
      */
     private function makeFakeRenderer(?string &$capturedName, ?array &$capturedVars): TemplateRenderer
     {
-        return new class ($capturedName, $capturedVars) implements TemplateRenderer {
-            private ?string $nameRef;
-            private ?array $varsRef;
+        $onRender = static function (string $templateName, array $vars) use (&$capturedName, &$capturedVars): void {
+            $capturedName = $templateName;
+            $capturedVars = $vars;
+        };
 
-            /** @param string|null &$nameRef @param array|null &$varsRef */
-            public function __construct(?string &$nameRef, ?array &$varsRef)
+        return new class ($onRender) implements TemplateRenderer {
+            public function __construct(private readonly \Closure $onRender)
             {
-                $this->nameRef = &$nameRef;
-                $this->varsRef = &$varsRef;
             }
 
             public function assign(string $name, mixed $value): void
             {
             }
 
+            /**
+             * @param array<string, mixed> $vars
+             */
             public function render(string $templateName, array $vars = []): string
             {
                 return '';
@@ -107,10 +109,12 @@ class ControlRendererTest extends TestCase
             {
             }
 
+            /**
+             * @param array<string, mixed> $vars
+             */
             public function renderControlTemplate(string $templateName, array $vars): string
             {
-                $this->nameRef = $templateName;
-                $this->varsRef = $vars;
+                ($this->onRender)($templateName, $vars);
                 return 'RENDERED';
             }
 

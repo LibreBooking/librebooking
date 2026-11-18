@@ -257,22 +257,6 @@ class AdminResourcesListGoldenTest extends GoldenTemplateTestCase
         return $r;
     }
 
-    private function makeResourceWithAllFields(): BookableResource
-    {
-        $r = $this->makeResource(42, "O'Brien's Room", 2);
-        $r->SetMinLength(1800);
-        $r->SetMaxLength(7200);
-        $r->SetBufferTime(900);
-        $r->SetAllowMultiday(true);
-        $r->SetRequiresApproval(1);
-        $r->SetAutoAssign(0);
-        $r->SetMaxParticipants(20);
-        $r->SetCheckin(true, 15);
-        $r->SetResourceGroupIds([1, 2]);
-        $r->SetColor('#ff0000');
-        return $r;
-    }
-
     /** @return object */
     private function makeSchedule(int $id = 1, string $name = 'Main Schedule')
     {
@@ -782,6 +766,8 @@ class AdminResourcesListGoldenTest extends GoldenTemplateTestCase
 
     /**
      * @return array<string, mixed>
+     * @param BookableResource[] $resources
+     * @param CustomAttribute[] $attributes
      */
     private function makeCsvVars(array $resources, array $attributes = []): array
     {

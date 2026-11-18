@@ -61,6 +61,9 @@ class LoginGoldenTest extends GoldenTemplateTestCase
         return require __DIR__ . '/fixtures/login.php';
     }
 
+    /**
+     * @param array<string, mixed> $vars
+     */
     private function renderBoth(array $vars): void
     {
         $expected = (new SmartyRenderer())->render('login.tpl', $vars);

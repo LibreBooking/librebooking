@@ -365,8 +365,8 @@ class AdminManageResourcesGoldenTest extends GoldenTemplateTestCase
         $r->SetMaxLength(7200);
         $r->SetBufferTime(900);
         $r->SetAllowMultiday(true);
-        $r->SetRequiresApproval(1);
-        $r->SetAutoAssign(0);
+        $r->SetRequiresApproval(true);
+        $r->SetAutoAssign(false);
         $r->SetMaxParticipants(20);
         $r->SetCheckin(true, 15);
         $r->SetResourceGroupIds([1, 2]);
@@ -673,8 +673,8 @@ class AdminManageResourcesGoldenTest extends GoldenTemplateTestCase
     {
         $r1 = $this->makeResource(1, 'Conference Room', 1);
         $r2 = $this->makeResource(2, "O'Brien's Lab", 2);
-        $r2->SetRequiresApproval(1);
-        $r2->SetAutoAssign(0);
+        $r2->SetRequiresApproval(true);
+        $r2->SetAutoAssign(false);
 
         $adminGroup = $this->makeAdminGroup(10, 'Resource Admins');
 

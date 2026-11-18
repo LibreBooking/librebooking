@@ -168,8 +168,8 @@ class AdminResourcesSubPanelsGoldenTest extends GoldenTemplateTestCase
     private function makeResourceAccessEnabled(): BookableResource
     {
         $r = $this->makeResource();
-        $r->SetRequiresApproval(1);
-        $r->SetAutoAssign(0);
+        $r->SetRequiresApproval(true);
+        $r->SetAutoAssign(false);
         $r->SetCheckin(true, 15);
         return $r;
     }
@@ -178,7 +178,7 @@ class AdminResourcesSubPanelsGoldenTest extends GoldenTemplateTestCase
     private function makeResourceConcurrent(int $maxConcurrent = 3): BookableResource
     {
         $r = $this->makeResource();
-        $r->SetAutoAssign(1);
+        $r->SetAutoAssign(true);
         $r->SetMaxConcurrentReservations($maxConcurrent);
         return $r;
     }
@@ -222,17 +222,10 @@ class AdminResourcesSubPanelsGoldenTest extends GoldenTemplateTestCase
         return $r;
     }
 
-    /** Build a resource with display enabled but no subscription. */
-    private function makeResourceDisplayOnly(): BookableResource
-    {
-        $r = $this->makeResource();
-        $r->EnableDisplay();
-        $ref = new \ReflectionProperty(BookableResource::class, '_publicId');
-        $ref->setValue($r, 'display-only-id-5678');
-        return $r;
-    }
-
-    /** Build a resource with group IDs. */
+    /**
+     * Build a resource with group IDs.
+     * @param int[] $groupIds
+     */
     private function makeResourceWithGroups(array $groupIds = [1, 2]): BookableResource
     {
         $r = $this->makeResource();

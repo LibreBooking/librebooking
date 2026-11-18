@@ -146,6 +146,7 @@ class AdminGroupsGoldenTest extends GoldenTemplateTestCase
 
     /**
      * Build a GroupItemView with method-call support (Id, Name, IsDefault, Roles).
+     * @param int[] $roles
      */
     private function makeGroup(
         int $id,

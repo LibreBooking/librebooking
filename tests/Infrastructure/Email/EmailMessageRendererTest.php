@@ -14,12 +14,6 @@ class EmailMessageRendererTest extends TestBase
         return new TestableEmailMessage();
     }
 
-    public function testEmailUsesRenderer(): void
-    {
-        $msg = $this->makeMessage();
-        $this->assertInstanceOf(TemplateRenderer::class, $msg->exposeRenderer());
-    }
-
     /**
      * With template.engine set to twig, the primary renderer is a TwigRenderer.
      */
@@ -28,16 +22,6 @@ class EmailMessageRendererTest extends TestBase
         $this->fakeConfig->SetKey(ConfigKeys::TEMPLATE_ENGINE, 'twig');
         $msg = $this->makeMessage();
         $this->assertInstanceOf(TwigRenderer::class, $msg->exposeRenderer());
-    }
-
-    /**
-     * The BC $email alias must still be a SmartyPage instance so that
-     * subclasses such as ReportEmailMessage can call $this->email->FetchLocalized().
-     */
-    public function testBCAliasIsSmartyPage(): void
-    {
-        $msg = $this->makeMessage();
-        $this->assertInstanceOf(SmartyPage::class, $msg->exposeBCEmail());
     }
 
     /**
@@ -105,10 +89,5 @@ class TestableEmailMessage extends EmailMessage
     public function exposeRenderer(): TemplateRenderer
     {
         return $this->renderer;
-    }
-
-    public function exposeBCEmail(): SmartyPage
-    {
-        return $this->email;
     }
 }
