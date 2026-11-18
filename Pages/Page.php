@@ -149,6 +149,10 @@ abstract class Page implements IPage
             defaultTheme: ConfigKeys::CSS_THEME['default'],
         );
         $this->smarty->assign(tpl_var: 'cssTheme', value: $cssTheme);
+        $this->smarty->assign(
+            tpl_var: 'cssColorMode',
+            value: self::normalizeColorMode(Configuration::Instance()->GetKey(ConfigKeys::CSS_COLOR_MODE)),
+        );
 
         $imageUploadDirectory = new ImageUploadDirectory();
         $uploadUrl = Configuration::Instance()->GetKey(ConfigKeys::UPLOAD_IMAGE_URL);
@@ -223,6 +227,19 @@ abstract class Page implements IPage
         $this->Set('ShowNewVersion', $this->ShouldShowNewVersion());
 
         $this->Set('AutoScrollToday', Configuration::Instance()->GetKey(ConfigKeys::SCHEDULE_AUTO_SCROLL_TODAY, new BooleanConverter()) ?? true);
+    }
+
+    /**
+     * Normalize the configured color mode to one of the supported values.
+     * Unknown or empty values fall back to 'auto'.
+     */
+    public static function normalizeColorMode(mixed $value): string
+    {
+        $mode = is_string($value) ? strtolower(trim($value)) : '';
+
+        return array_key_exists($mode, ConfigKeys::CSS_COLOR_MODE['choices'])
+            ? $mode
+            : ConfigKeys::CSS_COLOR_MODE['default'];
     }
 
     /**

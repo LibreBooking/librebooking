@@ -178,6 +178,7 @@ class ConfigKeysMeta
             'css.extension.file',
             'css.theme',
             'css.font',
+            'css.color.mode',
             'name.format',
         ],
         'Analytics Integration' => [

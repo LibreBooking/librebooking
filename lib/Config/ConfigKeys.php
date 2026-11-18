@@ -244,6 +244,20 @@ class ConfigKeys extends AbstractConfigKeys
         'config_file_comment' => "Font used for the application interface (none uses the Bootstrap default)\nOptions: inter, montserrat, nunito, merriweather, atkinson-hyperlegible, none",
     ];
 
+    public const CSS_COLOR_MODE = [
+        'key' => 'css.color.mode',
+        'type' => 'string',
+        'default' => 'auto',
+        'choices' => [
+            'auto' => 'Auto (follow browser/OS setting)',
+            'light' => 'Light',
+            'dark' => 'Dark',
+        ],
+        'label' => 'CSS Color Mode',
+        'description' => 'Light or dark color mode. "auto" follows the browser/operating system preference and switches automatically. Options: auto, light, dark',
+        'config_file_comment' => "Light or dark color mode\nOptions: auto (follow browser/OS setting), light, dark",
+    ];
+
     public const NAME_FORMAT = [
         'key' => 'name.format',
         'type' => 'string',
