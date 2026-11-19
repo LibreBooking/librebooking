@@ -935,6 +935,10 @@ class sv_sv extends en_gb
         $strings['Help'] = 'Hjälp';
         $strings['Administration'] = 'Administration';
         $strings['About'] = 'Om';
+        $strings['ColorMode'] = 'Färgläge';
+        $strings['ColorModeLight'] = 'Ljust';
+        $strings['ColorModeDark'] = 'Mörkt';
+        $strings['ColorModeAuto'] = 'Automatiskt';
         $strings['Bookings'] = 'Bokningar';
         $strings['Schedule'] = 'Schema';
         $strings['Account'] = 'Konto';

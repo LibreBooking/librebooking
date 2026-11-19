@@ -113,7 +113,7 @@ return [
         # Options: inter, montserrat, nunito, merriweather, atkinson-hyperlegible, none
         'css.font' => 'inter',
 
-        # Light or dark color mode
+        # Default light or dark color mode. Users can override it per browser
         # Options: auto (follow browser/OS setting), light, dark
         'css.color.mode' => 'auto',
 
