@@ -41,10 +41,13 @@ class ServerSettingsPage extends AdminPage
 
     public function ProcessAction()
     {
-        if ($this->GetAction() == 'changePermissions') {
+        $this->EnforceCSRFCheck();
+
+        $action = $this->GetAction();
+        if ($action == 'changePermissions') {
             $uploadDir = new ImageUploadDirectory();
             $uploadDir->MakeWriteable();
-        } else {
+        } elseif ($action == 'flush') {
             $cacheDir = new TemplateCacheDirectory();
             $cacheDir->Flush();
         }
