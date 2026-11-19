@@ -227,6 +227,7 @@
         </div>
     </div>
 
+    {csrf_token}
 </div>
 
 {include file="javascript-includes.tpl"}
