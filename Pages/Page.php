@@ -324,17 +324,29 @@ abstract class Page implements IPage
 
     public function EnforceCSRFCheck()
     {
-        $session = $this->server->GetUserSession();
-        if (!$session->IsLoggedIn()) {
-            return;
-        }
-        $token = $this->GetForm(FormKeys::CSRF_TOKEN);
-        $session = $this->server->GetUserSession();
-        if ($this->IsPost() && (empty($token) || $token != $session->CSRFToken)) {
+        if (!$this->HasValidCSRFToken()) {
+            $session = $this->server->GetUserSession();
+            $token = $this->GetForm(FormKeys::CSRF_TOKEN);
             Log::Error('Possible CSRF attack. Submitted token=%s, Expected token=%s', $token, $session->CSRFToken);
             http_response_code(500);
             die('Insecure request');
         }
+    }
+
+    /**
+     * Checked for every request method: actions are dispatched from the query
+     * string, so limiting the check to POST would let a GET bypass it.
+     */
+    public function HasValidCSRFToken(): bool
+    {
+        $session = $this->server->GetUserSession();
+        if (!$session->IsLoggedIn()) {
+            return true;
+        }
+
+        $token = $this->GetForm(FormKeys::CSRF_TOKEN);
+
+        return is_string($token) && $token !== '' && hash_equals((string)$session->CSRFToken, $token);
     }
 
     public function GetSortField()
