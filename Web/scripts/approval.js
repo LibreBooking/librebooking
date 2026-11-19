@@ -15,10 +15,12 @@ function Approval(opts) {
   }
 
   function approve(referenceNumber) {
+    // The page reads rn and rs from the query string; the POST body carries the CSRF token.
     $.ajax({
-      url: options.url,
+      url: options.url + '?' + $.param({ rn: referenceNumber, rs: options.responseType }),
+      type: 'POST',
       dataType: 'json',
-      data: { rn: referenceNumber, rs: options.responseType },
+      data: { CSRF_TOKEN: $('#csrf_token').val() },
       success: function (data) {
         if (options.returnUrl) {
           window.location = options.returnUrl.replace(/&amp;/g, '&');

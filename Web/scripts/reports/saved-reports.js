@@ -64,7 +64,8 @@ function SavedReports(reportOptions) {
         elements.resultsDiv.attr('data-report-title', selectedReportTitle);
       };
 
-      ajaxGet(opts.generateUrl + reportId, before, after);
+      before();
+      $.post(opts.generateUrl + reportId, { CSRF_TOKEN: $('#csrf_token').val() }).done(after);
     });
 
     $('.emailNow').on('click', function (e) {
