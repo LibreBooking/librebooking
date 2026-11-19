@@ -559,6 +559,49 @@ class PageTest extends TestBase
         );
     }
 
+    #[DataProvider('csrfTokenProvider')]
+    public function testHasValidCSRFTokenChecksEveryRequestMethod(string $method, mixed $token, bool $expected): void
+    {
+        $previousMethod = $_SERVER['REQUEST_METHOD'] ?? null;
+        $_SERVER['REQUEST_METHOD'] = $method;
+        $this->fakeUser->CSRFToken = 'session-token';
+        $this->fakeServer->SetForm(FormKeys::CSRF_TOKEN, $token);
+
+        try {
+            $this->assertSame($expected, $this->CreateFormReadingPage()->HasValidCSRFToken());
+        } finally {
+            if ($previousMethod === null) {
+                unset($_SERVER['REQUEST_METHOD']);
+            } else {
+                $_SERVER['REQUEST_METHOD'] = $previousMethod;
+            }
+        }
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: mixed, 2: bool}>
+     */
+    public static function csrfTokenProvider(): array
+    {
+        return [
+            'GET without token' => ['GET', null, false],
+            'GET with wrong token' => ['GET', 'other-token', false],
+            'GET with valid token' => ['GET', 'session-token', true],
+            'POST without token' => ['POST', null, false],
+            'POST with empty token' => ['POST', '', false],
+            'POST with wrong token' => ['POST', 'other-token', false],
+            'POST with array token' => ['POST', ['session-token'], false],
+            'POST with valid token' => ['POST', 'session-token', true],
+        ];
+    }
+
+    public function testHasValidCSRFTokenSkipsAnonymousSessions(): void
+    {
+        $this->fakeServer->SetUserSession(new NullUserSession());
+
+        $this->assertTrue($this->CreateFormReadingPage()->HasValidCSRFToken());
+    }
+
     private function CreateFormReadingPage(): object
     {
         return new class () extends Page {
