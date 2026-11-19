@@ -40,7 +40,6 @@ class ManageResourcesActions
     public const ActionChangeResourceGroups = 'changeResourceGroups';
     public const ActionChangeColor = 'changeColor';
     public const ActionChangeCredits = 'changeCredits';
-    public const ActionPrintQR = 'printQR';
     public const ActionCopyResource = 'actionCopyResource';
     public const ImportResources = 'importResources';
     public const ActionChangeGroupPermission = 'changeGroupPermission';
@@ -128,7 +127,6 @@ class ManageResourcesPresenter extends ActionPresenter
         $this->AddAction(ManageResourcesActions::ActionChangeResourceGroups, 'ChangeResourceGroups');
         $this->AddAction(ManageResourcesActions::ActionChangeColor, 'ChangeColor');
         $this->AddAction(ManageResourcesActions::ActionChangeCredits, 'ChangeCredits');
-        $this->AddAction(ManageResourcesActions::ActionPrintQR, 'PrintQRCode');
         $this->AddAction(ManageResourcesActions::ActionCopyResource, 'ActionCopyResource');
         $this->AddAction(ManageResourcesActions::ImportResources, 'ImportResource');
         $this->AddAction(ManageResourcesActions::ActionChangeGroupPermission, 'ChangeGroupPermission');
@@ -1134,6 +1132,10 @@ class ManageResourcesPresenter extends ActionPresenter
     public function ProcessDataRequest($dataRequest)
     {
         switch ($dataRequest) {
+            case 'printQR': {
+                $this->PrintQRCode();
+                break;
+            }
             case 'all': {
                 $this->page->SetResourcesJson(array_map(['AdminResourceJson', 'FromBookable'], $this->resourceRepository->GetResourceList()));
                 break;

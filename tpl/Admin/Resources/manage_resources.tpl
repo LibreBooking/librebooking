@@ -608,7 +608,7 @@
 															{include file="Admin/Resources/manage_resources_public.tpl" resource=$resource}
 														</div>
 														<div class="">
-															<a href="{$smarty.server.SCRIPT_NAME}?action={ManageResourcesActions::ActionPrintQR}&rid={$id}"
+															<a href="{$smarty.server.SCRIPT_NAME}?dr=printQR&rid={$id}"
 																target="_blank" class="link-primary">{translate key=PrintQRCode}
 																<i class="bi bi-qr-code"></i></a>
 														</div>
