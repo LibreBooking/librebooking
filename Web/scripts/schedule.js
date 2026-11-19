@@ -873,7 +873,10 @@ function Schedule(opts, resourceGroups) {
       const scheduleId = scheduleInput.value;
       const changeDefaultUrl = options.setDefaultScheduleUrl.replace('[scheduleId]', scheduleId);
 
-      fetch(changeDefaultUrl)
+      const body = new URLSearchParams();
+      body.append('CSRF_TOKEN', $('#csrf_token').val());
+
+      fetch(changeDefaultUrl, { method: 'POST', body })
         .then((response) => {
           if (!response.ok) {
             throw new Error(

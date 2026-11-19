@@ -58,7 +58,8 @@ function BlackoutManagement(opts) {
       var updateDiv = $('#update-contents');
 
       updateDiv.empty();
-      updateDiv.load(opts.editUrl + id, function () {
+      // Passing data makes .load() send a POST, which carries the CSRF token.
+      updateDiv.load(opts.editUrl + id, { CSRF_TOKEN: $('#csrf_token').val() }, function () {
         $('#update-spinner').addClass('d-none');
 
         ConfigureAsyncForm($('#editBlackoutForm'), getUpdateUrl, onAddSuccess, null, {
