@@ -100,6 +100,7 @@
 						</button>
 					</div>
 				</div>
+				{csrf_token}
 			</form>
 
 		</div>
