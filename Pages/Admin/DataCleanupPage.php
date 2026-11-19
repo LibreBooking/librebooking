@@ -59,6 +59,8 @@ class DataCleanupPage extends AdminPage
 
     private function ProcessAction()
     {
+        $this->EnforceCSRFCheck();
+
         $action = $this->GetAction();
         Log::Debug('Processing action %s', $action);
 
