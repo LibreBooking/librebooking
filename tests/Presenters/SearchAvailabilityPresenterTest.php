@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use LibreBooking\Application\SearchAvailability\ResourceOpenings;
+
 require_once(ROOT_DIR . 'Presenters/SearchAvailabilityPresenter.php');
 
 class SearchAvailabilityPresenterTest extends TestBase
@@ -413,6 +415,11 @@ class FakeSearchAvailabilityPage extends SearchAvailabilityPage
     public $_Openings;
 
     /**
+     * @var ResourceOpenings[]
+     */
+    public $_OpeningsByResource;
+
+    /**
      * @var int
      */
     public $_Hours;
@@ -465,9 +472,22 @@ class FakeSearchAvailabilityPage extends SearchAvailabilityPage
     {
     }
 
-    public function ShowOpenings($openings)
+    /**
+     * Keeps what the presenter sent, and flattens it back into _Openings in
+     * resource, day and search order, so assertions on the found openings stay
+     * as they were and also check that grouping keeps that order.
+     *
+     * @param ResourceOpenings[] $openingsByResource
+     */
+    public function ShowOpenings(array $openingsByResource)
     {
-        $this->_Openings = $openings;
+        $this->_OpeningsByResource = $openingsByResource;
+        $this->_Openings = [];
+        foreach ($openingsByResource as $resourceOpenings) {
+            foreach ($resourceOpenings->days() as $day) {
+                array_push($this->_Openings, ...$day->openings());
+            }
+        }
     }
 
     public function GetRequestedHours()
