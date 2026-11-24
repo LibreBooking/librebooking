@@ -7,6 +7,7 @@ if (file_exists(ROOT_DIR . 'vendor/autoload.php')) {
 use Monolog\Logger;
 use Monolog\Level;
 use Monolog\Handler\StreamHandler;
+use Monolog\LogRecord;
 use Monolog\Processor\WebProcessor;
 
 class Log
@@ -47,6 +48,16 @@ class Log
                     $this->logger->pushHandler(new StreamHandler($log_folder.'/app.log', Level::Error));
                     break;
             }
+            // processors run last-pushed first, so this one sees what WebProcessor adds
+            $this->logger->pushProcessor(static function (LogRecord $record): LogRecord {
+                // a query string can carry credentials such as icskey or an activation code
+                foreach (['url', 'referrer'] as $field) {
+                    if (is_string($record->extra[$field] ?? null)) {
+                        $record->extra[$field] = explode(separator: '?', string: $record->extra[$field], limit: 2)[0];
+                    }
+                }
+                return $record;
+            });
             $this->logger->pushProcessor(new WebProcessor());
         }
         if ($log_sql) {
