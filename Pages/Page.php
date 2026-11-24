@@ -327,7 +327,8 @@ abstract class Page implements IPage
         if (!$this->HasValidCSRFToken()) {
             $session = $this->server->GetUserSession();
             $token = $this->GetForm(FormKeys::CSRF_TOKEN);
-            Log::Error('Possible CSRF attack. Submitted token=%s, Expected token=%s', $token, $session->CSRFToken);
+            $problem = empty($token) ? 'missing' : 'mismatched';
+            Log::Error('Possible CSRF attack: %s CSRF token for user %s', $problem, $session->UserId);
             http_response_code(500);
             die('Insecure request');
         }

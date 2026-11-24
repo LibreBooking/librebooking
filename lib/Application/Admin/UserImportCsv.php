@@ -188,7 +188,8 @@ class UserImportCsv
             if ($row->IsValid()) {
                 $rows[] = $row;
             } else {
-                Log::Error('Skipped import of user row %s. Values %s', $i, print_r($values, true));
+                // no values: they include the plaintext password
+                Log::Error('Skipped import of user row %s: %s missing', $i, empty($row->username) ? 'username' : 'email');
                 $this->skippedRowNumbers[] = $i;
             }
         }

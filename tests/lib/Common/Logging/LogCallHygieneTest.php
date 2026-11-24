@@ -5,6 +5,8 @@ declare(strict_types=1);
 /**
  * Guards every Log:: call in the application code:
  *  - the format string is a literal, so a '%' in user input cannot change it
+ *  - no argument passes a credential (token, password, secret, key) or a raw payment
+ *    payload; usernames and email addresses are not secrets, administrators see them anyway
  * Parsed with PHP's tokenizer, so multi-line calls and string contents are handled exactly.
  */
 class LogCallHygieneTest extends TestBase
@@ -13,9 +15,49 @@ class LogCallHygieneTest extends TestBase
     private const SKIPPED = ['lib/external/', 'plugins/Authentication/CAS/CAS-'];
     private const LOG_METHODS = ['Debug', 'Info', 'Warning', 'Error', 'Sql'];
 
+    /** Variables whose value must never be logged. */
+    private const SECRET_VARIABLES = '/^\$(token|sessionToken|csrfToken|password|newPassword|currentPassword|secret|apiKey|providedKey)$/i';
+    /** Properties or methods whose value must never be logged, matched case-insensitively. */
+    private const SECRET_MEMBERS = ['sessiontoken', 'csrftoken', 'password'];
+    /** Raw API payloads (payer data) must not be serialized into the log. */
+    private const PAYLOAD_VARIABLES = ['$response', '$charge', '$refund', '$body'];
+
     public function testLogCallsUseLiteralFormats(): void
     {
         $this->assertNoViolations(check: $this->formatProblems(...));
+    }
+
+    public function testLogCallsPassNoSecrets(): void
+    {
+        $this->assertNoViolations(check: $this->secretProblems(...));
+    }
+
+    /** @return array<string, array{string}> */
+    public static function secretForms(): array
+    {
+        return [
+            'lower-case member' => ['$request->password'],
+            'nullsafe member' => ['$session?->SessionToken'],
+            'payload' => ['json_encode($response->body)'],
+            'fully qualified json_encode' => ['\\json_encode($response->body)'],
+            'named json_encode argument' => ['json_encode(flags: 0, value: $charge)'],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('secretForms')]
+    public function testSecretsAreFoundInEveryForm(string $argument): void
+    {
+        $calls = iterator_to_array($this->logCalls(source: "<?php Log::Debug('%s', {$argument});"), preserve_keys: false);
+
+        $this->assertCount(1, $calls);
+        $this->assertNotSame([], $this->secretProblems(args: $calls[0][1]), $argument);
+    }
+
+    public function testUsernamesAndEmailAddressesMayBeLogged(): void
+    {
+        $calls = iterator_to_array($this->logCalls(source: "<?php Log::Debug('%s %s %s', \$username, \$email, \$user->EmailAddress());"), preserve_keys: false);
+
+        $this->assertSame([], $this->secretProblems(args: $calls[0][1]));
     }
 
     /**
@@ -25,7 +67,7 @@ class LogCallHygieneTest extends TestBase
     {
         $violations = [];
         foreach ($this->files() as $file) {
-            foreach ($this->logCalls($file) as [$line, $args]) {
+            foreach ($this->logCalls(source: (string) file_get_contents($file)) as [$line, $args]) {
                 foreach ($check($args) as $problem) {
                     $violations[] = sprintf('%s:%d %s', substr($file, strlen(ROOT_DIR)), $line, $problem);
                 }
@@ -53,10 +95,10 @@ class LogCallHygieneTest extends TestBase
     /**
      * @return iterable<array{int, list<list<array|string>>}> line and top-level argument token lists of each Log:: call
      */
-    private function logCalls(string $file): iterable
+    private function logCalls(string $source): iterable
     {
         $tokens = array_values(array_filter(
-            token_get_all((string) file_get_contents($file)),
+            token_get_all($source),
             static fn ($t) => !is_array($t) || !in_array($t[0], [T_WHITESPACE, T_COMMENT, T_DOC_COMMENT], true)
         ));
         $count = count($tokens);
@@ -103,6 +145,61 @@ class LogCallHygieneTest extends TestBase
         }
 
         return [];
+    }
+
+    /**
+     * @param list<list<array|string>> $args
+     * @return list<string>
+     */
+    private function secretProblems(array $args): array
+    {
+        $problems = [];
+        foreach (array_slice($args, 1) as $arg) {
+            foreach ($arg as $k => $t) {
+                if ($this->isToken($t, T_VARIABLE) && preg_match(self::SECRET_VARIABLES, $t[1])) {
+                    $problems[] = "logs {$t[1]}";
+                }
+                $isMemberAccess = $this->isToken(token: $t, id: T_OBJECT_OPERATOR) || $this->isToken(token: $t, id: T_NULLSAFE_OBJECT_OPERATOR);
+                if ($isMemberAccess && isset($arg[$k + 1]) && is_array($arg[$k + 1])
+                    && in_array(strtolower($arg[$k + 1][1]), self::SECRET_MEMBERS, true)) {
+                    $problems[] = "logs ->{$arg[$k + 1][1]}";
+                }
+                $payload = $this->isJsonEncode(token: $t) ? $this->payloadIn(tokens: array_slice($arg, $k + 1)) : null;
+                if ($payload !== null) {
+                    $problems[] = "logs json_encode({$payload})";
+                }
+            }
+        }
+
+        return $problems;
+    }
+
+    private function isJsonEncode(array|string $token): bool
+    {
+        return $this->isToken(token: $token, id: T_STRING, text: 'json_encode')
+            || $this->isToken(token: $token, id: T_NAME_FULLY_QUALIFIED, text: '\\json_encode');
+    }
+
+    /**
+     * The payload variable anywhere in the parenthesised arguments that start $tokens, whatever
+     * their order or names, or null.
+     *
+     * @param list<array|string> $tokens
+     */
+    private function payloadIn(array $tokens): ?string
+    {
+        $depth = 0;
+        foreach ($tokens as $t) {
+            if ($t === '(') {
+                $depth++;
+            } elseif ($t === ')' && --$depth === 0) {
+                return null;
+            } elseif ($depth > 0 && $this->isToken(token: $t, id: T_VARIABLE) && in_array($t[1], self::PAYLOAD_VARIABLES, true)) {
+                return $t[1];
+            }
+        }
+
+        return null;
     }
 
     /** Log:: and, as namespaced code under src/ writes it, \Log:: */
