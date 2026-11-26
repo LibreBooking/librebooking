@@ -44,7 +44,8 @@
         "symfony/html-sanitizer": "^7.4",
         "league/uri": "^7.10",
         "twig/twig": "^3.31",
-        "guzzlehttp/guzzle": "^7.0"
+        "guzzlehttp/guzzle": "^7.0",
+        "enshrined/svg-sanitize": "^1.1"
     },
     "scripts": {
         "phpcsfixer:fix": "./vendor/bin/php-cs-fixer fix -v",

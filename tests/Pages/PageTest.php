@@ -141,6 +141,25 @@ class PageTest extends TestBase
         $this->assertSame('uploads/images/custom-logo.png', $result);
     }
 
+    public function testFindCustomFileFindsSvgLogoInFirstLocation(): void
+    {
+        touch($this->tempDir . '/new_upload/custom-logo.svg');
+        touch($this->tempDir . '/old_img/custom-logo.png');
+
+        $locations = [
+            ['dir' => $this->tempDir . '/new_upload', 'url' => 'uploads/images'],
+            ['dir' => $this->tempDir . '/old_img', 'url' => 'img'],
+        ];
+
+        $result = Page::findCustomFile(
+            baseName: 'custom-logo',
+            extensions: ['png', 'gif', 'jpg', 'svg'],
+            locations: $locations,
+        );
+
+        $this->assertSame('uploads/images/custom-logo.svg', $result);
+    }
+
     public function testFindCustomFileLaterExtensionWinsWithinSameLocation(): void
     {
         touch($this->tempDir . '/new_upload/custom-logo.png');
@@ -188,7 +207,7 @@ class PageTest extends TestBase
 
         $result = Page::findCustomFile(
             baseName: 'custom-favicon',
-            extensions: ['png', 'gif', 'jpg', 'ico'],
+            extensions: ['png', 'gif', 'jpg', 'ico', 'svg'],
             locations: $locations,
         );
 
@@ -205,6 +224,7 @@ class PageTest extends TestBase
             'gif' => ['gif'],
             'jpg' => ['jpg'],
             'ico' => ['ico'],
+            'svg' => ['svg'],
         ];
     }
 

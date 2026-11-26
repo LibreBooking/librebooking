@@ -169,7 +169,7 @@ abstract class Page implements IPage
 
         $logoUrl = self::findCustomFile(
             baseName: 'custom-logo',
-            extensions: ['png', 'gif', 'jpg'],
+            extensions: ['png', 'gif', 'jpg', 'svg'],
             locations: $customFileLocations,
         ) ?? self::DEFAULT_LOGO;
         $this->smarty->assign(tpl_var: 'LogoUrl', value: $logoUrl);
@@ -197,7 +197,7 @@ abstract class Page implements IPage
         ];
         $faviconUrl = self::findCustomFile(
             baseName: 'custom-favicon',
-            extensions: ['png', 'gif', 'jpg', 'ico'],
+            extensions: ['png', 'gif', 'jpg', 'ico', 'svg'],
             locations: $faviconLocations,
         );
         // Only the shipped favicon follows the theme. Custom favicons are used as uploaded.
