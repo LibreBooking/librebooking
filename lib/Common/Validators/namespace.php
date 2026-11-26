@@ -14,6 +14,7 @@ require_once(ROOT_DIR . 'lib/Common/Validators/CaptchaValidator.php');
 require_once(ROOT_DIR . 'lib/Common/Validators/LayoutValidator.php');
 require_once(ROOT_DIR . 'lib/Common/Validators/FileTypeValidator.php');
 require_once(ROOT_DIR . 'lib/Common/Validators/FileUploadValidator.php');
+require_once(ROOT_DIR . 'lib/Common/Validators/SvgImageValidator.php');
 require_once(ROOT_DIR . 'lib/Common/Validators/PasswordComplexityValidator.php');
 require_once(ROOT_DIR . 'lib/Common/Validators/FileExtensionValidator.php');
 require_once(ROOT_DIR . 'lib/Common/Validators/RequiredEmailDomainValidator.php');
