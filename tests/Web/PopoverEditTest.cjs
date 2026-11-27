@@ -1127,3 +1127,54 @@ test('reopening during the fade-out after a failed save discards the rejected va
   assert.equal(editor.isPopoverOpen, true);
   assert.equal(editor.getEditValue(), 'Sala 1');
 });
+
+function selectEditor(fieldValue, selectedIndex) {
+  const editor = new TestEditor({
+    fieldId: 'f',
+    fieldType: 'select',
+    fieldValue,
+    options: [
+      { value: '0', text: 'None' },
+      { value: '5', text: 'Admins' },
+    ],
+  });
+  // As a real <select>: selectedIndex is -1 when no option has the value set
+  const input = { addEventListener() {}, focus() {}, value: '', disabled: false, selectedIndex };
+  editor.popoverInstance = {
+    tip: { addEventListener() {}, querySelector: (selector) => (selector === '.popover-edit-input' ? input : null) },
+    show() {},
+    hide() {},
+  };
+  editor.setupUserAutocomplete = () => {};
+  editor.valueDisplay = {};
+  editor.showSuccessToast = () => {};
+  editor.isPopoverOpen = true;
+  return { editor, input };
+}
+
+test('a select whose stored value is not among its options opens on the first one', async () => {
+  const { editor, input } = selectEditor(9, -1);
+  const sent = [];
+  editor.sendAjax = async (value) => {
+    sent.push(value);
+    return {};
+  };
+
+  editor.onPopoverInserted();
+  assert.equal(input.selectedIndex, 0);
+
+  // Keeping that option is a change from the stored value, so it is saved
+  input.value = '0';
+  await editor.submit();
+  assert.deepEqual(sent, ['0']);
+  assert.equal(editor.valueDisplay.textContent, 'None');
+});
+
+test('a select whose stored value is one of its options keeps it selected', () => {
+  const { editor, input } = selectEditor(5, 1);
+
+  editor.onPopoverInserted();
+
+  assert.equal(input.value, 5);
+  assert.equal(input.selectedIndex, 1);
+});

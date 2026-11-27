@@ -370,6 +370,13 @@ class BootstrapPopoverEditor {
       this.input.checked = String(editValue) === '1';
     } else {
       this.input.value = editValue !== null && editValue !== undefined ? editValue : '';
+      // A stored value that is no longer among the options leaves nothing
+      // selected, and saving would send an empty value: open on the first
+      // option instead. Saving is still compared with the stored value, so
+      // keeping that option is a change.
+      if (this.fieldType === 'select' && this.input.selectedIndex === -1) {
+        this.input.selectedIndex = 0;
+      }
     }
 
     // Save button
