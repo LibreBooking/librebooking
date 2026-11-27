@@ -99,8 +99,8 @@
 															{assign var=adminGroupId value=$schedule->GetAdminGroupId()}
 															{assign var=adminGroupKey value=$adminGroupId|default:0}
 															{* A group that lost the Schedule Admin role is no longer an option: None is
-															   shown, and the editor opens on it. The stored group stays the field value,
-															   so that saving None is a change and clears it. *}
+															   shown, and the editor opens with nothing selected. The stored group stays
+															   the field value, so that choosing None is a change and clears it. *}
 															{if $AdminGroups|default:array()|count > 0}
 																{control type="PopoverEditControl" FieldId="scheduleAdmin_{$id}"
 																Label={translate key='ScheduleAdministrator'}

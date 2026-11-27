@@ -1,4 +1,4 @@
-{include file='globalheader.tpl' InlineEdit=true DataTable=false}
+{include file='globalheader.tpl' DataTable=false}
 
 <div id="page-manage-resource-types" class="admin-page">
 
@@ -150,31 +150,13 @@
 
 	{csrf_token}
 
-	{include file="javascript-includes.tpl" InlineEdit=true DataTable=true}
+	{include file="javascript-includes.tpl" DataTable=true}
 	{jsfile src="ajax-helpers.js"}
 	{jsfile src="admin/resource-types.js"}
+	{jsfile src="popover-edit.js"}
 	{datatable tableId=$tableId}
 	<script type="text/javascript">
-		function setUpEditables() {
-			$.fn.editable.defaults.mode = 'popup';
-			$.fn.editable.defaults.toggle = 'manual';
-			$.fn.editable.defaults.emptyclass = '';
-			$.fn.editable.defaults.params = function(params) {
-				params.CSRF_TOKEN = $('#csrf_token').val();
-				return params;
-			};
-
-			var updateUrl = '{$smarty.server.SCRIPT_NAME}?action=';
-
-			$('.inlineAttribute').editable({
-				url: updateUrl + '{ManageResourceTypesActions::ChangeAttribute}',
-				emptytext: '-'
-			});
-		}
-
 		$(document).ready(function() {
-			setUpEditables();
-
 			var opts = {
 				submitUrl: '{$smarty.server.SCRIPT_NAME}',
 				saveRedirect: '{$smarty.server.SCRIPT_NAME}'

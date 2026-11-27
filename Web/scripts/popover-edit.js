@@ -317,6 +317,12 @@ class BootstrapPopoverEditor {
     if (this.fieldType === 'checkbox') {
       return this.input.checked ? '1' : '';
     }
+    // An option's value is sent as configured: the server compares it with the
+    // list of choices, and a choice can begin or end with a character trim()
+    // removes, such as a non-breaking space
+    if (this.fieldType === 'select') {
+      return this.input.value;
+    }
     return this.input.value.trim();
   }
 
@@ -370,13 +376,9 @@ class BootstrapPopoverEditor {
       this.input.checked = String(editValue) === '1';
     } else {
       this.input.value = editValue !== null && editValue !== undefined ? editValue : '';
-      // A stored value that is no longer among the options leaves nothing
-      // selected, and saving would send an empty value: open on the first
-      // option instead. Saving is still compared with the stored value, so
-      // keeping that option is a change.
-      if (this.fieldType === 'select' && this.input.selectedIndex === -1) {
-        this.input.selectedIndex = 0;
-      }
+      // A select whose stored value is not among its options opens with nothing
+      // selected: preselecting an option would let Save write a value nobody
+      // chose. submit() saves nothing until one is chosen.
     }
 
     // Save button
@@ -571,6 +573,14 @@ class BootstrapPopoverEditor {
     // A disabled input is still loading its options (OptionsUrl) or saving: its value is not the user's choice
     if (!this.input || this.input.disabled || this.saving) return;
 
+    // Nothing is selected when the stored value is not among the options and no
+    // option was chosen. The select then reports an empty value, which would
+    // clear the field: there is nothing to save.
+    if (this.fieldType === 'select' && this.input.selectedIndex === -1) {
+      this.closePopover();
+      return;
+    }
+
     const newValue = this.getInputValue();
 
     // Basic validation
@@ -687,22 +697,24 @@ class BootstrapPopoverEditor {
    * Send the AJAX request to the server
    */
   async sendAjax(newValue) {
-    const formData = new FormData();
+    // URL-encoded, as x-editable sent it. A multipart FormData body would turn
+    // the line breaks of multi-line values into CRLF.
+    const params = new URLSearchParams();
 
     // Parameters the server expects for every inline action
-    formData.append('pk', this.primaryKey);
-    formData.append('name', this.parameterName);
-    formData.append('value', newValue); // Always 'value', not parameterName
+    params.append('pk', this.primaryKey);
+    params.append('name', this.parameterName);
+    params.append('value', newValue); // Always 'value', not parameterName
 
     // CSRF token from the page's hidden input
     const csrfInput = document.querySelector('input[name="CSRF_TOKEN"]');
     if (csrfInput) {
-      formData.append('CSRF_TOKEN', csrfInput.value);
+      params.append('CSRF_TOKEN', csrfInput.value);
     }
 
     const response = await fetch(this.submitUrl, {
       method: 'POST',
-      body: formData,
+      body: params,
       headers: {
         'X-Requested-With': 'XMLHttpRequest',
       },
