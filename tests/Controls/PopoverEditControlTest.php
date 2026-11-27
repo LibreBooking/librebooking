@@ -102,18 +102,32 @@ class PopoverEditControlTest extends TestBase
         $this->assertStringContainsString('class="editable-value">-</span>', $unchecked);
     }
 
-    public function testTheTriggerIsAButtonNamedAfterTheField(): void
+    public function testTheTriggerIsANativeButton(): void
     {
         $page = new SmartyPage();
-        $base = '{control type="PopoverEditControl" FieldId="f" PrimaryKey=1 ParameterName="name"'
-            . ' SubmitUrl="r.php"';
 
-        $labelled = $page->fetch(template: 'string:' . $base . ' Label="R&amp;D <b>"}');
-        $unlabelled = $page->fetch(template: 'string:' . $base . '}');
+        $output = $page->fetch(
+            template: 'string:{control type="PopoverEditControl" FieldId="f" PrimaryKey=1'
+            . ' ParameterName="name" SubmitUrl="r.php"}'
+        );
 
-        $this->assertMatchesRegularExpression('/<button type="button" id="f_edit_btn"/', $labelled);
-        $this->assertStringContainsString('aria-label="Edit: R&amp;D &lt;b&gt;"', $labelled);
-        $this->assertStringContainsString('aria-label="Edit"', $unlabelled);
+        // Links are not activated by Space, and the editor only listens for clicks
+        $this->assertStringContainsString('<button type="button" id="f_edit_btn" ', $output);
+        $this->assertStringNotContainsString('role="button"', $output);
+    }
+
+    public function testTheTriggerIsNamedAfterItsField(): void
+    {
+        $page = new SmartyPage();
+        $base = ' PrimaryKey=1 ParameterName="name" SubmitUrl="r.php"}';
+        // Custom attribute labels are stored entity-encoded
+        $page->assign(tpl_var: 'label', value: 'R&amp;D <b>');
+
+        $named = $page->fetch(template: 'string:{control type="PopoverEditControl" FieldId="f" Label=$label' . $base);
+        $unnamed = $page->fetch(template: 'string:{control type="PopoverEditControl" FieldId="g"' . $base);
+
+        $this->assertStringContainsString('aria-label="Edit R&amp;D &lt;b&gt;"', $named);
+        $this->assertStringContainsString('aria-label="Edit"', $unnamed);
     }
 
     /**
