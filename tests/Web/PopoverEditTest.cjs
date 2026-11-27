@@ -316,6 +316,48 @@ test('choosing a suggested user fills the field with name and email', () => {
   delete window.jQuery;
 });
 
+test('an empty suggestions field lists every user on the down arrow, and says so', () => {
+  const { editor, calls } = autocompleteEditor();
+  editor.messages = { suggestionsHint: 'Search, or press ↓ for all users' };
+  editor.setupUserAutocomplete();
+
+  // jQuery UI searches on the down arrow when the term is long enough: with
+  // no minimum, an empty field searches for '', which matches every user
+  assert.equal(Editor.AUTOCOMPLETE_MIN_LENGTH, 0);
+  assert.deepEqual(calls.autocomplete[0], ['option', 'minLength', 0]);
+  assert.equal(editor.input.placeholder, 'Search, or press ↓ for all users');
+
+  delete window.jQuery;
+});
+
+test('fields without suggestions get no placeholder', () => {
+  const { editor } = autocompleteEditor({ fieldType: 'textarea' });
+  editor.messages = { suggestionsHint: 'Search, or press ↓ for all users' };
+  editor.setupUserAutocomplete();
+
+  assert.equal(editor.input.placeholder, undefined);
+
+  delete window.jQuery;
+});
+
+test('highlighting a suggestion leaves the typed contact in the input', () => {
+  const { editor, calls } = autocompleteEditor();
+  editor.input.value = 'Front desk';
+  editor.setupUserAutocomplete();
+
+  // Replaces the handler of userAutoComplete(), which writes the highlighted
+  // label into the input, also when the mouse only passes over the menu
+  const [, , onFocus] = calls.autocomplete.find(([, option]) => option === 'focus');
+  const item = { label: 'Alex Green (alex@example.com)', value: 7 };
+
+  // false stops jQuery UI from writing the item value, the user id
+  assert.equal(onFocus({}, { item }), false);
+  assert.equal(editor.input.value, 'Front desk');
+  assert.equal(editor.chosenSuggestion, null);
+
+  delete window.jQuery;
+});
+
 test('keys pressed while the suggestions menu is open are left to the menu', () => {
   const { editor, calls } = autocompleteEditor({ menuVisible: true });
   editor.setupUserAutocomplete();
@@ -339,6 +381,95 @@ test('user suggestions are only set up for text fields with an autocomplete URL'
   editor.autocompleteUrl = '';
   editor.setupUserAutocomplete();
   assert.equal(calls.url, undefined);
+
+  delete window.jQuery;
+});
+
+test('the suggestions widget is destroyed each time the popover closes', () => {
+  const { editor, calls } = autocompleteEditor();
+  const destroyed = () => calls.autocomplete.filter(([command]) => command === 'destroy').length;
+
+  // jQuery UI adds a menu and a status region to <body> for every widget, and
+  // Bootstrap removes the popover without jQuery: nothing else cleans them up
+  editor.setupUserAutocomplete();
+  assert.equal(destroyed(), 0);
+  editor.onPopoverHidden();
+  assert.equal(destroyed(), 1);
+  assert.equal(editor.autocompleteInput, null);
+
+  // Closing again without a widget destroys nothing
+  editor.onPopoverHidden();
+  assert.equal(destroyed(), 1);
+
+  // The next opening sets up a new widget, which is destroyed in turn
+  editor.input = { value: '' };
+  editor.setupUserAutocomplete();
+  editor.onPopoverHidden();
+  assert.equal(destroyed(), 2);
+
+  delete window.jQuery;
+});
+
+function savingAutocompleteEditor(requireSuggestion) {
+  const { editor, calls } = autocompleteEditor();
+  editor.requireSuggestion = requireSuggestion;
+  editor.fieldValue = 'Front desk';
+  editor.messages = { suggestionRequired: 'Choose a user' };
+  editor.showError = (message) => {
+    editor.error = message;
+  };
+  editor.valueDisplay = {};
+  editor.showSuccessToast = () => {};
+  editor.closePopover = () => {};
+  editor.setBusy = () => {};
+  const sent = [];
+  editor.sendAjax = async (value) => {
+    sent.push(value);
+    return {};
+  };
+  editor.setupUserAutocomplete();
+
+  const submit = async (value) => {
+    editor.error = undefined;
+    if (value !== undefined) {
+      editor.input.value = value;
+    }
+    await editor.submit();
+    return editor.error;
+  };
+  return { editor, calls, sent, submit };
+}
+
+test('with requireSuggestion, only a user chosen from the suggestions is saved', async () => {
+  const { calls, sent, submit } = savingAutocompleteEditor(true);
+
+  // Typed text is not a registered user
+  assert.equal(await submit('Someone else'), 'Choose a user');
+  assert.deepEqual(sent, []);
+
+  // The stored value may stay, even though it was never a suggestion
+  assert.equal(await submit('Front desk'), undefined);
+  assert.deepEqual(sent, []);
+
+  calls.select({ item: { data: { Name: 'Ana Pérez', Email: 'ana@example.com' } } });
+  assert.equal(await submit(), undefined);
+  assert.deepEqual(sent, ['Ana Pérez <ana@example.com>']);
+
+  // Editing a chosen suggestion makes it free text again
+  assert.equal(await submit('Ana Pérez <other@example.com>'), 'Choose a user');
+
+  // The contact can still be cleared
+  assert.equal(await submit(''), undefined);
+  assert.deepEqual(sent, ['Ana Pérez <ana@example.com>', '']);
+
+  delete window.jQuery;
+});
+
+test('without requireSuggestion, suggestions are optional and free text is saved', async () => {
+  const { sent, submit } = savingAutocompleteEditor(false);
+
+  assert.equal(await submit('Someone else'), undefined);
+  assert.deepEqual(sent, ['Someone else']);
 
   delete window.jQuery;
 });

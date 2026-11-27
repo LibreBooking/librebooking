@@ -434,6 +434,8 @@ class es extends en_gb
         $strings['PopoverConnectionError'] = 'Error de conexión';
         $strings['PopoverClear'] = 'Limpiar';
         $strings['PopoverRichTextUnavailable'] = 'No se pudo cargar el editor de texto. Recargue la página e inténtelo de nuevo.';
+        $strings['PopoverSuggestionRequired'] = 'Elija un usuario de la lista';
+        $strings['PopoverSuggestionsHint'] = 'Busque, o pulse ↓ para ver todos';
         $strings['Participant'] = 'Participante';
         $strings['ResourceFilter'] = 'Filtro de recursos';
         $strings['ResourceGroups'] = 'Grupos de recursos';

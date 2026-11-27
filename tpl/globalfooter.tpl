@@ -37,6 +37,8 @@
 				'invalid-number' => 'PopoverInvalidNumberError', 'save-error' => 'PopoverSaveError',
 				'connection-error' => 'PopoverConnectionError', 'clear' => 'PopoverClear',
 				'rich-text-unavailable' => 'PopoverRichTextUnavailable',
+				'suggestion-required' => 'PopoverSuggestionRequired',
+				'suggestions-hint' => 'PopoverSuggestionsHint',
 				'accept' => 'Accept', 'cancel' => 'Cancel'] as $name => $key}
 				{capture assign=popoverMessage}{translate key=$key}{/capture}
 				data-{$name}="{$popoverMessage|escape:'html'}"

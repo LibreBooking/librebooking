@@ -471,6 +471,8 @@ class en_us extends Language
         $strings['PopoverConnectionError'] = 'Connection error';
         $strings['PopoverClear'] = 'Clear';
         $strings['PopoverRichTextUnavailable'] = 'The text editor could not be loaded. Reload the page and try again.';
+        $strings['PopoverSuggestionRequired'] = 'Choose a user from the list';
+        $strings['PopoverSuggestionsHint'] = 'Search, or press ↓ for all users';
         $strings['Participant'] = 'Participant';
         $strings['ResourceFilter'] = 'Resource Filter';
         $strings['ResourceGroups'] = 'Resource Groups';

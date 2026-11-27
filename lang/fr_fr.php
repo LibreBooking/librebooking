@@ -436,6 +436,8 @@ class fr_fr extends en_gb
         $strings['PopoverConnectionError'] = 'Erreur de connexion';
         $strings['PopoverClear'] = 'Effacer';
         $strings['PopoverRichTextUnavailable'] = 'L\'éditeur de texte n\'a pas pu être chargé. Rechargez la page et réessayez.';
+        $strings['PopoverSuggestionRequired'] = 'Choisissez un utilisateur dans la liste';
+        $strings['PopoverSuggestionsHint'] = 'Recherchez, ou ↓ pour tout afficher';
         $strings['Participant'] = 'Participant';
         $strings['ResourceFilter'] = 'Filtre de ressources';
         $strings['ResourceGroups'] = 'Groupes de la ressource';
