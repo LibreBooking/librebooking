@@ -472,6 +472,8 @@ class de_de extends en_gb
         $strings['PopoverConnectionError'] = 'Verbindungsfehler';
         $strings['PopoverClear'] = 'Leeren';
         $strings['PopoverRichTextUnavailable'] = 'Der Texteditor konnte nicht geladen werden. Laden Sie die Seite neu und versuchen Sie es erneut.';
+        $strings['PopoverSuggestionRequired'] = 'Wählen Sie einen Benutzer aus der Liste';
+        $strings['PopoverSuggestionsHint'] = 'Suchen oder ↓ für alle Benutzer';
         $strings['Participant'] = 'Teilnehmer';
         $strings['ResourceFilter'] = 'Ressourcen Filter';
         $strings['ResourceGroups'] = 'Ressource Gruppe';

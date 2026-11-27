@@ -30,6 +30,9 @@
  *     when the popover opens),
  *     AutocompleteUrl ('text' only: user autocomplete URL; suggestions fill
  *     the field with "Name <email>" and free text is still allowed),
+ *     RequireSuggestion (with AutocompleteUrl: true to accept only a suggested
+ *     user; the stored value may stay and the field may be cleared. The editor
+ *     enforces this, the server action must do its own check),
  *     EmptyText (text shown when the value is empty, both when the page is
  *     rendered and after a save),
  *     Label (field name announced by screen readers on the edit trigger and
@@ -66,6 +69,7 @@ class PopoverEditControl extends Control
         $max = $this->Get('Max');
         $optionsUrl = $this->Get('OptionsUrl') ?? '';
         $autocompleteUrl = $this->Get('AutocompleteUrl') ?? '';
+        $requireSuggestion = (bool)($this->Get('RequireSuggestion') ?? false);
         $step = $this->Get('Step') ?? '1';
         $emptyText = $this->Get('EmptyText') ?? '';
         $label = $this->Get('Label') ?? '';
@@ -106,6 +110,7 @@ class PopoverEditControl extends Control
             'emptyText' => $emptyText,
             'optionsUrl' => $optionsUrl,
             'autocompleteUrl' => $autocompleteUrl,
+            'requireSuggestion' => $requireSuggestion,
             'label' => $label,
         ];
 

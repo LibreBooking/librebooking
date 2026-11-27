@@ -35,6 +35,10 @@ class BootstrapPopoverEditor {
     this.emptyText = config.emptyText || '';
     this.optionsUrl = config.optionsUrl || '';
     this.autocompleteUrl = config.autocompleteUrl || '';
+    // With autocompleteUrl: only a suggested user may be saved, not free text
+    this.requireSuggestion = config.requireSuggestion || false;
+    // Text of the last suggestion chosen in this editor
+    this.chosenSuggestion = null;
     // Accessible name of the input; labels may be stored entity-encoded (custom attributes)
     this.label = this.decodeEntities(config.label || '');
     this.messages = config.messages || {};
@@ -44,6 +48,8 @@ class BootstrapPopoverEditor {
     this.triggerButton = triggerButton;
     this.input = null;
     this.richTextInput = null;
+    // jQuery object of the input that has the suggestions widget, while open
+    this.autocompleteInput = null;
     this.isPopoverOpen = false;
     // Bootstrap is fading the popover out. Showing it again before 'hidden' would
     // let the pending hide remove the new popover, so opening waits for it.
@@ -282,9 +288,13 @@ class BootstrapPopoverEditor {
 
   /**
    * Suggests users while typing in a text field (autocomplete.js, jQuery UI).
-   * The value stays free text, so a contact that is not a user can still be typed.
+   * The value stays free text, so a contact that is not a user can still be
+   * typed, unless requireSuggestion is set.
    */
   setupUserAutocomplete() {
+    // In case the popover was replaced without closing
+    this.destroyUserAutocomplete();
+
     const $input = window.jQuery ? window.jQuery(this.input) : null;
     if (!this.autocompleteUrl || this.fieldType !== 'text' || !$input || !$input.userAutoComplete) {
       return;
@@ -293,9 +303,17 @@ class BootstrapPopoverEditor {
     $input.userAutoComplete(this.autocompleteUrl, (ui) => {
       const user = ui.item.data;
       this.input.value = user.Email ? `${user.Name} <${user.Email}>` : user.Name;
+      this.chosenSuggestion = this.input.value.trim();
       this.clearError();
     });
     $input.autocomplete('option', 'minLength', BootstrapPopoverEditor.AUTOCOMPLETE_MIN_LENGTH);
+    this.input.placeholder = this.messages.suggestionsHint || '';
+    // userAutoComplete() writes each highlighted suggestion into the input, and
+    // hovering highlights too: a click on Save would then save that suggestion.
+    // Only a chosen suggestion replaces what was typed. Returning false also
+    // stops jQuery UI from writing the user id into the input.
+    $input.autocomplete('option', 'focus', () => false);
+    this.autocompleteInput = $input;
 
     // Enter and Escape belong to the suggestions menu while it is open. jQuery UI
     // closes the menu before the input's own listeners run, so record the state
@@ -307,6 +325,19 @@ class BootstrapPopoverEditor {
       },
       true
     );
+  }
+
+  /**
+   * Removes the suggestions widget when the popover closes. jQuery UI adds a
+   * menu and a screen-reader status region to <body> for each widget, and
+   * Bootstrap removes the popover without jQuery, so nothing else would clean
+   * them up: every opening would leave two elements behind.
+   */
+  destroyUserAutocomplete() {
+    if (this.autocompleteInput) {
+      this.autocompleteInput.autocomplete('destroy');
+      this.autocompleteInput = null;
+    }
   }
 
   getInputValue() {
@@ -531,6 +562,7 @@ class BootstrapPopoverEditor {
 
     // Clear references
     this.destroyRichTextEditor();
+    this.destroyUserAutocomplete();
     this.input = null;
     this.autocompleteMenuOpen = false;
     this.isPopoverOpen = false;
@@ -610,8 +642,17 @@ class BootstrapPopoverEditor {
       }
     }
 
+    // Only a user chosen from the suggestions may be saved. The stored value
+    // may stay, whatever it is, and the field may be cleared.
+    const mustBeSuggestion = this.requireSuggestion && this.fieldType === 'text' && this.autocompleteUrl;
+    const isStoredValue = String(newValue) === String(this.fieldValue ?? '');
+    if (mustBeSuggestion && newValue !== '' && !isStoredValue && newValue !== this.chosenSuggestion) {
+      this.showError(this.messages.suggestionRequired);
+      return;
+    }
+
     // Unchanged: just close
-    if (String(newValue) === String(this.fieldValue ?? '')) {
+    if (isStoredValue) {
       this.closePopover();
       return;
     }
@@ -938,6 +979,8 @@ BootstrapPopoverEditor.onDocumentClick = function (e) {
 document.addEventListener('click', BootstrapPopoverEditor.onDocumentClick, true);
 
 /**
- * Characters typed before user suggestions are requested
+ * Characters typed before user suggestions are requested. With 0, the down
+ * arrow in an empty field (and emptying the field) lists every user, as the
+ * placeholder says; opening the editor requests nothing.
  */
-BootstrapPopoverEditor.AUTOCOMPLETE_MIN_LENGTH = 2;
+BootstrapPopoverEditor.AUTOCOMPLETE_MIN_LENGTH = 0;

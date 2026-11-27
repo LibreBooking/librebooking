@@ -360,6 +360,10 @@ class ManageResourcesPresenter extends ActionPresenter
     {
         $resource = $this->resourceRepository->LoadById($this->page->GetResourceId());
 
+        // TODO: with resource.contact.is.user enabled, reject a contact that is
+        // not a registered user. Only the editor enforces it so far. The contact
+        // arrives as the text "Name <email>", not as a user ID, so the check has
+        // to look the user up by that email address.
         $resource->SetContact($this->page->GetValue());
 
         $this->resourceRepository->Update($resource);

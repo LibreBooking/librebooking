@@ -25,6 +25,19 @@ class PopoverEditControlTest extends TestBase
         $this->assertSame('', $config['label']);
     }
 
+    public function testASuggestedUserIsOnlyRequiredWhenAsked(): void
+    {
+        $base = '{control type="PopoverEditControl" FieldId="f" PrimaryKey=1 ParameterName="name"'
+            . ' SubmitUrl="r.php" AutocompleteUrl="autocomplete.php?type=user"';
+
+        $suggested = $this->renderConfig(template: $base . '}');
+        $required = $this->renderConfig(template: $base . ' RequireSuggestion=true}');
+
+        $this->assertSame('autocomplete.php?type=user', $suggested['autocompleteUrl']);
+        $this->assertFalse($suggested['requireSuggestion']);
+        $this->assertTrue($required['requireSuggestion']);
+    }
+
     public function testOnlyTextareaValuesKeepTheirLineBreaks(): void
     {
         $page = new SmartyPage();
