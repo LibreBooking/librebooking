@@ -361,3 +361,6 @@ jobs:
             echo "=========================================="
             exit 1
           fi
+
+      - name: Run JavaScript tests (node:test)
+        run: npm run test:js

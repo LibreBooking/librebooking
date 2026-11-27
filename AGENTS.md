@@ -220,6 +220,10 @@ Individual commands are also available: `npm run lint:js`, `npm run lint:css`,
 `npm run lint:format`, `npm run fix:js`, `npm run fix:css`, and
 `npm run fix:format`.
 
+Frontend JavaScript unit tests use the built-in `node:test` runner and live in
+`tests/Web/*.cjs`. Run them with `npm run test:js`; they need no npm
+dependencies.
+
 ### Documentation
 
 Generate API documentation with PHPDocumentor:
