@@ -45,6 +45,10 @@ class BootstrapPopoverEditor {
     this.input = null;
     this.richTextInput = null;
     this.isPopoverOpen = false;
+    // Bootstrap is fading the popover out. Showing it again before 'hidden' would
+    // let the pending hide remove the new popover, so opening waits for it.
+    this.isHiding = false;
+    this.reopenAfterHide = false;
     this.autocompleteMenuOpen = false;
     // A save in flight: no further edits or submissions until it settles, even if
     // the popover is closed and reopened meanwhile (out-of-order responses would
@@ -101,13 +105,16 @@ class BootstrapPopoverEditor {
     // The ids only label the elements; the editor finds them by class (see
     // getPopoverElement()), so a field id needs no escaping as a CSS selector
     const inputId = this.escapeHtml(this.fieldId + '_edit_input');
+    // The alert role is on a wrapper that is never hidden: screen readers only
+    // announce changes inside an alert they can see, and the error box starts
+    // with display: none
     return `<div class='popover-inline-edit'>
     ${this.getInputHtml(inputId)}
     <div class='popover-buttons d-flex gap-2'>
       <button type='button' class='btn btn-sm btn-primary popover-save w-50'>${this.escapeHtml(this.messages.accept)}</button>
       <button type='button' class='btn btn-sm btn-secondary popover-cancel w-50'>${this.escapeHtml(this.messages.cancel)}</button>
     </div>
-    <div id='${inputId}_error' class='alert alert-danger alert-sm d-none mt-2 popover-edit-error'></div>
+    <div role='alert'><div id='${inputId}_error' class='alert alert-danger alert-sm d-none mt-2 popover-edit-error'></div></div>
     <div id='${inputId}_loading' class='spinner-border spinner-border-sm d-none popover-edit-loading'></div>
 </div>`;
   }
@@ -226,6 +233,7 @@ class BootstrapPopoverEditor {
   }
 
   setupRichTextEditor() {
+    this.destroyRichTextEditor();
     const $input = window.jQuery ? window.jQuery(this.input) : null;
     if (!$input || !$input.trumbowyg) {
       this.input.value = this.getEditValue() ?? '';
@@ -258,6 +266,17 @@ class BootstrapPopoverEditor {
       tip.style.setProperty('--bs-popover-max-width', '520px');
       tip.style.width = '520px';
       this.popoverInstance.update();
+    }
+  }
+
+  /**
+   * Destroys the Trumbowyg instance: removing the popover does not remove the
+   * handlers Trumbowyg registers on the page (e.g. a keydown handler on <body>)
+   */
+  destroyRichTextEditor() {
+    if (this.richTextInput) {
+      this.richTextInput.trumbowyg('destroy');
+      this.richTextInput = null;
     }
   }
 
@@ -315,9 +334,15 @@ class BootstrapPopoverEditor {
       previous.closePopover();
     }
 
-    this.popoverInstance.show();
     this.isPopoverOpen = true;
     BootstrapPopoverEditor.openEditor = this;
+
+    if (this.isHiding) {
+      // onPopoverHidden() shows it once the fade-out has finished
+      this.reopenAfterHide = true;
+      return;
+    }
+    this.popoverInstance.show();
   }
 
   /**
@@ -491,16 +516,28 @@ class BootstrapPopoverEditor {
    * Runs when the popover closes
    */
   onPopoverHidden() {
+    const reopen = this.reopenAfterHide;
+    this.isHiding = false;
+    this.reopenAfterHide = false;
+
     // Clear references
+    this.destroyRichTextEditor();
     this.input = null;
     this.autocompleteMenuOpen = false;
     this.isPopoverOpen = false;
-    // Closing after a failed save discards the rejected value; a save in flight keeps it
-    if (!this.saving) {
+    // Closing after a failed save discards the rejected value and its error; a
+    // save in flight, or one whose error is reopening the popover, keeps them
+    const reportsSaveError = reopen && this.pendingError !== null;
+    if (!this.saving && !reportsSaveError) {
       this.pendingValue = null;
+      this.pendingError = null;
     }
     if (BootstrapPopoverEditor.openEditor === this) {
       BootstrapPopoverEditor.openEditor = null;
+    }
+
+    if (reopen) {
+      this.showPopover();
     }
   }
 
@@ -601,10 +638,11 @@ class BootstrapPopoverEditor {
 
   /**
    * Shows a failed save; if the popover was closed meanwhile, reopens it with
-   * the rejected value so the error is not lost
+   * the rejected value so the error is not lost. A popover that is fading out
+   * is as good as closed: an error written to it would disappear with it.
    */
   reportSaveError(message) {
-    if (this.isPopoverOpen && this.input) {
+    if (this.isPopoverOpen && this.input && !this.isHiding) {
       this.showError(message);
       return;
     }
@@ -771,7 +809,13 @@ class BootstrapPopoverEditor {
    */
   closePopover() {
     if (this.popoverInstance) {
-      this.popoverInstance.hide();
+      if (this.isHiding) {
+        // Still fading out: cancel a reopen requested meanwhile
+        this.reopenAfterHide = false;
+      } else if (this.isPopoverOpen) {
+        this.isHiding = true;
+        this.popoverInstance.hide();
+      }
       this.isPopoverOpen = false;
     }
     if (BootstrapPopoverEditor.openEditor === this) {

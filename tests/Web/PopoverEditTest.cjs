@@ -985,3 +985,145 @@ test('a select whose options fail to load stays locked and reports the error', a
     assert.equal(sent, 0);
   }
 });
+
+test('opening during the fade-out waits for hidden, or Bootstrap removes the new popover', () => {
+  const editor = fakeEditor();
+  let shows = 0;
+  editor.popoverInstance.show = () => shows++;
+
+  editor.showPopover();
+  editor.closePopover();
+  editor.showPopover();
+  assert.equal(shows, 1);
+  assert.equal(editor.isPopoverOpen, true);
+  assert.equal(Editor.openEditor, editor);
+
+  editor.onPopoverHidden();
+  assert.equal(shows, 2);
+  assert.equal(editor.isPopoverOpen, true);
+  assert.equal(Editor.openEditor, editor);
+
+  editor.closePopover();
+  editor.onPopoverHidden();
+});
+
+test('closing again during the fade-out cancels the requested reopen', () => {
+  const editor = fakeEditor();
+  let shows = 0;
+  editor.popoverInstance.show = () => shows++;
+
+  editor.showPopover();
+  editor.closePopover();
+  editor.showPopover();
+  editor.closePopover();
+  editor.onPopoverHidden();
+
+  assert.equal(shows, 1);
+  assert.equal(editor.isPopoverOpen, false);
+  assert.equal(Editor.openEditor, null);
+});
+
+test('a save that fails during the fade-out reopens afterwards with the rejected value', async () => {
+  const { editor, requests } = savingEditor();
+  editor.messages = { saveError: 'Not saved' };
+  let shows = 0;
+  editor.popoverInstance.show = () => shows++;
+  const pending = editor.submit();
+
+  // Cancel: the popover fades out while the request is in flight
+  editor.closePopover();
+  requests[0].resolve({ success: false });
+  await pending;
+  assert.equal(shows, 0);
+
+  editor.onPopoverHidden();
+  assert.equal(shows, 1);
+  assert.equal(editor.pendingError, 'Not saved');
+  assert.equal(editor.getEditValue(), 'Sala 2');
+});
+
+test('the rich text editor is destroyed when the popover closes', () => {
+  const editor = fakeEditor();
+  const calls = [];
+  editor.richTextInput = { trumbowyg: (command) => calls.push(command) };
+
+  editor.onPopoverHidden();
+
+  assert.deepEqual(calls, ['destroy']);
+  assert.equal(editor.richTextInput, null);
+});
+
+test('save errors are announced to screen readers', () => {
+  const editor = Object.create(Editor.prototype);
+  editor.fieldId = 'field';
+  editor.fieldType = 'text';
+  editor.messages = {};
+
+  // The alert itself is never hidden, only the error box inside it: changes in
+  // an alert with display: none are not announced
+  assert.match(
+    editor.getPopoverContent(),
+    /<div role='alert'><div id='field_edit_input_error' class='[^']*\bd-none\b[^']*'><\/div><\/div>/
+  );
+});
+
+test('a save that fails while a reopen is waiting for the fade-out shows its error afterwards', async () => {
+  const { editor, requests } = savingEditor();
+  editor.messages = { saveError: 'Not saved' };
+  const fadingInput = editor.input;
+  const shown = [];
+  editor.showError = (message) => shown.push(message);
+  const pending = editor.submit();
+
+  // Cancel, then the trigger again: the old popover is still fading out
+  editor.closePopover();
+  editor.showPopover();
+  requests[0].resolve({ success: false });
+  await pending;
+
+  // Not written to the popover that is about to be removed
+  assert.equal(editor.input, fadingInput);
+  assert.deepEqual(shown, []);
+  assert.equal(editor.pendingError, 'Not saved');
+
+  editor.onPopoverHidden();
+  assert.equal(editor.pendingError, 'Not saved');
+  assert.equal(editor.getEditValue(), 'Sala 2');
+});
+
+test('cancelling the reopen of a failed save discards its error with its value', async () => {
+  const { editor, requests } = savingEditor();
+  editor.messages = { saveError: 'Not saved' };
+  const pending = editor.submit();
+
+  editor.closePopover();
+  requests[0].resolve({ success: false });
+  await pending;
+  assert.equal(editor.pendingError, 'Not saved');
+
+  // Dismissed before the fade-out ends
+  editor.closePopover();
+  editor.onPopoverHidden();
+
+  assert.equal(editor.isPopoverOpen, false);
+  assert.equal(editor.pendingError, null);
+  assert.equal(editor.getEditValue(), 'Sala 1');
+});
+
+test('reopening during the fade-out after a failed save discards the rejected value', async () => {
+  const { editor, requests } = savingEditor();
+  editor.messages = { saveError: 'Not saved' };
+  editor.showError = () => {};
+  const pending = editor.submit();
+  requests[0].resolve({ success: false });
+  await pending;
+  assert.equal(editor.getEditValue(), 'Sala 2');
+
+  // Cancel, then the trigger again before the fade-out ends: as after a slow reopen
+  editor.closePopover();
+  editor.showPopover();
+  editor.onPopoverHidden();
+
+  assert.equal(editor.isPopoverOpen, true);
+  assert.equal(editor.getEditValue(), 'Sala 1');
+});
