@@ -532,15 +532,13 @@ test('every error shape the server sends is reported, success shapes are not', (
 
 async function sendWithResponse(fakeResponse) {
   const editor = new TestEditor({ fieldType: 'text', submitUrl: 'x.php' });
-  context.FormData = class {
-    append() {}
-  };
+  context.URLSearchParams = URLSearchParams;
   context.fetch = async () => fakeResponse;
   document.querySelector = () => null;
   try {
     return { editor, result: await editor.sendAjax('v') };
   } finally {
-    delete context.FormData;
+    delete context.URLSearchParams;
     delete context.fetch;
     delete document.querySelector;
   }
@@ -583,9 +581,7 @@ test('the body of an HTTP error that is not JSON is logged', async () => {
 
 test('a response that is not JSON is a failed save', async () => {
   const editor = new TestEditor({ fieldType: 'text', submitUrl: 'x.php' });
-  context.FormData = class {
-    append() {}
-  };
+  context.URLSearchParams = URLSearchParams;
   context.fetch = async () => ({ ok: true, text: async () => '<br><b>Warning</b>: something broke' });
   document.querySelector = () => null;
 
@@ -594,10 +590,39 @@ test('a response that is not JSON is a failed save', async () => {
     assert.equal(response.success, false);
     assert.notEqual(editor.extractServerError(response), '');
   } finally {
-    delete context.FormData;
+    delete context.URLSearchParams;
     delete context.fetch;
     delete document.querySelector;
   }
+});
+
+test('the value is sent URL-encoded, so multi-line values keep their line breaks', async () => {
+  const editor = new TestEditor({
+    fieldType: 'textarea',
+    submitUrl: 'x.php',
+    primaryKey: 7,
+    parameterName: 'psiattribute4',
+  });
+  const requests = [];
+  context.URLSearchParams = URLSearchParams;
+  context.fetch = async (url, init) => {
+    requests.push({ url, init });
+    return { ok: true, text: async () => '' };
+  };
+  document.querySelector = (selector) => (selector === 'input[name="CSRF_TOKEN"]' ? { value: 'token' } : null);
+
+  try {
+    await editor.sendAjax('first\nsecond');
+  } finally {
+    delete context.URLSearchParams;
+    delete context.fetch;
+    delete document.querySelector;
+  }
+
+  // A multipart FormData body would send the line break as CRLF
+  assert.equal(requests[0].url, 'x.php');
+  assert.equal(requests[0].init.method, 'POST');
+  assert.equal(String(requests[0].init.body), 'pk=7&name=psiattribute4&value=first%0Asecond&CSRF_TOKEN=token');
 });
 
 test('the input is focused without scrolling to the not yet positioned popover', () => {
@@ -1152,7 +1177,7 @@ function selectEditor(fieldValue, selectedIndex) {
   return { editor, input };
 }
 
-test('a select whose stored value is not among its options opens on the first one', async () => {
+test('a select whose stored value is not among its options saves nothing until an option is chosen', async () => {
   const { editor, input } = selectEditor(9, -1);
   const sent = [];
   editor.sendAjax = async (value) => {
@@ -1160,14 +1185,46 @@ test('a select whose stored value is not among its options opens on the first on
     return {};
   };
 
+  // No option is preselected: Save would write a value nobody chose
   editor.onPopoverInserted();
-  assert.equal(input.selectedIndex, 0);
+  assert.equal(input.selectedIndex, -1);
 
-  // Keeping that option is a change from the stored value, so it is saved
+  // Save without a choice closes the editor and sends nothing
+  await editor.submit();
+  assert.deepEqual(sent, []);
+  assert.equal(editor.isPopoverOpen, false);
+
+  // Choosing an option is a change from the stored value, so it is saved
+  input.selectedIndex = 0;
   input.value = '0';
   await editor.submit();
   assert.deepEqual(sent, ['0']);
   assert.equal(editor.valueDisplay.textContent, 'None');
+});
+
+test('a select sends the chosen value as configured, without trimming it', async () => {
+  // The server keeps a non-breaking space at the start or end of a configured
+  // choice, and trim() would remove it
+  const nbsp = String.fromCharCode(0xa0);
+  const { editor, input } = selectEditor(`${nbsp}Blue`, 1);
+  const sent = [];
+  editor.sendAjax = async (value) => {
+    sent.push(value);
+    return {};
+  };
+
+  editor.onPopoverInserted();
+
+  // Saving the stored choice again is no change
+  input.value = `${nbsp}Blue`;
+  await editor.submit();
+  assert.deepEqual(sent, []);
+  assert.equal(editor.isPopoverOpen, false);
+
+  input.value = `${nbsp}Green${nbsp}`;
+  await editor.submit();
+  assert.deepEqual(sent, [`${nbsp}Green${nbsp}`]);
+  assert.equal(editor.fieldValue, `${nbsp}Green${nbsp}`);
 });
 
 test('a select whose stored value is one of its options keeps it selected', () => {
