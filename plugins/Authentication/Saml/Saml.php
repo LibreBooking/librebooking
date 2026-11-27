@@ -40,7 +40,9 @@ class Saml extends Authentication implements IAuthentication
     private $_registration;
 
     /**
-     * @var SamlUser
+     * The user asserted by the identity provider. Only set by a successful Validate().
+     *
+     * @var SamlUser|null
      */
     private $user;
 
@@ -85,36 +87,54 @@ class Saml extends Authentication implements IAuthentication
         }
     }
 
+    /**
+     * The result comes from the SAML assertion alone. The submitted username and password are not used.
+     */
     public function Validate($username, $password)
     {
+        // A failed validation must not leave an earlier asserted user behind for Login() to use.
+        $this->user = null;
+
         $this->saml->Connect();
-        $isValid = $this->saml->Authenticate();
-
-        if ($isValid) {
-            $this->user = $this->saml->GetSamlUser();
-            $userLoaded = $this->SamlUserExists();
-
-            if (!$userLoaded) {
-                Log::Error(
-                    'Could not load user details from SinmpleSamlPhpSSO. Check your SSO settings. User: %s',
-                    $username
-                );
-            }
-            return $userLoaded;
+        if (!$this->saml->Authenticate()) {
+            return false;
         }
 
-        return false;
+        $samlUser = $this->saml->GetSamlUser();
+        if ($samlUser == null) {
+            Log::Error(
+                'Could not load user details from SinmpleSamlPhpSSO. Check your SSO settings. User: %s',
+                $username
+            );
+            return false;
+        }
+
+        if (trim(string: (string) $samlUser->GetUserName()) === '') {
+            Log::Error(
+                'The SAML assertion does not contain a username. Check the %s setting of the SAML plugin.',
+                SamlConfigKeys::USERNAME['key']
+            );
+            return false;
+        }
+
+        $this->user = $samlUser;
+
+        return true;
     }
 
     public function Login($username, $loginContext)
     {
-        $this->username = $username;
-        if (empty($this->username)) {
-            $this->username = $this->user->GetUserName();
+        if (!$this->SamlUserExists()) {
+            // Not a SAML sign-in. The caller established the identity itself, for example
+            // a guest reservation, an account activation, a registration or an OAuth login.
+            return $this->authToDecorate->Login($username, $loginContext);
         }
-        if ($this->SamlUserExists()) {
-            $this->Synchronize($this->username);
-        }
+
+        // The account is the one asserted by the identity provider. The username submitted
+        // in the login form is never used, otherwise any identity provider user could sign
+        // in as any other account.
+        $this->username = $this->user->GetUserName();
+        $this->Synchronize(username: $this->username);
 
         return $this->authToDecorate->Login($this->username, $loginContext);
     }

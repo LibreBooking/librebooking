@@ -163,6 +163,11 @@ payload as ``urn:oid:0.1.2.3`` you’d set ``simplesamlphp.username`` to
 this value like
 ``$conf['settings']['simplesamlphp.username'] = 'urn:oid:0.1.2.3';``
 
+A username typed into the LibreBooking login form is never used to choose
+the account. The account is looked up from the mapped username attribute.
+If the SAML payload does not contain that attribute, the sign-in is
+refused and an error is written to the log.
+
 This is the same for all the other attributes. If you don’t know the
 attributes coming across then you can add the following line to
 plugins/Authentication/Saml/SamlUser.php as the first line in the
