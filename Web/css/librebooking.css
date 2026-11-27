@@ -851,3 +851,77 @@ a.fc-event:hover {
 .fc-timegrid-event-harness > .fc-timegrid-event {
   inset: 0 -4px 0 0;
 }
+
+/* Inline edit popover (popover-edit.js) */
+
+/* Bootstrap caps popovers at 276px, narrower than the 250px content plus the
+   body padding and border (284px), so the content overflowed on the right */
+.popover-inline-edit-tip {
+  --bs-popover-max-width: 320px;
+}
+
+.popover-inline-edit {
+  min-width: 250px;
+}
+
+/* Multi-line values (textarea fields) keep their line breaks, as x-editable's
+   .editable-pre-wrapped did */
+.editable-value-multiline {
+  white-space: pre-wrap;
+}
+
+.popover-inline-edit .form-control-sm {
+  font-size: 0.875rem;
+  padding: 0.25rem 0.5rem;
+  height: auto;
+}
+
+.popover-buttons {
+  justify-content: flex-end;
+}
+
+.popover-buttons .btn-sm {
+  font-size: 0.75rem;
+  padding: 0.25rem 0.5rem;
+}
+
+/* A native button, so the clear control is reachable and usable from the
+   keyboard; styled like the span.searchclear used by the list filters */
+.popover-inline-edit button.searchclear {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: #666;
+  font-size: 1.2em;
+  line-height: 1;
+  background: transparent;
+  border: 0;
+  padding: 0 0 0 3px;
+  cursor: pointer;
+}
+
+.popover-inline-edit button.searchclear:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.popover-inline-edit .alert-danger {
+  font-size: 0.75rem;
+  padding: 0.5rem;
+  margin: 0;
+}
+
+.popover-inline-edit .spinner-border-sm {
+  width: 1rem;
+  height: 1rem;
+  border-width: 0.15em;
+}
+
+.popover {
+  box-shadow: 0 0.5rem 1rem rgb(0, 0, 0, 0.15);
+}
+
+.popover-inline-edit-tip .popover-header {
+  display: none;
+}
