@@ -35,7 +35,8 @@
  *     Label (field name announced by screen readers on the edit trigger and
  *     inside the editor; usually the translated label shown next to the field),
  *     Min, Max, Step ('number' only; Step defaults to 1, which accepts
- *     integers only; a fractional step or 'any' accepts decimals)
+ *     integers only; a fractional step accepts decimals with as many places
+ *     as the step, e.g. '0.01' for two; 'any' accepts any decimals)
  */
 
 require_once(ROOT_DIR . 'Controls/Control.php');

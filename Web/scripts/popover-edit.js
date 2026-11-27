@@ -581,6 +581,13 @@ class BootstrapPopoverEditor {
       return;
     }
 
+    // A number input holding text that is not a number ("1e", "--") reports an
+    // empty value, which must not be saved as a cleared field
+    if (this.fieldType === 'number' && this.input.validity?.badInput) {
+      this.showError(this.acceptsIntegersOnly() ? this.messages.invalidInteger : this.messages.invalidNumber);
+      return;
+    }
+
     const newValue = this.getInputValue();
 
     // Basic validation
@@ -594,7 +601,9 @@ class BootstrapPopoverEditor {
       const belowMin = this.min !== null && this.min !== undefined && number < Number(this.min);
       const aboveMax = this.max !== null && this.max !== undefined && number > Number(this.max);
       const integersOnly = this.acceptsIntegersOnly();
-      const validFormat = integersOnly ? /^-?\d+$/.test(newValue) : Number.isFinite(number);
+      const validFormat = integersOnly
+        ? /^-?\d+$/.test(newValue)
+        : Number.isFinite(number) && !this.exceedsStepPrecision(number);
       if (!validFormat || belowMin || aboveMax) {
         this.showError(integersOnly ? this.messages.invalidInteger : this.messages.invalidNumber);
         return;
@@ -651,6 +660,20 @@ class BootstrapPopoverEditor {
    */
   acceptsIntegersOnly() {
     return this.step !== 'any' && Number.isInteger(Number(this.step));
+  }
+
+  /**
+   * Whether a number has more decimal places than a fractional step: a step of
+   * 0.01 takes 1.25 but not 1.239, which the server would round. 'any' has no
+   * limit.
+   */
+  exceedsStepPrecision(number) {
+    if (this.step === 'any') return false;
+    const places = (String(this.step).split('.')[1] || '').length;
+    // A number with no more places than that is unchanged by formatting it to
+    // them and reading it back. No tolerance is involved, which would let
+    // 0.000000001 pass as floating-point noise.
+    return Number(number.toFixed(places)) !== number;
   }
 
   /**

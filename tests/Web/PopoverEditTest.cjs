@@ -154,6 +154,76 @@ test('a fractional step accepts decimals, a whole step only integers', async () 
   assert.equal(editor.error, 'Whole number');
 });
 
+test('a fractional step limits the decimal places, any does not', async () => {
+  const editor = Object.create(Editor.prototype);
+  editor.fieldType = 'number';
+  editor.messages = { invalidInteger: 'Whole number', invalidNumber: 'Number' };
+  editor.showError = (message) => {
+    editor.error = message;
+  };
+  editor.closePopover = () => {};
+
+  // Unchanged values, so a valid one closes without saving
+  const errorFor = async (step, value) => {
+    editor.error = undefined;
+    editor.step = step;
+    editor.fieldValue = value;
+    editor.input = { value };
+    await editor.submit();
+    return editor.error;
+  };
+
+  // The server would round 1.239 to 1.24 while the page showed 1.239
+  assert.equal(await errorFor('0.01', '1.239'), 'Number');
+  assert.equal(await errorFor('0.01', '1.25'), undefined);
+  // 1.15 * 100 is 114.99999999999999 as a Number: a check that multiplies needs
+  // a tolerance for that, and the tolerance would let these through
+  assert.equal(await errorFor('0.01', '1.15'), undefined);
+  assert.equal(await errorFor('0.01', '0.000000001'), 'Number');
+  assert.equal(await errorFor('0.01', '5.000000001'), 'Number');
+  // A number input can report an exponent
+  assert.equal(await errorFor('0.01', '1e-9'), 'Number');
+  assert.equal(await errorFor('0.01', '1.5e1'), undefined);
+  assert.equal(await errorFor('0.01', '150e-2'), undefined);
+  // Trailing zeros are not decimal places
+  assert.equal(await errorFor('0.01', '1.500'), undefined);
+  assert.equal(await errorFor('0.01', '0.000'), undefined);
+  assert.equal(await errorFor('0.01', '.5'), undefined);
+  assert.equal(await errorFor('0.1', '1.25'), 'Number');
+  assert.equal(await errorFor('0.01', '99999.99'), undefined);
+  assert.equal(await errorFor('0.01', '-0.5'), undefined);
+  assert.equal(await errorFor('0.01', '7'), undefined);
+  assert.equal(await errorFor('any', '1.239'), undefined);
+});
+
+test('text that is not a number is rejected, not saved as an empty value', async () => {
+  const editor = Object.create(Editor.prototype);
+  editor.fieldType = 'number';
+  editor.fieldValue = '5.00';
+  editor.messages = { invalidInteger: 'Whole number', invalidNumber: 'Number' };
+  editor.showError = (message) => {
+    editor.error = message;
+  };
+  const sent = [];
+  editor.sendAjax = async (value) => {
+    sent.push(value);
+    return {};
+  };
+
+  // As a browser reports "1e" in a number input: no value, and badInput set
+  editor.input = { value: '', validity: { badInput: true } };
+
+  editor.step = '0.01';
+  await editor.submit();
+  assert.equal(editor.error, 'Number');
+
+  editor.step = '1';
+  await editor.submit();
+  assert.equal(editor.error, 'Whole number');
+
+  assert.deepEqual(sent, []);
+});
+
 test('a field id with selector or quote characters cannot break the popover', () => {
   const editor = Object.create(Editor.prototype);
   editor.fieldId = "attr.1[2]'x";
