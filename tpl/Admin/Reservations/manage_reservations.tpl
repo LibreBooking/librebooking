@@ -582,24 +582,6 @@
 	{vendor_js src="dropzone/1.0.0/js/dropzone.js"}
 
 	<script type="text/javascript">
-		/*function hidePopoversWhenClickAway() {
-			$('body').on('click', function(e) {
-				$('[rel="popover"]').each(function() {
-					if (!$(this).is(e.target) && $(this).has(e.target).length === 0 && $('.popover').has(e
-							.target).length === 0) {
-						$(this).popover('hide');
-					}
-				});
-			});
-		}*/
-
-		function setUpPopovers() {
-			var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
-			var tooltipList = tooltipTriggerList.map(function(tooltipTriggerEl) {
-				return new bootstrap.Tooltip(tooltipTriggerEl);
-			});
-		}
-
 		function setUpEditables() {
 			$.fn.editable.defaults.mode = 'popup';
 			$.fn.editable.defaults.toggle = 'manual';
@@ -617,9 +599,6 @@
 		}
 
 		$(document).ready(function() {
-
-			setUpPopovers();
-			//hidePopoversWhenClickAway();
 			setUpEditables();
 			dropzone($("#termsOfServiceUpload"));
 
