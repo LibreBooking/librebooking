@@ -106,6 +106,17 @@ class UploadedFileTest extends TestBase
         $this->assertSame([], UploadedFile::GetRejectedMessages([]));
     }
 
+    public function testExtensionIsLowerCase(): void
+    {
+        $this->assertSame('svg', (new UploadedFile(['name' => 'brand.SVG']))->Extension());
+        $this->assertSame('pdf', (new UploadedFile(['name' => 'scan.Pdf']))->Extension());
+    }
+
+    public function testExtensionIsEmptyWithoutOne(): void
+    {
+        $this->assertSame('', (new UploadedFile(['name' => 'README']))->Extension());
+    }
+
     public function testErrorDescribesExtensionAndUnknownErrorCodes(): void
     {
         $this->assertNotEmpty((new UploadedFile(['error' => UPLOAD_ERR_EXTENSION]))->Error());
