@@ -3,7 +3,7 @@
 interface ILoginBasePage extends IPage
 {
     /**
-     * @return string
+     * @return string|null
      */
     public function GetResumeUrl();
 }

@@ -1,10 +1,9 @@
 <?php
 
 require_once(ROOT_DIR . 'Pages/Page.php');
-require_once(ROOT_DIR . 'Pages/Authentication/ILoginBasePage.php');
 require_once(ROOT_DIR . 'lib/Application/Authentication/namespace.php');
 
-class ExternalAuthLoginPage extends Page implements ILoginBasePage
+class ExternalAuthLoginPage extends Page
 {
     public $presenter;
 
@@ -20,11 +19,11 @@ class ExternalAuthLoginPage extends Page implements ILoginBasePage
     }
 
     /**
-     * @return string
+     * The OAuth state returned by the provider, or null when it is missing or not a string.
      */
-    public function GetResumeUrl()
+    public function GetState(): ?string
     {
-        return $this->GetQuerystring(QueryStringKeys::REDIRECT);
+        return $this->GetQuerystringString(key: QueryStringKeys::OAUTH_STATE);
     }
 
     /**

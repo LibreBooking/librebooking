@@ -48,6 +48,8 @@ class QueryStringKeys
     public const QUOTA_ID = 'qid';
     public const READ_ONLY = 'ro';
     public const REDIRECT = 'redirect';
+    public const OAUTH_PROVIDER = 'oauth';
+    public const OAUTH_STATE = 'state';
     public const REFERENCE_NUMBER = 'rn';
     public const REMINDER_ID = 'aid';
     public const REPORT_ID = 'rid';
