@@ -2,6 +2,8 @@
 
 require_once(ROOT_DIR . 'Presenters/Authentication/LoginRedirector.php');
 
+use LibreBooking\Application\Authentication\OAuthLoginState;
+
 class ExternalAuthLoginPresenter
 {
     /**
@@ -17,29 +19,48 @@ class ExternalAuthLoginPresenter
      */
     private $registration;
 
-    public function __construct(ExternalAuthLoginPage $page, IWebAuthentication $authentication, IRegistration $registration)
+    private OAuthLoginState $loginState;
+
+    public function __construct(ExternalAuthLoginPage $page, IWebAuthentication $authentication, IRegistration $registration, ?OAuthLoginState $loginState = null)
     {
         $this->page = $page;
         $this->authentication = $authentication;
         $this->registration = $registration;
+        $this->loginState = $loginState ?? new OAuthLoginState(server: ServiceLocator::GetServer());
     }
 
     public function PageLoad()
     {
-        if ($this->page->GetType() == 'google') {
-            $this->ProcessGoogleSingleSignOn();
-        }
-        if ($this->page->GetType() == 'fb') {
+        $type = $this->page->GetType();
+
+        if ($type == 'fb') {
+            // The Facebook SDK checks its own state in facebook-auth.php.
             $this->ProcessFacebookSingleSignOn();
+            return;
         }
-        if ($this->page->GetType() == 'microsoft') {
-            $this->ProcessMicrosoftSingleSignOn();
+
+        if (!in_array(needle: $type, haystack: ['google', 'microsoft', 'keycloak', 'oauth2'], strict: true)) {
+            return;
         }
-        if ($this->page->GetType() == 'keycloak') {
-            $this->ProcessKeycloakSingleSignOn();
+
+        $login = $this->loginState->Complete(provider: $type, state: $this->page->GetState());
+        if ($login === null) {
+            Log::Debug('Rejected %s login: it was not started in this session', $type);
+            $this->page->ShowError(messages: [Resources::GetInstance()->GetString(key: 'ExternalLoginNotStarted')]);
+            return;
         }
-        if ($this->page->GetType() == 'oauth2') {
-            $this->ProcessOauth2SingleSignOn();
+
+        if ($type == 'google') {
+            $this->ProcessGoogleSingleSignOn(codeVerifier: $login['verifier'], resumeUrl: $login['resumeUrl']);
+        }
+        if ($type == 'microsoft') {
+            $this->ProcessMicrosoftSingleSignOn(codeVerifier: $login['verifier'], resumeUrl: $login['resumeUrl']);
+        }
+        if ($type == 'keycloak') {
+            $this->ProcessKeycloakSingleSignOn(codeVerifier: $login['verifier'], resumeUrl: $login['resumeUrl']);
+        }
+        if ($type == 'oauth2') {
+            $this->ProcessOauth2SingleSignOn(codeVerifier: $login['verifier'], resumeUrl: $login['resumeUrl']);
         }
     }
 
@@ -56,7 +77,7 @@ class ExternalAuthLoginPresenter
     /**
      * Exchanges the code given by google in _GET for a token and with said token retrieves client data
      */
-    private function ProcessGoogleSingleSignOn()
+    private function ProcessGoogleSingleSignOn(string $codeVerifier, ?string $resumeUrl)
     {
         $client = new Google\Client();
         $client->setClientId(Configuration::Instance()->GetKey(ConfigKeys::AUTHENTICATION_GOOGLE_CLIENT_ID));
@@ -67,7 +88,7 @@ class ExternalAuthLoginPresenter
 
         if (isset($_GET['code'])) {
             //Token validations for the client
-            $token = $client->fetchAccessTokenWithAuthCode($_GET['code']);
+            $token = $client->fetchAccessTokenWithAuthCode(code: $_GET['code'], codeVerifier: $codeVerifier);
             //set the access token that it received
             $client->setAccessToken($token['access_token']);
 
@@ -81,14 +102,14 @@ class ExternalAuthLoginPresenter
             $lastName  = $google_account_info->family_name;
 
             //Process $userData as needed (e.g., create a user, log in, etc.)
-            $this->processUserData($email, $email, $firstName, $lastName);
+            $this->processUserData(username: $email, email: $email, firstName: $firstName, lastName: $lastName, resumeUrl: $resumeUrl);
         }
     }
 
     /**
      * Exchanges the code given by microsoft in _GET for a token and with said token retrieves client data
      */
-    private function ProcessMicrosoftSingleSignOn()
+    private function ProcessMicrosoftSingleSignOn(string $codeVerifier, ?string $resumeUrl)
     {
         if (isset($_GET['code'])) {
             $code = filter_input(INPUT_GET, 'code');
@@ -102,6 +123,7 @@ class ExternalAuthLoginPresenter
                 'client_secret' => Configuration::Instance()->GetKey(ConfigKeys::AUTHENTICATION_MICROSOFT_CLIENT_SECRET),
                 'redirect_uri' => Configuration::Instance()->GetKey(ConfigKeys::AUTHENTICATION_MICROSOFT_REDIRECT_URI),
                 'code' => $code, // The authorization code obtained earlier
+                'code_verifier' => $codeVerifier,
                 'grant_type' => 'authorization_code',
                 'scope' => 'user.read',
             ];
@@ -138,7 +160,7 @@ class ExternalAuthLoginPresenter
             $lastName  = $userData['surname'];
 
             //Process $userData as needed (e.g., create a user, log in, etc.)
-            $this->processUserData($email, $email, $firstName, $lastName);
+            $this->processUserData(username: $email, email: $email, firstName: $firstName, lastName: $lastName, resumeUrl: $resumeUrl);
         }
     }
 
@@ -171,7 +193,7 @@ class ExternalAuthLoginPresenter
         $this->processUserData($email, $email, $firstName, $lastName);
     }
 
-    private function ProcessKeycloakSingleSignOn()
+    private function ProcessKeycloakSingleSignOn(string $codeVerifier, ?string $resumeUrl)
     {
         $code = filter_input(INPUT_GET, 'code', FILTER_UNSAFE_RAW);
         if (!$code) {
@@ -194,6 +216,7 @@ class ExternalAuthLoginPresenter
         $postData = [
             'grant_type' => 'authorization_code',
             'code' => $code,
+            'code_verifier' => $codeVerifier,
             'redirect_uri' => $redirectUri,
             'client_id' => $clientId,
             'client_secret' => $clientSecret,
@@ -223,17 +246,18 @@ class ExternalAuthLoginPresenter
         }
 
         $this->processUserData(
-            $user['preferred_username'] ?? $email,
-            $email,
-            $user['given_name'] ?? '',
-            $user['family_name'] ?? '',
-            $user['phone_number'] ?? '',
-            $user['organization'] ?? '',
-            $user['title'] ?? ''
+            username: $user['preferred_username'] ?? $email,
+            email: $email,
+            firstName: $user['given_name'] ?? '',
+            lastName: $user['family_name'] ?? '',
+            phone: $user['phone_number'] ?? '',
+            organization: $user['organization'] ?? '',
+            title: $user['title'] ?? '',
+            resumeUrl: $resumeUrl
         );
     }
 
-    private function ProcessOauth2SingleSignOn()
+    private function ProcessOauth2SingleSignOn(string $codeVerifier, ?string $resumeUrl)
     {
         $code = filter_input(INPUT_GET, 'code', FILTER_UNSAFE_RAW);
         if (!$code) {
@@ -252,6 +276,7 @@ class ExternalAuthLoginPresenter
         $postData = [
             'grant_type'    => 'authorization_code',
             'code'          => $code,
+            'code_verifier' => $codeVerifier,
             'redirect_uri'  => $redirectUri,
             'client_id'     => $clientId,
             'client_secret' => $clientSecret,
@@ -281,13 +306,14 @@ class ExternalAuthLoginPresenter
         }
 
         $this->processUserData(
-            $user['preferred_username'] ?? $email,
-            $email,
-            $user['given_name'] ?? '',
-            $user['family_name'] ?? '',
-            $user['phone_number'] ?? '',
-            $user['organization'] ?? '',
-            $user['title'] ?? ''
+            username: $user['preferred_username'] ?? $email,
+            email: $email,
+            firstName: $user['given_name'] ?? '',
+            lastName: $user['family_name'] ?? '',
+            phone: $user['phone_number'] ?? '',
+            organization: $user['organization'] ?? '',
+            title: $user['title'] ?? '',
+            resumeUrl: $resumeUrl
         );
     }
 
@@ -295,7 +321,7 @@ class ExternalAuthLoginPresenter
     /**
      * Processes user given data, creates a user in database if it doesn't exist and logs it in
      */
-    private function processUserData($username, $email, $firstName, $lastName, $phone = null, $organization = null, $title = null)
+    private function processUserData($username, $email, $firstName, $lastName, $phone = null, $organization = null, $title = null, ?string $resumeUrl = null)
     {
         $requiredDomainValidator = new RequiredEmailDomainValidator($email);
         $requiredDomainValidator->Validate();
@@ -306,7 +332,7 @@ class ExternalAuthLoginPresenter
         }
         if ($this->registration->UserExists($username, $email)) {
             $this->authentication->Login($email, new WebLoginContext(new LoginData()));
-            LoginRedirector::Redirect($this->page);
+            LoginRedirector::Redirect(page: $this->page, resumeUrl: $resumeUrl);
         } else {
             if ($allowRegistration) {
                 $this->registration->Synchronize(
@@ -326,7 +352,7 @@ class ExternalAuthLoginPresenter
                     overwritePassword: false
                 );
                 $this->authentication->Login($email, new WebLoginContext(new LoginData()));
-                LoginRedirector::Redirect($this->page);
+                LoginRedirector::Redirect(page: $this->page, resumeUrl: $resumeUrl);
             } else {
                 $this->page->ShowError([Resources::GetInstance()->GetString('SelfRegistrationDisabled')]);
                 return;

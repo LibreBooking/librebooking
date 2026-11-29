@@ -49,7 +49,7 @@ class MicrosoftOAuthCallback
         if (is_string($code) && $code !== '') {
             $url = $externalAuthUrl . '?type=microsoft&code=' . urlencode($code);
             if (is_string($state) && $state !== '') {
-                $url .= '&redirect=' . urlencode($state);
+                $url .= '&state=' . urlencode($state);
             }
             return MicrosoftOAuthCallbackResult::success($url);
         }

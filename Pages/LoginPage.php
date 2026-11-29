@@ -109,6 +109,16 @@ interface ILoginPage extends IPage, ILoginBasePage
      */
     public function SetOauth2Url($oauth2Url);
     public function SetOauth2Name($oauth2Name);
+
+    /**
+     * @return string|null the provider whose login button was clicked
+     */
+    public function GetOAuthProvider(): ?string;
+
+    /**
+     * Sends the browser to an identity provider's authorization URL, built from the configuration.
+     */
+    public function RedirectToIdentityProvider(string $url): void;
 }
 
 class LoginPage extends Page implements ILoginPage
@@ -141,7 +151,6 @@ class LoginPage extends Page implements ILoginPage
         if (isset($parts[1])) {
             $this->Set('ScriptUrlNoProtocol', $parts[1]);
         }
-        $this->Set('GoogleState', strtr(base64_encode("resume=$scriptUrl/external-auth.php%3Ftype%3Dgoogle%26redirect%3D$resumeUrl"), '+/=', '-_,'));
         $this->Set('EnableCaptcha', Configuration::Instance()->GetKey(ConfigKeys::AUTHENTICATION_CAPTCHA_ON_LOGIN, new BooleanConverter()));
     }
 
@@ -191,14 +200,17 @@ class LoginPage extends Page implements ILoginPage
         $this->Set('ResumeUrl', $value);
     }
 
+    /**
+     * @return string|null HTML-escaped; a value sent as an array (redirect[]=...) counts as missing
+     */
     public function GetResumeUrl()
     {
-        $resumeUrl = $this->GetForm(FormKeys::RESUME);
-        if (empty($resumeUrl)) {
-            return $this->GetQuerystring(QueryStringKeys::REDIRECT);
-        } else {
-            return $this->GetForm(FormKeys::RESUME);
+        $resumeUrl = $this->GetForm(var: FormKeys::RESUME);
+        if (is_string(value: $resumeUrl) && $resumeUrl !== '') {
+            return $resumeUrl;
         }
+
+        return $this->GetQuerystringString(key: QueryStringKeys::REDIRECT);
     }
 
     public function DisplayWelcome()
@@ -213,6 +225,20 @@ class LoginPage extends Page implements ILoginPage
     {
         $loggingIn = $this->GetForm(Actions::LOGIN);
         return !empty($loggingIn);
+    }
+
+    public function GetOAuthProvider(): ?string
+    {
+        return $this->GetQuerystringString(key: QueryStringKeys::OAUTH_PROVIDER);
+    }
+
+    /**
+     * Not Redirect(): it only allows URLs of this installation.
+     */
+    public function RedirectToIdentityProvider(string $url): void
+    {
+        header(header: 'Location: ' . $url);
+        die();
     }
 
     /**

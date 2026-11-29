@@ -35,7 +35,7 @@ class MicrosoftOAuthCallbackTest extends TestBase
         );
     }
 
-    public function testSuccessWithStateAppendsRedirectParam(): void
+    public function testSuccessForwardsState(): void
     {
         $result = $this->msAuthHandler->handle(
             ['code' => 'abc123', 'state' => '/Web/reservation.php?rn=123'],
@@ -47,12 +47,12 @@ class MicrosoftOAuthCallbackTest extends TestBase
         $this->assertFalse($result->isMalformedRequest());
         $this->assertEquals(
             'http://localhost/external-auth.php?type=microsoft&code=abc123'
-                . '&redirect=' . urlencode('/Web/reservation.php?rn=123'),
+                . '&state=' . urlencode('/Web/reservation.php?rn=123'),
             $result->redirectURL,
         );
     }
 
-    public function testSuccessWithEmptyStateOmitsRedirectParam(): void
+    public function testSuccessWithEmptyStateOmitsStateParam(): void
     {
         $result = $this->msAuthHandler->handle(
             ['code' => 'abc123', 'state' => ''],

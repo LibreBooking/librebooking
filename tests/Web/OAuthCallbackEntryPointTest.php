@@ -17,7 +17,7 @@ use PHPUnit\Framework\TestCase;
  */
 class OAuthCallbackEntryPointTest extends TestCase
 {
-    private const RESUME_URL = '/Web/reservation.php?rn=123&sd=2026-01-01 10:00';
+    private const STATE = '/Web/reservation.php?rn=123&sd=2026-01-01 10:00';
     private const FALLBACK_LOCATION = '../Web';
 
     /**
@@ -33,23 +33,23 @@ class OAuthCallbackEntryPointTest extends TestCase
     }
 
     #[DataProvider('callbackScripts')]
-    public function testForwardsCodeAndStateAsRfc3986EncodedRedirect(string $script, string $type): void
+    public function testForwardsCodeAndStateRfc3986Encoded(string $script, string $type): void
     {
         $location = $this->runCallback(
             script: $script,
-            queryString: http_build_query(['code' => 'abc/123', 'state' => self::RESUME_URL]),
+            queryString: http_build_query(['code' => 'abc/123', 'state' => self::STATE]),
         );
 
         $this->assertSame(
             '../Web/external-auth.php?type=' . $type
                 . '&code=' . rawurlencode('abc/123')
-                . '&redirect=' . rawurlencode(self::RESUME_URL),
+                . '&state=' . rawurlencode(self::STATE),
             $location
         );
     }
 
     #[DataProvider('callbackScripts')]
-    public function testOmitsRedirectWhenStateIsMissing(string $script, string $type): void
+    public function testOmitsStateWhenStateIsMissing(string $script, string $type): void
     {
         $location = $this->runCallback(script: $script, queryString: 'code=abc');
 
@@ -57,7 +57,7 @@ class OAuthCallbackEntryPointTest extends TestCase
     }
 
     #[DataProvider('callbackScripts')]
-    public function testOmitsRedirectWhenStateIsAnArray(string $script, string $type): void
+    public function testOmitsStateWhenStateIsAnArray(string $script, string $type): void
     {
         $location = $this->runCallback(script: $script, queryString: 'code=abc&state[]=x');
 
