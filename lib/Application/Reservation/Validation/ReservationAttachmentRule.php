@@ -19,7 +19,7 @@ class ReservationAttachmentRule implements IReservationValidationRule
 
         $allowedExtensions = str_replace('.', '', $allowedExtensionsConfig);
         $allowedExtensions = str_replace(' ', '', $allowedExtensions);
-        $allowedExtensionList = explode(',', $allowedExtensions);
+        $allowedExtensionList = explode(separator: ',', string: strtolower($allowedExtensions));
 
         foreach ($attachments as $attachment) {
             $isValid = in_array($attachment->FileExtension(), $allowedExtensionList);

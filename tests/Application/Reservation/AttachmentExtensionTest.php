@@ -50,6 +50,19 @@ class AttachmentExtensionTest extends TestBase
         $this->assertTrue($result->IsValid());
     }
 
+    public function testRuleIgnoresCaseOfConfiguredExtensions()
+    {
+        $this->fakeConfig->SetKey(ConfigKeys::UPLOAD_RESERVATION_ATTACHMENT_EXTENSIONS, 'PDF,Doc');
+
+        $attachment = new FakeReservationAttachment();
+        $attachment->SetExtension('doc');
+        $this->series->AddAttachment($attachment);
+
+        $result = $this->validator->Validate($this->series, null);
+
+        $this->assertTrue($result->IsValid());
+    }
+
     public function testRuleIsValidIfExtensionListIsEmpty()
     {
         $this->fakeConfig->SetKey(ConfigKeys::UPLOAD_RESERVATION_ATTACHMENT_EXTENSIONS, '');

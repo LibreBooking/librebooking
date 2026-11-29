@@ -44,12 +44,12 @@ class UploadedFile
     }
 
     /**
-     * @return string
+     * @return string lower case, so validation and stored names do not depend on the
+     *         client's spelling ("logo.PNG")
      */
     public function Extension()
     {
-        $info = pathinfo($this->OriginalName());
-        return $info['extension'];
+        return strtolower(pathinfo(path: $this->OriginalName(), flags: PATHINFO_EXTENSION));
     }
 
     /**
