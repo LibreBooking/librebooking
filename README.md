@@ -1,5 +1,7 @@
 # Librebooking
 
+![LibreBooking logo](./docs/branding/librebooking.svg)
+
 > [!WARNING]
 > **Security: upgrade to LibreBooking 7.2.0 or later immediately.**
 >
