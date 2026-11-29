@@ -311,16 +311,13 @@
 																<label
 																	class="inline fw-bold">{translate key='Status'}</label>
 																{if $resource->IsAvailable()}
-																	<a class="update changeStatus link-primary" href="#"
-																		data-popover-content="#statusDialog">{translate key='Available'}</a>
+																	<a class="update changeStatus link-primary" href="#">{translate key='Available'}</a>
 																	<i class="bi bi-check-circle-fill text-success"></i>
 																{elseif $resource->IsUnavailable()}
-																	<a class="update changeStatus link-primary" href="#"
-																		data-popover-content="#statusDialog">{translate key='Unavailable'}</a>
+																	<a class="update changeStatus link-primary" href="#">{translate key='Unavailable'}</a>
 																	<i class="bi bi-exclamation-circle-fill text-warning"></i>
 																{else}
-																	<a class="update changeStatus link-primary" href="#"
-																		data-popover-content="#statusDialog">{translate key='Hidden'}</a>
+																	<a class="update changeStatus link-primary" href="#">{translate key='Hidden'}</a>
 																	<i class="bi bi-x-circle-fill text-danger"></i>
 																{/if}
 																{if array_key_exists($resource->GetStatusReasonId(),$StatusReasons)}
@@ -2140,29 +2137,9 @@
 		$.fn.editabletypes.trumbowyg = Trumbowyg;
 	}
 
-	function setUpPopovers() {
-		$('[rel="popover"]').popover({
-			container: 'body',
-			html: true,
-			placement: 'top',
-			trigger: 'manual',
-			content: function() {
-				var popoverId = $(this).data('popover-content');
-				return $(popoverId).html();
-			}
-		});
-
-		$('[rel="popover"]').on('click', function(e) {
-			e.preventDefault();
-			e.stopPropagation();
-
-			// Hide other popovers if needed
-			$('[rel="popover"]').not(this).popover('hide');
-
-			// Toggle the clicked one
-			$(this).popover('toggle');
-		});
-
+	// Trumbowyg renders its link dialog outside the x-editable container,
+	// so drop x-editable's outside-click handler to keep the editor open.
+	function keepRichTextEditablesOpen() {
 		$('.descriptionValue').on('shown', function(e, editable) {
 			$(document).off('click.editable');
 		});
@@ -2280,7 +2257,7 @@
 
 	$(document).ready(function() {
 		addTrumbowygType();
-		setUpPopovers();
+		keepRichTextEditablesOpen();
 		setUpEditables();
 		setupCustomAttributesIcon();
 
