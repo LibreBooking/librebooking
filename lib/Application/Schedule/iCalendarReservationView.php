@@ -17,7 +17,6 @@ class iCalendarReservationView
     public array $AttendeeParams = [];
     /** Set only for emails: a CANCEL that removes the attendee while the reservation goes on */
     public bool $UninvitesAttendee = false;
-    public $RecurRule;
     public $ReferenceNumber;
     public $Summary;
     public $ReservationUrl;
@@ -93,7 +92,6 @@ class iCalendarReservationView
                 $missingPrivateOrganizerEmailLogged = true;
             }
         }
-        $this->RecurRule = $this->CreateRecurRule($res);
         $this->ReferenceNumber = $res->ReferenceNumber;
         $this->ReservationUrl = sprintf(
             '%s/%s?%s=%s',
@@ -110,48 +108,5 @@ class iCalendarReservationView
         $this->IsPending = $res->RequiresApproval;
 
         $this->ExtraIcalLines = method_exists($this->ExportFactory, 'GetIcalendarExtraLines') ? $this->ExportFactory->GetIcalendarExtraLines($res) : null;
-    }
-
-    /**
-     * @param ReservationItemView $res
-     * @return null|string
-     */
-    private function CreateRecurRule($res)
-    {
-        if (is_a($res, 'ReservationItemView')) {
-            // don't populate the recurrence rule when a list of reservation is being exported
-            return null;
-        }
-        ### !!!  THIS DOES NOT WORK BECAUSE EXCEPTIONS TO RECURRENCE RULES ARE NOT PROPERLY HANDLED !!!
-        ### see bug report http://php.brickhost.com/forums/index.php?topic=11450.0
-
-        if (empty($res->RepeatType) || $res->RepeatType == RepeatType::None) {
-            return null;
-        }
-
-        $freqMapping = [RepeatType::Daily => 'DAILY', RepeatType::Weekly => 'WEEKLY', RepeatType::Monthly => 'MONTHLY', RepeatType::Yearly => 'YEARLY'];
-        $freq = $freqMapping[$res->RepeatType];
-        $interval = $res->RepeatInterval;
-        $format = Resources::GetInstance()->GetDateFormat('ical');
-        $end = $res->RepeatTerminationDate->SetTime($res->EndDate->GetTime())->Format($format);
-        $rrule = sprintf('FREQ=%s;INTERVAL=%s;UNTIL=%s', $freq, $interval, $end);
-
-        if ($res->RepeatType == RepeatType::Monthly) {
-            if ($res->RepeatMonthlyType == RepeatMonthlyType::DayOfMonth) {
-                $rrule .= ';BYMONTHDAY=' . $res->StartDate->Day();
-            }
-        }
-
-        if (!empty($res->RepeatWeekdays)) {
-            $dayMapping = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
-            $days = '';
-            foreach ($res->RepeatWeekdays as $weekDay) {
-                $days .= ($dayMapping[$weekDay] . ',');
-            }
-            $days = substr($days, 0, -1);
-            $rrule .= (';BYDAY=' . $days);
-        }
-
-        return $rrule;
     }
 }

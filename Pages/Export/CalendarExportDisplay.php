@@ -80,10 +80,6 @@ class CalendarExportDisplay extends Page
             $event->add('URL', $res->ReservationUrl);
             $event->add('X-MICROSOFT-CDO-BUSYSTATUS', 'BUSY');
 
-            if ($res->RecurRule) {
-                $event->add('RRULE', $res->RecurRule);
-            }
-
             if (!empty($res->ExtraIcalLines)) {
                 // Parse with Sabre's own reader (wrapped in a throwaway VCALENDAR/VEVENT
                 // shell) rather than hand-splitting on ':', so parameters (e.g.
