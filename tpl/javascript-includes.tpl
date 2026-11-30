@@ -50,11 +50,6 @@
         <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js" integrity="sha384-/RlQG9uf0M2vcTw3CX7fbqgbj/h8wKxw7C3zu9/GxcBPRKOEcESxaxufwRXqzq6n" crossorigin="anonymous"></script>
     {/if}
 {/if}
-{if isset($InlineEdit) && $InlineEdit}
-    {vendor_js src="moment/2.13.0/js/moment.min.js"}
-    {*The version of X-editable that supports Bootstrap 5 does not have a CDN link*}
-    {vendor_js src="x-editable/1.5.1/js/bootstrap-editable.js"}
-{/if}
 {if isset($Select2) && $Select2}
     {if isset($UseLocalJquery) && $UseLocalJquery}
         {vendor_js src="select2/4.1.0/js/select2.min.js"}
