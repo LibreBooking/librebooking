@@ -463,7 +463,7 @@ class hu_hu extends en_us
         $strings['WideScheduleDisplay'] = 'Vízszintes naptárnézet';
         $strings['CondensedWeekScheduleDisplay'] = 'Tömör heti naptárnézet';
         $strings['ResourceGroupHelp1'] = 'Húzással rendezheted át az erőforráscsoportokat.';
-        $strings['ResourceGroupHelp2'] = 'További műveletekhez kattints jobb gombbal egy erőforráscsoportra.';
+        $strings['ResourceGroupHelp2'] = 'További műveletekhez használd az erőforráscsoport neve melletti szerkesztés gombot.';
         $strings['ResourceGroupHelp3'] = 'Az erőforrásokat húzással adhatod a csoportokhoz.';
         $strings['ResourceGroupWarning'] = 'Erőforráscsoportok használatakor minden erőforrást legalább egy csoportba be kell sorolni. A csoport nélküli erőforrások nem lesznek foglalhatók.';
         $strings['ResourceType'] = 'Erőforrástípus';

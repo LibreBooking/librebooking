@@ -434,7 +434,7 @@ class lt extends en_gb
         $strings['WideScheduleDisplay'] = 'Use the wide schedule display';
         $strings['CondensedWeekScheduleDisplay'] = 'Use condensed week schedule display';
         $strings['ResourceGroupHelp1'] = 'Drag and drop resource groups to reorganize.';
-        $strings['ResourceGroupHelp2'] = 'Right click a resource group name for additional actions.';
+        $strings['ResourceGroupHelp2'] = 'Use the edit button next to a resource group name for additional actions.';
         $strings['ResourceGroupHelp3'] = 'Drag and drop resources to add them to groups.';
         $strings['ResourceGroupWarning'] = 'If using resource groups, each resource must be assigned to at least one group. Unassigned resources will not be able to be reserved.';
         $strings['ResourceType'] = 'Resurso tipas';

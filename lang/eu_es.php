@@ -433,7 +433,7 @@ class eu_es extends en_gb
         $strings['WideScheduleDisplay'] = 'Planifikazio ikuspegi zabala erabili';
         $strings['CondensedWeekScheduleDisplay'] = 'Astea trinkotua duen planifikazio ikuspegia erabili';
         $strings['ResourceGroupHelp1'] = 'Antolatu nahi dituzun baliabideak arrastratu.';
-        $strings['ResourceGroupHelp2'] = 'Klik egin eskuineko botoiaz baliabide taldearen izenean ekintza gehigarriak ikusteko.';
+        $strings['ResourceGroupHelp2'] = 'Erabili baliabide taldearen izenaren ondoko editatzeko botoia ekintza gehigarriak ikusteko.';
         $strings['ResourceGroupHelp3'] = 'Arrastratu baliabideak taldeetan gehitzeko.';
         $strings['ResourceGroupWarning'] = 'Baliabide taldeak erabiliz gero, baliabide bakoitza talde batean egon behar du. Taldekatuta ez dauden baliabideak ezin izango dira erreserbatu.';
         $strings['ResourceType'] = 'Baliabide mota';

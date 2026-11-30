@@ -440,7 +440,7 @@ class du_nl extends en_gb
         $strings['WideScheduleDisplay'] = 'Gebruik brede plannings weergaven';
         $strings['CondensedWeekScheduleDisplay'] = 'Gebruik geconcentreerde week plannings weergaven';
         $strings['ResourceGroupHelp1'] = 'Slepen naar Bron groepen om te reorganiseren.';
-        $strings['ResourceGroupHelp2'] = 'Klik rechts op een bron groepsnaam voor extra acties.';
+        $strings['ResourceGroupHelp2'] = 'Gebruik de bewerkknop naast een bron groepsnaam voor extra acties.';
         $strings['ResourceGroupHelp3'] = 'Sleep naar Bron om toe te voegen aan de groepen.';
         $strings['ResourceGroupWarning'] = 'Als je bron groepen gebruikt zal elke bron toegewezen moeten worden aan minstens een groep. Bronnen die niet zijn toegewezen kunnen niet gereserveerd worden.';
         $strings['ResourceType'] = 'Bron Type';

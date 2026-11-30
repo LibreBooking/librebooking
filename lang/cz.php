@@ -472,7 +472,7 @@ class cz extends en_us
         $strings['WideScheduleDisplay'] = 'Použít zobrazení na šířku';
         $strings['CondensedWeekScheduleDisplay'] = 'Použít zkrácené týdenní zobrazení';
         $strings['ResourceGroupHelp1'] = 'Použijte metodu Drag and drop pro přemístění skupiny zdrojů.';
-        $strings['ResourceGroupHelp2'] = 'Pro další akce Klikněte pravým tlačítkem na název zdroje skupiny.';
+        $strings['ResourceGroupHelp2'] = 'Pro další akce použijte tlačítko úprav vedle názvu skupiny zdrojů.';
         $strings['ResourceGroupHelp3'] = 'Pro přidání droje do skupiny Použijte metodu Drag and drop.';
         $strings['ResourceGroupWarning'] = 'Pokud používáte skupiny zdroje, každý zdroj musí být přiřazen nejméně jedné skupině. Nepřiřazené zdroje nebude možné rezervovat.';
         $strings['ResourceType'] = 'Typ zdroje';

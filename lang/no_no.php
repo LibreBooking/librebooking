@@ -433,7 +433,7 @@ class no_no extends en_gb
         $strings['WideScheduleDisplay'] = 'Bruk utvidet kalendervisning';
         $strings['CondensedWeekScheduleDisplay'] = 'Bruk komprimert ukevisning';
         $strings['ResourceGroupHelp1'] = 'Dra og slipp enhetsgrupper for å omorganisere.';
-        $strings['ResourceGroupHelp2'] = 'Høyreklikk et enhetsgruppenavn for flere valg.';
+        $strings['ResourceGroupHelp2'] = 'Bruk redigeringsknappen ved siden av et enhetsgruppenavn for flere valg.';
         $strings['ResourceGroupHelp3'] = 'Dra og slipp enheter for å legge dem til grupper.';
         $strings['ResourceGroupWarning'] = 'Om enhetsgrupper brukes, må hver enhet tilordnes minst en gruppe. Enheter som ikke er tilordnet en gruppe kan ikke reserveres.';
         $strings['ResourceType'] = 'Enhetstype';

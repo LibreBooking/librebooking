@@ -437,7 +437,7 @@ class sk extends en_gb
         $strings['WideScheduleDisplay'] = 'Zobraziť iba jeden deň';
         $strings['CondensedWeekScheduleDisplay'] = 'Zobraziť celý týždeň a počtom rezervácií';
         $strings['ResourceGroupHelp1'] = '(Drag and drop) ťahaj a pusti zdroj skupiny pre zmenu.';
-        $strings['ResourceGroupHelp2'] = 'Kliknite pravým tlačidlom myši na názov skupiny zdrojov pre ďalšie akcie.';
+        $strings['ResourceGroupHelp2'] = 'Pre ďalšie akcie použite tlačidlo úprav vedľa názvu skupiny zdrojov.';
         $strings['ResourceGroupHelp3'] = '(Drag and drop) ťahaj a pusti zdroje pre ich pridanie do skupín.';
         $strings['ResourceGroupWarning'] = 'Pri použití skupín kalendárov, musí byť každý zdroj priradený aspoň do jednej skupiny. Nepriradené zdroje nebudú môcť byť vyhradené.';
         $strings['ResourceType'] = 'Typ zdroja';
