@@ -27,7 +27,6 @@ function ResourceGroupManagement(opts) {
     });
 
     wireUpTree(groups);
-    wireUpContextMenu();
 
     ConfigureAsyncForm(elements.addGroupForm, defaultSubmitCallback(elements.addGroupForm), onGroupAdded, null, {
       onBeforeSubmit: onBeforeAddGroup,
@@ -62,6 +61,7 @@ function ResourceGroupManagement(opts) {
               '&nbsp;<span class="remove-resource bi bi-x-lg text-danger icon remove" node-id="' + node.id + '"></span>'
             );
         } else {
+          $li[0].querySelector('.jqtree-title').after(createGroupMenu(node));
           $li.find('.jqtree-element').droppable({
             drop: function (event, ui) {
               $(this).removeClass('drop-resource');
@@ -113,44 +113,67 @@ function ResourceGroupManagement(opts) {
     });
   }
 
-  function wireUpContextMenu() {
-    function getNode(options) {
-      var id = options.$trigger.parent().attr('node-id');
-      return elements.groupDiv.tree('getNodeById', id);
-    }
+  function createGroupMenu(node) {
+    var menu = document.createElement('div');
+    menu.className = 'dropdown d-inline-block group-menu ms-1';
 
-    elements.groupDiv.contextMenu({
-      selector: '.ui-droppable',
-      callback: function (key, options) {},
-      items: {
-        rename: {
-          name: options.renameText,
-          icon: 'edit',
-          callback: function (key, options) {
-            var node = getNode(options);
-            showRename(node);
-          },
+    // Keep jqTree (listening on the tree container) from treating presses on the menu as a drag.
+    ['mousedown', 'touchstart'].forEach(function (eventName) {
+      menu.addEventListener(
+        eventName,
+        function (e) {
+          e.stopPropagation();
         },
-        delete: {
-          name: options.deleteText,
-          icon: 'delete',
-          callback: function (key, options) {
-            var node = getNode(options);
-            showDelete(node);
-          },
-        },
-        addChild: {
-          name: options.addChildText,
-          icon: 'add',
-          callback: function (key, options) {
-            var node = getNode(options);
-            showAddChild(node);
-          },
-        },
-        sep1: '---------',
-        quit: { name: options.exitText, icon: 'quit' },
-      },
+        { passive: true }
+      );
     });
+
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'btn btn-sm btn-link link-primary py-0 px-1';
+    button.setAttribute('data-bs-toggle', 'dropdown');
+    button.setAttribute('aria-expanded', 'false');
+    button.setAttribute('aria-label', options.actionsText);
+    button.title = options.actionsText;
+
+    var buttonIcon = document.createElement('i');
+    buttonIcon.className = 'bi bi-pencil-square';
+    buttonIcon.setAttribute('aria-hidden', 'true');
+    button.append(buttonIcon);
+
+    var list = document.createElement('ul');
+    list.className = 'dropdown-menu';
+
+    [
+      { icon: 'bi-pencil', text: options.renameText, handler: showRename },
+      { icon: 'bi-plus-lg', text: options.addChildText, handler: showAddChild },
+      { icon: 'bi-trash3 text-danger', text: options.deleteText, handler: showDelete },
+    ].forEach(function (item) {
+      var link = document.createElement('a');
+      link.className = 'dropdown-item';
+      link.href = '#';
+      link.addEventListener('click', function (e) {
+        e.preventDefault();
+        item.handler(node);
+      });
+
+      var icon = document.createElement('i');
+      icon.className = 'bi me-2 ' + item.icon;
+      icon.setAttribute('aria-hidden', 'true');
+
+      var label = document.createElement('span');
+      label.textContent = item.text;
+
+      link.append(icon, label);
+
+      var listItem = document.createElement('li');
+      listItem.append(link);
+      list.append(listItem);
+    });
+
+    menu.append(button, list);
+
+    return menu;
   }
 
   function showRename(node) {

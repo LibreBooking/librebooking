@@ -1,4 +1,4 @@
-{include file='globalheader.tpl' cssFiles='assets/vendor/jquery-contextmenu/2.9.2/css/jquery.contextMenu.css,assets/vendor/jqtree/1.8.11/css/jqtree.css'}
+{include file='globalheader.tpl' cssFiles='assets/vendor/jqtree/1.8.11/css/jqtree.css'}
 
 <div id="page-manage-resource-groups" class="admin-page">
 
@@ -140,7 +140,6 @@
 {jsfile src="ajax-helpers.js"}
 {jsfile src="admin/resource-groups.js"}
 {vendor_js src="jqtree/1.8.11/js/tree.jquery.js"}
-{vendor_js src="jquery-contextmenu/2.9.2/js/jquery.contextMenu.js"}
 
 <script type="text/javascript">
 	$(document).ready(function() {
@@ -156,15 +155,11 @@
 			renameText: '{translate key=Rename|escape:'javascript'}',
 			addChildText: '{translate key=AddGroup|escape:'javascript'}',
 			deleteText: '{translate key=Delete|escape:'javascript'}',
-			exitText: '{translate key=Close|escape:'javascript'}'
+			actionsText: '{translate key=Actions|escape:'javascript'}'
 		};
 
 		var groupManagement = new ResourceGroupManagement(groupOptions);
 		groupManagement.init({$ResourceGroups});
-
-		$('#help-button').click(function(e) {
-			$('#' + $(this).attr('help-ref')).dialog();
-		});
 	});
 </script>
 </div>
