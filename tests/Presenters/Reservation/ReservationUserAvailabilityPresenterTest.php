@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use PHPUnit\Framework\Attributes\DataProvider;
+
 require_once(ROOT_DIR . 'Presenters/Reservation/ReservationUserAvailabilityPresenter.php');
 
 class ReservationUserAvailabilityPresenterTest extends TestBase
@@ -36,6 +38,8 @@ class ReservationUserAvailabilityPresenterTest extends TestBase
      */
     private $resourceRepository;
 
+    private FakePermissionService $permissionService;
+
     /** @var UserDto[] */
     private array $expectedInvitees;
     /** @var UserDto[] */
@@ -60,13 +64,15 @@ class ReservationUserAvailabilityPresenterTest extends TestBase
         $this->scheduleRepository = new FakeScheduleRepository();
         $this->userRepository = new FakeUserRepository();
         $this->resourceRepository = new FakeResourceRepository();
+        $this->permissionService = new FakePermissionService(returnValues: [true]);
 
         $this->presenter = new ReservationUserAvailabilityPresenter(
             $this->page,
             $this->reservationRepository,
             $this->scheduleRepository,
             $this->userRepository,
-            $this->resourceRepository
+            $this->resourceRepository,
+            $this->permissionService
         );
     }
 
@@ -83,6 +89,74 @@ class ReservationUserAvailabilityPresenterTest extends TestBase
         $this->assertEquals($this->expectedParticipants, $this->page->_Participants);
         $this->assertEquals($this->expectedResources, $this->page->_Resources);
         $this->assertEquals($this->expectedUser, $this->page->_User);
+        $this->assertEquals($this->ExpectedLayout(includeParticipant: true, includeInvitee: true), $this->page->_Layout);
+    }
+
+    public function testIgnoresResourcesTheUserCannotAccess(): void
+    {
+        $this->ArrangeAvailability();
+        $this->permissionService->ReturnValues = [false];
+        // Without the resource query, the user's reservations come first.
+        $this->reservationRepository->_ReservationsIteration = [
+            [$this->userReservation],
+            [$this->participantReservation],
+            [$this->inviteeReservation],
+        ];
+
+        $this->presenter->PageLoad($this->fakeUser);
+
+        $this->assertSame(1, $this->permissionService->Resources[0]->GetResourceId());
+        $this->assertSame($this->fakeUser, $this->permissionService->User);
+        $this->assertSame([], $this->page->_Resources);
+        $this->assertEquals(
+            $this->ExpectedLayout(includeParticipant: true, includeInvitee: true, includeResource: false),
+            $this->page->_Layout
+        );
+    }
+
+    /**
+     * @return array<string, array{int}>
+     */
+    public static function unavailableStatuses(): array
+    {
+        return [
+            'hidden' => [ResourceStatus::HIDDEN],
+            'unavailable' => [ResourceStatus::UNAVAILABLE],
+        ];
+    }
+
+    #[DataProvider('unavailableStatuses')]
+    public function testIgnoresResourcesThatAreNotAvailableForNonResourceAdmins(int $statusId): void
+    {
+        $this->ArrangeAvailability();
+        $this->expectedResources[0]->ChangeStatus($statusId);
+        $this->ArrangeCurrentUser(administeredResourceIds: []);
+        // Without the resource query, the user's reservations come first.
+        $this->reservationRepository->_ReservationsIteration = [
+            [$this->userReservation],
+            [$this->participantReservation],
+            [$this->inviteeReservation],
+        ];
+
+        $this->presenter->PageLoad($this->fakeUser);
+
+        $this->assertSame([], $this->page->_Resources);
+        $this->assertEquals(
+            $this->ExpectedLayout(includeParticipant: true, includeInvitee: true, includeResource: false),
+            $this->page->_Layout
+        );
+    }
+
+    #[DataProvider('unavailableStatuses')]
+    public function testResourceAdminSeesTheResourcesTheyAdministerWhateverTheirStatus(int $statusId): void
+    {
+        $this->ArrangeAvailability();
+        $this->expectedResources[0]->ChangeStatus($statusId);
+        $this->ArrangeCurrentUser(administeredResourceIds: [1]);
+
+        $this->presenter->PageLoad($this->fakeUser);
+
+        $this->assertEquals($this->expectedResources, $this->page->_Resources);
         $this->assertEquals($this->ExpectedLayout(includeParticipant: true, includeInvitee: true), $this->page->_Layout);
     }
 
@@ -138,6 +212,19 @@ class ReservationUserAvailabilityPresenterTest extends TestBase
         $this->assertEquals($this->expectedParticipants, $this->page->_Participants);
         $this->assertEquals($this->expectedInvitees, $this->page->_Invitees);
         $this->assertEquals($this->ExpectedLayout(includeParticipant: true, includeInvitee: true), $this->page->_Layout);
+    }
+
+    /**
+     * The current user, as loaded to check their resource admin rights.
+     *
+     * @param int[] $administeredResourceIds
+     */
+    private function ArrangeCurrentUser(array $administeredResourceIds): void
+    {
+        $currentUser = new FakeUser(userId: 3);
+        $currentUser->_IsResourceAdmin = false;
+        $currentUser->_ResourceAdminResourceIds = $administeredResourceIds;
+        $this->userRepository->_User = $currentUser;
     }
 
     /**
@@ -234,11 +321,13 @@ class ReservationUserAvailabilityPresenterTest extends TestBase
      * The presenter moves each user's reservations to a row with the
      * negated user id and the user's name.
      */
-    private function ExpectedLayout(bool $includeParticipant, bool $includeInvitee): DailyLayout
+    private function ExpectedLayout(bool $includeParticipant, bool $includeInvitee, bool $includeResource = true): DailyLayout
     {
         $listing = new ReservationListing($this->fakeUser->Timezone, $this->listingDates);
-        $listing->Add($this->resourceReservation);
-        $listing->AddBlackout($this->resourceBlackout);
+        if ($includeResource) {
+            $listing->Add($this->resourceReservation);
+            $listing->AddBlackout($this->resourceBlackout);
+        }
         $listing->Add($this->UserRow(reservation: $this->userReservation, userId: 3, name: 'user3 user'));
 
         if ($includeParticipant) {
