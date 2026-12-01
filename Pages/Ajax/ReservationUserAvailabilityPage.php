@@ -68,7 +68,8 @@ class ReservationUserAvailabilityPage extends Page implements IReservationUserAv
             new ReservationViewRepository(),
             new ScheduleRepository(),
             new UserRepository(),
-            new ResourceRepository()
+            new ResourceRepository(),
+            PluginManager::Instance()->LoadPermission()
         );
     }
 
