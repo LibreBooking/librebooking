@@ -6,6 +6,7 @@ require_once(ROOT_DIR . 'Domain/Access/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Schedule/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Authorization/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Reservation/ReservationResource.php');
+require_once(ROOT_DIR . 'lib/Application/Reservation/ResourceStatusFilter.php');
 require_once(ROOT_DIR . 'Pages/Ajax/ReservationUserAvailabilityPage.php');
 
 class ReservationUserAvailabilityPresenter
@@ -150,15 +151,17 @@ class ReservationUserAvailabilityPresenter
     }
 
     /**
-     * The requested resources the current user may see: those they can
-     * access, except hidden ones unless they are an application admin, as on
-     * the schedule. Others are dropped before their reservations are loaded,
-     * so a crafted request cannot reveal their name or schedule.
+     * The requested resources the current user may see, with the same rules
+     * as the schedule: resources they can access, and only available ones
+     * unless they administer the resource. Others are dropped before their
+     * reservations are loaded, so a crafted request cannot reveal their name
+     * or schedule.
      *
      * @return BookableResource[]
      */
     private function VisibleResources(UserSession $userSession): array
     {
+        $statusFilter = new ResourceStatusFilter(userRepository: $this->userRepository, user: $userSession);
         $visible = [];
         foreach ($this->page->GetResourceIds() as $resourceId) {
             $resourceId = (int)$resourceId;
@@ -168,7 +171,7 @@ class ReservationUserAvailabilityPresenter
             }
 
             $resource = $this->resourceRepository->LoadById(resourceId: $resourceId);
-            if ($resource->IsHidden() && !$userSession->IsAdmin) {
+            if (!$statusFilter->ShouldInclude(resource: $resource)) {
                 continue;
             }
 

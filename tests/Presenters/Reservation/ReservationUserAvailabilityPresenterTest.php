@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use PHPUnit\Framework\Attributes\DataProvider;
+
 require_once(ROOT_DIR . 'Presenters/Reservation/ReservationUserAvailabilityPresenter.php');
 
 class ReservationUserAvailabilityPresenterTest extends TestBase
@@ -112,10 +114,23 @@ class ReservationUserAvailabilityPresenterTest extends TestBase
         );
     }
 
-    public function testIgnoresHiddenResourcesForNonAdmins(): void
+    /**
+     * @return array<string, array{int}>
+     */
+    public static function unavailableStatuses(): array
+    {
+        return [
+            'hidden' => [ResourceStatus::HIDDEN],
+            'unavailable' => [ResourceStatus::UNAVAILABLE],
+        ];
+    }
+
+    #[DataProvider('unavailableStatuses')]
+    public function testIgnoresResourcesThatAreNotAvailableForNonResourceAdmins(int $statusId): void
     {
         $this->ArrangeAvailability();
-        $this->expectedResources[0]->ChangeStatus(ResourceStatus::HIDDEN);
+        $this->expectedResources[0]->ChangeStatus($statusId);
+        $this->ArrangeCurrentUser(administeredResourceIds: []);
         // Without the resource query, the user's reservations come first.
         $this->reservationRepository->_ReservationsIteration = [
             [$this->userReservation],
@@ -132,11 +147,12 @@ class ReservationUserAvailabilityPresenterTest extends TestBase
         );
     }
 
-    public function testAdminSeesHiddenResources(): void
+    #[DataProvider('unavailableStatuses')]
+    public function testResourceAdminSeesTheResourcesTheyAdministerWhateverTheirStatus(int $statusId): void
     {
-        $this->fakeUser->IsAdmin = true;
         $this->ArrangeAvailability();
-        $this->expectedResources[0]->ChangeStatus(ResourceStatus::HIDDEN);
+        $this->expectedResources[0]->ChangeStatus($statusId);
+        $this->ArrangeCurrentUser(administeredResourceIds: [1]);
 
         $this->presenter->PageLoad($this->fakeUser);
 
@@ -196,6 +212,19 @@ class ReservationUserAvailabilityPresenterTest extends TestBase
         $this->assertEquals($this->expectedParticipants, $this->page->_Participants);
         $this->assertEquals($this->expectedInvitees, $this->page->_Invitees);
         $this->assertEquals($this->ExpectedLayout(includeParticipant: true, includeInvitee: true), $this->page->_Layout);
+    }
+
+    /**
+     * The current user, as loaded to check their resource admin rights.
+     *
+     * @param int[] $administeredResourceIds
+     */
+    private function ArrangeCurrentUser(array $administeredResourceIds): void
+    {
+        $currentUser = new FakeUser(userId: 3);
+        $currentUser->_IsResourceAdmin = false;
+        $currentUser->_ResourceAdminResourceIds = $administeredResourceIds;
+        $this->userRepository->_User = $currentUser;
     }
 
     /**
