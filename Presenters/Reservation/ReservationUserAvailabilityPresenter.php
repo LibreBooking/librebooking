@@ -71,6 +71,13 @@ class ReservationUserAvailabilityPresenter
         $userReservations = $this->reservationViewRepository->GetReservations($start, $end, $userSession->UserId, ReservationUserLevel::ALL);
         $this->AddUsers($reservationListing, $userReservations, $userSession->UserId);
 
+        // Drop the ids the current user may not see rather than only hiding
+        // their rows, so a crafted request cannot reveal other users' names or
+        // busy times.
+        $canViewUser = $this->UserVisibilityCheck(userSession: $userSession);
+        $participantIds = array_values(array_filter(array: $participantIds, callback: $canViewUser));
+        $inviteeIds = array_values(array_filter(array: $inviteeIds, callback: $canViewUser));
+
         foreach ($participantIds as $participantId) {
             $participantReservations = $this->reservationViewRepository->GetReservations($start, $end, $participantId, ReservationUserLevel::ALL);
             $this->AddUsers($reservationListing, $participantReservations, $participantId);
@@ -133,6 +140,35 @@ class ReservationUserAvailabilityPresenter
             $r->ResourceName = $name->__toString();
             $reservationListing->Add($r);
         }
+    }
+
+    /**
+     * Returns a check telling whether another user's row may be shown. When
+     * user details are hidden, application admins see everyone, group admins
+     * see the users they administer, and other users see nobody else.
+     *
+     * @return callable(int|string): bool
+     */
+    private function UserVisibilityCheck(UserSession $userSession): callable
+    {
+        $hideUserDetails = Configuration::Instance()->GetKey(
+            configDef: ConfigKeys::PRIVACY_HIDE_USER_DETAILS,
+            converter: new BooleanConverter()
+        );
+
+        if (!$hideUserDetails || $userSession->IsAdmin) {
+            return static fn (int|string $userId): bool => true;
+        }
+
+        if (!$userSession->IsGroupAdmin) {
+            return static fn (int|string $userId): bool => false;
+        }
+
+        $currentUser = $this->userRepository->LoadById(userId: $userSession->UserId);
+
+        return fn (int|string $userId): bool => $currentUser->IsAdminFor(
+            user: $this->userRepository->LoadById(userId: (int)$userId)
+        );
     }
 
     /**

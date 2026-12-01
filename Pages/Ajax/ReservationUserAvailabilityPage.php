@@ -74,10 +74,6 @@ class ReservationUserAvailabilityPage extends Page implements IReservationUserAv
 
     public function PageLoad()
     {
-        if (Configuration::Instance()->GetKey(ConfigKeys::PRIVACY_HIDE_USER_DETAILS, new BooleanConverter())) {
-            return;
-        }
-
         $this->Set('DisplaySlotFactory', new StaticDisplaySlotFactory());
         $this->presenter->PageLoad($this->server->GetUserSession());
     }
