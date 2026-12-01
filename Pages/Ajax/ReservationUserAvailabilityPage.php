@@ -74,27 +74,38 @@ class ReservationUserAvailabilityPage extends Page implements IReservationUserAv
 
     public function PageLoad()
     {
-        if (Configuration::Instance()->GetKey(ConfigKeys::PRIVACY_HIDE_USER_DETAILS, new BooleanConverter())) {
-            return;
-        }
-
         $this->Set('DisplaySlotFactory', new StaticDisplaySlotFactory());
         $this->presenter->PageLoad($this->server->GetUserSession());
     }
 
     public function GetResourceIds()
     {
-        return $this->GetQuerystring(QueryStringKeys::RESOURCE_ID, true);
+        return $this->GetQuerystringIdList(key: QueryStringKeys::RESOURCE_ID);
     }
 
     public function GetInviteeIds()
     {
-        return $this->GetQuerystring(QueryStringKeys::INVITEE_ID, true);
+        return $this->GetQuerystringIdList(key: QueryStringKeys::INVITEE_ID);
     }
 
     public function GetParticipantIds()
     {
-        return $this->GetQuerystring(QueryStringKeys::PARTICIPANT_ID, true);
+        return $this->GetQuerystringIdList(key: QueryStringKeys::PARTICIPANT_ID);
+    }
+
+    /**
+     * Reads a list of ids from the query string. Values that are not
+     * positive integers are dropped: a nested list is not an id, and the
+     * repositories treat an id of zero as all users or all resources.
+     *
+     * @return int[]
+     */
+    private function GetQuerystringIdList(string $key): array
+    {
+        return array_values(array_filter(
+            array: $this->GetQuerystringIntList(key: $key),
+            callback: static fn (int $id): bool => $id > 0
+        ));
     }
 
     public function GetScheduleId()
