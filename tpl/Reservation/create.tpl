@@ -594,11 +594,11 @@
         {/foreach}
 
         {foreach from=$ParticipatingGuests item=guest}
-        reservation.addParticipatingGuest('{$guest}');
+        reservation.addParticipatingGuest('{$guest|unescape:'html'|escape:'javascript'}');
         {/foreach}
 
         {foreach from=$InvitedGuests item=guest}
-        reservation.addInvitedGuest('{$guest}');
+        reservation.addInvitedGuest('{$guest|unescape:'html'|escape:'javascript'}');
         {/foreach}
 
         {foreach from=$Accessories item=accessory}
