@@ -103,7 +103,10 @@ class RegistrationPresenter extends ActionPresenter
         $this->BounceIfNotAllowingRegistration();
 
         $attributes = $this->attributeService->GetAttributes(CustomAttributeCategory::USER);
-        $this->page->SetAttributes($attributes->GetAttributes());
+        $this->page->SetAttributes(array_values(array_filter(
+            array: $attributes->GetAttributes(),
+            callback: static fn (LBAttribute $attribute): bool => !$attribute->AdminOnly(),
+        )));
 
         $this->page->SetCaptchaImageUrl($this->captchaService->GetImageUrl());
         $this->PopulateTimezones();
@@ -147,7 +150,10 @@ class RegistrationPresenter extends ActionPresenter
         foreach ($this->page->GetAttributes() as $attribute) {
             $attributes[] = new AttributeValue($attribute->Id, $attribute->Value);
         }
-        return $attributes;
+        return $this->attributeService->RemoveAdminOnlyValues(
+            category: CustomAttributeCategory::USER,
+            attributeValues: $attributes,
+        );
     }
 
     private function BounceIfNotAllowingRegistration()

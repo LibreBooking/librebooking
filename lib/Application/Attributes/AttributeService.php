@@ -23,6 +23,17 @@ interface IAttributeService
     public function Validate($category, $attributeValues, $entityIds = [], $ignoreEmpty = false, $isAdmin = false);
 
     /**
+     * Drops the values of admin only attributes. Use it before saving values
+     * submitted by someone who is not an administrator, such as a user editing
+     * their own profile.
+     *
+     * @param int|CustomAttributeCategory $category
+     * @param AttributeValue[] $attributeValues
+     * @return AttributeValue[]
+     */
+    public function RemoveAdminOnlyValues($category, $attributeValues): array;
+
+    /**
      * @param $category int|CustomAttributeCategory
      * @return array|CustomAttribute[]
      */
@@ -202,6 +213,29 @@ class AttributeService implements IAttributeService
         }
 
         return new AttributeServiceValidationResult($isValid, $errors, $invalidAttributes);
+    }
+
+    public function RemoveAdminOnlyValues($category, $attributeValues): array
+    {
+        if (empty($attributeValues)) {
+            return [];
+        }
+
+        $adminOnlyIds = [];
+        foreach ($this->attributeRepository->GetByCategory($category) as $attribute) {
+            if ($attribute->AdminOnly()) {
+                $adminOnlyIds[] = (int)$attribute->Id();
+            }
+        }
+
+        return array_values(array_filter(
+            array: $attributeValues,
+            callback: static fn (AttributeValue $value): bool => !in_array(
+                needle: (int)$value->AttributeId,
+                haystack: $adminOnlyIds,
+                strict: true,
+            ),
+        ));
     }
 
     public function GetByCategory($category)

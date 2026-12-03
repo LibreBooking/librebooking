@@ -128,6 +128,49 @@ class AccountControllerTest extends TestBase
         $this->assertEquals($request->position, $user->GetAttribute(UserAttribute::Position));
     }
 
+    public function testRegisteringCannotSetAdminOnlyAttributes(): void
+    {
+        $request = CreateAccountRequest::Example();
+        $submitted = $this->SubmittedAttributeValues(request: $request);
+        $this->assertNotEmpty($submitted);
+        $this->attributeService->_AdminOnlyIds = [$submitted[0]->AttributeId];
+        $this->requestValidator->_Errors = [];
+        $this->registration->_RegisteredUser = new FakeUser(100);
+
+        $this->controller->Create($request);
+
+        $this->assertEquals(array_slice($submitted, 1), $this->registration->_AttributeValues);
+    }
+
+    public function testUpdatingCannotSetAdminOnlyAttributes(): void
+    {
+        $this->fakeConfig->SetKey(ConfigKeys::DEFAULT_TIMEZONE, 'America/New_York');
+        $this->fakeConfig->SetKey(ConfigKeys::DEFAULT_LANGUAGE, 'en_us');
+        $request = UpdateAccountRequest::Example();
+        $submitted = $this->SubmittedAttributeValues(request: $request);
+        $this->assertNotEmpty($submitted);
+        $this->attributeService->_AdminOnlyIds = [$submitted[0]->AttributeId];
+        $this->requestValidator->_Errors = [];
+        $this->userRepository->_User = new FakeUser($this->session->UserId);
+
+        $this->controller->Update($request, $this->session);
+
+        $this->assertEquals(array_slice($submitted, 1), $this->userRepository->_UpdatedUser->GetAddedAttributes());
+    }
+
+    /**
+     * @return AttributeValue[]
+     */
+    private function SubmittedAttributeValues(AccountRequestBase $request): array
+    {
+        $attributes = [];
+        foreach ($request->GetCustomAttributes() as $a) {
+            $attributes[] = new AttributeValue($a->attributeId, $a->attributeValue);
+        }
+
+        return $attributes;
+    }
+
     public function testWhenUpdateValidationFails()
     {
         $request = UpdateAccountRequest::Example();

@@ -43,6 +43,19 @@ class FakeAttributeService implements IAttributeService
     }
 
     /**
+     * @var int[] ids of the attributes treated as admin only
+     */
+    public $_AdminOnlyIds = [];
+
+    public function RemoveAdminOnlyValues($category, $attributeValues): array
+    {
+        return array_values(array_filter(
+            $attributeValues,
+            fn (AttributeValue $value): bool => !in_array($value->AttributeId, $this->_AdminOnlyIds),
+        ));
+    }
+
+    /**
      * @param $category int|CustomAttributeCategory
      * @return array|CustomAttribute[]
      */
