@@ -37,6 +37,9 @@ class GuestParticipationPresenterTest extends TestBase
         $this->notification = $this->createMock(IParticipationNotification::class);
         $this->userRepository = new FakeUserRepository();
 
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::RESERVATION_PREVENT_PARTICIPATION, value: 'false');
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::RESERVATION_ALLOW_GUEST_PARTICIPATION, value: 'true');
+
         $this->instance = new TestReservation();
         $this->instance->WithInvitedGuest(self::INVITED_EMAIL);
         $this->instance->SetReservationId(100);
@@ -155,6 +158,55 @@ class GuestParticipationPresenterTest extends TestBase
         $this->ExpectNothingSaved();
 
         $this->presenter->PageLoad();
+    }
+
+    /**
+     * @return array<string, array{0: array<string, mixed>, 1: string, 2: string}>
+     */
+    public static function disablingSettings(): array
+    {
+        return [
+            'guest participation off, accept' => [
+                ConfigKeys::RESERVATION_ALLOW_GUEST_PARTICIPATION,
+                'false',
+                InvitationAction::Accept,
+            ],
+            'guest participation off, decline' => [
+                ConfigKeys::RESERVATION_ALLOW_GUEST_PARTICIPATION,
+                'false',
+                InvitationAction::Decline,
+            ],
+            'participation prevented, accept' => [
+                ConfigKeys::RESERVATION_PREVENT_PARTICIPATION,
+                'true',
+                InvitationAction::Accept,
+            ],
+            'participation prevented, decline' => [
+                ConfigKeys::RESERVATION_PREVENT_PARTICIPATION,
+                'true',
+                InvitationAction::Decline,
+            ],
+        ];
+    }
+
+    /**
+     * @param array<string, mixed> $configDef
+     */
+    #[DataProvider('disablingSettings')]
+    public function testInvitedGuestChangesNothingWhenGuestParticipationIsDisabled(
+        array $configDef,
+        string $value,
+        string $action
+    ): void {
+        $this->fakeConfig->SetKey(configDef: $configDef, value: $value);
+        $this->Request(email: self::INVITED_EMAIL, action: $action);
+        $this->reservationRepository->expects($this->never())->method('LoadByReferenceNumber');
+        $this->ExpectNothingSaved();
+
+        $this->presenter->PageLoad();
+
+        $this->assertSame([], $this->instance->ParticipatingGuests());
+        $this->assertSame([self::INVITED_EMAIL], $this->instance->InvitedGuests());
     }
 
     private function Request(string $email, string $action, bool $seriesFound = true): void
