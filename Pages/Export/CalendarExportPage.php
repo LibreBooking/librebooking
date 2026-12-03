@@ -45,10 +45,11 @@ class CalendarExportPage extends Page implements ICalendarExportPage
     {
         $authorization = new ReservationAuthorization(PluginManager::Instance()->LoadAuthorization());
         $this->presenter = new CalendarExportPresenter(
-            $this,
-            new ReservationViewRepository(),
-            new NullCalendarExportValidator(),
-            new PrivacyFilter($authorization)
+            page: $this,
+            reservationViewRepository: new ReservationViewRepository(),
+            validator: new NullCalendarExportValidator(),
+            privacyFilter: new PrivacyFilter(reservationAuthorization: $authorization),
+            reservationVisibility: new ReservationVisibility(reservationAuthorization: $authorization)
         );
         parent::__construct('', 1);
     }

@@ -165,6 +165,12 @@ abstract class ReservationPage extends Page implements IReservationPage
     protected $available = true;
 
     /**
+     * Whether the current user may view the reservation at all: see
+     * ReservationVisibility. A new reservation has nothing to hide.
+     */
+    protected bool $canViewReservation = true;
+
+    /**
      * @var IPermissionServiceFactory
      */
     protected $permissionServiceFactory;
@@ -254,18 +260,24 @@ abstract class ReservationPage extends Page implements IReservationPage
         $repeatOptions = $this->SmartyVar('RepeatOptions', []);
         $repeatType = $this->SmartyVar('RepeatType', RepeatType::None);
         $repeatMonthlyType = $this->SmartyVar('RepeatMonthlyType', '');
-        $showReservationDetails = (bool)$this->SmartyVar('ShowReservationDetails', false);
+        // The config is printed into the page, so it only holds what the
+        // page itself shows to this user.
+        $showReservationDetails = $this->canViewReservation
+            && (bool)$this->SmartyVar(name: 'ShowReservationDetails', default: false);
+        $showUserDetails = $showReservationDetails && (bool)$this->SmartyVar(name: 'ShowUserDetails', default: false);
         $showParticipation = (bool)$this->SmartyVar('ShowParticipation', false);
-        $accessories = $this->SmartyVar('Accessories', []);
-        $participants = $this->SmartyVar('Participants', []);
-        $invitees = $this->SmartyVar('Invitees', []);
-        $attachments = $this->SmartyVar('Attachments', []);
+        $allowParticipation = (bool)$this->SmartyVar(name: 'AllowParticipation', default: false);
+        $showParticipants = $showUserDetails && $showParticipation && $allowParticipation;
+        $accessories = $showReservationDetails ? $this->SmartyVar(name: 'Accessories', default: []) : [];
+        $participants = $showParticipants ? $this->SmartyVar(name: 'Participants', default: []) : [];
+        $invitees = $showParticipants ? $this->SmartyVar(name: 'Invitees', default: []) : [];
+        $attachments = $showReservationDetails ? $this->SmartyVar(name: 'Attachments', default: []) : [];
         $repeatWeekdays = $this->SmartyVar('RepeatWeekdays', []);
         $customRepeatDates = $this->SmartyVar('CustomRepeatDates', []);
         $dayNames = Resources::GetInstance()->GetDays('full');
         $reminders = [];
 
-        if ($this->SmartyVar('ReminderTimeStart', '') !== '') {
+        if ($showReservationDetails && $this->SmartyVar(name: 'ReminderTimeStart', default: '') !== '') {
             $reminders[] = [
                 'time' => (string)$this->SmartyVar('ReminderTimeStart'),
                 'interval' => $this->Translate($this->SmartyVar('ReminderIntervalStart', '')),
@@ -273,7 +285,7 @@ abstract class ReservationPage extends Page implements IReservationPage
             ];
         }
 
-        if ($this->SmartyVar('ReminderTimeEnd', '') !== '') {
+        if ($showReservationDetails && $this->SmartyVar(name: 'ReminderTimeEnd', default: '') !== '') {
             $reminders[] = [
                 'time' => (string)$this->SmartyVar('ReminderTimeEnd'),
                 'interval' => $this->Translate($this->SmartyVar('ReminderIntervalEnd', '')),
@@ -287,8 +299,10 @@ abstract class ReservationPage extends Page implements IReservationPage
             'referenceNumberLabel' => $this->Translate('ReferenceNumber'),
             'referenceNumber' => $this->SmartyVar('ReferenceNumber', ''),
             'userLabel' => $this->Translate('User'),
-            'reservationUserName' => $this->DecodeHtml($this->SmartyVar('ReservationUserName', '')),
-            'showUserDetailsAndReservationDetails' => (bool)$this->SmartyVar('ShowUserDetails', false) && $showReservationDetails,
+            'reservationUserName' => $showUserDetails
+                ? $this->DecodeHtml(value: $this->SmartyVar(name: 'ReservationUserName', default: ''))
+                : '',
+            'showUserDetailsAndReservationDetails' => $showUserDetails,
 
             'beginDateLabel' => $this->Translate('BeginDate'),
             'beginDateValue' => $this->FormatPdfDate($this->SmartyVar('StartDate'), 'dashboard'),
@@ -346,9 +360,13 @@ abstract class ReservationPage extends Page implements IReservationPage
             'invitees' => $this->PdfUsers($invitees),
 
             'reservationTitleLabel' => $this->Translate('ReservationTitle'),
-            'reservationTitle' => $this->DecodeHtml($this->SmartyVar('ReservationTitle', '')),
+            'reservationTitle' => $showReservationDetails
+                ? $this->DecodeHtml(value: $this->SmartyVar(name: 'ReservationTitle', default: ''))
+                : '',
             'reservationDescriptionLabel' => $this->Translate('ReservationDescription'),
-            'reservationDescription' => $this->DecodeHtml($this->SmartyVar('Description', '')),
+            'reservationDescription' => $showReservationDetails
+                ? $this->DecodeHtml(value: $this->SmartyVar(name: 'Description', default: ''))
+                : '',
 
             'remindersEnabled' => (bool)$this->SmartyVar('RemindersEnabled', false),
             'sendReminderLabel' => $this->Translate('SendReminder'),

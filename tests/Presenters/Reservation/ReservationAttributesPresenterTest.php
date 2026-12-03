@@ -6,6 +6,12 @@ require_once(ROOT_DIR . 'Presenters/Reservation/ReservationAttributesPresenter.p
 
 class ReservationAttributesPresenterTest extends TestBase
 {
+    private const STORED_OWNER_ID = 999;
+    private const REQUESTED_USER_ID = 9292;
+    private const REQUESTED_RESOURCE_ID = 7;
+    private const PRIVATE_ATTRIBUTE_ID = 1;
+    private const PUBLIC_ATTRIBUTE_ID = 2;
+
     // Intentionally concrete service in setUp(), not a PHPUnit mock.
     private IAttributeService $attributeService;
 
@@ -36,6 +42,10 @@ class ReservationAttributesPresenterTest extends TestBase
 
     private IAttributeRepository&\PHPUnit\Framework\MockObject\MockObject $attributeRepository;
 
+    private FakeReservationVisibility $reservationVisibility;
+
+    private IReservationAuthorization&\PHPUnit\Framework\MockObject\MockObject $reservationAuthorization;
+
     public function setUp(): void
     {
         parent::setup();
@@ -49,16 +59,77 @@ class ReservationAttributesPresenterTest extends TestBase
         $this->attributeService->SetAuthorizationService($this->authorizationService);
         $this->privacyFilter = new FakePrivacyFilter();
         $this->reservationRepository = new FakeReservationViewRepository();
+        $this->reservationVisibility = new FakeReservationVisibility();
+        $this->reservationAuthorization = $this->createMock(IReservationAuthorization::class);
 
         $this->presenter = new ReservationAttributesPresenter(
-            $this->page,
-            $this->attributeService,
-            $this->authorizationService,
-            $this->privacyFilter,
-            $this->reservationRepository
+            page: $this->page,
+            attributeService: $this->attributeService,
+            authorizationService: $this->authorizationService,
+            privacyFilter: $this->privacyFilter,
+            reservationViewRepository: $this->reservationRepository,
+            reservationVisibility: $this->reservationVisibility,
+            reservationAuthorization: $this->reservationAuthorization,
         );
 
         $this->privacyFilter->_CanViewDetails = true;
+    }
+
+    /**
+     * @return array<string, array{0: bool, 1: bool, 2: int, 3: int[]}>
+     *         can book for the owner, can edit the reservation, then the user
+     *         and the resources the attributes are loaded for
+     */
+    public static function attributeSelectionCases(): array
+    {
+        return [
+            'can book for the owner' => [true, true, self::REQUESTED_USER_ID, [self::REQUESTED_RESOURCE_ID]],
+            'can only edit, as a resource admin' => [false, true, self::STORED_OWNER_ID, [self::REQUESTED_RESOURCE_ID]],
+            'can book for the owner but no longer edit' => [true, false, self::STORED_OWNER_ID, []],
+            'can only view' => [false, false, self::STORED_OWNER_ID, []],
+        ];
+    }
+
+    /**
+     * @param int[] $expectedResourceIds
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('attributeSelectionCases')]
+    public function testTheRequestOnlySelectsAttributesForSomeoneWhoMayChangeTheReservation(
+        bool $canReserveForOwner,
+        bool $canEdit,
+        int $expectedUserId,
+        array $expectedResourceIds
+    ): void {
+        // the edit form asks again when the owner or the resources are changed
+        $this->page->_RequestedReferenceNumber = 'something';
+        $this->page->_RequestedUserId = self::REQUESTED_USER_ID;
+        $this->page->_RequestedResourceIds = [self::REQUESTED_RESOURCE_ID];
+        $this->reservationRepository->_ReservationView->OwnerId = self::STORED_OWNER_ID;
+        $this->authorizationService->_CanReserveFor = $canReserveForOwner;
+        $this->reservationAuthorization->method('CanEdit')->willReturn($canEdit);
+
+        $attributeService = $this->createMock(IAttributeService::class);
+        $attributeService->expects($this->once())
+            ->method('GetReservationAttributes')
+            ->with(
+                $this->identicalTo($this->fakeUser),
+                $this->identicalTo($this->reservationRepository->_ReservationView),
+                $this->identicalTo($expectedUserId),
+                $this->identicalTo($expectedResourceIds)
+            )
+            ->willReturn([]);
+
+        $presenter = new ReservationAttributesPresenter(
+            page: $this->page,
+            attributeService: $attributeService,
+            authorizationService: $this->authorizationService,
+            privacyFilter: $this->privacyFilter,
+            reservationViewRepository: $this->reservationRepository,
+            reservationVisibility: $this->reservationVisibility,
+            reservationAuthorization: $this->reservationAuthorization,
+        );
+
+        $presenter->PageLoad(userSession: $this->fakeUser);
     }
 
     public function testForSecondaryUserAttributes_ShowIfTheCurrentUserCanBookForRequestedUser()
@@ -162,6 +233,75 @@ class ReservationAttributesPresenterTest extends TestBase
         $this->assertCount(0, $this->page->_Attributes);
     }
 
+    public function testIfTheUserMayNotViewTheReservation_ThenDoNotAddAnyAttributes(): void
+    {
+        $this->page->_RequestedReferenceNumber = 'something';
+        // the privacy settings alone would show the values
+        $this->privacyFilter->_CanViewDetails = true;
+        $this->reservationVisibility->_CanView = false;
+        $this->attributeRepository->expects($this->never())->method('GetByCategory');
+
+        $this->presenter->PageLoad(userSession: $this->fakeUser);
+
+        $this->assertSame($this->reservationRepository->_ReservationView, $this->reservationVisibility->_LastReservation);
+        $this->assertSame($this->fakeUser, $this->reservationVisibility->_LastUser);
+        $this->assertCount(0, $this->page->_Attributes);
+    }
+
+    public function testAnExistingReservationIsCheckedAgainstItsStoredOwner(): void
+    {
+        $this->page->_RequestedReferenceNumber = 'something';
+        // the request names the viewer as the owner
+        $this->page->_RequestedUserId = $this->fakeUser->UserId;
+        $this->reservationRepository->_ReservationView->OwnerId = self::STORED_OWNER_ID;
+        $this->authorizationService->_CanReserveFor = false;
+
+        $privateAttribute = new FakeCustomAttribute(id: self::PRIVATE_ATTRIBUTE_ID);
+        $privateAttribute->WithIsPrivate(isPrivate: true);
+        $this->attributeRepository->method('GetByCategory')
+            ->willReturn([$privateAttribute, new FakeCustomAttribute(id: self::PUBLIC_ATTRIBUTE_ID)]);
+
+        $this->presenter->PageLoad(userSession: $this->fakeUser);
+
+        $this->assertSame(self::STORED_OWNER_ID, $this->privacyFilter->_LastViewDetailsOwnerId);
+        $this->assertCount(1, $this->page->_Attributes);
+        $this->assertSame(self::PUBLIC_ATTRIBUTE_ID, $this->page->_Attributes[0]->Id());
+    }
+
+    public function testSomeoneWhoCanBookForTheOwnerMayAskForAnotherUsersAttributes(): void
+    {
+        // the edit form asks again when the owner is changed
+        $this->page->_RequestedReferenceNumber = 'something';
+        $this->page->_RequestedUserId = self::REQUESTED_USER_ID;
+        $this->reservationRepository->_ReservationView->OwnerId = self::STORED_OWNER_ID;
+        $this->authorizationService->_CanReserveFor = true;
+        $this->reservationAuthorization->method('CanEdit')->willReturn(true);
+
+        $attributeOfRequestedUser = new FakeCustomAttribute(id: self::PRIVATE_ATTRIBUTE_ID);
+        $attributeOfRequestedUser->WithSecondaryEntities(
+            category: CustomAttributeCategory::USER,
+            entityIds: [self::REQUESTED_USER_ID]
+        );
+        $this->attributeRepository->method('GetByCategory')->willReturn([$attributeOfRequestedUser]);
+
+        $this->presenter->PageLoad(userSession: $this->fakeUser);
+
+        $this->assertSame(self::STORED_OWNER_ID, $this->privacyFilter->_LastViewDetailsOwnerId);
+        $this->assertCount(1, $this->page->_Attributes);
+    }
+
+    public function testANewReservationIsNotCheckedForVisibility(): void
+    {
+        // no reference number: the form for a new reservation
+        $this->reservationVisibility->_CanView = false;
+        $this->attributeRepository->method('GetByCategory')->willReturn([new FakeCustomAttribute(id: 1)]);
+
+        $this->presenter->PageLoad(userSession: $this->fakeUser);
+
+        $this->assertNull($this->reservationVisibility->_LastReservation);
+        $this->assertCount(1, $this->page->_Attributes);
+    }
+
     public function testIfTheAttributeIsPrivate_AndTheCurrentUserIsNotTheOwnerOrAdmin_ThenDoNotAddTheAttributes()
     {
         $this->page->_RequestedReferenceNumber = 'something';
@@ -251,10 +391,15 @@ class FakeReservationAttributesPage implements IReservationAttributesPage
     }
 
     /**
+     * @var int[]
+     */
+    public $_RequestedResourceIds = [];
+
+    /**
      * @return int[]
      */
     public function GetRequestedResourceIds()
     {
-        return [];
+        return $this->_RequestedResourceIds;
     }
 }

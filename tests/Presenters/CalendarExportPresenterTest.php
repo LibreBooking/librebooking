@@ -10,6 +10,12 @@ require_once(ROOT_DIR . 'Presenters/CalendarExportPresenter.php');
 
 class CalendarExportPresenterTest extends TestBase
 {
+    private const OWNER_ID = 999;
+    private const PARTICIPANT_ID = 10;
+    private const RESOURCE_ID = 5;
+    private const ATTRIBUTE_ID = 1;
+    private const REMINDER_MINUTES = 15;
+
     /**
      * @var IReservationViewRepository|PHPUnit\Framework\MockObject\MockObject
      */
@@ -35,6 +41,8 @@ class CalendarExportPresenterTest extends TestBase
      */
     private $privacyFilter;
 
+    private FakeReservationVisibility $reservationVisibility;
+
     public function setUp(): void
     {
         parent::setup();
@@ -43,8 +51,132 @@ class CalendarExportPresenterTest extends TestBase
         $this->page = $this->createMock('ICalendarExportPage');
         $this->validator = $this->createMock('ICalendarExportValidator');
         $this->privacyFilter = new FakePrivacyFilter();
+        $this->reservationVisibility = new FakeReservationVisibility();
 
-        $this->presenter = new CalendarExportPresenter($this->page, $this->repo, $this->validator, $this->privacyFilter);
+        $this->presenter = new CalendarExportPresenter(
+            page: $this->page,
+            reservationViewRepository: $this->repo,
+            validator: $this->validator,
+            privacyFilter: $this->privacyFilter,
+            reservationVisibility: $this->reservationVisibility,
+        );
+    }
+
+    public function testAnUnknownReferenceNumberGivesACalendarWithoutAnEvent(): void
+    {
+        $this->validator->method('IsValid')->willReturn(true);
+        $this->page->method('GetReferenceNumber')->willReturn('unknown');
+        $this->repo->method('GetReservationForEditing')->willReturn(NullReservationView::Instance());
+        $this->page->expects($this->once())->method('SetReservations')->with($this->identicalTo([]));
+
+        $this->presenter->PageLoad(currentUser: $this->fakeUser);
+
+        $this->assertNull($this->reservationVisibility->_LastReservation);
+    }
+
+    /**
+     * @return iCalendarReservationView[] what the presenter gives the page for one reservation
+     */
+    private function ExportReservation(ReservationView $reservation): array
+    {
+        $exported = [];
+        $this->validator->method('IsValid')->willReturn(true);
+        $this->page->method('GetReferenceNumber')->willReturn($reservation->ReferenceNumber);
+        $this->repo->method('GetReservationForEditing')->willReturn($reservation);
+        $this->page->method('SetReservations')->willReturnCallback(
+            function (array $reservations) use (&$exported): void {
+                $exported = $reservations;
+            }
+        );
+
+        $this->presenter->PageLoad(currentUser: $this->fakeUser);
+
+        return $exported;
+    }
+
+    private function SecretReservation(): ReservationView
+    {
+        $reservation = new ReservationView();
+        $reservation->ReferenceNumber = 'ref';
+        $reservation->Title = 'Secret title';
+        $reservation->Description = 'Secret description';
+        $reservation->OwnerFirstName = 'Olivia';
+        $reservation->OwnerLastName = 'Owner';
+        $reservation->OwnerEmailAddress = 'owner@example.com';
+        $reservation->OwnerId = self::OWNER_ID;
+        $reservation->ResourceId = self::RESOURCE_ID;
+        $reservation->ResourceName = 'Conference Room';
+        $reservation->StartDate = Date::Now();
+        $reservation->EndDate = Date::Now()->AddHours(hours: 1);
+        $reservation->StartReminder = new ReservationReminderView(minutes: self::REMINDER_MINUTES);
+        $reservation->EndReminder = new ReservationReminderView(minutes: self::REMINDER_MINUTES);
+        $reservation->Participants = [
+            new ReservationUserView(
+                userId: self::PARTICIPANT_ID,
+                firstName: 'Paula',
+                lastName: 'Participant',
+                email: 'paula@example.com',
+                levelId: ReservationUserLevel::PARTICIPANT
+            ),
+        ];
+        $reservation->AddAttribute(
+            attribute: new AttributeValue(attributeId: self::ATTRIBUTE_ID, value: 'secret value')
+        );
+
+        return $reservation;
+    }
+
+    public function testExportHidesTheReservationFromAUserWhoMayNotViewIt(): void
+    {
+        $this->SetDefaultFrom(address: 'bookings@example.com', name: 'Example Bookings');
+        $this->reservationVisibility->_CanView = false;
+        // the privacy settings alone would show everything
+        $this->privacyFilter->_CanViewDetails = true;
+        $this->privacyFilter->_CanViewUser = true;
+        $reservation = $this->SecretReservation();
+
+        $exported = $this->ExportReservation(reservation: $reservation);
+
+        $this->assertSame($reservation, $this->reservationVisibility->_LastReservation);
+        $this->assertSame($this->fakeUser, $this->reservationVisibility->_LastUser);
+        $this->assertCount(1, $exported);
+        $this->assertSame('Private', $exported[0]->Summary);
+        $this->assertSame('Private', $exported[0]->Description);
+        $this->assertSame('Private', $exported[0]->Organizer);
+        $this->assertSame('bookings@example.com', $exported[0]->OrganizerEmail);
+
+        // the event keeps what a calendar client needs
+        $this->assertSame('ref', $exported[0]->ReferenceNumber);
+        $this->assertSame($reservation->StartDate, $exported[0]->DateStart);
+        $this->assertSame($reservation->EndDate, $exported[0]->DateEnd);
+        $this->assertSame('Conference Room', $exported[0]->Location);
+
+        // and nothing else of the reservation, not even for an export plugin
+        $this->assertNull($exported[0]->StartReminder);
+        $this->assertNull($exported[0]->EndReminder);
+        $item = $exported[0]->ReservationItemView;
+        $this->assertNull($item->Title);
+        $this->assertNull($item->Description);
+        $this->assertNull($item->OwnerId);
+        $this->assertNull($item->OwnerFirstName);
+        $this->assertNull($item->OwnerEmailAddress);
+        $this->assertSame([], $item->ParticipantIds);
+        $this->assertFalse($item->Attributes->Contains(id: self::ATTRIBUTE_ID));
+    }
+
+    public function testExportShowsTheReservationToAUserWhoMayViewIt(): void
+    {
+        $this->privacyFilter->_CanViewDetails = true;
+        $this->privacyFilter->_CanViewUser = true;
+
+        $exported = $this->ExportReservation(reservation: $this->SecretReservation());
+
+        $this->assertCount(1, $exported);
+        $this->assertSame('Secret description', $exported[0]->Description);
+        $this->assertSame('Olivia Owner', $exported[0]->Organizer);
+        $this->assertSame('owner@example.com', $exported[0]->OrganizerEmail);
+        $this->assertSame(self::REMINDER_MINUTES, $exported[0]->StartReminder->MinutesPrior());
+        $this->assertSame(self::OWNER_ID, $exported[0]->ReservationItemView->OwnerId);
     }
 
     private function SetDefaultFrom(string $address, string $name): void
@@ -57,6 +189,8 @@ class CalendarExportPresenterTest extends TestBase
     {
         $referenceNumber = 'ref';
         $reservationResult = new ReservationView();
+        // a reservation that was found has its reference number
+        $reservationResult->ReferenceNumber = $referenceNumber;
 
         $this->validator->expects($this->atLeastOnce())
                 ->method('IsValid')
@@ -82,6 +216,8 @@ class CalendarExportPresenterTest extends TestBase
     {
         $referenceNumber = 'ref';
         $reservationResult = new ReservationView();
+        // a reservation that was found has its reference number
+        $reservationResult->ReferenceNumber = $referenceNumber;
 
         $this->validator->expects($this->atLeastOnce())
                 ->method('IsValid')

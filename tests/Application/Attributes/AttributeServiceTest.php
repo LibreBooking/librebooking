@@ -6,6 +6,12 @@ require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
 
 class AttributeServiceTest extends TestBase
 {
+    private const SELECTED_USER_ID = 9292;
+    private const ADMIN_ONLY_ATTRIBUTE_ID = 1;
+    private const PUBLIC_ATTRIBUTE_ID = 2;
+
+    private ReservationView $reservationView;
+
     /**
      * @var AttributeService
      */
@@ -214,5 +220,73 @@ class AttributeServiceTest extends TestBase
         $this->assertEquals($forUser->Id(), $attributes[1]->Id());
         $this->assertEquals($forResource1->Id(), $attributes[2]->Id());
         $this->assertEquals($forResourceType1->Id(), $attributes[3]->Id());
+    }
+
+    public function testAStoredValueIsOnlyFilledInWhenTheOwnersRulesShowIt(): void
+    {
+        // The owner edits their own reservation and selects a user they are
+        // a group admin of. The form shows the admin only field for that
+        // user, but not the value stored for the owner.
+        $this->StoredReservationOfTheCurrentUser();
+        $this->AdminOnlyFor(userId: self::SELECTED_USER_ID);
+
+        $attributes = $this->attributeService->GetReservationAttributes(
+            userSession: $this->fakeUser,
+            reservationView: $this->reservationView,
+            requestedUserId: self::SELECTED_USER_ID
+        );
+
+        $this->assertCount(2, $attributes);
+        $this->assertSame(self::ADMIN_ONLY_ATTRIBUTE_ID, $attributes[0]->Id());
+        $this->assertNull($attributes[0]->Value());
+        $this->assertSame(self::PUBLIC_ATTRIBUTE_ID, $attributes[1]->Id());
+        $this->assertSame('open', $attributes[1]->Value());
+    }
+
+    public function testAStoredValueIsFilledInWhenTheOwnersRulesShowItToo(): void
+    {
+        $this->StoredReservationOfTheCurrentUser();
+        $this->authorizationService->_IsAdminFor = true;
+
+        $attributes = $this->attributeService->GetReservationAttributes(
+            userSession: $this->fakeUser,
+            reservationView: $this->reservationView,
+            requestedUserId: self::SELECTED_USER_ID
+        );
+
+        $this->assertCount(2, $attributes);
+        $this->assertSame('secret', $attributes[0]->Value());
+        $this->assertSame('open', $attributes[1]->Value());
+    }
+
+    private function StoredReservationOfTheCurrentUser(): void
+    {
+        $this->attributeRepository->_CustomAttributes = [
+            new FakeCustomAttribute(id: self::ADMIN_ONLY_ATTRIBUTE_ID, adminOnly: true),
+            new FakeCustomAttribute(id: self::PUBLIC_ATTRIBUTE_ID),
+        ];
+
+        $this->reservationView = new ReservationView();
+        $this->reservationView->ReferenceNumber = 'abc';
+        $this->reservationView->OwnerId = $this->fakeUser->UserId;
+        $this->reservationView->AddAttribute(
+            attribute: new AttributeValue(attributeId: self::ADMIN_ONLY_ATTRIBUTE_ID, value: 'secret')
+        );
+        $this->reservationView->AddAttribute(
+            attribute: new AttributeValue(attributeId: self::PUBLIC_ATTRIBUTE_ID, value: 'open')
+        );
+    }
+
+    /**
+     * The current user is an admin for this user and for nobody else.
+     */
+    private function AdminOnlyFor(int $userId): void
+    {
+        $authorizationService = $this->createMock(IAuthorizationService::class);
+        $authorizationService->method('CanReserveFor')->willReturn(true);
+        $authorizationService->method('IsAdminFor')->willReturnCallback(
+            fn (UserSession $userSession, $otherUserId): bool => $otherUserId == $userId
+        );
+        $this->attributeService->SetAuthorizationService(authorizationService: $authorizationService);
     }
 }

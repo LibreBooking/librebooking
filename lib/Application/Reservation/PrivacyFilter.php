@@ -129,6 +129,23 @@ class PrivacyFilter implements IPrivacyFilter
     }
 }
 
+/**
+ * Hides the user and the details from everyone. For a reservation the
+ * current user may not view at all: see ReservationVisibility.
+ */
+class DenyAllPrivacyFilter implements IPrivacyFilter
+{
+    public function CanViewUser(UserSession $currentUser, $reservationView = null, $ownerId = null)
+    {
+        return false;
+    }
+
+    public function CanViewDetails(UserSession $currentUser, $reservationView = null, $ownerId = null)
+    {
+        return false;
+    }
+}
+
 class NullPrivacyFilter implements IPrivacyFilter
 {
     public function CanViewUser(UserSession $currentUser, $reservationView = null, $ownerId = null)

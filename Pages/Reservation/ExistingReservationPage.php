@@ -124,10 +124,10 @@ interface IExistingReservationPage extends IReservationPage
     public function SetRequiresApproval($requiresApproval);
 
     /**
-     * @param $viewableResourceReservations
+     * @param bool $canViewReservation whether the current user may view the
+     *        reservation at all: see ReservationVisibility
      */
-    public function BindViewableResourceReservations($resourceIds);
-
+    public function SetCanViewReservation($canViewReservation);
 }
 
 class ExistingReservationPage extends ReservationPage implements IExistingReservationPage
@@ -318,9 +318,10 @@ class ExistingReservationPage extends ReservationPage implements IExistingReserv
         $this->Set('TermsAccepted', $accepted);
     }
 
-    public function BindViewableResourceReservations($resourceIds)
+    public function SetCanViewReservation($canViewReservation)
     {
-        $this->Set('CanViewResourceReservations', $resourceIds);
+        $this->canViewReservation = (bool)$canViewReservation;
+        $this->Set(var: 'CanViewReservation', value: $this->canViewReservation);
     }
 }
 
@@ -335,6 +336,25 @@ class DuplicateReservationPage extends ExistingReservationPage
     protected function GetTemplateName()
     {
         return 'Reservation/create.tpl';
+    }
+
+    protected function GetPresenter()
+    {
+        // The form for a new reservation shows everything that is copied, so
+        // the source reservation is checked before anything is bound.
+        $reservationAuthorization = new ReservationAuthorization(
+            authorizationService: PluginManager::Instance()->LoadAuthorization()
+        );
+
+        return new EditReservationPresenter(
+            page: $this,
+            initializationFactory: $this->LoadInitializerFactory(),
+            preconditionService: new DuplicateReservationPreconditionService(
+                reservationVisibility: new ReservationVisibility(reservationAuthorization: $reservationAuthorization),
+                privacyFilter: new PrivacyFilter(reservationAuthorization: $reservationAuthorization)
+            ),
+            reservationViewRepository: new ReservationViewRepository()
+        );
     }
 
     public function PageLoad()

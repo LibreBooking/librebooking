@@ -32,10 +32,37 @@ class ExistingReservationPageTest extends TestBase
 
         $this->assertSame('', $page->TitleForTest());
     }
+
+    /**
+     * @return array<string, array{0: bool}>
+     */
+    public static function visibilityDecisions(): array
+    {
+        return [
+            'may view the reservation' => [true],
+            'may not view the reservation' => [false],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('visibilityDecisions')]
+    public function testGivesTheTemplateTheVisibilityDecision(bool $canView): void
+    {
+        // tpl/Reservation/view.tpl hides the details unless this is true
+        $page = new TestableExistingReservationPage();
+
+        $page->SetCanViewReservation(canViewReservation: $canView);
+
+        $this->assertSame($canView, $page->CanViewReservationForTest());
+    }
 }
 
 class TestableExistingReservationPage extends ExistingReservationPage
 {
+    public function CanViewReservationForTest(): mixed
+    {
+        return $this->GetVar(var: 'CanViewReservation');
+    }
+
     public function TitleForTest(): string
     {
         return $this->GetVar('ReservationTitle');

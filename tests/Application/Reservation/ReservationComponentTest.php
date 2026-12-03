@@ -773,6 +773,54 @@ class ReservationComponentTest extends TestBase
         $this->assertFalse($page->_CheckInRequired);
     }
 
+    /**
+     * @return array<string, array{0: bool}>
+     */
+    public static function reservationVisibilityCases(): array
+    {
+        return [
+            'may view the reservation' => [true],
+            'may not view the reservation' => [false],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('reservationVisibilityCases')]
+    public function testTellsThePageWhetherTheUserMayViewTheReservation(bool $canView): void
+    {
+        $page = new FakeExistingReservationPage();
+        $reservationVisibility = new FakeReservationVisibility();
+        $reservationVisibility->_CanView = $canView;
+        $this->reservationView->StartDate = Date::Now();
+        $this->reservationView->EndDate = Date::Now()->AddHours(hours: 1);
+        $this->reservationView->CheckinDate = new NullDate();
+        $this->reservationView->Resources = [
+            new ReservationResourceView(
+                resourceId: 1,
+                resourceName: 'r1',
+                adminGroupId: null,
+                scheduleId: null,
+                scheduleAdminGroupId: null,
+                enableCheckin: false,
+                autoReleaseMinutes: null
+            ),
+        ];
+
+        $this->initializer->method('CurrentUser')->willReturn($this->fakeUser);
+
+        $this->reservationDetailsBinder = new ReservationDetailsBinder(
+            reservationAuthorization: $this->reservationAuthorization,
+            page: $page,
+            reservationView: $this->reservationView,
+            privacyFilter: $this->privacyFilter,
+            reservationVisibility: $reservationVisibility,
+        );
+        $this->reservationDetailsBinder->Bind(initializer: $this->initializer);
+
+        $this->assertSame($canView, $page->_CanViewReservation);
+        $this->assertSame($this->reservationView, $reservationVisibility->_LastReservation);
+        $this->assertSame($this->fakeUser, $reservationVisibility->_LastUser);
+    }
+
     public function testCheckInIsNotRequiredIfNoResourceRequiresIt()
     {
         $page = new FakeExistingReservationPage();

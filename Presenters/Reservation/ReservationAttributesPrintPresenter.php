@@ -30,18 +30,26 @@ class ReservationAttributesPrintPresenter
      */
     private $reservationViewRepository;
 
+    private IReservationVisibility $reservationVisibility;
+
+    private IReservationAuthorization $reservationAuthorization;
+
     public function __construct(
         IReservationAttributesPrintPage $page,
         IAttributeService $attributeService,
         IAuthorizationService $authorizationService,
         IPrivacyFilter $privacyFilter,
-        IReservationViewRepository $reservationViewRepository
+        IReservationViewRepository $reservationViewRepository,
+        IReservationVisibility $reservationVisibility,
+        IReservationAuthorization $reservationAuthorization
     ) {
+        $this->reservationAuthorization = $reservationAuthorization;
         $this->page = $page;
         $this->attributeService = $attributeService;
         $this->authorizationService = $authorizationService;
         $this->privacyFilter = $privacyFilter;
         $this->reservationViewRepository = $reservationViewRepository;
+        $this->reservationVisibility = $reservationVisibility;
     }
 
     public function PageLoad(UserSession $userSession)
@@ -60,7 +68,28 @@ class ReservationAttributesPrintPresenter
 
         if (!empty($requestedReferenceNumber)) {
             $reservationView = $this->reservationViewRepository->GetReservationForEditing($requestedReferenceNumber);
-            $canViewDetails = $this->privacyFilter->CanViewDetails($userSession, $reservationView, $requestedUserId);
+            // The owner comes from the reservation: the request must not be
+            // able to name the viewer as the owner.
+            $ownerId = $reservationView->OwnerId;
+            // The privacy settings do not cover resource permissions.
+            $canViewDetails = $this->reservationVisibility->CanView(reservation: $reservationView, user: $userSession)
+                && $this->privacyFilter->CanViewDetails(
+                    currentUser: $userSession,
+                    reservationView: $reservationView,
+                    ownerId: $ownerId
+                );
+
+            // The edit form asks again when the owner or the resources are
+            // changed. Only someone who can edit the reservation may ask for
+            // the attributes of other resources, and of another user only if
+            // they can also book for the owner.
+            $canEdit = $canViewDetails && $this->CanEdit(reservationView: $reservationView, userSession: $userSession);
+            if (!$canEdit) {
+                $resourceIds = [];
+            }
+            if (!$canEdit || !$this->CanReserveFor(userSession: $userSession, requestedUserId: $ownerId)) {
+                $requestedUserId = $ownerId;
+            }
         }
 
         $attributes = [];
@@ -70,6 +99,14 @@ class ReservationAttributesPrintPresenter
         }
 
         $this->page->SetAttributes($attributes);
+    }
+
+    private function CanEdit(ReservationView $reservationView, UserSession $userSession): bool
+    {
+        return (bool)$this->reservationAuthorization->CanEdit(
+            reservationView: $reservationView,
+            currentUser: $userSession
+        );
     }
 
     /**

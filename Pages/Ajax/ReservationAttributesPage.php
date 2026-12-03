@@ -36,13 +36,17 @@ class ReservationAttributesPage extends Page implements IReservationAttributesPa
     {
         parent::__construct();
 
-        $authorizationService = new AuthorizationService(new UserRepository());
+        // the configured plugin, as on the reservation page and the calendar export
+        $authorizationService = PluginManager::Instance()->LoadAuthorization();
+        $reservationAuthorization = new ReservationAuthorization(authorizationService: $authorizationService);
         $this->presenter = new ReservationAttributesPresenter(
-            $this,
-            new AttributeService(new AttributeRepository()),
-            $authorizationService,
-            new PrivacyFilter(new ReservationAuthorization($authorizationService)),
-            new ReservationViewRepository()
+            page: $this,
+            attributeService: new AttributeService(attributeRepository: new AttributeRepository()),
+            authorizationService: $authorizationService,
+            privacyFilter: new PrivacyFilter(reservationAuthorization: $reservationAuthorization),
+            reservationViewRepository: new ReservationViewRepository(),
+            reservationVisibility: new ReservationVisibility(reservationAuthorization: $reservationAuthorization),
+            reservationAuthorization: $reservationAuthorization
         );
     }
 
