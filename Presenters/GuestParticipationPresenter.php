@@ -36,7 +36,7 @@ class GuestParticipationPresenter
 
     public function PageLoad()
     {
-        if ($this->MissingRequired()) {
+        if ($this->MissingRequired() || !$this->GuestParticipationEnabled()) {
             $this->page->SetMissingInformation();
         } else {
             $result = $this->HandleInvitationAction($this->page->GetInvitationAction());
@@ -119,6 +119,25 @@ class GuestParticipationPresenter
         $invitationAction = $this->page->GetInvitationAction();
 
         return empty($referenceNumber) || empty($email) || empty($invitationAction);
+    }
+
+    /**
+     * Guests can only answer an invitation while the administrator allows
+     * both participation and guest participation.
+     */
+    private function GuestParticipationEnabled(): bool
+    {
+        $config = Configuration::Instance();
+        $participationPrevented = $config->GetKey(
+            configDef: ConfigKeys::RESERVATION_PREVENT_PARTICIPATION,
+            converter: new BooleanConverter()
+        );
+        $guestsAllowed = $config->GetKey(
+            configDef: ConfigKeys::RESERVATION_ALLOW_GUEST_PARTICIPATION,
+            converter: new BooleanConverter()
+        );
+
+        return !$participationPrevented && $guestsAllowed;
     }
 }
 
