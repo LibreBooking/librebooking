@@ -3,6 +3,721 @@
 
 <!-- version list -->
 
+## v8.0.0 (2026-12-03)
+
+### Bug Fixes
+
+- Replace is_a() with instanceof to avoid PHP 8.6 deprecation
+  ([`5cc5de3`](https://github.com/LibreBooking/librebooking/commit/5cc5de3b1bfec736ab23f2ebdd94939ca92f05cd))
+
+- **accessories**: Reject nested resource entries
+  ([`1061529`](https://github.com/LibreBooking/librebooking/commit/106152963224db4cfbc61c9e1b0b90ef24676c62))
+
+- **accessories**: Reject resources without their quantities
+  ([`ccc443a`](https://github.com/LibreBooking/librebooking/commit/ccc443a1bb8bf84d149bb5302d26fb6cf2541bb2))
+
+- **admin**: Reject inline attribute updates without a name
+  ([`ec771a6`](https://github.com/LibreBooking/librebooking/commit/ec771a67527493ca558ff554dddf94338a18c525))
+
+- **admin**: Reject malformed email template saves
+  ([`6b98a83`](https://github.com/LibreBooking/librebooking/commit/6b98a8370591c1c0a6341fa4f1a49dd666b48c62))
+
+- **admin**: Reject payment settings the database cannot store
+  ([`4368f27`](https://github.com/LibreBooking/librebooking/commit/4368f274625b9b2d29c3ecae30d460aab23b6a22))
+
+- **admin**: Report failed validators by id in AdminPage
+  ([`b722f5d`](https://github.com/LibreBooking/librebooking/commit/b722f5dbe0a4586958cdde392cffc3f694188a1e))
+
+- **admin**: Report rejected credit cost changes to the admin
+  ([`dbe71a6`](https://github.com/LibreBooking/librebooking/commit/dbe71a6f8ed88762931214191d020843105ca93b))
+
+- **admin**: Require a CSRF token for data cleanup actions
+  ([`af52acc`](https://github.com/LibreBooking/librebooking/commit/af52acc46a0a9cd5a046398defe095474e1a6185))
+
+- **admin**: Require a CSRF token for server settings actions
+  ([`d4985cb`](https://github.com/LibreBooking/librebooking/commit/d4985cb223a9faff7dc12405eaa28bec4b5969cf))
+
+- **admin**: Require reference for reservation status update
+  ([`1d3dd45`](https://github.com/LibreBooking/librebooking/commit/1d3dd45fcb66983a9619e4ff27122f260d94993f))
+
+- **admin**: Stop malformed credit cost requests zeroing prices
+  ([`21ebde4`](https://github.com/LibreBooking/librebooking/commit/21ebde42bfa6c7243550296dccdb9018f6a122a4))
+
+- **api**: Allow omitting dates when loading schedule slots
+  ([`e91b592`](https://github.com/LibreBooking/librebooking/commit/e91b5924dd3ebdcfb33bbc6fdf9ce6d578465dc8))
+
+- **API**: Apply the attribute privacy rules to a reservation
+  ([`fd41eec`](https://github.com/LibreBooking/librebooking/commit/fd41eecfeafb7966ed72017b58b238c73e7606b9))
+
+- **API**: Enforce resource access on single reservation GET
+  ([`cf28de0`](https://github.com/LibreBooking/librebooking/commit/cf28de0d29389bfb6e81ac52583825f42e7699da))
+
+- **API**: Fill the IDs in resource and account response links
+  ([`395855c`](https://github.com/LibreBooking/librebooking/commit/395855cd39c5bbfbd637bdfe0da5a110877bf1e8))
+
+- **API**: Honor the route resourceId in resource availability
+  ([`02edaf6`](https://github.com/LibreBooking/librebooking/commit/02edaf6f7a29a09ddf3c2db62f892cadc9f0cfe7))
+
+- **API**: Only list attachments the user can download
+  ([`63c4fd6`](https://github.com/LibreBooking/librebooking/commit/63c4fd6605e2d39ce2d55eeb6d9ec7c4d4f304a3))
+
+- **API**: Reject non-numeric IDs in route paths
+  ([`381f8a1`](https://github.com/LibreBooking/librebooking/commit/381f8a1c4cd2fcc03167ee9a4599c8a60c471195))
+
+- **API**: Stop the docblock parser from looping forever
+  ([`4548d08`](https://github.com/LibreBooking/librebooking/commit/4548d0892090a5067c28d92310ab6bf9588619fb))
+
+- **api**: Treat a missing group isDefault as false
+  ([`b500b7f`](https://github.com/LibreBooking/librebooking/commit/b500b7f3b0778dbefde997919f9e90e94f846f54))
+
+- **API**: Use the token's user for an authenticated API request
+  ([`13ecb14`](https://github.com/LibreBooking/librebooking/commit/13ecb141829c8605d6d6074103abf6e45ee4e35d))
+
+- **attachments**: Restrict reservation attachment downloads
+  ([`a2dda52`](https://github.com/LibreBooking/librebooking/commit/a2dda5221885f4c00c662847c17017cd5546e382))
+
+- **attributes**: Allow optional attributes with a regex to be empty
+  ([`8390e5d`](https://github.com/LibreBooking/librebooking/commit/8390e5d04100e3e9f4cfb6b8631b5efdf8199361))
+
+- **attributes**: Ignore admin only attributes set by their owner
+  ([`e799af6`](https://github.com/LibreBooking/librebooking/commit/e799af65d74e9e9821b4b71103996155c20c75ef))
+
+- **auth**: Correct AuthenticatedUser nullable types
+  ([`4df8231`](https://github.com/LibreBooking/librebooking/commit/4df8231d1888a7017148a3488f20a04f109c5b3d))
+
+- **auth**: Decode resume URL before using it as OAuth state
+  ([`9833823`](https://github.com/LibreBooking/librebooking/commit/98338235e08fbfa14a4d28e16dfcb7774680e3e8))
+
+- **auth**: Generate passwords and salts with a secure generator
+  ([`e846a33`](https://github.com/LibreBooking/librebooking/commit/e846a33ff482f6724cb9f1a73bc3ba7bedd97797))
+
+- **auth**: Give the post-logout page its own class name
+  ([`732c75e`](https://github.com/LibreBooking/librebooking/commit/732c75ee9ad0103a46a729c38fba61216d03cbc5))
+
+- **auth**: Harden redirect target validation
+  ([`be110f3`](https://github.com/LibreBooking/librebooking/commit/be110f3629510ff2ac66e9f7241fd399962a2a73))
+
+- **auth**: Preserve redirect target through Google OAuth login
+  ([`ebe3130`](https://github.com/LibreBooking/librebooking/commit/ebe313081dac5f411205e73867fe96093fa4acdc))
+
+- **auth**: Preserve redirect target through Keycloak and OAuth2 login
+  ([`e8d1a0a`](https://github.com/LibreBooking/librebooking/commit/e8d1a0a6e12e15976d0eb1fee91537cfe51ceab6))
+
+- **auth**: Validate code/state as scalars in OAuth callback scripts
+  ([`2ba7d69`](https://github.com/LibreBooking/librebooking/commit/2ba7d690adec70f5acf589834b0ca09bd0208557))
+
+- **availability-search**: Run BeforeFormSubmit after validateTimes
+  ([`caf05f0`](https://github.com/LibreBooking/librebooking/commit/caf05f05ed5275c4649ccd598e345e301d13bf0d))
+
+- **blackouts**: Reject unsupported series scopes
+  ([`839e323`](https://github.com/LibreBooking/librebooking/commit/839e323fbd7de15a4861c1a64aef2e0f980a4589))
+
+- **calendar**: Keep selected resource group in saved filter
+  ([`c3b39db`](https://github.com/LibreBooking/librebooking/commit/c3b39db5402898c6742de7eb05d1ddcdbc367266))
+
+- **calendar**: Omit ORGANIZER when there is no organizer email
+  ([`e606c27`](https://github.com/LibreBooking/librebooking/commit/e606c27192a9e67d4333f50b16c4798ced90d5a2))
+
+- **calendar**: Send reservation emails as iTip REQUEST and CANCEL
+  ([`41a2f0d`](https://github.com/LibreBooking/librebooking/commit/41a2f0dc13cae3c794c7aad1ccdbfe8d00872c4d))
+
+- **dates**: Reject time strings with non-numeric parts
+  ([`3ba23b8`](https://github.com/LibreBooking/librebooking/commit/3ba23b80a85fd1d615e65626cfd43e312aa199b1))
+
+- **dependabot**: Have it group the stylelint changes together
+  ([`cf6b989`](https://github.com/LibreBooking/librebooking/commit/cf6b9892b5491762eaf92003a5be0105f495cc65))
+
+- **email**: Escape reservation title and description
+  ([`d2b54bc`](https://github.com/LibreBooking/librebooking/commit/d2b54bc07637c99b343b7c8a07b08803161e8a82))
+
+- **email**: Use shared Google Calendar URL in da/hu templates
+  ([`43619d0`](https://github.com/LibreBooking/librebooking/commit/43619d0d35e4fba2b3dc12d93dfabe967ebfd190))
+
+- **email**: Use the owner subject for the reservation updated email
+  ([`c7ba155`](https://github.com/LibreBooking/librebooking/commit/c7ba1553f0596fcaf5973bb3fdb2841b7a275bf3))
+
+- **embedded-calendar**: Escape reservation labels
+  ([`2f45d62`](https://github.com/LibreBooking/librebooking/commit/2f45d6244aacd4687b9ad1a14f45515b75811a37))
+
+- **i18n**: Complete the Russian translation and check it in context
+  ([`49b3047`](https://github.com/LibreBooking/librebooking/commit/49b3047a22f6b753aaac38ed150b5e014c778930))
+
+- **i18n**: Proofread the Russian translation
+  ([`d564bde`](https://github.com/LibreBooking/librebooking/commit/d564bde5c3f22194f57b65cd0c4cc477fd234b2b))
+
+- **i18n**: Use leading zeros in German date formats
+  ([`9d2a424`](https://github.com/LibreBooking/librebooking/commit/9d2a4243f4d0fa36f4e17bc5ee071b89eb1edf33))
+
+- **install**: Allow special characters in install password
+  ([`2ff930a`](https://github.com/LibreBooking/librebooking/commit/2ff930aecdee828273c0757480505eda0e8876d2))
+
+- **install**: Report skipped upgrade steps as successful
+  ([`bb5ec61`](https://github.com/LibreBooking/librebooking/commit/bb5ec618210a3ccc56ca1938c52272222a2e7da9))
+
+- **jquery.form**: Load jquery.form only once
+  ([`0ed1948`](https://github.com/LibreBooking/librebooking/commit/0ed1948ee85ed58e315c879c8f61e66044886ed0))
+
+- **js**: Send the CSRF token with requests that run page actions
+  ([`c383aec`](https://github.com/LibreBooking/librebooking/commit/c383aece14eb7075de296421c61d082703081490))
+
+- **labels**: Apply the privacy rules to label placeholders
+  ([`d1f096a`](https://github.com/LibreBooking/librebooking/commit/d1f096afd0f20619cf8332d9cfa4c263c723c59c))
+
+- **lang**: Store language names as UTF-8
+  ([`c989022`](https://github.com/LibreBooking/librebooking/commit/c989022801a94cb2fc96ef28ce4836b0a080f8ff))
+
+- **logging**: Log uncaught exceptions one line at a time
+  ([`1369a7b`](https://github.com/LibreBooking/librebooking/commit/1369a7b4cdfe399b7757b28399a68600cc887e28))
+
+- **logging**: Pass literal format strings to Log calls
+  ([`3be7c93`](https://github.com/LibreBooking/librebooking/commit/3be7c938faaca7ce83560f879f181313feceecdc))
+
+- **login**: Cap the logo size instead of stretching it
+  ([`fce306f`](https://github.com/LibreBooking/librebooking/commit/fce306faa379137a8c8c9beb1f21fc5075fc3870))
+
+- **monitor-display**: Escape reservation slot labels
+  ([`a66422c`](https://github.com/LibreBooking/librebooking/commit/a66422c5d8f02aa7dc81ba8f79baaecb1ecbb653))
+
+- **moodleadv**: Reject login on unusable auth settings
+  ([`cd9f3ae`](https://github.com/LibreBooking/librebooking/commit/cd9f3aecee53382ee391f69e5dbd2de786654484))
+
+- **oauth**: Bind the OAuth state to the session and use PKCE
+  ([`60468d3`](https://github.com/LibreBooking/librebooking/commit/60468d3d4590639ffb593d25450502c51170bb5e))
+
+- **pagination**: HTML-escape pagination link URLs
+  ([`cbe7f66`](https://github.com/LibreBooking/librebooking/commit/cbe7f665e837f13ab8f87ce5934388ecf0f4acc1))
+
+- **participation**: Honor the guest participation settings
+  ([`541a9bd`](https://github.com/LibreBooking/librebooking/commit/541a9bd31b3ad0c479cbd3315522f6b126b0f358))
+
+- **participation**: Only let invited guests answer an invitation
+  ([`eaaf3cc`](https://github.com/LibreBooking/librebooking/commit/eaaf3cce804c5e3f920db3859071e78d38079643))
+
+- **payments**: Keep stored settings when a write fails
+  ([`eb2045e`](https://github.com/LibreBooking/librebooking/commit/eb2045ee2890388be364d03a9925cd473fa6861c))
+
+- **payments**: Send Stripe amounts in whole minor units
+  ([`5f9da65`](https://github.com/LibreBooking/librebooking/commit/5f9da6502c20f7048eb2fa026f9c3b3a6a863b9a))
+
+- **permissions**: Reject malformed resource permission entries
+  ([`21d8afe`](https://github.com/LibreBooking/librebooking/commit/21d8afee728a20f0323ba684d50cfa0b7044e984))
+
+- **profile**: Require a CSRF token to save notification preferences
+  ([`dd7b071`](https://github.com/LibreBooking/librebooking/commit/dd7b071cbdc25728ab20868aede4fe43e1e4d650))
+
+- **qr**: Route resource QR scans to the scanner's own reservation
+  ([`e3f26ff`](https://github.com/LibreBooking/librebooking/commit/e3f26ff57c7cf72cccbe4ec5d8e571bbfa20d59f))
+
+- **quotas**: Stop treating Sunday-only days as every day
+  ([`1edb573`](https://github.com/LibreBooking/librebooking/commit/1edb573cb4a6feb7b095a2f060abfa374d5ce49f))
+
+- **reports**: Handle missing duration and URL parameters
+  ([`ff9f1e6`](https://github.com/LibreBooking/librebooking/commit/ff9f1e632808b90aaf33c0292de10d7bd599edbd))
+
+- **reservation**: Reject repeat intervals below 1
+  ([`1f03764`](https://github.com/LibreBooking/librebooking/commit/1f037642ed67a566ce5c718ed910b874f087fefc))
+
+- **reservation**: Require ownership for non-admin check-in
+  ([`afbd001`](https://github.com/LibreBooking/librebooking/commit/afbd00142d456ccf1925d2195765bf65c10cad15))
+
+- **reservations**: Apply one visibility rule to reservation details
+  ([`32dbb66`](https://github.com/LibreBooking/librebooking/commit/32dbb66f4e5d36bff5f7c6ca35f51686a04b57ea))
+
+- **reservations**: Check edit rights against stored owner on update
+  ([`1086b98`](https://github.com/LibreBooking/librebooking/commit/1086b9892b5487bfe9c7fdb8f99f2450f1ce88e9))
+
+- **reservations**: Count peak concurrent accessory usage
+  ([`da3fb91`](https://github.com/LibreBooking/librebooking/commit/da3fb91293e161f4bffe9544ea039f89093a37d2))
+
+- **reservations**: Escape and validate guest email addresses
+  ([`f63d870`](https://github.com/LibreBooking/librebooking/commit/f63d8702e3148552c10d69e239d848964372e465))
+
+- **reservations**: Escape description in Google Calendar links
+  ([`294b9a9`](https://github.com/LibreBooking/librebooking/commit/294b9a9c537dd61c30018a20768c3b807c346193))
+
+- **reservations**: Escape title and description in templates
+  ([`dfa0114`](https://github.com/LibreBooking/librebooking/commit/dfa01149fa894e02ac26c6a1578d1b0077cbf63c))
+
+- **reservations**: Generate reference numbers with random_bytes
+  ([`9982146`](https://github.com/LibreBooking/librebooking/commit/9982146fb33684f817d7601b9aa8fb22f0a4925f))
+
+- **reservations**: Give every failed validation an error message
+  ([`0d0c386`](https://github.com/LibreBooking/librebooking/commit/0d0c386153884ece9b1a29c08fd91be42de97578))
+
+- **reservations**: Reject unknown accessory IDs instead of failing
+  ([`dd797a0`](https://github.com/LibreBooking/librebooking/commit/dd797a0ff31ee96546d42feb3bd5f73115e94fc6))
+
+- **reservations**: Report a real error when approval is refused
+  ([`9a253ea`](https://github.com/LibreBooking/librebooking/commit/9a253ea7450de66f64926798aa52f89672445b6f))
+
+- **reservations**: Report rejected attachment uploads
+  ([`aefb883`](https://github.com/LibreBooking/librebooking/commit/aefb883d99e5b62cf4f4464dfaa2f64b2f3426c3))
+
+- **reservations**: Stop double-encoding title and Google links
+  ([`5abdd94`](https://github.com/LibreBooking/librebooking/commit/5abdd9481df75c90bc9494e098490e7bb5df5194))
+
+- **resource-display**: Sync refresh with reservation modal lifecycle
+  ([`fede45e`](https://github.com/LibreBooking/librebooking/commit/fede45edc81748c0fc015f3b20b63a96e1a6196b))
+
+- **saml**: Sign in as the user asserted by the identity provider
+  ([`301a0c1`](https://github.com/LibreBooking/librebooking/commit/301a0c14f0d4bfd6a16b16346dc8cd38238fb29e))
+
+- **schedule**: Check schedule filter values as whole numbers
+  ([`29fc213`](https://github.com/LibreBooking/librebooking/commit/29fc2135fb4d86887bd065bf392bd8f974364aac))
+
+- **schedules**: Keep data when a submitted date is malformed
+  ([`23502e8`](https://github.com/LibreBooking/librebooking/commit/23502e86d85841a1e84c3f0748aeab629d52158c))
+
+- **schedules**: Select the saved days when editing peak times
+  ([`5c111d7`](https://github.com/LibreBooking/librebooking/commit/5c111d789ec71e849b55c0911ef57299282d4f92))
+
+- **security**: Deny web access to directories outside Web
+  ([`9d77d36`](https://github.com/LibreBooking/librebooking/commit/9d77d363d137394ebd899ca1c4d124e527e5a3ff))
+
+- **security**: Enforce the CSRF token for every request method
+  ([`7ee9c32`](https://github.com/LibreBooking/librebooking/commit/7ee9c3230ea9dd5a47d8b3c110ea764fea185cd7))
+
+- **security**: Only offer the Smarty debug console in debug mode
+  ([`36f87ee`](https://github.com/LibreBooking/librebooking/commit/36f87eeff224b0d1363c7133b338b41af6e5fb3d))
+
+- **server**: Escape nested form arrays instead of failing
+  ([`4fb9c2b`](https://github.com/LibreBooking/librebooking/commit/4fb9c2bbd608209495b7eaf789d93191ce3166f0))
+
+- **smarty**: Escape HTML attributes and inline JavaScript arrays
+  ([`d3a62be`](https://github.com/LibreBooking/librebooking/commit/d3a62be36856a95c9747f3d70a6e2bd45bcf6a19))
+
+- **smarty**: Return typed output from rendering plugins
+  ([`8499ad3`](https://github.com/LibreBooking/librebooking/commit/8499ad3bda3b109f9dca3b03bbf1fa5f01cdde58))
+
+- **subscriptions**: Describe copy action in feed link tooltips
+  ([`582715a`](https://github.com/LibreBooking/librebooking/commit/582715a18fc2efc75c0edb3a2c66eea308e2cfd8))
+
+- **templates**: Avoid deprecation output for NULL profile fields
+  ([`d4d3567`](https://github.com/LibreBooking/librebooking/commit/d4d3567d922dca8b073db9603581679a44ae35b6))
+
+- **uploads**: Compare file extensions case-insensitively
+  ([`7e7b545`](https://github.com/LibreBooking/librebooking/commit/7e7b545cb32fd0eb5be21d6ce21902404b1f62bc))
+
+- **uploads**: Show the real size limit and log oversized requests
+  ([`fa639dc`](https://github.com/LibreBooking/librebooking/commit/fa639dcefdf80f1edbaeffbc182bee903ac146dc))
+
+- **users**: Hide user details from visitors who are not signed in
+  ([`e1d9480`](https://github.com/LibreBooking/librebooking/commit/e1d94808edabd1c52604cb9329e6f2e89194fa7c))
+
+- **validators**: Accept pages served without /Web in the path
+  ([`ce70f94`](https://github.com/LibreBooking/librebooking/commit/ce70f946d814aa634a64949017f056f6fa3cead3))
+
+### Build System
+
+- Require PHP 8.4 or newer
+  ([`037a0b7`](https://github.com/LibreBooking/librebooking/commit/037a0b73887392bfe3107fd36409af9d46911cf0))
+
+- Ship an empty tpl_c directory in the release
+  ([`ef8f9cf`](https://github.com/LibreBooking/librebooking/commit/ef8f9cf210ab784b1ccd20a52614a150f5725d66))
+
+- **assets**: Vendor five local font families
+  ([`bedc42e`](https://github.com/LibreBooking/librebooking/commit/bedc42e9321505914e87bda6a8f4520153e058ad))
+
+- **phpstan**: Analyse scripts and stop excluding Web/css
+  ([`714a30f`](https://github.com/LibreBooking/librebooking/commit/714a30f4ec9e075ebd6ad9365593ec3e9b114e90))
+
+- **phpstan**: Analyse the WordPress plugin
+  ([`351b26b`](https://github.com/LibreBooking/librebooking/commit/351b26b91d9838362922c857bae196778c4c96ef))
+
+- **phpstan**: Narrow the plugins exclusion to a rollout list
+  ([`f2296ba`](https://github.com/LibreBooking/librebooking/commit/f2296ba815b00d7776ed3968e462108b75eaaca6))
+
+- **phpstan**: Remove exclusions that match nothing
+  ([`ef61c5c`](https://github.com/LibreBooking/librebooking/commit/ef61c5cedbf5d3102f7f9c0da0771ccd2260c1d4))
+
+- **psalm**: Add a level 8 check to CI
+  ([`a308859`](https://github.com/LibreBooking/librebooking/commit/a30885955a0b5ae869d22acd903d5455994e4390))
+
+- **psalm**: Raise the analysis level to 7
+  ([`15b2ce8`](https://github.com/LibreBooking/librebooking/commit/15b2ce8f4cf4d0c20a0109f1a379b2a13c35f5b6))
+
+- **templating**: Add twig/twig dependency
+  ([`db069f7`](https://github.com/LibreBooking/librebooking/commit/db069f74dc257452dabae6e1b3c811fc226c83b4))
+
+- **twig**: Add twig-cs-fixer and run it in CI
+  ([`2735cf7`](https://github.com/LibreBooking/librebooking/commit/2735cf7fb564b709895e1e376033c744d33c9aa6))
+
+### Chores
+
+- Remove CLAUDE.md symlink
+  ([`01cd639`](https://github.com/LibreBooking/librebooking/commit/01cd63947b306b4012cb765ff24b3673b95ecef9))
+
+- Switch primary branch references from develop to main
+  ([`70c2b0c`](https://github.com/LibreBooking/librebooking/commit/70c2b0c7faf45eb0544d18b0925299310f298c7a))
+
+- **assets**: Load moment.js only with x-editable
+  ([`36cb9f2`](https://github.com/LibreBooking/librebooking/commit/36cb9f2bc86a12736058de51cd9029fe93ec5b00))
+
+- **branding**: Replace application icon and logo
+  ([`a14d8f6`](https://github.com/LibreBooking/librebooking/commit/a14d8f6d8da3e156d8cf5de050104932a5da8c95))
+
+- **js**: Remove commented-out code
+  ([`c84532e`](https://github.com/LibreBooking/librebooking/commit/c84532e213a7b67966d743a28f994b78b01ac2e9))
+
+- **phpstan**: Correct CustomAttribute parameter types
+  ([`499d2e0`](https://github.com/LibreBooking/librebooking/commit/499d2e0c780c939775b2cf69317933df0cff4ed4))
+
+- **phpstan**: Correct reservation, group and accessory arg types
+  ([`3f0002d`](https://github.com/LibreBooking/librebooking/commit/3f0002daf442ab42e191c84de6ea456de96c27a2))
+
+- **phpstan**: Enable level 3 for attribute, payment and quota pages
+  ([`b5d8f96`](https://github.com/LibreBooking/librebooking/commit/b5d8f96a90e68a23d0a974dcb458c2f5dd7b9a35))
+
+- **phpstan**: Enable level 3 for Domain/
+  ([`f136c12`](https://github.com/LibreBooking/librebooking/commit/f136c121393ded6a3bc068e8e0f42f5b64347f8f))
+
+- **phpstan**: Enable level 3 for lib/ except for lib/Application/
+  ([`6a6b677`](https://github.com/LibreBooking/librebooking/commit/6a6b67754803dc2efd77d077518c405969bb21bd))
+
+- **phpstan**: Enable level 3 for lib/Application/
+  ([`bc6af66`](https://github.com/LibreBooking/librebooking/commit/bc6af665852dd4ce8721e77a17df009bec461d7e))
+
+- **phpstan**: Enable level 3 for Presenters/
+  ([`1dd59ac`](https://github.com/LibreBooking/librebooking/commit/1dd59ac72b8826e9e936b90135da853a45925eb4))
+
+- **phpstan**: Enable level 3 for reservation and schedule admin pages
+  ([`3b79bcd`](https://github.com/LibreBooking/librebooking/commit/3b79bcd4a5c8441214262f0c0db838e527184746))
+
+- **phpstan**: Enable level 3 for the resource admin pages
+  ([`e09043b`](https://github.com/LibreBooking/librebooking/commit/e09043b467e0e7b7296e1e751620a606e7acf8f4))
+
+- **phpstan**: Enable level 3 for user, group and other admin pages
+  ([`b88abfe`](https://github.com/LibreBooking/librebooking/commit/b88abfeeefd1e833e18cd7d632996249442711a1))
+
+- **phpstan**: Enable level 4 for Domain/ and Presenters/
+  ([`bb71700`](https://github.com/LibreBooking/librebooking/commit/bb71700b6281434d947f2c00fb966583999f7961))
+
+- **phpstan**: Enable level 4 for lib/ helpers, Pages/ and installer
+  ([`2e2a871`](https://github.com/LibreBooking/librebooking/commit/2e2a871e410b70036cd1f4e149061558034dfdbf))
+
+- **phpstan**: Enable level 4 for lib/Application/
+  ([`5a75bf0`](https://github.com/LibreBooking/librebooking/commit/5a75bf075ce0c76a23ec29e72ee8d520f4917ed0))
+
+- **phpstan**: Enable level 4 for tests/
+  ([`7b2b2f6`](https://github.com/LibreBooking/librebooking/commit/7b2b2f67a40fe463f6be06f43efd303a6521212b))
+
+- **phpstan**: Enable level 4 for WebServices/
+  ([`7631eeb`](https://github.com/LibreBooking/librebooking/commit/7631eeba85cfdc788261c21fe50518dd9effa058))
+
+- **phpstan**: Enable level 5 for Domain/
+  ([`23d8261`](https://github.com/LibreBooking/librebooking/commit/23d82617283fe29916a61290eeb9f5ecdf46aa2b))
+
+- **phpstan**: Enable level 5 for jobs, phing tasks and small areas
+  ([`9443b28`](https://github.com/LibreBooking/librebooking/commit/9443b28f3e3dbf22f011b6fc0323ab5d1982b769))
+
+- **phpstan**: Enable level 5 for lib/Application/ and its tests
+  ([`1e8feff`](https://github.com/LibreBooking/librebooking/commit/1e8feff10e845b36a1938f9b1f8251ffb6598c06))
+
+- **phpstan**: Enable level 5 for lib/Common/ and Pages/
+  ([`8000866`](https://github.com/LibreBooking/librebooking/commit/8000866f3d4af0209e4c888953e9981f249731df))
+
+- **phpstan**: Enable level 5 for lib/Database/
+  ([`1d9aac5`](https://github.com/LibreBooking/librebooking/commit/1d9aac550fdfc2c432a10984984e57be9b08d520))
+
+- **phpstan**: Enable level 5 for Presenters/ and its tests
+  ([`743d666`](https://github.com/LibreBooking/librebooking/commit/743d666bf021a0257dba6925fe175996511925d2))
+
+- **phpstan**: Enable level 5 for WebServices/
+  ([`e5de788`](https://github.com/LibreBooking/librebooking/commit/e5de788a60422e8486b50c366eb621cd47dedf78))
+
+- **phpstan**: Enforce level 3 and start the level 4 rollout
+  ([`0721022`](https://github.com/LibreBooking/librebooking/commit/072102268788daef364e4cc941ee1eed424ae42f))
+
+- **phpstan**: Enforce level 4 and start the level 5 rollout
+  ([`978fbf0`](https://github.com/LibreBooking/librebooking/commit/978fbf0f7b4a30f05e5009da7c830a3fb874f570))
+
+- **phpstan**: Enforce level 5 and start the level 6 rollout
+  ([`6f3bf6f`](https://github.com/LibreBooking/librebooking/commit/6f3bf6fee3154879a54d9202929af98d335ba242))
+
+- **phpstan**: Give Page::Set() native parameter types
+  ([`f099997`](https://github.com/LibreBooking/librebooking/commit/f0999975a025f48feaa71950b33beff0d52ef681))
+
+- **phpstan**: Give SqlFilterEquals native parameter types
+  ([`fdf766a`](https://github.com/LibreBooking/librebooking/commit/fdf766a1b1eb12fa413811dfd49e385e8583e25c))
+
+- **phpstan**: Give TestReservationItemView native parameter types
+  ([`7949e10`](https://github.com/LibreBooking/librebooking/commit/7949e1016dd86f8735a8ee930d3fce4c67da7a3d))
+
+- **reminder.js**: Remove unused reminder.js
+  ([`257258e`](https://github.com/LibreBooking/librebooking/commit/257258e872dd3495149aa4795292c35c7a42a7e9))
+
+### Continuous Integration
+
+- Add PHP 8.6 to the PHPUnit and lint matrices
+  ([`5efdb54`](https://github.com/LibreBooking/librebooking/commit/5efdb5458a8bbdedc322dfc8e657821967a08f90))
+
+- **e2e**: Run Docker Playwright tests in GitHub Actions
+  ([`822f9e7`](https://github.com/LibreBooking/librebooking/commit/822f9e7427f605d7653c54375dd46b6328639de4))
+
+- **e2e**: Split Docker image setup from the test run
+  ([`5159fd7`](https://github.com/LibreBooking/librebooking/commit/5159fd7165aef725bd93a3f8b936fef894bc851d))
+
+- **stylelint**: Delete rule that was removed
+  ([`22e7d6d`](https://github.com/LibreBooking/librebooking/commit/22e7d6d55e39c5134aa2c2806c552fcf4cf4b57d))
+
+### Documentation
+
+- **agents**: Apply named arguments to new calls too
+  ([`be8d309`](https://github.com/LibreBooking/librebooking/commit/be8d3090cfe5c432f3ab6320e26bda6c5687c0ee))
+
+- **agents**: Keep PHPUnit assertions positional
+  ([`3f8ea9e`](https://github.com/LibreBooking/librebooking/commit/3f8ea9e8e5fd38b578c2ef2f6c892a3ca86a62f5))
+
+- **agents**: Require named arguments on changed calls
+  ([`62cea57`](https://github.com/LibreBooking/librebooking/commit/62cea57f0f2c374e8efc5f9eafc1b3ef99ceeeff))
+
+- **branding**: Add icon, social card, PNG renders and README
+  ([`ef2ec12`](https://github.com/LibreBooking/librebooking/commit/ef2ec12ca0b490638d4e5e860c020c94d554d9d0))
+
+- **branding**: Add logo and icon SVG sources
+  ([`1802d36`](https://github.com/LibreBooking/librebooking/commit/1802d36a417fcf72dc7480bd7c857c1a64e292c4))
+
+- **config**: Document font selection
+  ([`85db59e`](https://github.com/LibreBooking/librebooking/commit/85db59eb4809f4df132f8aa5cd542ed8b5e13112))
+
+- **readme**: Add LibreBooking logo
+  ([`5c05f12`](https://github.com/LibreBooking/librebooking/commit/5c05f12b4a80cc28b5276471abe86b243be1bd58))
+
+- **readme**: Document languages, themes and fonts
+  ([`d9becca`](https://github.com/LibreBooking/librebooking/commit/d9beccac7a42b5ef63df431e04b20a70f1f68a55))
+
+- **readme**: Refresh screenshots and remove unused images
+  ([`522235b`](https://github.com/LibreBooking/librebooking/commit/522235b69e91911794743fc3ce03c71cf5973faa))
+
+### Features
+
+- **API**: Expose and manage resource administrator groups
+  ([`5785a7f`](https://github.com/LibreBooking/librebooking/commit/5785a7f948cee0adde953ba38edc9bcb01f95749))
+
+- **attributes**: Explain attribute options with tooltips
+  ([`9116cf7`](https://github.com/LibreBooking/librebooking/commit/9116cf7d2cfcd0bf8ab4da785fc6b19f1ad0b29f))
+
+- **config**: Add font selection setting
+  ([`ea91949`](https://github.com/LibreBooking/librebooking/commit/ea9194973f2785b8c83e4b850af420fe8fced1c9))
+
+- **config**: Add template.engine setting
+  ([`4aebf61`](https://github.com/LibreBooking/librebooking/commit/4aebf6145a4e5662226c8e7c8c73106bcd67ed55))
+
+- **fonts**: Apply configured font to the interface
+  ([`8b89031`](https://github.com/LibreBooking/librebooking/commit/8b8903168b3d87867ee4ce945e0f48a974ba2353))
+
+- **i18n**: Add Russian email templates
+  ([`cc6f08d`](https://github.com/LibreBooking/librebooking/commit/cc6f08d62f03e8a093fb29567e36d4d77b4b0043))
+
+- **i18n**: Complete the Swedish translation
+  ([`1371a46`](https://github.com/LibreBooking/librebooking/commit/1371a461453251ce7390338e0302ac5bb87676fb))
+
+- **i18n**: Use Russian date formats
+  ([`1c9196b`](https://github.com/LibreBooking/librebooking/commit/1c9196b0fed2f4e71b0023d5cefeb8baf5f9c10e))
+
+- **pagination**: Restore server-side pagination
+  ([`15225ce`](https://github.com/LibreBooking/librebooking/commit/15225ce01e3fe6ff945c2910d62df22615975ee5))
+
+- **theme**: Use a theme-colored SVG default logo and favicon
+  ([`39100a6`](https://github.com/LibreBooking/librebooking/commit/39100a62ce6ff8059060852e5839a05155495f12))
+
+### Refactoring
+
+- Align application method parameter names
+  ([`206c4a2`](https://github.com/LibreBooking/librebooking/commit/206c4a2cc52080a8cd60e2b1f10baab590bfd768))
+
+- Simplify template paths in page display calls
+  ([`ec50c05`](https://github.com/LibreBooking/librebooking/commit/ec50c05a8e2c05c64f576fdf9f169517477cf23f))
+
+- **accordion**: Replace jQuery with vanilla JavaScript
+  ([`a5764f9`](https://github.com/LibreBooking/librebooking/commit/a5764f9ad8d47c22cfb693617a858c8a563b8c0f))
+
+- **activedirectory**: Fix PHPStan errors in the plugin
+  ([`e3722fc`](https://github.com/LibreBooking/librebooking/commit/e3722fcd25b5a5765132ba22449245e85ab0a19a))
+
+- **admin**: Remove unused popover setup
+  ([`8b68d45`](https://github.com/LibreBooking/librebooking/commit/8b68d45b81b5f42672c3e35bcaae484de01ca7fc))
+
+- **auth**: Align named arguments across implementations
+  ([`753bf30`](https://github.com/LibreBooking/librebooking/commit/753bf30dc55a8e13f5b02200d34b316eae1ed1e2))
+
+- **auth**: Align registration and test fake parameters
+  ([`40956e3`](https://github.com/LibreBooking/librebooking/commit/40956e37c88bc367eaebfcfdd4540c687b4d47e6))
+
+- **auth**: Drop redundant null check in GetUserGroups
+  ([`4ec8ef4`](https://github.com/LibreBooking/librebooking/commit/4ec8ef4a7554bf031c386c0c1930633cf7aee127))
+
+- **auth**: Load plugin configuration once
+  ([`296da9b`](https://github.com/LibreBooking/librebooking/commit/296da9bf0ef6346906d529893a2dffb45dd5d191))
+
+- **auth**: Name UserSession parameters $userSession
+  ([`91dd8e6`](https://github.com/LibreBooking/librebooking/commit/91dd8e64bc31f30dafc36773ab2db1be080f10da))
+
+- **auth**: Remove the Moodle authentication plugin
+  ([`299e734`](https://github.com/LibreBooking/librebooking/commit/299e734afa51b3238f615d3f0d59c9f6880d114d))
+
+- **auth**: Simplify Active Directory group handling
+  ([`b4fe8c1`](https://github.com/LibreBooking/librebooking/commit/b4fe8c1c3857ad6c86f2b131d6064cbc28144878))
+
+- **bootstrap**: Register the autoloader in the legacy bootstrap
+  ([`1dd1078`](https://github.com/LibreBooking/librebooking/commit/1dd1078baa19556eff3d5866f198e89773b3a441))
+
+- **calendar**: Remove unreachable recurrence rule code
+  ([`60bf4f9`](https://github.com/LibreBooking/librebooking/commit/60bf4f9c7f8c66115e71a250c711af732f134585))
+
+- **cancel**: Remove obsolete jQuery cancel handlers
+  ([`ed64c01`](https://github.com/LibreBooking/librebooking/commit/ed64c014bf7d4bcab971764e499b5886efa3941e))
+
+- **collapse**: Use shared instance helper
+  ([`fcc34b7`](https://github.com/LibreBooking/librebooking/commit/fcc34b7b2551fcf407d4d2efe98794264d25e713))
+
+- **config**: Name the GetKey parameter the same everywhere
+  ([`ff8e333`](https://github.com/LibreBooking/librebooking/commit/ff8e33352e50db5a4b1ae318db21686286a00c19))
+
+- **database**: Align MySQL connection parameter names
+  ([`05944c4`](https://github.com/LibreBooking/librebooking/commit/05944c4e86df8313df50f23867376866c7c61fb9))
+
+- **datepicker**: Remove legacy date setup template
+  ([`3d739df`](https://github.com/LibreBooking/librebooking/commit/3d739dfc27397b61f1bac0e2c2e8c8aeaebc0fc4))
+
+- **decodeNames**: Make function globally available
+  ([`d46dbc7`](https://github.com/LibreBooking/librebooking/commit/d46dbc79c12d84d4005fee3833660388509e8ed3))
+
+- **email**: Remove unused EmailLogger
+  ([`9cb9958`](https://github.com/LibreBooking/librebooking/commit/9cb99584d3276c9db4da2aa010282c167bbb80d2))
+
+- **events**: Declare reservation series types on events
+  ([`2712073`](https://github.com/LibreBooking/librebooking/commit/27120734538f9795f753645aeddd7649c4e72ca6))
+
+- **group-admin**: Extract hideDialog helper for modals
+  ([`260c2e0`](https://github.com/LibreBooking/librebooking/commit/260c2e050ef3cb9c8667b77e2bc37b1fecd204d2))
+
+- **groups**: Store a group's default flag as a bool
+  ([`b2ce05d`](https://github.com/LibreBooking/librebooking/commit/b2ce05d3479c3eab0063792a24006b174ac97398))
+
+- **jqtree**: Use decodeNames in calendar and resource groups
+  ([`3a2e3b7`](https://github.com/LibreBooking/librebooking/commit/3a2e3b7d02a90d4c803bfcf33fe2a895443465b5))
+
+- **ldap**: Remove dead code from the LDAP plugin
+  ([`8a64405`](https://github.com/LibreBooking/librebooking/commit/8a644055e013c727a5693425da8f1828cca4aab6))
+
+- **login**: Align page setter parameter names
+  ([`ef9acfa`](https://github.com/LibreBooking/librebooking/commit/ef9acfa50fb64315c2eafd7c0b7ce2bf48306a5b))
+
+- **modals**: Add setDialogVisible for Bootstrap modals
+  ([`94cb0e8`](https://github.com/LibreBooking/librebooking/commit/94cb0e829af552a3248f5d61908e1e189ec997bf))
+
+- **modals**: Use setDialogVisible for dialog handling
+  ([`5d552b7`](https://github.com/LibreBooking/librebooking/commit/5d552b7c95e5ac62c24810924188f75fa9515bb3))
+
+- **notifications**: Align owner email parameter names
+  ([`643d697`](https://github.com/LibreBooking/librebooking/commit/643d6975390ec2269cdfeb2f2be59ae28aad27a8))
+
+- **pages**: Add typed string request helpers
+  ([`09ad0b0`](https://github.com/LibreBooking/librebooking/commit/09ad0b0462e197845b703a664deae22d9b34023c))
+
+- **pages**: Align admin and install page parameter names
+  ([`825d809`](https://github.com/LibreBooking/librebooking/commit/825d809be39ce6ace59b2c1a5f0dd681c2f75eb7))
+
+- **pages**: Align remaining page parameter names
+  ([`40ebaf6`](https://github.com/LibreBooking/librebooking/commit/40ebaf685989f300c592ccab69623e5f9cb019d0))
+
+- **pages**: Read admin list requests via typed helpers
+  ([`978565a`](https://github.com/LibreBooking/librebooking/commit/978565ae32376ab36ef1a5759f76af78ee597a86))
+
+- **pages**: Read admin string requests via typed helpers
+  ([`07283f6`](https://github.com/LibreBooking/librebooking/commit/07283f6c90551c4f28a8d3dde65fe0ea332db299))
+
+- **plugins**: Fix PHPStan errors in five plugins
+  ([`2fde371`](https://github.com/LibreBooking/librebooking/commit/2fde371ce2be7ad227272b999fdaf2c3311e11c1))
+
+- **qr**: Rename router reference lookup to state its filter
+  ([`3df47de`](https://github.com/LibreBooking/librebooking/commit/3df47de129192d121c085a30663dfb12fd685109))
+
+- **reminders**: Remove the unused GoogleVoice SMS code
+  ([`90bf881`](https://github.com/LibreBooking/librebooking/commit/90bf881a04b948c17f91de937e97a2a6836ab8e7))
+
+- **repositories**: Align parameter names across implementations
+  ([`69323e8`](https://github.com/LibreBooking/librebooking/commit/69323e88ac8fd109da18f8c9a1a26f910a053b35))
+
+- **reservations**: Align persistence parameter names
+  ([`176cb82`](https://github.com/LibreBooking/librebooking/commit/176cb8249d4fbb131ec1b5ab5e22b0aca282042c))
+
+- **reservations**: Align repeat change parameter names
+  ([`60b0901`](https://github.com/LibreBooking/librebooking/commit/60b0901d77024d9704db753323cce7c124514bc2))
+
+- **reservations**: Align repeat date parameter names
+  ([`7e66404`](https://github.com/LibreBooking/librebooking/commit/7e66404297f3a4d837c2e2a6140c521ed9a439b6))
+
+- **reservations**: Align repository parameter names
+  ([`f7ced33`](https://github.com/LibreBooking/librebooking/commit/f7ced33e3c0e2d8134e39ee1b7bed0a0a7a25a50))
+
+- **reservations**: Align validation service parameters
+  ([`5068058`](https://github.com/LibreBooking/librebooking/commit/50680585a4895708662b7f1bd5f2edf1ba1136c9))
+
+- **reservations**: Give the persistence factory typed methods
+  ([`dc8b1a4`](https://github.com/LibreBooking/librebooking/commit/dc8b1a4891a8dbddc7915e8a4b246944ad693a6a))
+
+- **resources**: Serve the QR code page as a data request
+  ([`cd99bc8`](https://github.com/LibreBooking/librebooking/commit/cd99bc8d5deb6cb175591f65e5275295dc7fd755))
+
+- **saml**: Fix PHPStan errors in the Saml plugin
+  ([`cb0c927`](https://github.com/LibreBooking/librebooking/commit/cb0c927cce9a5061ed9ccf5f94dd89c3671f22fb))
+
+- **schedule**: Name UserSession parameters $userSession
+  ([`af50cdd`](https://github.com/LibreBooking/librebooking/commit/af50cddbd26fde35c8ec9f48b6d5acc16a96fb1d))
+
+- **schedule**: Remove unused page builder GetGroupId()
+  ([`4a61696`](https://github.com/LibreBooking/librebooking/commit/4a6169670864420f2555e4d23d9fcc77b3c75298))
+
+- **shibboleth**: Document lazily initialised properties
+  ([`7ed4fdc`](https://github.com/LibreBooking/librebooking/commit/7ed4fdc3c8295dbe9c14644409818a39f656d5e3))
+
+- **smarty**: Type remaining plugin callbacks and helpers
+  ([`4b680d2`](https://github.com/LibreBooking/librebooking/commit/4b680d229ed286bcd343f22b6f5df886d76d44c4))
+
+- **templating**: Add SmartyRenderer wrapping SmartyPage
+  ([`867a6d7`](https://github.com/LibreBooking/librebooking/commit/867a6d7ba64ff57510f94a222ee6d1f408992ed8))
+
+- **templating**: Add TemplateRenderer interface
+  ([`0dff053`](https://github.com/LibreBooking/librebooking/commit/0dff053afd1af05f62c66c26fe2bf8d9a47f7218))
+
+- **templating**: Add TwigRenderer skeleton
+  ([`e550591`](https://github.com/LibreBooking/librebooking/commit/e550591061bee514d459c3bc52363da064e5dce1))
+
+- **templating**: Use ROOT_DIR in TwigRenderer
+  ([`161b0ce`](https://github.com/LibreBooking/librebooking/commit/161b0ce1866d9715b9b1df375ebe08f141cb892f))
+
+- **types**: Clarify role and attribute parameter types
+  ([`1124995`](https://github.com/LibreBooking/librebooking/commit/11249959b35f062a974385a23babe9dcda55e48f))
+
+- **types**: Clarify Smarty count mode and SAML nullability
+  ([`d007771`](https://github.com/LibreBooking/librebooking/commit/d007771401491ef52bceefcc5e759646b7b87133))
+
+- **validation**: Let PageValidators track failed validators
+  ([`32ad21d`](https://github.com/LibreBooking/librebooking/commit/32ad21d444d8c22c8849e702804ce1b75d1ae6dd))
+
+### Testing
+
+- **config**: Drop redundant plugin class count assertion
+  ([`bfcac1d`](https://github.com/LibreBooking/librebooking/commit/bfcac1de8332cb2142ad5a3347f9bae56ab31734))
+
+- **e2e**: Add an isolated Docker stack and Playwright project
+  ([`63fe96a`](https://github.com/LibreBooking/librebooking/commit/63fe96a37c3bf4f9dad88a10d8b03dccbeb1ab1d))
+
+- **fixtures**: Make the authorization data include portable
+  ([`a88f2ea`](https://github.com/LibreBooking/librebooking/commit/a88f2ea35ec08b925a5af38283e6d3292817f7a6))
+
+- **fonts**: Cover font configuration and loading
+  ([`4f76ea3`](https://github.com/LibreBooking/librebooking/commit/4f76ea3f50c353498279435006661a62ef6a2b74))
+
+- **pages**: Align test double parameter names
+  ([`f000bf4`](https://github.com/LibreBooking/librebooking/commit/f000bf4958338de593b8e42e072f565ef769fd55))
+
+- **reminders**: Fix the Reminder include path in FakeReminder
+  ([`039905c`](https://github.com/LibreBooking/librebooking/commit/039905c17e6ded2a4c873469e46cf37cbd2f1efc))
+
+
 ## v7.2.0 (2026-11-03)
 
 ### Bug Fixes
