@@ -279,9 +279,10 @@ class ManagePaymentsPresenter extends ActionPresenter
             $refund = $gateway->Refund($transactionLogView, $amount, $this->paymentLogger);
 
             // Refund() returns null on failure, or the raw body when PayPal does not return JSON.
-            // Checking the v1 "state" field on a v2 response is a known bug, see:
-            // https://github.com/LibreBooking/librebooking/issues/1873
-            $this->page->BindRefundIssued(is_object($refund) && ($refund->state ?? null) == 'completed');
+            // PayPal's v2 refund response reports the outcome in "status" ("state" was v1).
+            $this->page->BindRefundIssued(
+                wasIssued: is_object(value: $refund) && ($refund->status ?? null) === 'COMPLETED'
+            );
         } else {
             $gateway = $this->paymentRepository->GetStripeGateway();
 
