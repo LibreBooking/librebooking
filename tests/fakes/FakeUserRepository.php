@@ -88,6 +88,16 @@ class FakeUserRepository implements IUserRepository
     }
 
     /**
+     * @var array<string, User> users found by e-mail address
+     */
+    public $_UserByEmail = [];
+
+    public function FindByEmail($emailAddress): ?User
+    {
+        return $this->_UserByEmail[$emailAddress] ?? null;
+    }
+
+    /**
      * @param User $user
      * @return void
      */

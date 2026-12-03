@@ -599,47 +599,81 @@ class ExistingReservationSeries extends ReservationSeries
 
     /**
      * @param string $email
+     * @return bool whether the guest was invited to any instance
      */
-    public function AcceptGuestInvitation($email)
+    public function AcceptGuestInvitation(string $email): bool
     {
+        $acceptedAny = false;
+
         /** @var Reservation $instance */
         foreach ($this->Instances() as $instance) {
             $wasAccepted = $instance->AcceptGuestInvitation($email);
             if ($wasAccepted) {
+                $acceptedAny = true;
                 $this->RaiseInstanceUpdatedEvent($instance);
             }
         }
+
+        return $acceptedAny;
     }
 
     /**
+     * Accepts a guest invitation for a guest who has a user account. The
+     * user only becomes a participant of the instances the guest address was
+     * invited to. The reservation owner keeps the owner role: only the guest
+     * entry is removed.
+     *
      * @param string $email
      * @param User $user
+     * @return bool whether the guest was invited to any instance
      */
-    public function AcceptGuestAsUserInvitation($email, $user)
+    public function AcceptGuestAsUserInvitation(string $email, User $user): bool
     {
+        $acceptedAny = false;
+        // Accepting as a participant replaces the user's row for the instance,
+        // which would overwrite the owner's.
+        $isOwner = $user->Id() == $this->UserId();
+
         /** @var Reservation $instance */
         foreach ($this->Instances() as $instance) {
-            $instance->RemoveInvitedGuest($email);
+            if (!in_array(needle: $email, haystack: $instance->InvitedGuests(), strict: true)) {
+                continue;
+            }
 
-            $instance->WithInvitee($user->Id());
-            $instance->AcceptInvitation($user->Id());
+            $instance->RemoveInvitedGuest(email: $email);
 
+            if (!$isOwner && !in_array(needle: $user->Id(), haystack: $instance->Participants())) {
+                if (!in_array(needle: $user->Id(), haystack: $instance->Invitees())) {
+                    $instance->WithInvitee(inviteeId: $user->Id());
+                }
+                $instance->AcceptInvitation(inviteeId: $user->Id());
+            }
+
+            $acceptedAny = true;
             $this->RaiseInstanceUpdatedEvent($instance);
         }
+
+        return $acceptedAny;
     }
 
     /**
      * @param string $email
+     * @return bool whether the guest was invited to any instance
      */
-    public function DeclineGuestInvitation($email)
+    public function DeclineGuestInvitation(string $email): bool
     {
+        $declinedAny = false;
+
         /** @var Reservation $instance */
         foreach ($this->Instances() as $instance) {
-            $wasAccepted = $instance->DeclineGuestInvitation($email);
-            if ($wasAccepted) {
+            $wasDeclined = $instance->DeclineGuestInvitation($email);
+            if ($wasDeclined) {
+                $declinedAny = true;
                 $this->RaiseInstanceUpdatedEvent($instance);
             }
         }
+
+        return $declinedAny;
     }
 
     /**
