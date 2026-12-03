@@ -74,7 +74,11 @@ class iCalendarReservationView
 
         $this->DateEnd = $res->EndDate;
         $this->DateStart = $res->StartDate;
-        $this->Summary = $canViewDetails ? $factory->Format($res, $summaryFormat) : $privateNotice;
+        // The summary format can name the owner and the owner's contact
+        // details, which the organizer line below hides from this user.
+        $this->Summary = $canViewDetails
+            ? $factory->Format(reservation: $res, format: $summaryFormat, hideUser: !$canViewUser)
+            : $privateNotice;
         $this->Description = $canViewDetails ? ($res->Description ?? '') : $privateNotice;
 
         $defaultFromAddress = Configuration::Instance()->GetKey(configDef: ConfigKeys::EMAIL_DEFAULT_FROM_ADDRESS);

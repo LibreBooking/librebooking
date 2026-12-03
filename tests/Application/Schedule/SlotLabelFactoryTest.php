@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 class SlotLabelFactoryTest extends TestBase
 {
+    private const OWNER_ID = 999;
+    private const PRIVATE_ATTRIBUTE_ID = 1;
+    private const ADMIN_ONLY_ATTRIBUTE_ID = 2;
+    private const PUBLIC_ATTRIBUTE_ID = 3;
+
     /**
      * @var ReservationItemView
      */
@@ -88,8 +93,116 @@ class SlotLabelFactoryTest extends TestBase
 
         $this->SetConfig('{att1} {att2}');
 
-        $value = SlotLabelFactory::Create($this->reservation);
+        // the attributes have to be defined: their rules decide who sees the values
+        $attributeRepository = new FakeAttributeRepository();
+        $attributeRepository->_CustomAttributes = [new FakeCustomAttribute(id: 1), new FakeCustomAttribute(id: 2)];
+        $factory = new SlotLabelFactory(attributeRepository: $attributeRepository);
+
+        $value = $factory->Format(reservation: $this->reservation);
         $this->assertEquals('value1 value2', $value);
+    }
+
+    /**
+     * @return array<string, array{0: bool, 1: bool, 2: string, 3: string}>
+     *         can book for the owner, is an admin for the owner, then the
+     *         label of the three placeholders and the label of the list
+     */
+    public static function attributePrivacyCases(): array
+    {
+        return [
+            'another user' => [
+                false,
+                false,
+                '||public',
+                'fakeCustomAttribute3: public',
+            ],
+            'can book for the owner' => [
+                true,
+                false,
+                'private||public',
+                'fakeCustomAttribute1: private, fakeCustomAttribute3: public',
+            ],
+            'admin for the owner' => [
+                true,
+                true,
+                'private|admin|public',
+                'fakeCustomAttribute1: private, fakeCustomAttribute2: admin, fakeCustomAttribute3: public',
+            ],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('attributePrivacyCases')]
+    public function testAttributePlaceholdersFollowThePrivateAndAdminOnlyRules(
+        bool $canReserveFor,
+        bool $isAdminFor,
+        string $expectedValues,
+        string $expectedList
+    ): void {
+        $private = new FakeCustomAttribute(id: self::PRIVATE_ATTRIBUTE_ID);
+        $private->WithIsPrivate(isPrivate: true);
+        $adminOnly = new FakeCustomAttribute(id: self::ADMIN_ONLY_ATTRIBUTE_ID, adminOnly: true);
+        $public = new FakeCustomAttribute(id: self::PUBLIC_ATTRIBUTE_ID);
+        $attributeRepository = new FakeAttributeRepository();
+        $attributeRepository->_CustomAttributes = [$private, $adminOnly, $public];
+
+        $this->reservation->Attributes = new CustomAttributes();
+        $this->reservation->Attributes->Add(self::PRIVATE_ATTRIBUTE_ID, 'private');
+        $this->reservation->Attributes->Add(self::ADMIN_ONLY_ATTRIBUTE_ID, 'admin');
+        $this->reservation->Attributes->Add(self::PUBLIC_ATTRIBUTE_ID, 'public');
+        $this->reservation->OwnerId = self::OWNER_ID;
+        // a participant, so that the label is not blanked for lack of resource permission
+        $this->reservation->ParticipantIds = [$this->fakeUser->UserId];
+
+        $authService = new FakeAuthorizationService();
+        $authService->_CanReserveFor = $canReserveFor;
+        $authService->_IsAdminFor = $isAdminFor;
+        $factory = new SlotLabelFactory(
+            user: $this->fakeUser,
+            authorizationService: $authService,
+            attributeRepository: $attributeRepository
+        );
+
+        $values = $factory->Format(reservation: $this->reservation, format: '{att1}|{att2}|{att3}');
+        $list = $factory->Format(reservation: $this->reservation, format: '{reservationAttributes}');
+
+        $this->assertSame($expectedValues, $values);
+        $this->assertSame($expectedList, $list);
+    }
+
+    public function testTheConfiguredAuthorizationPluginDecidesWhenNoServiceIsGiven(): void
+    {
+        // by the built-in rules an application admin sees a private value;
+        // the plugin denies it
+        $private = new FakeCustomAttribute(id: self::PRIVATE_ATTRIBUTE_ID);
+        $private->WithIsPrivate(isPrivate: true);
+        $attributeRepository = new FakeAttributeRepository();
+        $attributeRepository->_CustomAttributes = [$private];
+
+        $this->reservation->Attributes = new CustomAttributes();
+        $this->reservation->Attributes->Add(self::PRIVATE_ATTRIBUTE_ID, 'private');
+        $this->reservation->OwnerId = self::OWNER_ID;
+        $this->reservation->ParticipantIds = [$this->fakeUser->UserId];
+        $this->fakeUser->IsAdmin = true;
+
+        $plugin = new FakeAuthorizationService();
+        $plugin->_CanReserveFor = false;
+        $this->fakePluginManager->authorizationPlugin = $plugin;
+
+        $factory = new SlotLabelFactory(user: $this->fakeUser, attributeRepository: $attributeRepository);
+
+        $this->assertSame('[]', $factory->Format(reservation: $this->reservation, format: '[{att1}]'));
+    }
+
+    public function testAnAttributeThatIsNotDefinedAnyMoreIsNotShown(): void
+    {
+        $this->reservation->Attributes = new CustomAttributes();
+        $this->reservation->Attributes->Add(self::PRIVATE_ATTRIBUTE_ID, 'value1');
+
+        $attributeRepository = new FakeAttributeRepository();
+        $attributeRepository->_CustomAttributes = [];
+        $factory = new SlotLabelFactory(attributeRepository: $attributeRepository);
+
+        $this->assertSame('[]', $factory->Format(reservation: $this->reservation, format: '[{att1}]'));
     }
 
     public function testGetsAllAttributes()
@@ -126,6 +239,63 @@ class SlotLabelFactoryTest extends TestBase
         $fullName = (string)$this->reservation->GetUserName();
 
         $this->assertStringNotContainsString($fullName, $label);
+    }
+
+    public function testHidesTheOwnersContactDetailsWithTheOwnersName(): void
+    {
+        $this->SetConfig('{name}|{email}|{phone}|{organization}|{position}|{participants}|{invitees}|{title}');
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::PRIVACY_HIDE_USER_DETAILS, value: 'true');
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::PRIVACY_HIDE_RESERVATION_DETAILS, value: 'false');
+        $this->WithOwnerContactDetails();
+
+        $label = $this->FactoryForAnotherUser()->Format(reservation: $this->reservation);
+
+        $this->assertSame('Private|||||||some title', $label);
+    }
+
+    public function testACallerCanHideTheOwnerWhenThePrivacySettingDoesNot(): void
+    {
+        $this->SetConfig('{name}|{email}|{phone}|{title}');
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::PRIVACY_HIDE_USER_DETAILS, value: 'false');
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::PRIVACY_HIDE_RESERVATION_DETAILS, value: 'false');
+        $this->WithOwnerContactDetails();
+        $factory = $this->FactoryForAnotherUser();
+
+        $shown = $factory->Format(reservation: $this->reservation);
+        $hidden = $factory->Format(reservation: $this->reservation, hideUser: true);
+
+        $this->assertSame('first last|myemail|myphone|some title', $shown);
+        $this->assertSame('Private|||some title', $hidden);
+    }
+
+    private function WithOwnerContactDetails(): void
+    {
+        $this->reservation->OwnerEmailAddress = 'myemail';
+        $this->reservation->OwnerPhone = 'myphone';
+        $this->reservation->OwnerOrganization = 'myorg';
+        $this->reservation->OwnerPosition = 'myposition';
+        $this->reservation->ParticipantNames = ['p1'];
+        $this->reservation->InviteeNames = ['i1'];
+    }
+
+    /**
+     * A signed-in user who is not the owner, not an admin and has no rights
+     * on the resource. The reservation in setUp has them as a participant, so
+     * that the label is not blanked for lack of resource permission.
+     */
+    private function FactoryForAnotherUser(): SlotLabelFactory
+    {
+        $authService = new FakeAuthorizationService();
+        $authService->_CanEditForResource = false;
+        $this->fakeUser->AdminGroups = [];
+        $this->fakeUser->IsAdmin = false;
+        $this->reservation->ParticipantIds = [$this->fakeUser->UserId];
+
+        return new SlotLabelFactory(
+            user: $this->fakeUser,
+            authorizationService: $authService,
+            attributeRepository: new FakeAttributeRepository()
+        );
     }
 
     public function testShowsUserDetailsIfCanEditResource()
