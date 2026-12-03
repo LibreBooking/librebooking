@@ -247,11 +247,6 @@ class SchedulePage extends ActionPage implements ISchedulePage
      */
     private $_isFiltered = true;
 
-    /**
-     * @var IUserRepository
-     */
-    private $userRepository;
-
     public function __construct()
     {
         parent::__construct('Schedule');
@@ -262,7 +257,6 @@ class SchedulePage extends ActionPage implements ISchedulePage
         $permissionServiceFactory = new PermissionServiceFactory();
         $scheduleRepository = new ScheduleRepository();
         $userRepository = new UserRepository();
-        $this->userRepository = $userRepository;
         $schedulePermissionService = new SchedulePermissionService($permissionServiceFactory->GetPermissionService());
         $resourceService = new ResourceService(
             new ResourceRepository(),
@@ -298,9 +292,8 @@ class SchedulePage extends ActionPage implements ISchedulePage
             $this->Set('ShowResourceWarning', true);
         }
 
-        $authorizationService = new AuthorizationService($this->userRepository);
-
-        $this->Set('SlotLabelFactory', new SlotLabelFactory($user, $authorizationService));
+        // the factory loads the configured authorization plugin
+        $this->Set(var: 'SlotLabelFactory', value: new SlotLabelFactory(user: $user));
         $this->Set('DisplaySlotFactory', new DisplaySlotFactory());
         $this->Set('PopupMonths', $this->IsMobile ? 1 : 3);
         $this->Set('CreateReservationPage', Pages::RESERVATION);

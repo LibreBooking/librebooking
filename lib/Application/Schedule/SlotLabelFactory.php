@@ -17,6 +17,21 @@ class SlotLabelFactory
      */
     private $attributeRepository;
 
+    /**
+     * @var CustomAttribute[]|null indexed by attribute id; loaded when a label needs them
+     */
+    private ?array $reservationAttributes = null;
+
+    /**
+     * @var array<int, bool> by owner id: whether the user can book for the owner
+     */
+    private array $canReserveFor = [];
+
+    /**
+     * @var array<int, bool> by owner id: whether the user is an admin for the owner
+     */
+    private array $isAdminFor = [];
+
     public function __construct($user = null, $authorizationService = null, $attributeRepository = null)
     {
         $this->user = $user;
@@ -26,7 +41,9 @@ class SlotLabelFactory
 
         $this->authorizationService = $authorizationService;
         if ($this->authorizationService == null) {
-            $this->authorizationService = new AuthorizationService(new UserRepository());
+            // the configured plugin, so that a label follows the same rules
+            // as the reservation pages
+            $this->authorizationService = PluginManager::Instance()->LoadAuthorization();
         }
 
         $this->attributeRepository = $attributeRepository;
@@ -49,9 +66,11 @@ class SlotLabelFactory
     /**
      * @param ReservationItemView $reservation
      * @param string $format
+     * @param bool $hideUser true when the caller already knows that the owner's
+     *        details are private for this user, whatever this class would decide
      * @return string
      */
-    public function Format(ReservationItemView $reservation, $format = null)
+    public function Format(ReservationItemView $reservation, $format = null, bool $hideUser = false)
     {
         $shouldHideUser = Configuration::Instance()->GetKey(ConfigKeys::PRIVACY_HIDE_USER_DETAILS, new BooleanConverter());
         $shouldHideDetails = ReservationDetailsFilter::HideReservationDetails($reservation->StartDate, $reservation->EndDate);
@@ -63,6 +82,7 @@ class SlotLabelFactory
             $shouldHideUser = $shouldHideUser && !$canSeeUserDetails && !$canEditResource;
             $shouldHideDetails = $shouldHideDetails && !$canEditResource && !$canSeeUserDetails;
         }
+        $shouldHideUser = $shouldHideUser || $hideUser;
 
         if ($shouldHideDetails) {
             return '';
@@ -101,16 +121,29 @@ class SlotLabelFactory
         $label = str_replace('{name}', $name ?? '', $label);
         $label = str_replace('{title}', $reservation->Title ?? '', $label);
         $label = str_replace('{description}', $reservation->Description ?? '', $label);
-        $label = str_replace('{email}', $reservation->OwnerEmailAddress, $label);
-        $label = str_replace('{organization}', $reservation->OwnerOrganization ?? '', $label);
-        $label = str_replace('{phone}', $reservation->OwnerPhone ?? '', $label);
-        $label = str_replace('{position}', $reservation->OwnerPosition ?? '', $label);
+        // the owner's contact details are as private as the owner's name
+        $ownerDetails = [
+            '{email}' => $reservation->OwnerEmailAddress,
+            '{organization}' => $reservation->OwnerOrganization,
+            '{phone}' => $reservation->OwnerPhone,
+            '{position}' => $reservation->OwnerPosition,
+        ];
+        foreach ($ownerDetails as $placeholder => $value) {
+            $label = str_replace(search: $placeholder, replace: $shouldHideUser ? '' : ($value ?? ''), subject: $label);
+        }
         $label = str_replace('{startdate}', $reservation->StartDate->ToTimezone($timezone)->Format($dateFormat), $label);
         $label = str_replace('{enddate}', $reservation->EndDate->ToTimezone($timezone)->Format($dateFormat), $label);
         $label = str_replace('{resourcename}', implode(', ', $reservation->ResourceNames), $label);
-        if (!$shouldHideUser) {
-            $label = str_replace('{participants}', trim(implode(', ', $reservation->ParticipantNames)), $label);
-            $label = str_replace('{invitees}', trim(implode(', ', $reservation->InviteeNames)), $label);
+        $people = [
+            '{participants}' => $reservation->ParticipantNames,
+            '{invitees}' => $reservation->InviteeNames,
+        ];
+        foreach ($people as $placeholder => $names) {
+            $label = str_replace(
+                search: $placeholder,
+                replace: $shouldHideUser ? '' : trim(string: implode(separator: ', ', array: $names)),
+                subject: $label
+            );
         }
 
         $matches = [];
@@ -120,7 +153,7 @@ class SlotLabelFactory
         if (count($matches) > 0) {
             for ($m = 0; $m < count($matches); $m++) {
                 $id = intval(value: filter_var($matches[$m], FILTER_SANITIZE_NUMBER_INT));
-                $value = $reservation->GetAttributeValue($id) ?? '';
+                $value = $this->VisibleAttributeValue(reservation: $reservation, attributeId: $id);
 
                 $label = str_replace($matches[$m], $value, $label);
             }
@@ -128,13 +161,13 @@ class SlotLabelFactory
 
         if (BookedStringHelper::Contains($label, '{reservationAttributes}')) {
             $attributesLabel = new StringBuilder();
-            $attributes = $this->attributeRepository->GetByCategory(CustomAttributeCategory::RESERVATION);
-            foreach ($attributes as $attribute) {
+            foreach ($this->ReservationAttributes() as $attribute) {
                 $entityIds = [$this->user->UserId];
                 // check if this is a unique custom attribute
-                if ((!$attribute->UniquePerEntity() && !$attribute->HasSecondaryEntities()) ||
+                $applies = (!$attribute->UniquePerEntity() && !$attribute->HasSecondaryEntities()) ||
                     (($attribute->UniquePerEntity() && count(array_intersect($entityIds, $attribute->EntityIds()))) ||
-                        ($attribute->HasSecondaryEntities() && count(array_intersect($entityIds, $attribute->SecondaryEntityIds()))))) {
+                        ($attribute->HasSecondaryEntities() && count(array_intersect($entityIds, $attribute->SecondaryEntityIds()))));
+                if ($applies && $this->CanViewAttribute(attribute: $attribute, reservation: $reservation)) {
                     $attributesLabel->Append($attribute->Label() . ': ' . $reservation->GetAttributeValue($attribute->Id()) . ', ');
                 }
             }
@@ -142,6 +175,78 @@ class SlotLabelFactory
         }
 
         return $label;
+    }
+
+    /**
+     * The value of a custom attribute, when the attribute's private and admin
+     * only rules show it to this user. The value of an attribute that is not
+     * defined any more is not shown, because its rules are not known.
+     */
+    private function VisibleAttributeValue(ReservationItemView $reservation, int $attributeId): string
+    {
+        $value = (string)($reservation->GetAttributeValue(attributeId: $attributeId) ?? '');
+        if ($value === '') {
+            return '';
+        }
+
+        $attribute = $this->ReservationAttributes()[$attributeId] ?? null;
+        if ($attribute === null || !$this->CanViewAttribute(attribute: $attribute, reservation: $reservation)) {
+            return '';
+        }
+
+        return $value;
+    }
+
+    /**
+     * @return CustomAttribute[] indexed by attribute id
+     */
+    private function ReservationAttributes(): array
+    {
+        if ($this->reservationAttributes === null) {
+            $this->reservationAttributes = [];
+            $attributes = $this->attributeRepository->GetByCategory(category: CustomAttributeCategory::RESERVATION);
+            foreach ($attributes as $attribute) {
+                $this->reservationAttributes[$attribute->Id()] = $attribute;
+            }
+        }
+
+        return $this->reservationAttributes;
+    }
+
+    /**
+     * The same rules as AttributeService::GetReservationAttributes: a private
+     * attribute is for those who can book for the owner, an admin only
+     * attribute for the owner's admins.
+     */
+    private function CanViewAttribute(CustomAttribute $attribute, ReservationItemView $reservation): bool
+    {
+        if (!$attribute->IsPrivate() && !$attribute->AdminOnly()) {
+            return true;
+        }
+
+        if (!$this->user->IsLoggedIn()) {
+            return false;
+        }
+
+        // The authorization service can be a plugin, whose parameter names
+        // are its own: these calls stay positional.
+        $ownerId = (int)$reservation->OwnerId;
+        if ($attribute->IsPrivate()) {
+            $this->canReserveFor[$ownerId] ??= $this->user->UserId == $ownerId
+                || $this->authorizationService->CanReserveFor($this->user, $ownerId);
+            if (!$this->canReserveFor[$ownerId]) {
+                return false;
+            }
+        }
+
+        if ($attribute->AdminOnly()) {
+            $this->isAdminFor[$ownerId] ??= (bool)$this->authorizationService->IsAdminFor($this->user, $ownerId);
+            if (!$this->isAdminFor[$ownerId]) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     protected function GetFullName(ReservationItemView $reservation)
@@ -177,7 +282,7 @@ class SlotLabelFactory
 
 class NullSlotLabelFactory extends SlotLabelFactory
 {
-    public function Format(ReservationItemView $reservation, $format = null)
+    public function Format(ReservationItemView $reservation, $format = null, bool $hideUser = false)
     {
         return '';
     }

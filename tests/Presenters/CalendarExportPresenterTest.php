@@ -179,6 +179,26 @@ class CalendarExportPresenterTest extends TestBase
         $this->assertSame(self::OWNER_ID, $exported[0]->ReservationItemView->OwnerId);
     }
 
+    public function testSummaryHidesTheOwnerWhenOnlyTheDetailsMayBeViewed(): void
+    {
+        $this->SetDefaultFrom(address: 'bookings@example.com', name: 'Example Bookings');
+        $this->fakeConfig->SetKey(
+            configDef: ConfigKeys::RESERVATION_LABELS_ICS_SUMMARY,
+            value: '{title}|{name}|{email}|{phone}'
+        );
+        $this->privacyFilter->_CanViewDetails = true;
+        $this->privacyFilter->_CanViewUser = false;
+        $reservation = $this->SecretReservation();
+        $reservation->OwnerPhone = '555-0100';
+        // a participant sees the label without permission on the resource
+        $reservation->Participants[0]->UserId = $this->fakeUser->UserId;
+
+        $exported = $this->ExportReservation(reservation: $reservation);
+
+        $this->assertSame('Secret title|Private||', $exported[0]->Summary);
+        $this->assertSame('Private', $exported[0]->Organizer);
+    }
+
     private function SetDefaultFrom(string $address, string $name): void
     {
         $this->fakeConfig->SetKey(configDef: ConfigKeys::EMAIL_DEFAULT_FROM_ADDRESS, value: $address);

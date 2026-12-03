@@ -15,6 +15,16 @@ class FakePluginManager extends PluginManager implements IPostRegistration
     public $_RegistrationUser = null;
     public $_RegistrationPage;
 
+    /**
+     * @var IAuthorizationService|null the configured authorization plugin, if a test sets one
+     */
+    public $authorizationPlugin = null;
+
+    public function LoadAuthorization()
+    {
+        return ($this->authorizationPlugin == null) ? parent::LoadAuthorization() : $this->authorizationPlugin;
+    }
+
     public function LoadPreReservation()
     {
         return ($this->preResPlugin == null) ? $this : $this->preResPlugin;
