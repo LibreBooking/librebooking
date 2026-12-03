@@ -77,7 +77,8 @@ class ReservationResponse extends RestResponse
      * @param ReservationView $reservation
      * @param IPrivacyFilter $privacyFilter
      * @param IReservationAuthorization $reservationAuthorization
-     * @param array|CustomAttribute[] $attributes
+     * @param array|CustomAttribute[]|LBAttribute[] $attributes the attributes
+     *        the user may see: every one given is put in the response
      */
     public function __construct(
         IRestServer $server,

@@ -6,6 +6,8 @@ require_once(ROOT_DIR . 'WebServices/ReservationsWebService.php');
 
 class ReservationsWebServiceTest extends TestBase
 {
+    private const OWNER_ID = 999;
+
     /**
      * @var FakeRestServer
      */
@@ -156,16 +158,24 @@ class ReservationsWebServiceTest extends TestBase
         $reservation->ReferenceNumber = $referenceNumber;
         $reservation->ResourceId = 5;
         $this->resourceRepository->method('GetUserResourceIdList')->willReturn([5]);
-        $attributes = [new FakeCustomAttribute()];
+        $reservation->OwnerId = self::OWNER_ID;
+        $attributes = [new LBAttribute(attributeDefinition: new FakeCustomAttribute())];
 
         $this->reservationViewRepository->expects($this->once())
                 ->method('GetReservationForEditing')
                 ->with($this->equalTo($referenceNumber))
                 ->willReturn($reservation);
 
+        // the attribute service applies the private and admin only rules,
+        // against the stored owner and the stored resources
+        $this->attributeService->expects($this->never())->method('GetByCategory');
         $this->attributeService->expects($this->once())
-                ->method('GetByCategory')
-                ->with($this->equalTo(CustomAttributeCategory::RESERVATION))
+                ->method('GetReservationAttributes')
+                ->with(
+                    $this->identicalTo($this->server->GetSession()),
+                    $this->identicalTo($reservation),
+                    $this->identicalTo(self::OWNER_ID)
+                )
                 ->willReturn($attributes);
 
         $this->service->GetReservation($referenceNumber);
@@ -203,6 +213,7 @@ class ReservationsWebServiceTest extends TestBase
         $reservation = $this->NewReservation('abc', ownerId: 999, resourceId: 5);
         $this->resourceRepository->method('GetUserResourceIdList')->willReturn([1, 2]);
         $this->attributeService->expects($this->never())->method('GetByCategory');
+        $this->attributeService->expects($this->never())->method('GetReservationAttributes');
 
         $this->reservationViewRepository->method('GetReservationForEditing')->willReturn($reservation);
         $this->service->GetReservation('abc');

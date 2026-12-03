@@ -113,7 +113,14 @@ class ReservationsWebService
         }
 
         if (!empty($reservation->ReferenceNumber)) {
-            $attributes = $this->attributeService->GetByCategory(CustomAttributeCategory::RESERVATION);
+            // The attributes this user may see on this reservation, by the
+            // same rules as the web pages: private and admin only attributes
+            // are checked against the stored owner.
+            $attributes = $this->attributeService->GetReservationAttributes(
+                userSession: $this->server->GetSession(),
+                reservationView: $reservation,
+                requestedUserId: $reservation->OwnerId
+            );
             $response = new ReservationResponse(
                 server: $this->server,
                 reservation: $reservation,
