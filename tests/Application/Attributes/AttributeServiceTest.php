@@ -146,6 +146,23 @@ class AttributeServiceTest extends TestBase
         $this->assertFalse($result->IsValid());
     }
 
+    public function testRemovesValuesOfAdminOnlyAttributes(): void
+    {
+        $this->attributeRepository->_CustomAttributes = [
+            new FakeCustomAttribute(id: 1),
+            new FakeCustomAttribute(id: 2, adminOnly: true),
+        ];
+        $allowed = new AttributeValue(1, 'mine');
+        $unknown = new AttributeValue(3, 'unknown');
+
+        $values = $this->attributeService->RemoveAdminOnlyValues(
+            category: CustomAttributeCategory::USER,
+            attributeValues: [$allowed, new AttributeValue('2', 'admin'), $unknown],
+        );
+
+        $this->assertSame([$allowed, $unknown], $values);
+    }
+
     public function testGetsAttributesForReservationUserAndResources()
     {
         $this->authorizationService->_CanReserveFor = false;

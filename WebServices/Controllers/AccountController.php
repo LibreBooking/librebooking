@@ -82,10 +82,7 @@ class AccountController implements IAccountController
             return new AccountControllerResult(null, $errors);
         }
 
-        $attributes = [];
-        foreach ($request->GetCustomAttributes() as $a) {
-            $attributes[] = new AttributeValue($a->attributeId, $a->attributeValue);
-        }
+        $attributes = $this->GetSelfServiceAttributeValues(customAttributes: $request->GetCustomAttributes());
 
         $user = $this->registration->Register(
             $request->userName,
@@ -117,10 +114,7 @@ class AccountController implements IAccountController
         }
 
         $user = $this->userRepository->LoadById($session->UserId);
-        $attributes = [];
-        foreach ($request->GetCustomAttributes() as $a) {
-            $attributes[] = new AttributeValue($a->attributeId, $a->attributeValue);
-        }
+        $attributes = $this->GetSelfServiceAttributeValues(customAttributes: $request->GetCustomAttributes());
 
         $user->ChangeName($request->firstName, $request->lastName);
         $user->ChangeEmailAddress($request->emailAddress);
@@ -134,6 +128,26 @@ class AccountController implements IAccountController
         $this->userRepository->Update($user);
 
         return new AccountControllerResult($user->Id());
+    }
+
+    /**
+     * Account requests are made by the account owner, who may not set admin
+     * only attributes.
+     *
+     * @param iterable<object> $customAttributes the request's attribute values
+     * @return AttributeValue[]
+     */
+    private function GetSelfServiceAttributeValues(iterable $customAttributes): array
+    {
+        $attributes = [];
+        foreach ($customAttributes as $a) {
+            $attributes[] = new AttributeValue($a->attributeId, $a->attributeValue);
+        }
+
+        return $this->attributeService->RemoveAdminOnlyValues(
+            category: CustomAttributeCategory::USER,
+            attributeValues: $attributes,
+        );
     }
 
     public function UpdatePassword(UpdateAccountPasswordRequest $request, WebServiceUserSession $session)
