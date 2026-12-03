@@ -105,11 +105,24 @@ class UserDetailsPopupPresenter
      */
     public function PageLoad($currentUser)
     {
+        // Schedules can be public, but user details are never shown to
+        // visitors who are not signed in.
+        if (!$currentUser->IsLoggedIn()) {
+            $this->page->SetCanViewUser(false);
+            return;
+        }
+
         $user = $this->userRepository->LoadById($this->page->GetUserId());
 
         if ($this->privacyFilter->CanViewUser($currentUser, null, $user->Id())) {
             $this->page->SetCanViewUser(true);
             $attributes = $this->attributeService->GetByCategory(CustomAttributeCategory::USER);
+            if (!$currentUser->IsAdmin) {
+                $attributes = array_values(array_filter(
+                    array: $attributes,
+                    callback: static fn (CustomAttribute $attribute): bool => !$attribute->AdminOnly(),
+                ));
+            }
             $this->page->BindAttributes($attributes);
             $this->page->BindUser($user);
         } else {

@@ -61,6 +61,40 @@ class UserDetailsPopupPresenterTest extends TestBase
         $this->assertTrue($this->page->_CanViewUser);
         $this->assertEquals($this->userRepository->_User, $this->page->_User);
     }
+
+    public function testVisitorWhoIsNotSignedInSeesNothing(): void
+    {
+        $this->privacyFilter->_CanViewUser = true;
+
+        $this->presenter->PageLoad(new NullUserSession());
+
+        $this->assertFalse($this->page->_CanViewUser);
+        $this->assertNull($this->page->_User);
+        $this->assertNull($this->page->_Attributes);
+    }
+
+    public function testAdminOnlyAttributesAreHiddenFromRegularUsers(): void
+    {
+        $this->privacyFilter->_CanViewUser = true;
+        $visible = new FakeCustomAttribute(id: 1);
+        $adminOnly = new FakeCustomAttribute(id: 2, adminOnly: true);
+        $this->attributeService->_ByCategory[CustomAttributeCategory::USER] = [$adminOnly, $visible];
+
+        $this->presenter->PageLoad($this->fakeUser);
+
+        $this->assertSame([$visible], $this->page->_Attributes);
+    }
+
+    public function testAdminOnlyAttributesAreShownToAdministrators(): void
+    {
+        $this->privacyFilter->_CanViewUser = true;
+        $attributes = [new FakeCustomAttribute(id: 1), new FakeCustomAttribute(id: 2, adminOnly: true)];
+        $this->attributeService->_ByCategory[CustomAttributeCategory::USER] = $attributes;
+
+        $this->presenter->PageLoad(new FakeUserSession(isAdmin: true));
+
+        $this->assertSame($attributes, $this->page->_Attributes);
+    }
 }
 
 class FakeUserDetailsPopupPage implements IUserDetailsPopupPage
