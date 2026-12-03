@@ -5,6 +5,75 @@
 
 ## v8.0.0 (2026-12-03)
 
+### Security Fixes
+
+This release fixes 11 security advisories. All installations should
+upgrade.
+
+- **GHSA-79c7-2gmx-hm52**: Reservation titles, descriptions and labels were shown without HTML
+  escaping on the reservation pages, the embedded calendar, the monitor display and in notification
+  emails. A user could run a script in the browser of anyone viewing a reservation, or inject HTML
+  into emails. Custom email templates that apply the escape modifier to $Title or $Description
+  should remove it, or these values are encoded twice.
+
+- **GHSA-9chf-f284-rpgh**: Any user could take over another user's reservation, including a
+  recurring series, through the web form or the API. Edit rights are now checked against the stored
+  owner and resources. Resource and schedule admins can no longer change the owner of a
+  reservation.
+
+- **GHSA-gcjq-mq8p-7qj8**: The CSRF token was only checked for POST requests, and some admin pages
+  did not check it at all. A malicious site could make a logged-in administrator delete users,
+  reset passwords or change settings. The token is now required for every page action. Custom
+  scripts, links or bookmarks that call a page with ?action= must send the CSRF token in a POST
+  request.
+
+- **GHSA-fj67-jrmj-fjw6**: With the SAML plugin enabled, anyone able to sign in at the identity
+  provider could get a session as any other account, including an administrator. The account is
+  now taken only from the SAML assertion. Sign-in fails when the assertion carries no username, so
+  check that simplesamlphp.username matches the attribute your identity provider sends.
+
+- **GHSA-h9v8-r4c5-hm9x**: The Google, Microsoft, Keycloak and generic OAuth2 logins did not check
+  the OAuth state, so an attacker could get someone's browser logged in to the attacker's account
+  (login CSRF). Logins now use a session-bound state and PKCE. An OAuth login must start from the
+  LibreBooking login page and be completed within 10 minutes.
+
+- **GHSA-xx5g-jj3g-p2rq**: A guest email address saved through the API could run a script in the
+  browser of anyone opening the reservation, including administrators. Guest addresses are now
+  escaped, and a new guest whose address is not a valid email address is rejected on the web form
+  and the API.
+
+- **GHSA-c9v9-qj65-j326**: The user details popup answered visitors who were not signed in, so
+  names, email addresses and phone numbers of all users could be collected. It now answers
+  signed-in users only. No action is needed.
+
+- **GHSA-5f45-6cmr-86j2**: Users could set their own admin only custom attributes through the
+  profile page, registration or the account API. These values are now ignored unless an
+  administrator sets them. Values saved before the upgrade are not changed, so review them if you
+  rely on these attributes.
+
+- **GHSA-mv7j-pm32-cf4c**: The guest invitation page, which needs no login, let anyone who knew a
+  reference number add any registered user to a reservation, and it ignored the guest participation
+  settings. Only invited guests can now answer an invitation. No action is needed.
+
+- **GHSA-f493-m8m3-w762**: Temporary passwords and password salts were generated with a predictable
+  random number generator. They now use a cryptographically secure generator. Existing passwords
+  keep working and no action is needed.
+
+- **GHSA-jm36-8q5v-hqqv**: A user without permission on a resource could read reservation details
+  through the PDF data, the calendar export, the attribute endpoints, reservation labels and the
+  API. One visibility rule now applies everywhere. A calendar link opened without signing in shows
+  only the time and the resource, and labels and the API hide private and admin only attribute
+  values.
+
+### Breaking Changes
+
+- PHP 8.2 and 8.3 are no longer supported. Upgrade to PHP 8.4 or newer before installing this
+  release.
+
+- **auth**: The Moodle authentication plugin is removed. Sites with plugins.authentication set to
+  Moodle fall back to the built-in database authentication and should switch to MoodleAdv. MoodleAdv
+  does not provide the session-cookie single sign-on this plugin had.
+
 ### Bug Fixes
 
 - Replace is_a() with instanceof to avoid PHP 8.6 deprecation
