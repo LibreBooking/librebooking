@@ -2,6 +2,8 @@
 
 class PasswordEncryption
 {
+    public const SALT_BYTE_LENGTH = 16;
+
     /**
      * @internal only for testing, use EncryptPassword
      * @param $password
@@ -25,9 +27,16 @@ class PasswordEncryption
         return new EncryptedPassword($encrypted, $salt);
     }
 
+    /**
+     * A salt must not be predictable, so it comes from the cryptographically
+     * secure generator. It is hex encoded, so the salt is twice this many
+     * characters.
+     *
+     * @return string
+     */
     public function Salt()
     {
-        return substr(str_pad(dechex(mt_rand()), 8, '0', STR_PAD_LEFT), -8);
+        return bin2hex(string: random_bytes(length: self::SALT_BYTE_LENGTH));
     }
 }
 

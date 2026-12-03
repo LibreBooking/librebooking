@@ -36,6 +36,9 @@ class PasswordMigration
 
 class Password implements IPassword
 {
+    public const RANDOM_LENGTH = 10;
+    public const RANDOM_CHARACTERS = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ@#$%';
+
     /**
      * @internal
      * @var null|string
@@ -98,22 +101,20 @@ class Password implements IPassword
     }
 
     /**
-     * @static
-     * @return string
+     * Generated passwords are live credentials, so the characters come from
+     * the cryptographically secure generator.
      */
-    public static function GenerateRandom()
+    public static function GenerateRandom(): string
     {
         if (self::$_Random != null) {
             return self::$_Random;
         }
 
-        $length = 10;
-        $characters = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ@#$%';
         $password = '';
-        $max = strlen($characters) - 1;
+        $max = strlen(string: self::RANDOM_CHARACTERS) - 1;
 
-        for ($i = 0; $i < $length; $i++) {
-            $password .= $characters[mt_rand(0, $max)];
+        for ($i = 0; $i < self::RANDOM_LENGTH; $i++) {
+            $password .= self::RANDOM_CHARACTERS[random_int(min: 0, max: $max)];
         }
 
         return $password;
