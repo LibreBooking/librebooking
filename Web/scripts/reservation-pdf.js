@@ -5,6 +5,22 @@
     return window.ReservationPdfConfig || null;
   }
 
+  /**
+   * Custom attribute labels and values are stored HTML-encoded (Server::GetForm
+   * runs htmlspecialchars), so "377-264's" arrives as "377-264&#039;s". pdfmake
+   * draws plain text, so decode the entities before handing it the text.
+   *
+   * Safe by construction: a <textarea> parses what it is given as RCDATA, so
+   * entities are decoded but no markup becomes elements, and the element is
+   * never attached to the page. The result must only ever reach pdfmake as
+   * text, never an HTML sink (innerHTML and the like).
+   */
+  function decodeHtmlEntities(text) {
+    const textarea = document.createElement('textarea');
+    textarea.innerHTML = text == null ? '' : String(text);
+    return textarea.value;
+  }
+
   function getCheckboxAttributeType(config) {
     return Number(config.customAttributeTypeCheckbox);
   }
@@ -269,18 +285,20 @@
 
     Object.values(attributesData).forEach((attribute) => {
       const attributeType = Number(attribute[0]);
-      const attributeValue = String(attribute[2] ?? '').toLowerCase();
-      const isChecked = attributeValue === '1' || attributeValue === 'true' || attributeValue === 'on';
+      const label = decodeHtmlEntities(attribute[1]);
+      const value = decodeHtmlEntities(attribute[2]);
+      const normalizedValue = value.toLowerCase();
+      const isChecked = normalizedValue === '1' || normalizedValue === 'true' || normalizedValue === 'on';
 
       if (attributeType === checkboxAttributeType) {
         attributesBody.push([
-          pdfCell(attribute[1], 'labelCell'),
+          pdfCell(label, 'labelCell'),
           pdfCell(isChecked ? 'X' : '', 'valueCell', { alignment: 'left' }),
         ]);
         return;
       }
 
-      attributesBody.push([pdfCell(attribute[1], 'labelCell'), pdfCell(attribute[2], 'valueCell')]);
+      attributesBody.push([pdfCell(label, 'labelCell'), pdfCell(value, 'valueCell')]);
     });
 
     return pdfTable(attributesBody, [220, '*'], 1);
