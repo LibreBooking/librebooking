@@ -112,9 +112,9 @@ class ResourceRepository implements IResourceRepository
      * Gets the resource IDs that the logged in user has permissions (full access and view only permissions)
      * This is used to block a user from seeing a resource if they don't have permissions to it.
      */
-    public function GetUserResourceIdList()
+    public function GetUserResourceIdList(?UserSession $userSession = null)
     {
-        $userSession = ServiceLocator::GetUserSession();
+        $userSession ??= ServiceLocator::GetUserSession();
         if (is_null($userSession)) {
             return [];
         }
@@ -126,11 +126,19 @@ class ResourceRepository implements IResourceRepository
 
 
         if ($userSession->IsResourceAdmin) {
-            $resourceIds = $this->GetResourceAdminResourceIds(userId: $userSession->UserId, resourceIds: $resourceIds);
+            $resourceIds = $this->GetResourceAdminResourceIds(
+                userId: $userSession->UserId,
+                resourceIds: $resourceIds,
+                userSession: $userSession
+            );
         }
 
         if ($userSession->IsScheduleAdmin) {
-            $resourceIds = $this->GetScheduleAdminResourceIds(userId: $userSession->UserId, resourceIds: $resourceIds);
+            $resourceIds = $this->GetScheduleAdminResourceIds(
+                userId: $userSession->UserId,
+                resourceIds: $resourceIds,
+                userSession: $userSession
+            );
         }
         return $resourceIds;
     }
@@ -492,9 +500,9 @@ class ResourceRepository implements IResourceRepository
     /**
      * Gets the resource ids that are under the responsability of the given resource user groups
      */
-    public function GetResourceAdminResourceIds($userId, $resourceIds = [])
+    public function GetResourceAdminResourceIds($userId, $resourceIds = [], ?UserSession $userSession = null)
     {
-        $userSession = ServiceLocator::GetUserSession();
+        $userSession ??= ServiceLocator::GetUserSession();
         if (is_null($userSession)) {
             return $resourceIds;
         }
@@ -517,9 +525,9 @@ class ResourceRepository implements IResourceRepository
     /**
      * Gets the resource ids that are under the responsability of the given schedule user groups
      */
-    public function GetScheduleAdminResourceIds($userId, $resourceIds = [])
+    public function GetScheduleAdminResourceIds($userId, $resourceIds = [], ?UserSession $userSession = null)
     {
-        $userSession = ServiceLocator::GetUserSession();
+        $userSession ??= ServiceLocator::GetUserSession();
         if (is_null($userSession)) {
             return $resourceIds;
         }

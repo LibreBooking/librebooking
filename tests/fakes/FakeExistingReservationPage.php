@@ -11,8 +11,16 @@ class FakeExistingReservationPage extends FakePageBase implements IExistingReser
     public $_AutoReleaseMinutes = null;
     public $_IsUnavailable = false;
 
-    public function BindViewableResourceReservations($resourceIds)
+    public ?bool $_CanViewReservation = null;
+
+    /**
+     * @var int|null the error the page was redirected to, if any
+     */
+    public $_RedirectedToError = null;
+
+    public function SetCanViewReservation($canViewReservation)
     {
+        $this->_CanViewReservation = $canViewReservation;
     }
 
     public function GetReferenceNumber()
@@ -116,6 +124,7 @@ class FakeExistingReservationPage extends FakePageBase implements IExistingReser
 
     public function RedirectToError($errorMessageId = ErrorMessages::UNKNOWN_ERROR, $lastPage = '')
     {
+        $this->_RedirectedToError = $errorMessageId;
     }
 
     public function IsPostBack()

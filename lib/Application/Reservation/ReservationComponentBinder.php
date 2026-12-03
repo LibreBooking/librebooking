@@ -245,16 +245,21 @@ class ReservationDetailsBinder implements IReservationComponentBinder
      */
     private $privacyFilter;
 
+    private IReservationVisibility $reservationVisibility;
+
     public function __construct(
         IReservationAuthorization $reservationAuthorization,
         IExistingReservationPage $page,
         ReservationView $reservationView,
-        IPrivacyFilter $privacyFilter
+        IPrivacyFilter $privacyFilter,
+        ?IReservationVisibility $reservationVisibility = null
     ) {
         $this->reservationAuthorization = $reservationAuthorization;
         $this->page = $page;
         $this->reservationView = $reservationView;
         $this->privacyFilter = $privacyFilter;
+        $this->reservationVisibility = $reservationVisibility
+            ?? new ReservationVisibility(reservationAuthorization: $reservationAuthorization);
     }
 
     public function Bind(IReservationComponentInitializer $initializer)
@@ -296,7 +301,12 @@ class ReservationDetailsBinder implements IReservationComponentBinder
 
         $this->page->SetCurrentUserParticipating($this->IsCurrentUserParticipating($currentUser->UserId));
         $this->page->SetCurrentUserInvited($this->IsCurrentUserInvited($currentUser->UserId));
-        $this->UserResourcePermissions($currentUser->UserId);
+        $this->page->SetCanViewReservation(
+            canViewReservation: $this->reservationVisibility->CanView(
+                reservation: $this->reservationView,
+                user: $currentUser
+            )
+        );
 
         $this->page->SetCanAlterParticipation($this->reservationView->EndDate->GreaterThan(Date::Now()));
 
@@ -378,29 +388,5 @@ class ReservationDetailsBinder implements IReservationComponentBinder
             $minAutoReleaseMinutes = $this->reservationView->AutoReleaseMinutes();
         }
         $this->page->SetAutoReleaseMinutes($minAutoReleaseMinutes);
-    }
-
-    /**
-     * Gets the resources the user has permissions (full access and view only permissions)
-     * This is used to block a user from seeing reservation details if he has no permissions to it's resources
-     */
-    private function UserResourcePermissions($userId)
-    {
-        $resourceRepo = new ResourceRepository();
-        $resourceIds = [];
-
-        $resourceIds = $resourceRepo->GetUserResourcePermissions($userId);
-
-        $resourceIds = $resourceRepo->GetUserGroupResourcePermissions($userId, $resourceIds);
-
-        if (ServiceLocator::GetServer()->GetUserSession()->IsResourceAdmin) {
-            $resourceIds = $resourceRepo->GetResourceAdminResourceIds($userId, $resourceIds);
-        }
-
-        if (ServiceLocator::GetServer()->GetUserSession()->IsScheduleAdmin) {
-            $resourceIds = $resourceRepo->GetScheduleAdminResourceIds($userId, $resourceIds);
-        }
-
-        $this->page->BindViewableResourceReservations($resourceIds);
     }
 }

@@ -46,7 +46,7 @@ class FakeResourceRepository implements IResourceRepository
         return [];
     }
 
-    public function GetUserResourceIdList(): array
+    public function GetUserResourceIdList(?UserSession $userSession = null): array
     {
         return [];
     }
@@ -64,11 +64,11 @@ class FakeResourceRepository implements IResourceRepository
     {
     }
 
-    public function GetResourceAdminResourceIds($userId, $resourceIds = [])
+    public function GetResourceAdminResourceIds($userId, $resourceIds = [], ?UserSession $userSession = null)
     {
     }
 
-    public function GetScheduleAdminResourceIds($userId, $resourceIds = [])
+    public function GetScheduleAdminResourceIds($userId, $resourceIds = [], ?UserSession $userSession = null)
     {
     }
 

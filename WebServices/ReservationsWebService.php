@@ -79,7 +79,7 @@ class ReservationsWebService
         if ($userSession->IsAdmin) {
             $reservations = $allReservations;
         } else {
-            $allowedResourceIds = $this->GetResourceRepository()->GetUserResourceIdList();
+            $allowedResourceIds = $this->GetResourceRepository()->GetUserResourceIdList(userSession: $userSession);
             $reservations = [];
             foreach ($allReservations as $reservation) {
                 if (in_array($reservation->ResourceId, $allowedResourceIds)) {
@@ -136,29 +136,16 @@ class ReservationsWebService
     }
 
     /**
-     * Mirrors the web reservation view (tpl/Reservation/view.tpl): admins,
-     * the owner, participants, invitees, and users with access to the
-     * primary resource or any additional resource may view the reservation.
+     * The same rule as the web pages: see ReservationVisibility.
      */
     private function CanViewReservation(ReservationView $reservation): bool
     {
-        $userSession = $this->server->GetSession();
-        if ($userSession->IsAdmin || $reservation->OwnerId == $userSession->UserId) {
-            return true;
-        }
+        $visibility = new ReservationVisibility(
+            reservationAuthorization: $this->reservationAuthorization,
+            resourceRepository: $this->GetResourceRepository()
+        );
 
-        foreach ([$reservation->Participants, $reservation->Invitees] as $users) {
-            foreach ($users as $user) {
-                if ($user->UserId == $userSession->UserId) {
-                    return true;
-                }
-            }
-        }
-
-        $reservationResourceIds = array_merge([$reservation->ResourceId], $reservation->AdditionalResourceIds);
-        $allowedResourceIds = $this->GetResourceRepository()->GetUserResourceIdList();
-
-        return count(array_intersect($reservationResourceIds, $allowedResourceIds)) > 0;
+        return $visibility->CanView(reservation: $reservation, user: $this->server->GetSession());
     }
 
     /**

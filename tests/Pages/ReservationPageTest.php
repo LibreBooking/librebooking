@@ -2,10 +2,19 @@
 
 declare(strict_types=1);
 
+use PHPUnit\Framework\Attributes\DataProvider;
+
 require_once(ROOT_DIR . 'Pages/Reservation/ReservationPage.php');
 
 class ReservationPageTest extends TestBase
 {
+    private const PARTICIPANT_ID = 10;
+    private const INVITEE_ID = 11;
+    private const ACCESSORY_ID = 1;
+    private const ACCESSORY_QUANTITY = 2;
+    private const ATTACHMENT_ID = 1;
+    private const SERIES_ID = 2;
+
     public function setUp(): void
     {
         parent::setUp();
@@ -18,6 +27,8 @@ class ReservationPageTest extends TestBase
     {
         $page = new TestableReservationPage();
         $page->Set('AppTitle', 'Libre <Booking> & "PDF"');
+        $page->Set(var: 'ShowReservationDetails', value: true);
+        $page->Set(var: 'ShowUserDetails', value: true);
         $page->Set('ReferenceNumber', 'rn-1');
         // Accented strings exercise Unicode behavior for HTML decoding and JSON encoding.
         $page->Set('ReservationUserName', 'Ren&eacute;e O&#039;Connor');
@@ -48,6 +59,107 @@ class ReservationPageTest extends TestBase
         $this->assertSame('Description & details', $config['reservationDescription']);
         $this->assertTrue($config['showTermsAcceptance']);
         $this->assertSame(CustomAttributeTypes::CHECKBOX, $config['customAttributeTypeCheckbox']);
+    }
+
+    /**
+     * @return array<string, array{0: bool, 1: bool, 2: bool, 3: bool, 4: bool, 5: bool, 6: bool, 7: bool}>
+     *         can view the reservation, privacy shows details, privacy shows users,
+     *         participation is shown, participation is allowed, then whether
+     *         details, the owner and the participants are expected in the config
+     */
+    public static function restrictedDataCases(): array
+    {
+        return [
+            'everything allowed' => [true, true, true, true, true, true, true, true],
+            'no permission on the reservation' => [false, true, true, true, true, false, false, false],
+            'privacy hides the details' => [true, false, true, true, true, false, false, false],
+            'privacy hides the users' => [true, true, false, true, true, true, false, false],
+            'participation is not shown' => [true, true, true, false, true, true, true, false],
+            'participation is prevented' => [true, true, true, true, false, true, true, false],
+        ];
+    }
+
+    #[DataProvider('restrictedDataCases')]
+    public function testReservationPdfConfigOnlyHoldsWhatThePageShows(
+        bool $canViewReservation,
+        bool $showReservationDetails,
+        bool $showUserDetails,
+        bool $showParticipation,
+        bool $allowParticipation,
+        bool $expectsDetails,
+        bool $expectsOwner,
+        bool $expectsParticipants
+    ): void {
+        $page = new TestableReservationPage();
+        $page->SetCanViewReservationForTest(canViewReservation: $canViewReservation);
+        $page->Set(var: 'ShowReservationDetails', value: $showReservationDetails);
+        $page->Set(var: 'ShowUserDetails', value: $showUserDetails);
+        $page->Set(var: 'ShowParticipation', value: $showParticipation);
+        $page->Set(var: 'AllowParticipation', value: $allowParticipation);
+        $page->Set(var: 'RemindersEnabled', value: true);
+        $page->Set(var: 'ReservationUserName', value: 'Olivia Owner (owner@example.com)');
+        $page->Set(var: 'ReservationTitle', value: 'Secret title');
+        $page->Set(var: 'Description', value: 'Secret description');
+        $page->Set(var: 'Participants', value: [
+            new ReservationUserView(
+                userId: self::PARTICIPANT_ID,
+                firstName: 'Paula',
+                lastName: 'Participant',
+                email: 'paula@example.com',
+                levelId: ReservationUserLevel::PARTICIPANT
+            ),
+        ]);
+        $page->Set(var: 'Invitees', value: [
+            new ReservationUserView(
+                userId: self::INVITEE_ID,
+                firstName: 'Ivan',
+                lastName: 'Invitee',
+                email: 'ivan@example.com',
+                levelId: ReservationUserLevel::INVITEE
+            ),
+        ]);
+        $page->Set(var: 'Accessories', value: [
+            new ReservationAccessory(
+                accessoryId: self::ACCESSORY_ID,
+                quantityReserved: self::ACCESSORY_QUANTITY,
+                accessoryName: 'Secret projector'
+            ),
+        ]);
+        $page->Set(var: 'Attachments', value: [
+            new ReservationAttachmentView(
+                fileId: self::ATTACHMENT_ID,
+                seriesId: self::SERIES_ID,
+                fileName: 'secret-file.pdf'
+            ),
+        ]);
+        $page->Set(var: 'ReminderTimeStart', value: '15');
+        $page->Set(var: 'ReminderIntervalStart', value: 'minutes');
+        $page->Set(var: 'Resource', value: new ReservationPagePdfConfigResource());
+        $page->Set(var: 'RepeatOptions', value: [
+            RepeatType::None => ['key' => 'DoesNotRepeat', 'everyKey' => ''],
+        ]);
+        $page->Set(var: 'RepeatType', value: RepeatType::None);
+
+        $json = $page->BuildReservationPdfConfigJson();
+        $config = json_decode(json: $json, associative: true, flags: JSON_THROW_ON_ERROR);
+
+        $this->assertSame($expectsDetails ? 'Secret title' : '', $config['reservationTitle']);
+        $this->assertSame($expectsDetails ? 'Secret description' : '', $config['reservationDescription']);
+        $this->assertSame($expectsDetails, str_contains(haystack: $json, needle: 'Secret projector'));
+        $this->assertSame($expectsDetails, str_contains(haystack: $json, needle: 'secret-file.pdf'));
+        $this->assertCount($expectsDetails ? 1 : 0, $config['reminders']);
+        $this->assertSame($expectsDetails, $config['showAccessories']);
+
+        $this->assertSame($expectsOwner, $config['showUserDetailsAndReservationDetails']);
+        $this->assertSame($expectsOwner, str_contains(haystack: $json, needle: 'owner@example.com'));
+
+        $this->assertSame($expectsParticipants, $config['showParticipants']);
+        $this->assertSame($expectsParticipants, $config['showInvitees']);
+        $this->assertSame($expectsParticipants, str_contains(haystack: $json, needle: 'paula@example.com'));
+        $this->assertSame($expectsParticipants, str_contains(haystack: $json, needle: 'ivan@example.com'));
+
+        // the page shows the resource to everyone
+        $this->assertSame('Conference Room', $config['resources'][0]['name']);
     }
 
     public function testReservationPdfConfigKeepsSmartyFormattingBehavior(): void
@@ -108,6 +220,11 @@ class ReservationPageTest extends TestBase
 
 class TestableReservationPage extends ReservationPage
 {
+    public function SetCanViewReservationForTest(bool $canViewReservation): void
+    {
+        $this->canViewReservation = $canViewReservation;
+    }
+
     public function BuildReservationPdfConfigJson(): string
     {
         $method = new ReflectionMethod(ReservationPage::class, 'SetReservationPdfConfig');

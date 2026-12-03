@@ -3,19 +3,13 @@
     <div id="reservation-box" class="card shadow readonly">
         <div id="reservationFormDiv" class="card-body">
             <div class="row">
-                {*CHECK IF USER HAS PERMISSIONS TO THE RESOURCES OF THE RESERVATIONS, HIDE DETAILS IF HE DOESN'T HAVE PERMISSIONS TO ALL OF THEM*}
-                {assign var=isResourcePermitted value=in_array($ResourceId,$CanViewResourceReservations)}
-                {foreach from=$AdditionalResourceIds item=checkAditionalResourcePermissionsId}
-                    {if in_array($checkAditionalResourcePermissionsId, $CanViewResourceReservations)}
-                        {assign var=isResourcePermitted value=true}
-                        {break};
-                    {/if}
-                {{/foreach}}
-                {*HOWEVER THE USER CAN SEE THE RESERVATION IF HE IS A OWNER, PARTICIPANT OR INVITEE*}
-                {if $isResourcePermitted == false}
-                    {if $UserId == ServiceLocator::GetServer()->GetUserSession()->UserId || $IAmParticipating || $IAmInvited}
-                        {assign var=isResourcePermitted value=true}
-                    {/if}
+                {*Whether the user may view the reservation is decided once, on the server: see ReservationVisibility.
+                The PDF data, the calendar export and the attributes use the same decision.*}
+                {assign var=isResourcePermitted value=$CanViewReservation|default:false}
+                {*The owner's id is only put in the page when the owner is shown.*}
+                {assign var=showOwner value=false}
+                {if $ShowUserDetails && $ShowReservationDetails && $isResourcePermitted}
+                    {assign var=showOwner value=true}
                 {/if}
 
                 {assign var="detailsCol" value="col-12"}
@@ -29,7 +23,7 @@
                 <div id="reservationDetails" class="{$detailsCol}">
                     <div class="col-12">
                         <label class="fw-bold">{translate key='User'}</label>
-                        {if $ShowUserDetails && $ShowReservationDetails && $isResourcePermitted}
+                        {if $showOwner}
                             <a href="#" class="bindableUser link-primary" data-userid="{$UserId}">{$ReservationUserName|escape:'html':'UTF-8':false}</a>
                             <input id="userId" type="hidden" value="{$UserId}" />
                         {else}
@@ -358,7 +352,8 @@
             <input type="hidden" {formname key=BEGIN_PERIOD} value="{$SelectedStart->Begin()}" />
             <input type="hidden" {formname key=END_DATE} value="{formatdate date=$EndDate key=system}" />
             <input type="hidden" {formname key=END_PERIOD} value="{$SelectedEnd->End()}" />
-            <input type="hidden" {formname key=USER_ID} value="{$UserId}" />
+            {*Of the actions this form is posted to, only the wait list reads the user id, and it is for the person viewing the reservation.*}
+            <input type="hidden" {formname key=USER_ID} value="{ServiceLocator::GetServer()->GetUserSession()->UserId}" />
             <input type="hidden" {formname key=RESOURCE_ID} value="{$ResourceId}" />
             {csrf_token}
         </form>
@@ -419,7 +414,7 @@
             waitlistUrl: 'ajax/reservation_waitlist.php',
         };
         var reservation = new Reservation(reservationOpts);
-        reservation.init('{$UserId}',
+        reservation.init('{if $showOwner}{$UserId}{/if}',
             '{format_date date=$StartDate key=system_datetime timezone=$Timezone}',
             '{format_date date=$EndDate key=system_datetime timezone=$Timezone}'
         );
