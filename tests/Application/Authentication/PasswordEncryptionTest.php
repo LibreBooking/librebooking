@@ -18,4 +18,22 @@ class PasswordEncryptionTest extends TestBase
 
         $this->assertEquals($expectedEncryptedPassword, $actualEncryptedPassword, 'Password was not encrypted correctly');
     }
+
+    public function testSaltIsRandomHexOfTheConfiguredLength(): void
+    {
+        $encryption = new PasswordEncryption();
+        $hexCharacters = PasswordEncryption::SALT_BYTE_LENGTH * 2;
+
+        $salt = $encryption->Salt();
+
+        $this->assertMatchesRegularExpression('/^[0-9a-f]{' . $hexCharacters . '}$/', $salt);
+        $this->assertNotSame($salt, $encryption->Salt());
+    }
+
+    public function testSaltFitsTheDatabaseColumn(): void
+    {
+        $saltColumnLength = 85;
+
+        $this->assertLessThanOrEqual($saltColumnLength, strlen((new PasswordEncryption())->Salt()));
+    }
 }
