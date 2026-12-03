@@ -50,7 +50,10 @@ class ServiceLocator
         return self::$_apiServer;
     }
 
-    public static function SetApiServer(IRestServer $apiServer)
+    /**
+     * @param IRestServer|null $apiServer null when the request is not an API request
+     */
+    public static function SetApiServer(?IRestServer $apiServer)
     {
         self::$_apiServer = $apiServer;
     }
@@ -112,18 +115,24 @@ class ServiceLocator
         self::$_fileSystem = $fileSystem;
     }
 
+    /**
+     * The user of the current request. An API request is made by the user its
+     * token belongs to, or by nobody until it is authenticated: a browser
+     * session cookie sent along with it is never used.
+     */
     public static function GetUserSession(): UserSession|null
     {
+        if (!is_null(self::$_apiServer)) {
+            return self::$_apiServer->GetSession();
+        }
         if (!is_null(self::$_server)) {
             $userSession = self::$_server->GetUserSession();
             if (!$userSession instanceof NullUserSession) {
                 return $userSession;
             }
         }
-        if (is_null(self::$_apiServer)) {
-            return null;
-        }
-        return self::$_apiServer->GetSession();
+
+        return null;
     }
 
 }
