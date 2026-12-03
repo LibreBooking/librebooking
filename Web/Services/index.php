@@ -73,7 +73,9 @@ $app->hook('slim.before.dispatch', function () use ($app, $server, $registry) {
             );
         }
 
-        $userSession = ServiceLocator::GetUserSession();
+        // The user the token belongs to, set by HandleSecureRequest above. A
+        // browser session sent along with the request is not the API user.
+        $userSession = $server->GetSession();
         // Admin users can always use the API
         if ($userSession->IsAdmin) {
             return;

@@ -29,7 +29,7 @@ class FakeRestServer implements IRestServer
     public $_Url;
 
     /**
-     * @var WebServiceUserSession
+     * @var WebServiceUserSession|null null until the request is authenticated
      */
     public $session;
 
