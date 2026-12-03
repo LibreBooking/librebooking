@@ -422,7 +422,7 @@ class Reservation
         $newInvitees = [];
 
         foreach ($this->_invitedGuests as $invitee) {
-            if ($invitee != $email) {
+            if ($invitee !== $email) {
                 $newInvitees[] = $invitee;
             }
         }
@@ -577,7 +577,7 @@ class Reservation
      */
     public function AcceptGuestInvitation($email)
     {
-        if (in_array($email, $this->_invitedGuests)) {
+        if (in_array(needle: $email, haystack: $this->_invitedGuests, strict: true)) {
             $this->addedParticipatingGuests[] = $email;
             $this->_participatingGuests[] = $email;
             $this->removedInvitedGuests[] = $email;
@@ -594,7 +594,7 @@ class Reservation
      */
     public function DeclineGuestInvitation($email)
     {
-        if (in_array($email, $this->_invitedGuests)) {
+        if (in_array(needle: $email, haystack: $this->_invitedGuests, strict: true)) {
             $this->removedInvitedGuests[] = $email;
             return true;
         }

@@ -6,6 +6,11 @@ require_once(ROOT_DIR . 'Domain/namespace.php');
 
 class ExistingReservationTest extends TestBase
 {
+    /**
+     * A user who is not the owner of the series the builder creates.
+     */
+    private const GUEST_ACCOUNT_ID = 55;
+
     public function setUp(): void
     {
         parent::setup();
@@ -723,7 +728,7 @@ class ExistingReservationTest extends TestBase
     public function testAcceptsAsUserInvitesForEachInstance()
     {
         $invitedEmail = 'invited@email.com';
-        $user = new FakeUser(1);
+        $user = new FakeUser(self::GUEST_ACCOUNT_ID);
 
         $r1 = new TestReservation();
         $r1->WithInvitedGuest($invitedEmail);
@@ -755,7 +760,108 @@ class ExistingReservationTest extends TestBase
 
         $this->assertTrue(in_array(new InstanceUpdatedEvent($r1, $series), $events));
         $this->assertTrue(in_array(new InstanceUpdatedEvent($r2, $series), $events));
-        $this->assertFalse(!in_array(new InstanceUpdatedEvent($r3, $series), $events));
+        $this->assertFalse(in_array(new InstanceUpdatedEvent($r3, $series), $events));
+        $this->assertNotContains($user->Id(), $r3->AddedParticipants());
+        $this->assertNotContains($user->Id(), $r3->Participants());
+    }
+
+    public function testDoesNotAcceptAsUserWhenTheAddressWasNotInvited(): void
+    {
+        $user = new FakeUser(self::GUEST_ACCOUNT_ID);
+
+        $reservation = new TestReservation();
+        $reservation->WithInvitedGuest('someone@else.com');
+        $reservation->SetReservationId(100);
+
+        $builder = new ExistingReservationSeriesBuilder();
+        $builder->WithInstance($reservation);
+        $series = $builder->Build();
+        $eventsBefore = $series->GetEvents();
+
+        $wasInvited = $series->AcceptGuestAsUserInvitation('not.invited@email.com', $user);
+
+        $this->assertFalse($wasInvited);
+        $this->assertNotContains($user->Id(), $reservation->Participants());
+        $this->assertNotContains($user->Id(), $reservation->Invitees());
+        $this->assertSame(['someone@else.com'], $reservation->InvitedGuests());
+        $this->assertEquals($eventsBefore, $series->GetEvents());
+    }
+
+    public function testOwnerAcceptingAsUserKeepsTheOwnerRole(): void
+    {
+        $invitedEmail = 'owner@email.com';
+        $owner = new FakeUser(1);
+
+        $reservation = new TestReservation();
+        $reservation->WithInvitedGuest($invitedEmail);
+        $reservation->SetReservationId(100);
+
+        $builder = new ExistingReservationSeriesBuilder();
+        $builder->WithInstance($reservation);
+        $series = $builder->Build();
+        $series->WithOwner($owner->Id());
+
+        $wasInvited = $series->AcceptGuestAsUserInvitation($invitedEmail, $owner);
+
+        $this->assertTrue($wasInvited);
+        $this->assertContains($invitedEmail, $reservation->RemovedInvitedGuests());
+        // The repository deletes the user's row for every removed invitee or
+        // participant, and inserts one for every added participant. None of
+        // these may name the owner, or the owner row would be replaced.
+        $this->assertSame([], $reservation->RemovedInvitees());
+        $this->assertSame([], $reservation->RemovedParticipants());
+        $this->assertSame([], $reservation->AddedParticipants());
+        $this->assertSame([], $reservation->AddedInvitees());
+        $this->assertSame([], $reservation->Participants());
+        $this->assertSame([], $reservation->Invitees());
+    }
+
+    public function testAcceptingAsUserWhoIsAlreadyAnInviteeDoesNotInviteThemTwice(): void
+    {
+        $invitedEmail = 'invited@email.com';
+        $user = new FakeUser(userId: self::GUEST_ACCOUNT_ID);
+
+        $reservation = new TestReservation();
+        $reservation->WithInvitedGuest(guest: $invitedEmail);
+        $reservation->WithInvitee(inviteeId: $user->Id());
+        $reservation->SetReservationId(reservationId: 100);
+
+        $builder = new ExistingReservationSeriesBuilder();
+        $builder->WithInstance(reservation: $reservation);
+        $series = $builder->Build();
+
+        $wasInvited = $series->AcceptGuestAsUserInvitation(email: $invitedEmail, user: $user);
+
+        $this->assertTrue($wasInvited);
+        $this->assertContains($invitedEmail, $reservation->RemovedInvitedGuests());
+        // The existing invitation is accepted: no second one is created.
+        $this->assertSame([$user->Id()], $reservation->Invitees());
+        $this->assertSame([], $reservation->AddedInvitees());
+        $this->assertSame([$user->Id()], $reservation->RemovedInvitees());
+        $this->assertSame([$user->Id()], $reservation->AddedParticipants());
+        $this->assertSame([$user->Id()], $reservation->Participants());
+    }
+
+    public function testAcceptingAsUserDoesNotAddAParticipantTwice(): void
+    {
+        $invitedEmail = 'invited@email.com';
+        $user = new FakeUser(self::GUEST_ACCOUNT_ID);
+
+        $reservation = new TestReservation();
+        $reservation->WithInvitedGuest($invitedEmail);
+        $reservation->WithParticipant($user->Id());
+        $reservation->SetReservationId(100);
+
+        $builder = new ExistingReservationSeriesBuilder();
+        $builder->WithInstance($reservation);
+        $series = $builder->Build();
+
+        $wasInvited = $series->AcceptGuestAsUserInvitation($invitedEmail, $user);
+
+        $this->assertTrue($wasInvited);
+        $this->assertContains($invitedEmail, $reservation->RemovedInvitedGuests());
+        $this->assertSame([], $reservation->AddedParticipants());
+        $this->assertSame([$user->Id()], $reservation->Participants());
     }
 
     public function testDeclinesAsGuestInvitesForEachInstance()
