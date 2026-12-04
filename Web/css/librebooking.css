@@ -443,12 +443,8 @@ span.searchclear-label {
 }
 
 #resourceGroupsContainer {
-  display: none;
   width: 200px;
-  height: 300px;
-  z-index: 200;
-  position: absolute;
-  overflow: scroll;
+  max-height: 300px;
 }
 
 .dropzone {

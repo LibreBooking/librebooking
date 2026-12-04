@@ -1,12 +1,12 @@
 <div class="row form-inline">
     <div id="filter" class="text-center">
 
-        {if isset($GroupName) && $GroupName}
-            <span class="groupName fw-bold fs-5">{$GroupName}</span>
-        {else}
-            <div class="d-flex justify-content-center align-items-center">
+        <div class="d-flex justify-content-center align-items-center">
+            {if isset($GroupName) && $GroupName}
+                <span class="groupName fw-bold fs-5">{$GroupName}</span>
+            {else}
                 <div>{indicator id=loadingIndicator}</div>
-                <label class="fw-bold me-2" for="calendarFilter">{translate key="ChangeCalendar"}</label>
+                <label class="visually-hidden" for="calendarFilter">{translate key="ChangeCalendar"}</label>
                 <select id="calendarFilter" class="form-select w-auto">
                     {foreach from=$filters->GetFilters() item=filter}
                         <option value="s{$filter->Id()}" class="schedule" {if $filter->Selected()}selected="selected" {/if}>
@@ -16,14 +16,16 @@
                                 {/if}>{$subfilter->Name()}</option>
                         {/foreach}
                     {/foreach}
-                {/if}
-            </select>
-            <a href="#" id="showResourceGroups" class="link-primary ms-1">{translate key=ResourceGroups}</a>
+                </select>
+            {/if}
+            <div class="dropdown">
+                <a href="#" id="showResourceGroups" class="link-primary ms-1 d-none" role="button" data-bs-toggle="dropdown"
+                    data-bs-auto-close="outside" aria-expanded="false">{translate key=ResourceGroups}</a>
+                <div id="resourceGroupsContainer" class="dropdown-menu overflow-auto text-start p-2">
+                    <div id="resourceGroups"></div>
+                </div>
+            </div>
         </div>
-    </div>
-
-    <div id="resourceGroupsContainer" class="bg-white border rounded pt-2">
-        <div id="resourceGroups"></div>
     </div>
 
 
