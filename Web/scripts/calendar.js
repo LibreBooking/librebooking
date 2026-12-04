@@ -286,26 +286,6 @@ function Calendar(opts) {
       openNewReservation();
     });
 
-    $('#showResourceGroups').click(function (e) {
-      e.preventDefault();
-
-      var resourceGroupsContainer = $('#resourceGroupsContainer');
-
-      if (resourceGroupsContainer.is(':visible')) {
-        resourceGroupsContainer.hide();
-      } else {
-        if (!resourceGroupsContainer.data('positionSet')) {
-          resourceGroupsContainer.position({
-            my: 'left top',
-            at: 'right bottom',
-            of: '#showResourceGroups',
-          });
-        }
-        resourceGroupsContainer.data('positionSet', true);
-        resourceGroupsContainer.show();
-      }
-    });
-
     elements.moveErrorOk.click(function (e) {
       e.preventDefault();
       setDialogVisible(elements.moveErrorDialog, false);
@@ -344,10 +324,11 @@ function Calendar(opts) {
   };
 
   Calendar.prototype.bindResourceGroups = function (resourceGroups, selectedNode) {
-    if (resourceGroups.length == 0) {
-      $('#showResourceGroups').hide();
+    if (resourceGroups.length === 0) {
       return;
     }
+
+    document.getElementById('showResourceGroups').classList.remove('d-none');
 
     // this is copied out of schedule.js, so this needs to be fixed
 
