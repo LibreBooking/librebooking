@@ -19,7 +19,7 @@
         "phpstan/phpstan-phpunit": "^2.1",
         "guzzlehttp/guzzle": "^7.0",
         "vincentlanglet/twig-cs-fixer": "^4.1",
-        "psalm/phar": "^7.16"
+        "psalm/phar": "^7.22"
     },
     "require": {
         "php": ">=8.4",
