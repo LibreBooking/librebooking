@@ -259,8 +259,9 @@ Configuration: `build.xml`
 8. **Single quotes** for strings (unless interpolation is needed)
 9. **Short array syntax** - Use `[]` not `array()`
 10. **No magic numbers** - Use named constants, enums, or class constants instead of raw numeric literals. For example, use `CustomAttributeTypes::CHECKBOX` instead of `4`. Code reviews should flag any unexplained numeric literals as magic numbers
-11. **Named arguments** - Use named arguments for every function or method call you write or modify (e.g. `ReservationSeries::Create(userId: $userId, resource: $resource, ...)`)
+11. **Named arguments** - Use named arguments for every function or method call with two or more arguments that you write or modify (e.g. `ReservationSeries::Create(userId: $userId, resource: $resource, ...)`)
     - This covers new calls in new or existing code, and existing calls whose arguments you change
+    - A call with a single argument may stay positional (e.g. `$this->Get('FieldId')`); naming it is allowed but not required
     - Put one argument per line when the call no longer fits on one line
     - Leave existing calls you do not otherwise touch as they are; do not mass-convert unrelated calls
     - Keep a call positional when the callee requires it:
