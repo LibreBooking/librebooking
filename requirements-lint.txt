@@ -1,2 +1,2 @@
-commitizen==4.20.0
+commitizen==4.20.1
 doc8==2.0.0
