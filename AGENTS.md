@@ -91,7 +91,8 @@ This file contains essential information for AI coding agents working on the Lib
    ```
 
 4. **Set up the database** (if needed):
-   - Use Phing tasks: `composer build` (requires MySQL credentials)
+   - Fresh database: run `database_schema/setup-database.sh`, or use the web
+     installer at `Web/install/`
    - Or manually run SQL scripts in `/database_schema/`
 
 ### Preflight Check
@@ -352,7 +353,8 @@ per-PR tooling changes are needed when adding files there.
 
 - Uses MySQL/MariaDB
 - Entity Relationship Diagram: `docs/source/ERD.svg`
-- Schema management via Phing tasks or manual SQL scripts
+- Schema management via the web installer (`Web/install/`) or manual SQL
+  scripts; Phing only packages releases
 - Migration scripts in `/database_schema/upgrades/`
 
 ## Git Workflow
@@ -599,8 +601,12 @@ adding new Moment.js usage or ad hoc date parsing.
 
 1. Never modify `/database_schema/create-schema.sql` directly
 2. Create upgrade scripts in `/database_schema/upgrades/`
-3. Follow naming convention: `X.Y.Z.sql` (version number)
-4. Use Phing tasks to apply upgrades: `composer build` or phing targets
+3. Follow naming convention: one directory per schema version, `X.Y/`,
+   containing `schema.sql` and `data.sql`
+4. Apply upgrades to an existing database with the web installer
+   (`Web/install/`). There is no command-line upgrade; never run
+   `phing-tasks/UpgradeDbTask.php` against an installed database, because it
+   replays every upgrade script
 
 ### Configuration Changes
 
@@ -876,8 +882,7 @@ tox -e docs                         # Build Sphinx docs
 ./tools/phpdoc                      # Generate API docs
 
 # Database
-composer build -- baseline.db       # Create database
-composer build -- upgrade.db        # Apply upgrades
+./database_schema/setup-database.sh # Create a fresh database (erases existing)
 ```
 
 ## When to Ask for Help
