@@ -227,8 +227,9 @@ If your hosting control panel or DBA already created the database and database
 user, you can skip ``create-db.sql`` and ``create-user.sql`` and start with
 ``create-schema.sql``.
 
-For upgrades, run only the pending scripts from ``database_schema/upgrades/``
-or use the supported upgrade tooling described in the installation guide.
+For upgrades, use the web installer (``Web/install/``), which runs only the
+pending scripts from ``database_schema/upgrades/``, or run those pending
+scripts manually as described in the installation guide.
 
 See :doc:`INSTALLATION`.
 

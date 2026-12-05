@@ -1,6 +1,6 @@
 <?xml version="1.0"?>
 <!-- doc: https://www.phing.info/guide/hlhtml/#d5e653 -->
-<!-- php and mysql command have to be in your PATH -->
+<!-- the php command has to be in your PATH -->
 <project name="librebooking" default="package">
     <property name="packagename" value="librebooking" />
     <property name="build.dir" value="build" />
@@ -8,17 +8,9 @@
     <property name="zipdirectory" value="${build.dir}/zip" />
     <property name="bundle_directory" value="${build.dir}/bundle" />
 
-    <property name="mysql.username" value="test" />
-    <property name="mysql.password" value="test" />
-    <property name="mysql.server" value="127.0.0.1" />
-
-    <property name="mysql.database" value="librebooking" />
-    <property name="sql.file.create.db" value="database_schema/create-db.sql" />
     <property name="sql.file.create.schema" value="database_schema/create-schema.sql" />
-    <!-- <property name="sql.file.create.user" value="database_schema/create-user.sql"/> -->
     <property name="sql.file.data" value="database_schema/create-data.sql" />
     <property name="sql.file.full" value="database_schema/full-install.sql" />
-    <property name="sql.file.test.data" value="database_schema/sample-data-utf8.sql" />
 
     <target name="custom.tasks">
         <!-- <copy todir="${phing.tasks.dir}">
@@ -26,57 +18,6 @@
                 <include name="*.php"/>
             </fileset>
         </copy> -->
-    </target>
-
-    <target name="setup.db" description="setting up the latest version of the database">
-        <if>
-            <equals arg1="${mysql.password}" arg2="" />
-            <then>
-                <input propertyName="mysql.password" defaultValue="" promptChar="?">mysql password</input>
-            </then>
-        </if>
-        <phingcall target="baseline.db">
-            <property name="mysql.password" value="${mysql.password}" />
-        </phingcall>
-        <phingcall target="upgrade.db">
-            <property name="mysql.password" value="${mysql.password}" />
-        </phingcall>
-    </target>
-
-    <target name="baseline.db" description="baseline db">
-        <if>
-            <equals arg1="${mysql.password}" arg2="" />
-            <then>
-                <input propertyName="mysql.password" defaultValue="" promptChar="?">mysql password</input>
-            </then>
-        </if>
-        <echo message="Using MySQL from ${mysql.bin}" />
-        <echo message="Create db file: ${sql.file.create.db}" />
-        <exec command="mysql --user=${mysql.username} --password=${mysql.password} --host=${mysql.server} mysql &lt; ${phing.dir}/${sql.file.create.db}" checkreturn="true" />
-        <echo message="Create schema file: ${sql.file.create.schema}" />
-        <exec command="${mysql.bin}\mysql --user=${mysql.username} --password=${mysql.password} --host=${mysql.server} ${mysql.database} &lt; ${phing.dir}/${sql.file.create.schema}" checkreturn="true" />
-        <!-- <echo message="Create user file: ${sql.file.create.user}"/> -->
-        <!-- <exec command="${mysql.bin}\mysql &#45;&#45;user=${mysql.username} &#45;&#45;password=${mysql.password} &#45;&#45;host=${mysql.server} ${mysql.database} &lt; ${phing.dir}/${sql.file.create.user}" -->
-        <!-- checkreturn="true" -->
-        <!-- dir="${mysql.bin}"/> -->
-    </target>
-
-    <target name="upgrade.db" depends="custom.tasks">
-        <if>
-            <equals arg1="${mysql.password}" arg2="" />
-            <then>
-                <input propertyName="mysql.password" defaultValue="" promptChar="?">mysql password</input>
-            </then>
-        </if>
-        <exec passthru="true" escape="false" command="php ${application.startdir}/phing-tasks/UpgradeDbTask.php
-        ${mysql.username}
-        ${mysql.password}
-        ${mysql.server}
-        ${mysql.database} ${application.startdir}/database_schema" />
-        <echo message="Application data file: ${sql.file.data}" />
-        <exec command="${mysql.bin}\mysql --user=${mysql.username} --password=${mysql.password} --host=${mysql.server} ${mysql.database} &lt; ${application.startdir}/${sql.file.data}" checkreturn="true" dir="${mysql.bin}" />
-        <echo message="Test data file: ${sql.file.test.data}" />
-        <exec command="mysql --user=${mysql.username} --password=${mysql.password} --host=${mysql.server} ${mysql.database} &lt; ${application.startdir}/${sql.file.test.data}" checkreturn="true" passthru="true" dir="${mysql.bin}" />
     </target>
 
     <target name="stage.files">
