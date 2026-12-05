@@ -11,10 +11,21 @@ class InstallationResult
     public $sqlErrorCode;
     public $sqlErrorText;
     public $sqlText;
+    private bool $failed = false;
 
     public function __construct($taskName)
     {
         $this->taskName = $taskName;
+    }
+
+    /**
+     * Marks a step that failed for a reason other than a SQL statement, such
+     * as a check the installer makes before it changes anything.
+     */
+    public function SetFailure(string $message): void
+    {
+        $this->failed = true;
+        $this->sqlErrorText = $message;
     }
 
     public function SetConnectionError()
@@ -38,7 +49,7 @@ class InstallationResult
 
     public function WasSuccessful()
     {
-        return !$this->connectionError && !$this->authError && $this->sqlErrorCode == 0;
+        return !$this->connectionError && !$this->authError && !$this->failed && $this->sqlErrorCode == 0;
     }
 }
 

@@ -21,6 +21,11 @@
 #   CREATE USER 'lbtest'@'127.0.0.1' IDENTIFIED BY 'lbtest';
 #   GRANT ALL ON librebooking_test.* TO 'lbtest'@'localhost', 'lbtest'@'127.0.0.1';
 #
+# The web installer tests use a second database that this script does not
+# touch (LB_TEST_INSTALL_DB_NAME, default librebooking_install_test). To run
+# them, also grant:
+#   GRANT ALL ON librebooking_install_test.* TO 'lbtest'@'localhost', 'lbtest'@'127.0.0.1';
+#
 # Usage:
 #   LB_TEST_DB_USER=lbtest LB_TEST_DB_PASSWORD=lbtest tests/Integration/setup-test-database.sh
 

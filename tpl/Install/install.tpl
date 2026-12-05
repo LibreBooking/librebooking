@@ -74,8 +74,7 @@
 											<input class="form-check-input" type="checkbox" id="create_database"
 												name="create_database" />
 											<label class="form-check-label" for="create_database">{translate key=CreateDatabase}
-												({$dbname})<span
-													class="text-danger fw-bold ms-1">{translate key=DataWipeWarning}</span></label>
+												({$dbname})</label>
 										</div>
 										<div class="form-check">
 											<input class="form-check-input" type="checkbox" id="create_user"

@@ -742,7 +742,13 @@ To run the database tests locally:
    CREATE USER 'lbtest'@'localhost' IDENTIFIED BY 'lbtest';
    CREATE USER 'lbtest'@'127.0.0.1' IDENTIFIED BY 'lbtest';
    GRANT ALL ON librebooking_test.* TO 'lbtest'@'localhost', 'lbtest'@'127.0.0.1';
+   GRANT ALL ON librebooking_install_test.* TO 'lbtest'@'localhost', 'lbtest'@'127.0.0.1';
    ```
+
+   The second database is used by the web installer tests
+   (`tests/Integration/Database/InstallerDatabaseTest.php`), which drop and
+   recreate it for every fresh install they run. Those tests are skipped
+   when the user has no rights on it.
 
 2. Set up the database and run the tests:
 
@@ -753,8 +759,9 @@ To run the database tests locally:
    ```
 
 Optional variables: `LB_TEST_DB_HOST` (default `127.0.0.1`),
-`LB_TEST_DB_NAME` (default `librebooking_test`) and `LB_TEST_DB_PORT`
-(default and only supported value `3306`).
+`LB_TEST_DB_NAME` (default `librebooking_test`), `LB_TEST_DB_PORT`
+(default and only supported value `3306`) and `LB_TEST_INSTALL_DB_NAME`
+(default `librebooking_install_test`; must also end in `_test`).
 
 ### Coverage
 

@@ -196,6 +196,17 @@ This password is required to access the installer.
 Then, navigate to the ``/Web/install`` directory in a web browser and follow
 the on-screen instructions.
 
+The installer only installs into a database that does not exist yet or that
+contains no tables. It never drops or empties an existing database: if the
+database already has tables, the installation is refused and nothing is
+changed.
+
+The "Create the database user" option keeps an account that already exists,
+including its password and the rights it already has, and grants it rights on
+the LibreBooking database. If that existing password differs from the one
+in ``config.php``, the installer stops before it creates any tables. Correct
+one of the two and run the installation again.
+
 .. note::
    Some may see directory permission issues displayed on the page.
    The web server must have write access to ``/librebooking/tpl_c`` and

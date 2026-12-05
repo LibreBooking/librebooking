@@ -17,6 +17,8 @@ class InstallEntryPointTest extends TestCase
 {
     private const PAGE_MARKER = 'id="page-install"';
     private const PASSWORD_PROMPT = 'name="install_password"';
+    private const UNREACHABLE_DATABASE = '127.0.0.1:1';
+    private const INSTALLER_RAN_MARKER = 'Connecting to ' . self::UNREACHABLE_DATABASE;
 
     public function setUp(): void
     {
@@ -32,7 +34,8 @@ class InstallEntryPointTest extends TestCase
         $output = $this->runEntryPoint(['run_install' => '1', 'create_database' => '1']);
 
         $this->assertInstallPasswordPromptShown($output);
-        $this->assertStringNotContainsString('create-db.sql', $output, 'The installer must not run');
+        // A run against the unreachable database would report its failed connection.
+        $this->assertStringNotContainsString(self::INSTALLER_RAN_MARKER, $output, 'The installer must not run');
     }
 
     public function testAnonymousRunUpgradeDoesNotRunUpgrade(): void
@@ -64,7 +67,7 @@ class InstallEntryPointTest extends TestCase
             pipes: $pipes,
             cwd: __DIR__ . '/../../Web/install',
             env_vars: array_merge(getenv(), [
-                'LB_DATABASE_HOSTSPEC' => '127.0.0.1:1',
+                'LB_DATABASE_HOSTSPEC' => self::UNREACHABLE_DATABASE,
                 'LB_INSTALL_PASSWORD' => 'entry-point-test-password',
             ]),
         );
