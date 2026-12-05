@@ -2,6 +2,12 @@
 
 class Installer
 {
+    private const LOCK_NAME_PREFIX = 'lb_install_';
+    private const LOCK_WAIT_SECONDS = 0;
+    private const LOCK_ACQUIRED = 1;
+    private const HOST_PORT_SEPARATOR = ':';
+    private const HOST_SPEC_PARTS = 2;
+
     /**
      * @var string
      */
@@ -12,13 +18,36 @@ class Installer
      */
     private $password;
 
-    public function __construct($user, $password)
+    private string $schemaDir;
+
+    /**
+     * @param string $user
+     * @param string $password
+     * @param string|null $schemaDir directory holding the SQL scripts, defaults to database_schema
+     */
+    public function __construct($user, $password, ?string $schemaDir = null)
     {
         $this->user = $user;
         $this->password = $password;
+        $this->schemaDir = $schemaDir ?? ROOT_DIR . 'database_schema';
     }
 
     /**
+     * The name of the server-wide lock that serialises installer runs for a
+     * database. MySQL 8.0 rejects lock names longer than 64 characters and a
+     * database name alone can be that long, so the name is hashed. Database
+     * names can be case-insensitive on the server, so spellings that differ
+     * only in case share one lock.
+     */
+    public static function LockName(string $databaseName): string
+    {
+        return self::LOCK_NAME_PREFIX . sha1(string: mb_strtolower(string: $databaseName));
+    }
+
+    /**
+     * Installs into a database that does not exist yet or has no tables.
+     * Nothing is changed when the database already contains tables.
+     *
      * @return array|InstallationResult[]
      */
     public function InstallFresh(
@@ -27,45 +56,141 @@ class Installer
         bool $should_create_sample_data,
         bool $should_create_large_sample_data = false,
     ) {
+        $config = Configuration::Instance();
+        $hostname = (string)$config->GetKey(ConfigKeys::DATABASE_HOSTSPEC);
+        $database_name = (string)$config->GetKey(ConfigKeys::DATABASE_NAME);
+
+        // The lock belongs to this connection, so it stays open for the whole run.
+        $link = $this->Connect(hostSpec: $hostname, user: $this->user, password: $this->password);
+        if ($link === null) {
+            $result = new InstallationResult(taskName: "Connecting to $hostname");
+            $result->SetConnectionError();
+            return [$result];
+        }
+
+        try {
+            if (!$this->AcquireLock(link: $link, databaseName: $database_name)) {
+                return [
+                    $this->Failure(
+                        taskName: "Starting the installation of $database_name",
+                        message: 'Another installation is already running for this database. Nothing was changed.',
+                    ),
+                ];
+            }
+
+            try {
+                return $this->InstallFreshLocked(
+                    link: $link,
+                    should_create_db: $should_create_db,
+                    should_create_user: $should_create_user,
+                    should_create_sample_data: $should_create_sample_data,
+                    should_create_large_sample_data: $should_create_large_sample_data,
+                );
+            } finally {
+                $this->ReleaseLock(link: $link, databaseName: $database_name);
+            }
+        } finally {
+            mysqli_close(mysql: $link);
+        }
+    }
+
+    /**
+     * @return array|InstallationResult[]
+     */
+    private function InstallFreshLocked(
+        mysqli $link,
+        bool $should_create_db,
+        bool $should_create_user,
+        bool $should_create_sample_data,
+        bool $should_create_large_sample_data,
+    ) {
         $results = [];
         $config = Configuration::Instance();
 
-        $hostname = $config->GetKey(ConfigKeys::DATABASE_HOSTSPEC);
-        $database_name = $config->GetKey(ConfigKeys::DATABASE_NAME);
-        $database_user = $config->GetKey(ConfigKeys::DATABASE_USER);
-        $database_password = $config->GetKey(ConfigKeys::DATABASE_PASSWORD);
+        $hostname = (string)$config->GetKey(ConfigKeys::DATABASE_HOSTSPEC);
+        $database_name = (string)$config->GetKey(ConfigKeys::DATABASE_NAME);
+        $database_user = (string)$config->GetKey(ConfigKeys::DATABASE_USER);
+        $database_password = (string)$config->GetKey(ConfigKeys::DATABASE_PASSWORD);
         $timezone = $config->GetKey(ConfigKeys::DEFAULT_TIMEZONE);
 
-        $create_database = new MySqlScript(ROOT_DIR . 'database_schema/create-db.sql');
-        $create_database->Replace('librebooking', $database_name);
-
-        $create_user = new MySqlScript(ROOT_DIR . 'database_schema/create-user.sql');
+        $create_user = new MySqlScript(path: $this->schemaDir . '/create-user.sql');
         $create_user->Replace('librebooking', $database_name);
         $create_user->Replace('lb_user', $database_user);
         $create_user->Replace('localhost', $hostname);
         $create_user->Replace('password', $database_password);
 
-        $populate_sample_data = new MySqlScript(ROOT_DIR . 'database_schema/sample-data-utf8.sql');
+        $populate_sample_data = new MySqlScript(path: $this->schemaDir . '/sample-data-utf8.sql');
         $populate_sample_data->Replace('librebooking', $database_name);
 
-        $populate_large_sample_data = new MySqlScript(ROOT_DIR . 'database_schema/sample-data-large-utf8.sql');
+        $populate_large_sample_data = new MySqlScript(path: $this->schemaDir . '/sample-data-large-utf8.sql');
         $populate_large_sample_data->Replace('librebooking', $database_name);
 
-        $create_schema = new MySqlScript(ROOT_DIR . 'database_schema/create-schema.sql');
-        $populate_data = new MySqlScript(ROOT_DIR . 'database_schema/create-data.sql');
+        $create_schema = new MySqlScript(path: $this->schemaDir . '/create-schema.sql');
+        $populate_data = new MySqlScript(path: $this->schemaDir . '/create-data.sql');
         $populate_data->Replace('America/New_York', $timezone);
 
-        if ($should_create_db) {
-            $results[] = $this->ExecuteScript($hostname, 'mysql', $this->user, $this->password, $create_database);
+        $databaseResult = $this->PrepareEmptyDatabase(
+            link: $link,
+            databaseName: $database_name,
+            shouldCreate: $should_create_db,
+        );
+        $results[] = $databaseResult;
+        if (!$databaseResult->WasSuccessful()) {
+            return $results;
         }
-
-        $results[] = $this->ExecuteScript($hostname, $database_name, $this->user, $this->password, $create_schema);
 
         if ($should_create_user) {
-            $results[] = $this->ExecuteScript($hostname, $database_name, $this->user, $this->password, $create_user);
+            $userResult = $this->ExecuteScript(
+                hostname: $hostname,
+                database_name: $database_name,
+                db_user: $this->user,
+                db_password: $this->password,
+                script: $create_user,
+            );
+            $results[] = $userResult;
+            if (!$userResult->WasSuccessful()) {
+                return $results;
+            }
         }
 
-        $upgradeResults = $this->Upgrade();
+        // The application account is checked while the database is still
+        // empty, so a mistake in config.php can be corrected and the
+        // installation simply run again.
+        $accountResult = $this->VerifyApplicationAccount(
+            hostSpec: $hostname,
+            databaseName: $database_name,
+            user: $database_user,
+            password: $database_password,
+        );
+        $results[] = $accountResult;
+        if (!$accountResult->WasSuccessful()) {
+            return $results;
+        }
+
+        $schemaResult = $this->ExecuteScript(
+            hostname: $hostname,
+            database_name: $database_name,
+            db_user: $this->user,
+            db_password: $this->password,
+            script: $create_schema,
+        );
+        $results[] = $schemaResult;
+        if (!$schemaResult->WasSuccessful()) {
+            // Nothing else may run against a partly created schema.
+            $results[] = $this->Failure(
+                taskName: "Installing into database $database_name",
+                message: 'The installation stopped because the tables could not be created. '
+                    . "Correct the problem, remove the tables that were created in database $database_name, and run the installation again.",
+            );
+            return $results;
+        }
+
+        // Read on the installer's own connection: the credentials in
+        // config.php must never decide which upgrade scripts run.
+        $currentVersion = mysqli_select_db(mysql: $link, database: $database_name)
+            ? $this->ReadVersion(link: $link)
+            : false;
+        $upgradeResults = $this->ApplyUpgrades(currentVersion: $currentVersion);
 
         $results[] = $this->ExecuteScript($hostname, $database_name, $this->user, $this->password, $populate_data);
 
@@ -83,16 +208,192 @@ class Installer
     }
 
     /**
+     * Makes sure the target database exists and has no tables. An existing
+     * database is never dropped or emptied.
+     */
+    private function PrepareEmptyDatabase(mysqli $link, string $databaseName, bool $shouldCreate): InstallationResult
+    {
+        $taskName = "Checking that database $databaseName is empty";
+        $escapedName = mysqli_real_escape_string(mysql: $link, string: $databaseName);
+
+        $databaseCount = $this->FetchCount(
+            link: $link,
+            sql: "SELECT COUNT(*) FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = '$escapedName'",
+        );
+        if ($databaseCount === null) {
+            return $this->QueryFailure(taskName: $taskName, link: $link);
+        }
+
+        if ($databaseCount === 0) {
+            if (!$shouldCreate) {
+                return $this->Failure(
+                    taskName: $taskName,
+                    message: "Database $databaseName does not exist. Create it first, or select the option to create the database.",
+                );
+            }
+
+            $createStatement = 'CREATE DATABASE `' . str_replace(search: '`', replace: '``', subject: $databaseName) . '`';
+            if (!@mysqli_query(mysql: $link, query: $createStatement)) {
+                $result = new InstallationResult(taskName: "Creating database $databaseName");
+                $result->SetResult(
+                    sqlErrorCode: mysqli_errno(mysql: $link),
+                    sqlErrorText: mysqli_error(mysql: $link),
+                    sqlStmt: $createStatement,
+                );
+                return $result;
+            }
+        }
+
+        $tableCount = $this->FetchCount(
+            link: $link,
+            sql: "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = '$escapedName'",
+        );
+        if ($tableCount === null) {
+            return $this->QueryFailure(taskName: $taskName, link: $link);
+        }
+
+        if ($tableCount > 0) {
+            return $this->Failure(
+                taskName: $taskName,
+                message: "Database $databaseName already contains tables, so nothing was changed. "
+                    . 'A new installation needs an empty database. To update an existing installation, run the upgrade instead. '
+                    . 'If the tables are left over from an installation that failed, remove them and run the installation again.',
+            );
+        }
+
+        $result = new InstallationResult(taskName: $taskName);
+        $result->SetResult(sqlErrorCode: 0, sqlErrorText: null, sqlStmt: null);
+        return $result;
+    }
+
+    private function VerifyApplicationAccount(
+        string $hostSpec,
+        string $databaseName,
+        string $user,
+        string $password,
+    ): InstallationResult {
+        $taskName = "Connecting to database $databaseName as $user";
+
+        $link = $this->Connect(hostSpec: $hostSpec, user: $user, password: $password);
+        $connected = $link !== null && @mysqli_select_db(mysql: $link, database: $databaseName);
+        if ($link !== null) {
+            mysqli_close(mysql: $link);
+        }
+
+        if (!$connected) {
+            return $this->Failure(
+                taskName: $taskName,
+                message: "LibreBooking could not connect to database $databaseName with the database user and password from the config file. "
+                    . 'Nothing has been installed. Correct the settings in the config file, or the user in the database, and run the installation again.',
+            );
+        }
+
+        $result = new InstallationResult(taskName: $taskName);
+        $result->SetResult(sqlErrorCode: 0, sqlErrorText: null, sqlStmt: null);
+        return $result;
+    }
+
+    private function Failure(string $taskName, string $message): InstallationResult
+    {
+        $result = new InstallationResult(taskName: $taskName);
+        $result->SetFailure(message: $message);
+        return $result;
+    }
+
+    private function QueryFailure(string $taskName, mysqli $link): InstallationResult
+    {
+        $result = new InstallationResult(taskName: $taskName);
+        $result->SetResult(
+            sqlErrorCode: mysqli_errno(mysql: $link),
+            sqlErrorText: mysqli_error(mysql: $link),
+            sqlStmt: null,
+        );
+        if ($result->WasSuccessful()) {
+            $result->SetFailure(message: 'The database could not be inspected.');
+        }
+        return $result;
+    }
+
+    /**
+     * @return int|null the single number the query returns, or null when the query failed
+     */
+    private function FetchCount(mysqli $link, string $sql): ?int
+    {
+        $queryResult = @mysqli_query(mysql: $link, query: $sql);
+        if (!$queryResult instanceof mysqli_result) {
+            return null;
+        }
+
+        $row = mysqli_fetch_row(result: $queryResult);
+        if (!is_array(value: $row) || $row[0] === null) {
+            return null;
+        }
+
+        return (int)$row[0];
+    }
+
+    private function AcquireLock(mysqli $link, string $databaseName): bool
+    {
+        $acquired = $this->FetchCount(
+            link: $link,
+            sql: sprintf("SELECT GET_LOCK('%s', %d)", self::LockName(databaseName: $databaseName), self::LOCK_WAIT_SECONDS),
+        );
+
+        return $acquired === self::LOCK_ACQUIRED;
+    }
+
+    private function ReleaseLock(mysqli $link, string $databaseName): void
+    {
+        @mysqli_query(
+            mysql: $link,
+            query: sprintf("SELECT RELEASE_LOCK('%s')", self::LockName(databaseName: $databaseName)),
+        );
+    }
+
+    /**
+     * Connects without selecting a database. The host setting may carry a
+     * port ("host:port"), as it may for the application's own connection.
+     * Only a single separator is read that way, so that an IPv6 address is
+     * passed on unchanged.
+     *
+     * @param string $hostSpec
+     * @param string $user
+     * @param string $password
+     */
+    private function Connect($hostSpec, $user, $password): ?mysqli
+    {
+        $host = (string)$hostSpec;
+        $port = null;
+        $parts = explode(separator: self::HOST_PORT_SEPARATOR, string: $host);
+        if (count(value: $parts) === self::HOST_SPEC_PARTS) {
+            $host = $parts[0];
+            $port = (int)$parts[1];
+        }
+
+        $link = @mysqli_connect(hostname: $host, username: $user, password: $password, port: $port);
+
+        return $link instanceof mysqli ? $link : null;
+    }
+
+    /**
      * @return array|InstallationResult[]
      */
     public function Upgrade()
     {
+        return $this->ApplyUpgrades(currentVersion: $this->GetVersion());
+    }
+
+    /**
+     * Runs every upgrade that is newer than the given version.
+     *
+     * @return array|InstallationResult[]
+     */
+    private function ApplyUpgrades(float|string|false $currentVersion)
+    {
         $results = [];
 
-        $upgradeDir = ROOT_DIR . 'database_schema/upgrades';
+        $upgradeDir = $this->schemaDir . '/upgrades';
         $upgrades = scandir($upgradeDir);
-
-        $currentVersion = $this->GetVersion();
 
         usort($upgrades, [$this, 'SortDirectories']);
 
@@ -111,7 +412,7 @@ class Installer
     /**
      * @param string $upgradeDir
      * @param string $versionNumber
-     * @param string $currentVersion
+     * @param float|string|false $currentVersion
      * @return array|InstallationResult[]
      */
     private function ExecuteUpgrade($upgradeDir, $versionNumber, $currentVersion)
@@ -159,8 +460,8 @@ class Installer
         $sqlErrorText = null;
         $sqlStmt = null;
 
-        $link = @mysqli_connect($hostname, $db_user, $db_password);
-        if (!$link) {
+        $link = $this->Connect(hostSpec: $hostname, user: $db_user, password: $db_password);
+        if ($link === null) {
             $result->SetConnectionError();
             return $result;
         }
@@ -207,8 +508,8 @@ class Installer
         $database_user = $config->GetKey(ConfigKeys::DATABASE_USER);
         $database_password = $config->GetKey(ConfigKeys::DATABASE_PASSWORD);
 
-        $link = mysqli_connect($hostname, $database_user, $database_password);
-        if (!$link) {
+        $link = $this->Connect(hostSpec: $hostname, user: $database_user, password: $database_password);
+        if ($link === null) {
             return false;
         }
 
@@ -217,6 +518,16 @@ class Installer
             return false;
         }
 
+        // The version is read with the application's own credentials here
+        // because the install page shows it before any others are entered.
+        return $this->ReadVersion(link: $link);
+    }
+
+    /**
+     * Reads the version on a connection that has the database selected.
+     */
+    private function ReadVersion(mysqli $link): float|string|false
+    {
         $select_table_result = mysqli_query($link, 'select * from layouts');
 
         if (!$select_table_result) {
