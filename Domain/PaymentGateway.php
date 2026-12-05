@@ -336,14 +336,22 @@ class PayPalGateway implements IPaymentGateway
             $response = Unirest\Request::post($checkoutUrl, $headers, $body);
 
             if (Log::DebugEnabled()) {
-                Log::Debug('PayPal Checkout/Orders Url: %s, Request: %s, Response: %s', $checkoutUrl, $body, json_encode($response->body));
+                // ids, status and PayPal's error name and debug id only: the payload holds payer data
+                Log::Debug(
+                    'PayPal Checkout/Orders Url: %s, HTTP %s, OrderId: %s, Status: %s, Error: %s, DebugId: %s',
+                    $checkoutUrl,
+                    $response->code,
+                    $response->body->id ?? '',
+                    $response->body->status ?? '',
+                    $response->body->name ?? '',
+                    $response->body->debug_id ?? ''
+                );
             }
 
             return $response->body;
         } catch (Exception $exception) {
             Log::Error(
-                'PayPal Checkout/Orders error details. Data: %s, CartId/invoice number: %s, Total: %s, Error: %s',
-                $body,
+                'PayPal Checkout/Orders error details. CartId/invoice number: %s, Total: %s, Error: %s',
                 $cart->Id(),
                 $cart->Total(),
                 $exception
@@ -404,7 +412,16 @@ class PayPalGateway implements IPaymentGateway
                 json_encode($response->body)
             );
             if (Log::DebugEnabled()) {
-                Log::Debug('PayPal Capture Url: %s, Response: %s', $checkoutUrl, json_encode($response->body));
+                // ids, status and PayPal's error name and debug id only: the payload holds payer data
+                Log::Debug(
+                    'PayPal Capture Url: %s, HTTP %s, OrderId: %s, Status: %s, Error: %s, DebugId: %s',
+                    $checkoutUrl,
+                    $response->code,
+                    $response->body->id ?? '',
+                    $response->body->status ?? '',
+                    $response->body->name ?? '',
+                    $response->body->debug_id ?? ''
+                );
             }
 
             return $response->body;
@@ -437,7 +454,16 @@ class PayPalGateway implements IPaymentGateway
             $response = Unirest\Request::post($refundUrl, $headers, $body);
 
             if (Log::DebugEnabled()) {
-                Log::Debug('PayPal Refund Url: %s, Request: %s, Response: %s', $refundUrl, $body, json_encode($response->body));
+                // ids, status and PayPal's error name and debug id only: the payload holds payer data
+                Log::Debug(
+                    'PayPal Refund Url: %s, HTTP %s, RefundId: %s, Status: %s, Error: %s, DebugId: %s',
+                    $refundUrl,
+                    $response->code,
+                    $response->body->id ?? '',
+                    $response->body->status ?? '',
+                    $response->body->name ?? '',
+                    $response->body->debug_id ?? ''
+                );
             }
 
             $self = '';
@@ -588,7 +614,7 @@ class StripeGateway implements IPaymentGateway
             ]);
 
             if (Log::DebugEnabled()) {
-                Log::Debug('Stripe charge response %s', json_encode($charge));
+                Log::Debug('Stripe charge %s, status %s', $charge->id ?? '', $charge->status ?? '');
             }
 
             $chargeData = $charge->toArray();
@@ -657,7 +683,7 @@ class StripeGateway implements IPaymentGateway
             ]);
 
             if (Log::DebugEnabled()) {
-                Log::Debug('Stripe refund response %s', json_encode($refund));
+                Log::Debug('Stripe refund %s, status %s', $refund->id ?? '', $refund->status ?? '');
             }
 
             $logger->LogRefund(
