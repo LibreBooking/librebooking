@@ -12,6 +12,10 @@
 -- IDs are chosen to avoid conflicts with existing sample data.
 -- =============================================================================
 
+-- This file is UTF-8. Say so, because otherwise the client's default character
+-- set decides how the non-ASCII names below are stored.
+SET NAMES utf8mb4;
+
 -- =============================================================================
 -- 1. User Groups (ids 5-9) — functional groups
 -- =============================================================================

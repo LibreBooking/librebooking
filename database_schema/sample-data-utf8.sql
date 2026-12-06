@@ -1,3 +1,7 @@
+-- This file is UTF-8. Say so, because otherwise the client's default character
+-- set decides how any non-ASCII text is stored.
+SET NAMES utf8mb4;
+
 SET foreign_key_checks = 0;
 
 delete from `groups` where `admin_group_id` is not null;
