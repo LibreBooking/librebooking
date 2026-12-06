@@ -285,22 +285,18 @@ function Reservation(opts) {
 
   Reservation.prototype.addResourceGroups = function (resourceGroups) {
     elements.groupDiv.tree({
-      data: resourceGroups,
+      data: decodeNames(resourceGroups),
       saveState: false,
       dragAndDrop: false,
       selectable: false,
       autoOpen: true,
 
       onCreateLi: function (node, $li) {
-        var span = $li.find('span');
-        var itemName = span.text();
-        var label = $(
-          '<div class="form-check d-inline ms-2"><label class="form-check-label"><input type="checkbox" class="form-check-input"/>' +
-            itemName +
-            '</label></div>'
+        // The name is added as a text node: it must never be parsed as markup.
+        var checkbox = $('<input type="checkbox" class="form-check-input"/>');
+        var label = $('<div class="form-check d-inline ms-2"/>').append(
+          $('<label class="form-check-label"/>').append(checkbox, document.createTextNode(node.name))
         );
-
-        var checkbox = label.find('input');
 
         if (node.type === 'resource') {
           checkbox.attr('resource-id', node.resource_id);

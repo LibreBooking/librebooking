@@ -364,7 +364,7 @@
                                                                 {/if}
                                                                 {foreach from=$resource->GetResourceGroupIds() item=resourceGroupId name=eachGroup}
                                                                     <span class="resourceGroupId"
-                                                                        data-value="{$resourceGroupId}">{$ResourceGroup[$resourceGroupId]->name}</span>{if !$smarty.foreach.eachGroup.last},
+                                                                        data-value="{$resourceGroupId}">{$ResourceGroup[$resourceGroupId]->name|escape:'html':'UTF-8':false}</span>{if !$smarty.foreach.eachGroup.last},
                                                                     {/if}
                                                                 {/foreach}
                                                             </div>
