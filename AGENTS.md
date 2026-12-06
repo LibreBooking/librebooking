@@ -193,6 +193,10 @@ composer test:integration:db
 
 Configuration: `phpunit.xml.dist`
 
+A PHP warning, notice or deprecation raised during a test fails the run, even
+when every assertion passes. The output names the file and line. Fix the cause
+rather than suppressing it; a clean run ends with `OK (N tests, N assertions)`.
+
 Test suites available:
 
 - `all` - All tests except integration (default)
