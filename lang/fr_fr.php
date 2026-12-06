@@ -602,6 +602,7 @@ class fr_fr extends en_gb
         $strings['ApplyToCurrentUsers'] = 'Appliquer aux utilisateurs actuels';
         $strings['ReasonText'] = 'Texte motif';
         $strings['NoAvailableMatchingTimes'] = 'Il n\'y a pas d\'heures disponibles satisfaisant votre recherche';
+        $strings['AvailableTimesFound'] = 'Heures disponibles trouvées : %s';
         $strings['Schedules'] = 'Plannings';
         $strings['NotifyUser'] = 'Notifier l\'utilisateur';
         $strings['UpdateUsersOnImport'] = 'Mettre à jour l\'utilisateur si l\'email existe déjà';

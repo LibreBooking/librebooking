@@ -1,13 +1,14 @@
 {* $OpeningsByResource is grouped by resource and day in the presenter (ResourceOpenings[]) *}
-{* availability-search.js moves .availability-empty into the page's status region, so that screen readers announce it *}
+{* availability-search.js moves .availability-announcement into the page's status region, so that screen readers announce it *}
 {if $OpeningsByResource|default:array()|count == 0}
-    <div class="availability-empty card bg-warning-subtle text-warning-emphasis border-warning-subtle shadow">
+    <div class="availability-announcement card bg-warning-subtle text-warning-emphasis border-warning-subtle shadow">
         <div class="card-body d-flex justify-content-center align-items-center py-4">
             <i class="bi bi-exclamation-triangle-fill me-1"></i>
             {translate key=NoAvailableMatchingTimes}
         </div>
     </div>
 {else}
+    <p class="availability-announcement visually-hidden">{translate key=AvailableTimesFound args=$OpeningCount}</p>
     <div class="card shadow">
         <div class="card-body py-4">
             <ul class="list-group list-group-flush">

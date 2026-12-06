@@ -22,8 +22,9 @@ interface ISearchAvailabilityPage extends IActionPage, IRepeatOptionsComposite
 
     /**
      * @param ResourceOpenings[] $openingsByResource the openings grouped by resource and day
+     * @param int $openingCount how many openings were found, over all resources and days
      */
-    public function ShowOpenings(array $openingsByResource);
+    public function ShowOpenings(array $openingsByResource, int $openingCount);
 
     /**
      * @return int
@@ -156,9 +157,10 @@ class SearchAvailabilityPage extends ActionPage implements ISearchAvailabilityPa
     /**
      * @param ResourceOpenings[] $openingsByResource
      */
-    public function ShowOpenings(array $openingsByResource)
+    public function ShowOpenings(array $openingsByResource, int $openingCount)
     {
         $this->Set(var: 'OpeningsByResource', value: $openingsByResource);
+        $this->Set(var: 'OpeningCount', value: $openingCount);
         $this->Display('SearchAvailability/search-availability-results.tpl');
     }
 

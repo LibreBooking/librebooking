@@ -632,6 +632,7 @@ class de_de extends en_gb
         $strings['ApplyToCurrentUsers'] = 'Auf aktuelle Benutzer anwenden';
         $strings['ReasonText'] = 'Begründung Text';
         $strings['NoAvailableMatchingTimes'] = 'Es sind keine Zeiträume verfügbar, die zu Ihrer Suche passen';
+        $strings['AvailableTimesFound'] = 'Verfügbare Zeiträume gefunden: %s';
         $strings['Schedules'] = 'Terminpläne';
         $strings['NotifyUser'] = 'Benutzer benachrichtigen';
         $strings['UpdateUsersOnImport'] = 'Aktualisiere vorhandene Benutzer, falls die E-Mail bereits existiert';

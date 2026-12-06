@@ -634,6 +634,7 @@ class en_us extends Language
         $strings['ApplyToCurrentUsers'] = 'Apply to current users';
         $strings['ReasonText'] = 'Reason text';
         $strings['NoAvailableMatchingTimes'] = 'There are no available times that match your search';
+        $strings['AvailableTimesFound'] = 'Available times found: %s';
         $strings['Schedules'] = 'Schedules';
         $strings['NotifyUser'] = 'Notify User';
         $strings['UpdateUsersOnImport'] = 'Update existing user if email already exists';
