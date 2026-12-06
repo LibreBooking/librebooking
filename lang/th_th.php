@@ -120,8 +120,6 @@ class th_th extends en_gb
         $strings['Monthly'] = 'ทุกเดือน';
         $strings['Yearly'] = 'ทุกปี';
         $strings['RepeatPrompt'] = 'การซ้ำ';
-        $strings['hours'] = 'ชั่วโมง';
-        $strings['days'] = 'วัน';
         $strings['weeks'] = 'สัปดาห์';
         $strings['months'] = 'เดือน';
         $strings['years'] = 'ปี';
@@ -200,7 +198,6 @@ class th_th extends en_gb
         $strings['ResourcePermissions'] = 'การเข้าถึงทรัพยากร';
         $strings['Reservations'] = 'การจอง';
         $strings['Groups'] = 'กลุ่มผู้ใช้';
-        $strings['Users'] = 'ผู้ใช้';
         $strings['AllUsers'] = 'ผู้ใช้ทั้งหมด';
         $strings['AllGroups'] = 'กลุ่มผู้ใช้ทั้งหมด';
         $strings['AllSchedules'] = 'ตารางการจองทั้งหมด';
@@ -624,9 +621,6 @@ class th_th extends en_gb
         $strings['DeleteMultipleUserWarning'] = 'การลบผู้ใช้เหล่านี้จะเป็นการลบการจองปัจจุบันในอนาคตและประวัติทั้งหมดของพวกเขา โดยไม่มีการส่งอีเมล';
         $strings['DeleteMultipleReservationsWarning'] = 'ไม่มีอีเมลที่จะถูกส่ง';
         $strings['ErrorMovingReservation'] = 'ผิดพลาดในการย้ายการจอง';
-        $strings['SelectUser'] = 'เลือกผุ้ใช้';
-        $strings['InviteUsers'] = 'เชิญผู้ใช้';
-        $strings['InviteUsersLabel'] = 'ป้อนที่อยู่อีเมลคนที่คุณต้องการเชิญ';
         $strings['ApplyToCurrentUsers'] = 'นำไปใช้กับผู้ใช้ปัจจุบัน';
         $strings['ReasonText'] = 'ข้อความเหตุผล';
         $strings['NoAvailableMatchingTimes'] = 'ไม่มีช่วงเวลาว่างที่ตรงกับคุณค้นหา';

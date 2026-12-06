@@ -32,7 +32,6 @@ class si_si extends en_gb
         $strings['Delete'] = 'Briši';
         $strings['Update'] = 'Posodobi';
         $strings['Cancel'] = 'Razveljavi';
-        $strings['Add'] = 'Dodaj';
         $strings['Name'] = 'Ime';
         $strings['Yes'] = 'Da';
         $strings['No'] = 'Ne';
@@ -54,7 +53,6 @@ class si_si extends en_gb
         $strings['Password'] = 'Geslo';
         $strings['PasswordConfirmation'] = 'Potrditev gesla';
         $strings['DefaultPage'] = 'Privzeta začetna stran';
-        $strings['MyCalendar'] = 'Moj koledar';
         $strings['ScheduleCalendar'] = 'Koledar z urniki';
         $strings['Registration'] = 'Registracija';
         $strings['NoAnnouncements'] = 'Ni obvestil';
@@ -76,8 +74,6 @@ class si_si extends en_gb
         $strings['Monthly'] = 'Mesečno';
         $strings['Yearly'] = 'Letno';
         $strings['RepeatPrompt'] = 'Ponovi';
-        $strings['hours'] = 'ure';
-        $strings['days'] = 'dan';
         $strings['weeks'] = 'teden';
         $strings['months'] = 'mesec';
         $strings['years'] = 'leto';
@@ -144,22 +140,17 @@ class si_si extends en_gb
         $strings['ResourceCapacityNone'] = 'Ta vir ima neomejeno zmogljivost';
         $strings['AddNewResource'] = 'Dodaj nov vir';
         $strings['AddNewUser'] = 'Dodaj novega uporabnika';
-        $strings['AddUser'] = 'Dodaj uporabnika';
-        $strings['Schedule'] = 'Urnik';
         $strings['AddResource'] = 'Dodaj vir';
         $strings['Capacity'] = 'Zmogljivost';
         $strings['Access'] = 'Dostop';
         $strings['Duration'] = 'Trajanje';
         $strings['Active'] = 'Aktiven';
         $strings['Inactive'] = 'Neaktiven';
-        $strings['ResetPassword'] = 'Ponastavi geslo';
         $strings['LastLogin'] = 'Zadnja prijava';
         $strings['Search'] = 'Išči';
         $strings['ResourcePermissions'] = 'Dovoljenja vira';
-        $strings['Reservations'] = 'Rezervacije';
         $strings['Groups'] = 'Skupine';
         $strings['Users'] = 'Uporabniki';
-        $strings['ResetPassword'] = 'Ponastavi geslo';
         $strings['AllUsers'] = 'Vsi uporabniki';
         $strings['AllGroups'] = 'Vse skupine';
         $strings['AllSchedules'] = 'Vsi urniki';
@@ -193,7 +184,6 @@ class si_si extends en_gb
         $strings['ResourceList'] = 'Viri za rezervacijo';
         $strings['Accessories'] = 'Dodatki';
         $strings['Add'] = 'Dodaj';
-        $strings['ParticipantList'] = 'Sodelujoči';
         $strings['InvitationList'] = 'Povabljeni';
         $strings['AccessoryName'] = 'Ime dodatka';
         $strings['QuantityAvailable'] = 'Razpoložljiva količina';
@@ -248,7 +238,6 @@ class si_si extends en_gb
         $strings['ReservationRemoved'] = 'Vaša rezervacija je bila zbrisana';
         $strings['ReservationRequiresApproval'] = 'Eden ali več rezerviranih virov pred uporabo potrebuje potrditev. Ta rezervacija je na čakanju, dokler ni potrjena.';
         $strings['YourReferenceNumber'] = 'Vaša referenčna številka je %s';
-        $strings['UpdatingReservation'] = 'Posodabljanje rezervacije';
         $strings['ChangeUser'] = 'Spremeni uporabnika';
         $strings['MoreResources'] = 'Več virov';
         $strings['ReservationLength'] = 'Trajanje rezervacije';
@@ -284,7 +273,6 @@ class si_si extends en_gb
         $strings['WhatRolesApplyToThisGroup'] = 'Katere vloge veljajo za to skupino?';
         $strings['WhoCanManageThisGroup'] = 'Kdo lahko upravlja to skupino?';
         $strings['WhoCanManageThisSchedule'] = 'Kdo lahko upravlja ta urnik?';
-        $strings['AddGroup'] = 'Dodaj skupino';
         $strings['AllQuotas'] = 'Vse kvote';
         $strings['QuotaReminder'] = 'Opozorilo: kvote se uporabijo glede na časovni pas urnika.';
         $strings['AllReservations'] = 'Vse rezervacije';

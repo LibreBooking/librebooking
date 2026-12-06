@@ -24,7 +24,6 @@ class du_nl extends en_gb
         $strings['Delete'] = 'Verwijderen';
         $strings['Update'] = 'Pas aan';
         $strings['Cancel'] = 'Annuleer';
-        $strings['Add'] = 'Voeg toe';
         $strings['Name'] = 'Naam';
         $strings['Yes'] = 'Ja';
         $strings['No'] = 'Nee';
@@ -46,7 +45,6 @@ class du_nl extends en_gb
         $strings['Password'] = 'Wachtwoord';
         $strings['PasswordConfirmation'] = 'Bevestig wachtwoord';
         $strings['DefaultPage'] = 'Standaard hoofdpagina';
-        $strings['MyCalendar'] = 'Mijn kalender';
         $strings['ScheduleCalendar'] = 'Planning kalender';
         $strings['Registration'] = 'Registratie';
         $strings['NoAnnouncements'] = 'Er zijn geen mededelignen';
@@ -68,8 +66,6 @@ class du_nl extends en_gb
         $strings['Monthly'] = 'Maandelijks';
         $strings['Yearly'] = 'Jaarlijks';
         $strings['RepeatPrompt'] = 'Herhaal';
-        $strings['hours'] = 'uren';
-        $strings['days'] = 'dagen';
         $strings['weeks'] = 'weken';
         $strings['months'] = 'maanden';
         $strings['years'] = 'jaren';
@@ -141,22 +137,16 @@ class du_nl extends en_gb
         $strings['ResourceCapacityNone'] = 'Deze bron heeft ongelimiteerde capaciteit';
         $strings['AddNewResource'] = 'Nieuwe bron toevoegen';
         $strings['AddNewUser'] = 'Nieuwe gebruiker toevoegen';
-        $strings['AddUser'] = 'Gebruiker toevoegen';
-        $strings['Schedule'] = 'Planning';
         $strings['AddResource'] = 'Bron toevoegen';
         $strings['Capacity'] = 'Capaciteit';
         $strings['Access'] = 'Toegang';
         $strings['Duration'] = 'Duur';
         $strings['Active'] = 'Actief';
         $strings['Inactive'] = 'Inactief';
-        $strings['ResetPassword'] = 'Reset wachtwoord';
         $strings['LastLogin'] = 'Laatst ingelogd';
         $strings['Search'] = 'Zoek';
         $strings['ResourcePermissions'] = 'Toegangsrechten bron';
-        $strings['Reservations'] = 'Reserveringen';
         $strings['Groups'] = 'Groepen';
-        $strings['Users'] = 'Gebruikers';
-        $strings['ResetPassword'] = 'Reset wachtwoord';
         $strings['AllUsers'] = 'Alle gebruikers';
         $strings['AllGroups'] = 'Alle groepen';
         $strings['AllSchedules'] = 'Alle planningen';
@@ -191,7 +181,6 @@ class du_nl extends en_gb
         $strings['ResourceList'] = 'Te reserveren bronnen';
         $strings['Accessories'] = 'Accessoires';
         $strings['Add'] = 'Voeg toe';
-        $strings['ParticipantList'] = 'Deelnemers';
         $strings['InvitationList'] = 'Uitgenodigden';
         $strings['AccessoryName'] = 'Naam accessoire';
         $strings['QuantityAvailable'] = 'Beschikbare hoeveelheid';
@@ -246,7 +235,6 @@ class du_nl extends en_gb
         $strings['ReservationRemoved'] = 'Uw reservering is verwijderd';
         $strings['ReservationRequiresApproval'] = 'Let op! </br>Voordat je reservering definitef word moet deze eerst goedgekeurd worden. </br>Je aanvraag blijft in de wachtrij staan tot deze is goedgekeurd.';
         $strings['YourReferenceNumber'] = 'Uw referentie nummer is %s';
-        $strings['UpdatingReservation'] = 'Wijzigen van reservering bezig';
         $strings['ChangeUser'] = 'Wijzig gebruiker';
         $strings['MoreResources'] = 'Extra bronnen';
         $strings['ReservationLength'] = 'Duur reservering';
@@ -282,7 +270,6 @@ class du_nl extends en_gb
         $strings['WhatRolesApplyToThisGroup'] = 'Welke rollen behoren tot deze groep?';
         $strings['WhoCanManageThisGroup'] = 'Wie beheert deze groep?';
         $strings['WhoCanManageThisSchedule'] = 'Wie beheert deze planning?';
-        $strings['AddGroup'] = 'Voeg groep toe';
         $strings['AllQuotas'] = 'Alle Kwotas';
         $strings['QuotaReminder'] = 'Opgelet: Kwotas worden toegepast op basis van de tijdzone van de planning.';
         $strings['AllReservations'] = 'Alle reserveringen';
@@ -378,7 +365,6 @@ class du_nl extends en_gb
         $strings['AllTime'] = 'Alle Tijd';
         $strings['FilterBy'] = 'Gefilter Op';
         $strings['Select'] = 'Selecteer';
-        $strings['List'] = 'Lijst';
         $strings['TotalTime'] = 'Totale Tijd';
         $strings['Count'] = 'Aantal';
         $strings['Usage'] = 'Gebruik';
@@ -547,7 +533,6 @@ class du_nl extends en_gb
         $strings['AddingToWaitlist'] = 'Je word toegevoegd aan de wacht lijst';
         $strings['WaitlistRequestAdded'] = 'Je ontvangt een melding als deze tijd beschikbaar komt';
         $strings['PrintQRCode'] = 'Print QR Code';
-        $strings['FindATime'] = 'Vind een tijd';
         $strings['AnyResource'] = 'Elke bron';
         $strings['ThisWeek'] = 'Deze week';
         $strings['Hours'] = 'Uren';
@@ -590,7 +575,6 @@ class du_nl extends en_gb
         $strings['DeleteMultipleUserWarning'] = 'Als je deze gebruikers verwijdert, worden al hun huidige, toekomstige en historische reserveringen verwijderd. Er worden geen e-mails verzonden.';
         $strings['DeleteMultipleReservationsWarning'] = 'Er worden geen e-mails verzonden';
         $strings['ErrorMovingReservation'] = 'Foutmelding bij het verplaatsen van de reservering';
-        $strings['SelectUser'] = 'Selecteer gebruiker';
         $strings['InviteUsers'] = 'Gebruiker uitnodigen';
         $strings['InviteUsersLabel'] = 'Vul de email adressen in van de personen die je wil uitnodigen';
         $strings['ApplyToCurrentUsers'] = 'Toepassen op huidige gebruikers';
@@ -863,7 +847,6 @@ class du_nl extends en_gb
         // End Errors
 
         // Page Titles
-        $strings['SearchReservations'] = 'Zoek naar reserveringen';
         $strings['FindATime'] = 'Vind een tijd';
         $strings['CreateReservation'] = 'Maak een reservering';
         $strings['EditReservation'] = 'Wijzig reservering';
@@ -884,8 +867,6 @@ class du_nl extends en_gb
         $strings['Help'] = 'Help';
         $strings['Administration'] = 'Administration';
         $strings['About'] = 'Over';
-        $strings['Bookings'] = 'Weekoverzicht';
-        $strings['Schedule'] = 'Kalender';
         $strings['Bookings'] = 'Boekingen';
         $strings['Schedule'] = 'Planning';
         $strings['Reservations'] = 'Reserveringen';

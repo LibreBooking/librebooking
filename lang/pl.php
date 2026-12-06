@@ -104,8 +104,6 @@ class pl extends en_gb
         $strings['Monthly'] = 'Co miesiąc';
         $strings['Yearly'] = 'Co rok';
         $strings['RepeatPrompt'] = 'Powtarzanie';
-        $strings['hours'] = 'godziny';
-        $strings['days'] = 'dni';
         $strings['weeks'] = 'tygodnie';
         $strings['months'] = 'miesiące';
         $strings['years'] = 'lata';
@@ -188,7 +186,6 @@ class pl extends en_gb
         $strings['ResourcePermissions'] = 'Uprawnienia do zasobów';
         $strings['Reservations'] = 'rezerwacje';
         $strings['Groups'] = 'Grupy';
-        $strings['Users'] = 'Użytkownicy';
         $strings['AllUsers'] = 'Wszyscy użytkownicy';
         $strings['AllGroups'] = 'Wszystkie grupy';
         $strings['AllSchedules'] = 'Wszystkie harmonogramy';
@@ -407,7 +404,6 @@ class pl extends en_gb
         $strings['AllTime'] = 'Od początku';
         $strings['FilterBy'] = 'Filtruj po';
         $strings['Select'] = 'Zaznacz';
-        $strings['List'] = 'Lista';
         $strings['TotalTime'] = 'Łączny czas';
         $strings['Count'] = 'Liczba';
         $strings['Usage'] = 'Użycie';

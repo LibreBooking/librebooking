@@ -46,7 +46,6 @@ class eu_es extends en_gb
         $strings['Password'] = 'Pasahitza';
         $strings['PasswordConfirmation'] = 'Errepikatu pasahitza';
         $strings['DefaultPage'] = 'Lehenetsitako hasiera orria';
-        $strings['MyCalendar'] = 'Nire Egutegia';
         $strings['ScheduleCalendar'] = 'Erreserben egutegia';
         $strings['Registration'] = 'Erregistroa';
         $strings['NoAnnouncements'] = 'Jakinarazpenik ez';
@@ -68,8 +67,6 @@ class eu_es extends en_gb
         $strings['Monthly'] = 'Hilero';
         $strings['Yearly'] = 'Urtero';
         $strings['RepeatPrompt'] = 'Errepikatu';
-        $strings['hours'] = 'ordu';
-        $strings['days'] = 'egun';
         $strings['weeks'] = 'aste';
         $strings['months'] = 'hilabete';
         $strings['years'] = 'urte';
@@ -136,22 +133,16 @@ class eu_es extends en_gb
         $strings['ResourceCapacityNone'] = 'Baliabide honek edukiera mugagabea dauka';
         $strings['AddNewResource'] = 'Baliabide berria gehitu';
         $strings['AddNewUser'] = 'Erabiltzaile berria gehitu';
-        $strings['AddUser'] = 'Erabiltzailea gehitu';
-        $strings['Schedule'] = 'Koadrante';
         $strings['AddResource'] = 'Baliabidea gehitu';
         $strings['Capacity'] = 'Edukiera';
         $strings['Access'] = 'Sarbidea';
         $strings['Duration'] = 'Iraupena';
         $strings['Active'] = 'Aktiboa';
         $strings['Inactive'] = 'Inaktiboa';
-        $strings['ResetPassword'] = 'Pasahitza berrezarri';
         $strings['LastLogin'] = 'Azken saio hasiera';
         $strings['Search'] = 'Bilatu';
         $strings['ResourcePermissions'] = 'Baliabidearen baimenak';
-        $strings['Reservations'] = 'Erreserbak';
         $strings['Groups'] = 'Taldeak';
-        $strings['Users'] = 'Erabiltzaileak';
-        $strings['ResetPassword'] = 'Pasahitza berrezarri';
         $strings['AllUsers'] = 'Erabiltzaile guztiak';
         $strings['AllGroups'] = 'Talde guztiak';
         $strings['AllSchedules'] = 'Koadrante guztiak';
@@ -185,7 +176,6 @@ class eu_es extends en_gb
         $strings['ReservationDescription'] = 'Erreserbaren deskripzioa';
         $strings['ResourceList'] = 'Erreserbatzeko baliabideak';
         $strings['Accessories'] = 'Osagarriak';
-        $strings['ParticipantList'] = 'Partehartzaileak';
         $strings['InvitationList'] = 'Gonbidatuak';
         $strings['AccessoryName'] = 'Osagarriaren izena';
         $strings['QuantityAvailable'] = 'Kopuru erabilgarria';
@@ -240,7 +230,6 @@ class eu_es extends en_gb
         $strings['ReservationRemoved'] = 'Zure erreserba ezabatu da';
         $strings['ReservationRequiresApproval'] = 'Erreserbatutako baliabideetako batek edo gehiagok onespena behar du erabili baino lehen. Erreserba hau zain geratuko da onartua izan arte.';
         $strings['YourReferenceNumber'] = 'Zure erreferentzia zenbakia %s da';
-        $strings['UpdatingReservation'] = 'Erreserba eguneratzen';
         $strings['ChangeUser'] = 'Erabiltzailea aldatu';
         $strings['MoreResources'] = 'Baliabide gehiago';
         $strings['ReservationLength'] = 'Erreserbaren iraupena';
@@ -276,7 +265,6 @@ class eu_es extends en_gb
         $strings['WhatRolesApplyToThisGroup'] = 'Ze rol aplikatuko zaizkio talde honi?';
         $strings['WhoCanManageThisGroup'] = 'Nork kudeatu ahal du talde hau?';
         $strings['WhoCanManageThisSchedule'] = 'Nork kudeatu ahal du koadrante hau?';
-        $strings['AddGroup'] = 'Taldeari gehitu';
         $strings['AllQuotas'] = 'Kuota guztiak';
         $strings['QuotaReminder'] = 'Jakinarazpena: kuotak koadranteen ordu zonan oinarrituta ezartzen dira.';
         $strings['AllReservations'] = 'Erreserba guztiak';

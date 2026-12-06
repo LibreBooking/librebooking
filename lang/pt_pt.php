@@ -16,7 +16,6 @@ class pt_pt extends en_gb
         // change defaults here
         $dates['general_date'] = 'd/m/Y';
         $dates['general_datetime'] = 'd/m/Y H:i:s';
-        $dates['schedule_daily'] = 'l, d/m/Y';
         $dates['reservation_email'] = 'd/m/Y @ H:i (e)';
         $dates['res_popup'] = 'd/m/Y H:i';
         $dates['dashboard'] = 'l, d/m/Y H:i';
@@ -973,7 +972,6 @@ class pt_pt extends en_gb
         $strings['InvalidNumberOfResourcesError'] = 'O número máximo de recursos que pode ser reservado numa única reserva é de %s';
         $strings['ScheduleTotalReservationsError'] = 'Esta agenda apenas permite que %s recursos sejam reservados em simultâneo. Esta reserva iria violar este limite nas seguintes datas:';
         $strings['GroupMembership'] = 'Membros do grupo';
-        $strings['AvailableGroups'] = 'Grupos disponiveis';
         //--30092020
         $strings['NotifyUsers'] = 'Notificar utilizadores';
         $strings['Message'] = 'Mensagem';

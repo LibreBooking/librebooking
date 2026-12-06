@@ -99,8 +99,6 @@ class ar extends en_us
         $strings['Monthly'] = 'شهري';
         $strings['Yearly'] = 'سنوي';
         $strings['RepeatPrompt'] = 'تكرار';
-        $strings['hours'] = 'ساعات';
-        $strings['days'] = 'ايام';
         $strings['weeks'] = 'اسبوعي';
         $strings['months'] = 'شهري';
         $strings['years'] = 'سنوي';
@@ -183,7 +181,6 @@ class ar extends en_us
         $strings['ResourcePermissions'] = 'أذونات الموارد';
         $strings['Reservations'] = 'الحجوزات';
         $strings['Groups'] = 'المجموعات';
-        $strings['Users'] = 'المستخدمين';
         $strings['AllUsers'] = 'جميع المستخدمين';
         $strings['AllGroups'] = 'جميع المجموعات';
         $strings['AllSchedules'] = 'جميع الجداول';
@@ -402,7 +399,6 @@ class ar extends en_us
         $strings['AllTime'] = 'كل الوقت';
         $strings['FilterBy'] = 'مصنف بواسطة';
         $strings['Select'] = 'اختيار';
-        $strings['List'] = 'قائمة';
         $strings['TotalTime'] = 'الوقت';
         $strings['Count'] = 'العدد';
         $strings['Usage'] = 'إستعمال';

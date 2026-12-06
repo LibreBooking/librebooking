@@ -101,8 +101,6 @@ class de_de extends en_gb
         $strings['Monthly'] = 'Monatlich';
         $strings['Yearly'] = 'Jährlich';
         $strings['RepeatPrompt'] = 'Wiederholen';
-        $strings['hours'] = 'Stunden';
-        $strings['days'] = 'Tage';
         $strings['weeks'] = 'Wochen';
         $strings['months'] = 'Monate';
         $strings['years'] = 'Jahre';
@@ -186,7 +184,6 @@ class de_de extends en_gb
         $strings['ResourcePermissions'] = 'Ressourcenberechtigungen';
         $strings['Reservations'] = 'Reservierungen';
         $strings['Groups'] = 'Gruppen';
-        $strings['Users'] = 'Benutzer';
         $strings['AllUsers'] = 'Alle Benutzer';
         $strings['AllGroups'] = 'Alle Gruppen';
         $strings['AllSchedules'] = 'Alle Terminpläne';
@@ -407,7 +404,6 @@ class de_de extends en_gb
         $strings['AllTime'] = 'Alle Zeiträume';
         $strings['FilterBy'] = 'Filtern von';
         $strings['Select'] = 'Auswahl';
-        $strings['List'] = 'Liste';
         $strings['TotalTime'] = 'Gesamtzeit';
         $strings['Count'] = 'Anzahl';
         $strings['Usage'] = 'Benutzung';
@@ -779,15 +775,8 @@ class de_de extends en_gb
         $strings['AddDate'] = 'Datum hinzufügen';
         $strings['RepeatOn'] = 'Wiederholen am';
         $strings['ScheduleConcurrentMaximum'] = 'Maximal <b>%s</b> Ressourcen können gleichzeitig reserviert werden';
-        $strings['ScheduleConcurrentMaximumNone'] = 'Es können unbeschränkt viele Ressourcen gleichzeitig reserviert werden';
-        $strings['ScheduleMaximumConcurrent'] = 'Maximale Anzahl gleichzeitig reservierter Ressourcen';
-        $strings['ScheduleMaximumConcurrentNote'] = 'Beschränkt die maximale Zahl der gleichzeitig reservierbaren Ressourcen für diesen Terminplan.';
         $strings['ScheduleResourcesPerReservationMaximum'] = 'Jede Reservierung ist auf maximal <b>%s</b> Ressourcen beschränkt';
-        $strings['ScheduleResourcesPerReservationNone'] = 'Es gibt keine Beschränkung für Ressourcen pro Reservierung';
-        $strings['ScheduleResourcesPerReservation'] = 'Maximale Anzahl an Ressourcen pro Reservierung';
         $strings['ResourceConcurrentReservations'] = 'Lasse %s gleichzeitige Reservierungen zu';
-        $strings['ResourceConcurrentReservationsNone'] = 'Lasse keine gleichzeitigen Reservierungen zu';
-        $strings['AllowConcurrentReservations'] = 'Lasse gleichzeitige Reservierungen zu';
         $strings['ResourceDisplayInstructions'] = 'Keine Ressource ausgewählt. Die URL zum Anzeigen einer Ressource finden Sie unter Anwendungsverwaltung, Ressourcen. Die Ressource muss öffentlich einsehbar sein.';
         $strings['Owner'] = 'Besitzer';
         $strings['MaximumConcurrentReservations'] = 'Maximale gleichzeitige Reservierungen';

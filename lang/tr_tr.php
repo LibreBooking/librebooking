@@ -70,8 +70,6 @@ class tr_tr extends en_gb
         $strings['Monthly'] = 'Aylık';
         $strings['Yearly'] = 'Yıllık';
         $strings['RepeatPrompt'] = 'Tekrar';
-        $strings['hours'] = 'saat';
-        $strings['days'] = 'gün';
         $strings['weeks'] = 'hafta';
         $strings['months'] = 'ay';
         $strings['years'] = 'yıl';
@@ -150,7 +148,6 @@ class tr_tr extends en_gb
         $strings['ResourcePermissions'] = 'Kaynak İzinleri';
         $strings['Reservations'] = 'Rezervasyonlar';
         $strings['Groups'] = 'Gruplar';
-        $strings['Users'] = 'Üyeler';
         $strings['AllUsers'] = 'Tüm Üyeler';
         $strings['AllGroups'] = 'Tüm Gruplar';
         $strings['AllSchedules'] = 'Tüm Planlar';
@@ -547,7 +544,6 @@ class tr_tr extends en_gb
         $strings['IcsMissingOrganizer'] = 'Any event missing an organizer will have the owner set to the current user.';
         $strings['IcsWarning'] = 'Reservation rules will not be enforced - conflicts, duplicates, etc are possible.';
         $strings['BlackoutAroundConflicts'] = 'Blackout around conflicting reservations';
-        $strings['DuplicateReservation'] = 'Duplicate';
         $strings['DuplicateReservation'] = 'Duplicate';
         $strings['UnavailableNow'] = 'Unavailable Now';
         $strings['ReserveLater'] = 'Reserve Later';

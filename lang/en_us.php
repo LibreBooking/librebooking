@@ -100,8 +100,6 @@ class en_us extends Language
         $strings['Monthly'] = 'Monthly';
         $strings['Yearly'] = 'Yearly';
         $strings['RepeatPrompt'] = 'Repeat';
-        $strings['hours'] = 'hours';
-        $strings['days'] = 'days';
         $strings['weeks'] = 'weeks';
         $strings['months'] = 'months';
         $strings['years'] = 'years';
@@ -187,7 +185,6 @@ class en_us extends Language
         $strings['ResourcePermissions'] = 'Resource Permissions';
         $strings['Reservations'] = 'Reservations';
         $strings['Groups'] = 'Groups';
-        $strings['Users'] = 'Users';
         $strings['AllUsers'] = 'All Users';
         $strings['AllGroups'] = 'All Groups';
         $strings['AllSchedules'] = 'All Schedules';
@@ -408,7 +405,6 @@ class en_us extends Language
         $strings['AllTime'] = 'All Time';
         $strings['FilterBy'] = 'Filter By';
         $strings['Select'] = 'Select';
-        $strings['List'] = 'List';
         $strings['TotalTime'] = 'Time';
         $strings['Count'] = 'Count';
         $strings['Usage'] = 'Usage';

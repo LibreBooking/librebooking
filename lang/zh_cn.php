@@ -66,7 +66,6 @@ class zh_cn extends en_us
         $strings['Delete'] = '删除';
         $strings['Update'] = '更新';
         $strings['Cancel'] = '退出';
-        $strings['Add'] = '增加';
         $strings['Name'] = '名称';
         $strings['Yes'] = '是';
         $strings['No'] = '否';
@@ -88,7 +87,6 @@ class zh_cn extends en_us
         $strings['Password'] = '密码';
         $strings['PasswordConfirmation'] = '确认密码';
         $strings['DefaultPage'] = '默认主页';
-        $strings['MyCalendar'] = '我的日历';
         $strings['ScheduleCalendar'] = '计划日历';
         $strings['Registration'] = '注册';
         $strings['NoAnnouncements'] = '没有通告';
@@ -174,21 +172,16 @@ class zh_cn extends en_us
         $strings['ResourceCapacityNone'] = '这个资源有无限容纳能力';
         $strings['AddNewResource'] = '添加新的资源';
         $strings['AddNewUser'] = '添加新的用户';
-        $strings['AddUser'] = '添加用户';
-        $strings['Schedule'] = '时间表';
         $strings['AddResource'] = '增加资源';
         $strings['Capacity'] = '容量';
         $strings['Access'] = '进入';
         $strings['Duration'] = '持续时间';
         $strings['Active'] = '启动';
         $strings['Inactive'] = '未启动';
-        $strings['ResetPassword'] = '重设密码';
         $strings['LastLogin'] = '上次登入';
         $strings['Search'] = '搜寻';
         $strings['ResourcePermissions'] = '资源许可';
-        $strings['Reservations'] = '预约';
         $strings['Groups'] = '群组';
-        $strings['ResetPassword'] = '重设密码';
         $strings['AllUsers'] = '所有用户';
         $strings['AllGroups'] = '所有群组';
         $strings['AllSchedules'] = '所有时间表';
@@ -221,7 +214,6 @@ class zh_cn extends en_us
         $strings['ResourceList'] = '待预约资源';
         $strings['Accessories'] = '设备/附件';
         $strings['Add'] = '增加';
-        $strings['ParticipantList'] = '参与者';
         $strings['InvitationList'] = '受邀请者';
         $strings['AccessoryName'] = '附件名称';
         $strings['QuantityAvailable'] = '可用数量';
@@ -275,7 +267,6 @@ class zh_cn extends en_us
         $strings['ReservationUpdated'] = '您的预约已成功更新！';
         $strings['ReservationRemoved'] = '您的预约已删除';
         $strings['YourReferenceNumber'] = '您的参考数字是 %s';
-        $strings['UpdatingReservation'] = '更新预约';
         $strings['ChangeUser'] = '更改用户';
         $strings['MoreResources'] = '更多的资源';
         $strings['ReservationLength'] = '预约长度';

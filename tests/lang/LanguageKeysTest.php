@@ -29,20 +29,40 @@ class LanguageKeysTest extends TestCase
     private const KEYED_PROPERTIES = ['Strings', 'Dates', 'Days', 'Months'];
 
     /**
+     * Matches a line that assigns one entry, such as "$strings['Name'] = ...",
+     * and captures the variable name and the key.
+     */
+    private const KEY_ASSIGNMENT_PATTERN = '/^\s*\$(\w+)\[\s*([\'"])(.+?)\2\s*\]\s*=/';
+
+    /**
+     * Every language, including the reference language.
+     *
      * @return array<string, array{string}>
      */
-    public static function languageProvider(): array
+    public static function allLanguagesProvider(): array
     {
         $languages = [];
 
         foreach (glob(ROOT_DIR . 'lang/*.php') as $file) {
             $language = basename(path: $file, suffix: '.php');
-            $isLanguage = !in_array(needle: $language, haystack: self::NON_LANGUAGE_FILES, strict: true);
 
-            if ($isLanguage && $language !== self::REFERENCE_LANGUAGE) {
+            if (!in_array(needle: $language, haystack: self::NON_LANGUAGE_FILES, strict: true)) {
                 $languages[$language] = [$language];
             }
         }
+
+        return $languages;
+    }
+
+    /**
+     * Every language except the reference language.
+     *
+     * @return array<string, array{string}>
+     */
+    public static function languageProvider(): array
+    {
+        $languages = self::allLanguagesProvider();
+        unset($languages[self::REFERENCE_LANGUAGE]);
 
         return $languages;
     }
@@ -71,6 +91,36 @@ class LanguageKeysTest extends TestCase
                 self::REFERENCE_LANGUAGE,
                 self::REFERENCE_LANGUAGE
             )
+        );
+    }
+
+    /**
+     * PHP keeps only the last value assigned to a key, so an earlier
+     * definition of the same key in the same file is never used. This reads
+     * the source text, because the loaded language no longer shows it.
+     */
+    #[DataProvider('allLanguagesProvider')]
+    public function testLanguageDefinesEachKeyOnlyOnce(string $language): void
+    {
+        $linesByKey = [];
+        foreach (file(ROOT_DIR . 'lang/' . $language . '.php') as $index => $line) {
+            if (preg_match(pattern: self::KEY_ASSIGNMENT_PATTERN, subject: $line, matches: $matches) === 1) {
+                $linesByKey['$' . $matches[1] . "['" . $matches[3] . "']"][] = $index + 1;
+            }
+        }
+
+        $duplicates = [];
+        foreach ($linesByKey as $key => $lines) {
+            if (count($lines) > 1) {
+                $duplicates[] = $key . ' on lines ' . implode(separator: ', ', array: $lines);
+            }
+        }
+
+        $this->assertNotEmpty($linesByKey, 'No key assignments found in lang/' . $language . '.php.');
+        $this->assertSame(
+            [],
+            $duplicates,
+            sprintf('lang/%s.php defines keys more than once. Only the last definition of a key is used.', $language)
         );
     }
 
