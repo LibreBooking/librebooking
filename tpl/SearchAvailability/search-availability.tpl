@@ -149,6 +149,8 @@
         </div>
     </div>
     <div class="clearfix"></div>
+    {* Must exist before a search: screen readers only announce changes made to a status region that is already there *}
+    <div id="availability-status" role="status"></div>
     <div id="availability-results"></div>
 
 

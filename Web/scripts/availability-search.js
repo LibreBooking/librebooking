@@ -2,6 +2,7 @@ function AvailabilitySearch(options) {
   var elements = {
     searchForm: $('#searchForm'),
     availabilityResults: $('#availability-results'),
+    availabilityStatus: $('#availability-status'),
     anyResource: $('#anyResource'),
     resourceGroups: $('#resourceGroups'),
     daterange: $('input[name="AVAILABILITY_RANGE"]'),
@@ -19,6 +20,7 @@ function AvailabilitySearch(options) {
       elements.searchForm,
       function () {
         elements.availabilityResults.empty();
+        elements.availabilityStatus.empty();
       },
       showSearchResults,
       null,
@@ -96,6 +98,8 @@ function AvailabilitySearch(options) {
 
   var showSearchResults = function (data) {
     elements.availabilityResults.empty().html(data);
+    // Screen readers announce what is added to the status region, not a message inserted along with its own role
+    elements.availabilityStatus.empty().append(elements.availabilityResults.find('.availability-empty'));
     elements.availabilityResults.find('.resourceName').each(function () {
       var resourceId = $(this).attr('data-resourceId');
       $(this).bindResourceDetails(resourceId, { position: 'left top' });
