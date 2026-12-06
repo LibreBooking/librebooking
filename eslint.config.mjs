@@ -79,12 +79,6 @@ export default [
         ReportChart: 'readonly',
         reportsCleanText: 'readonly',
 
-        // Menu functions (menubar.js)
-        mopen: 'readonly',
-        mclose: 'readonly',
-        mclosetimer: 'readonly',
-        mcancelclosetimer: 'readonly',
-
         // Schedule globals (schedule.js)
         renderEvents: 'readonly',
         addNumericalIdsToRows: 'readonly',
@@ -103,11 +97,6 @@ export default [
         bookedLoadCalendar: 'readonly',
         translateTooltips: 'readonly',
         reportId: 'readonly',
-
-        // Menu state variables (menubar.js)
-        timeout: 'writable',
-        closetimer: 'writable',
-        submenuitem: 'writable',
       },
     },
     rules: {
