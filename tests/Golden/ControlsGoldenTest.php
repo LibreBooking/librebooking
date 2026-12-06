@@ -23,7 +23,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
  * Templates covered:
  *   - tpl/Controls/Checkbox.tpl              → .twig  (full parity)
  *   - tpl/Controls/DatePickerSetup.tpl       → .twig  (full parity)
- *   - tpl/Controls/DateSetup.tpl             → .twig  (full parity)
  *   - tpl/Controls/RecurrenceDiv.tpl         → .twig  (full parity)
  *   - tpl/Controls/Attributes/Checkbox.tpl   → .twig  (full parity)
  *   - tpl/Controls/Attributes/Date.tpl       → .twig  (structural — DatePickerSetupControl output)
@@ -221,44 +220,6 @@ class ControlsGoldenTest extends GoldenTemplateTestCase
             'NumberOfMonths'  => 1,
             'ShowWeekNumbers' => false,
         ];
-    }
-
-    // ── Controls/DateSetup ───────────────────────────────────────────────────
-
-    public function testDateSetupNoDefaults(): void
-    {
-        $vars = [
-            'ControlId'   => 'startDate',
-            'AltId'       => 'startDateAlt',
-            'MinDate'     => null,
-            'MaxDate'     => null,
-            'DefaultDate' => null,
-        ];
-        $this->assertParity('Controls/DateSetup.tpl', 'Controls/DateSetup.twig', $vars);
-    }
-
-    public function testDateSetupWithAltId(): void
-    {
-        $vars = [
-            'ControlId'   => 'endDate',
-            'AltId'       => 'endDateHidden',
-            'MinDate'     => null,
-            'MaxDate'     => null,
-            'DefaultDate' => null,
-        ];
-        $this->assertParity('Controls/DateSetup.tpl', 'Controls/DateSetup.twig', $vars);
-    }
-
-    public function testDateSetupWithMinMaxAndDefault(): void
-    {
-        $vars = [
-            'ControlId'   => 'bookDate',
-            'AltId'       => '',
-            'MinDate'     => Date::Parse('2025-01-01', 'UTC'),
-            'MaxDate'     => Date::Parse('2025-12-31', 'UTC'),
-            'DefaultDate' => Date::Parse('2025-06-15', 'UTC'),
-        ];
-        $this->assertParity('Controls/DateSetup.tpl', 'Controls/DateSetup.twig', $vars);
     }
 
     // ── Controls/RecurrenceDiv ───────────────────────────────────────────────

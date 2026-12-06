@@ -1,4 +1,4 @@
-{% set InlineEdit = true %}{% set Fullcalendar = true %}{% set DataTable = true %}{{ include('globalheader.twig') }}
+{% set Fullcalendar = true %}{% set DataTable = true %}{{ include('globalheader.twig') }}
 
 <div id="page-manage-schedules" class="admin-page">
 
@@ -13,6 +13,18 @@
         <div class="card-body no-padding" id="scheduleList">
             <div class="accordion" id="scheduleAccordion">
                 {% set tableIdFilter = 'schedulesTable' %}
+                {# Built as [{key, text}] pairs and keyed by column(): merge() renumbers integer keys #}
+                {% set DayOptions = [{key: constant('Schedule::Today'), text: Today}] %}
+                {% for dayIndex, dayLabel in DayNames %}
+                    {% set DayOptions = DayOptions|merge([{key: dayIndex, text: dayLabel}]) %}
+                {% endfor %}
+                {% set DayOptions = DayOptions|column('text', 'key') %}
+                {% set noneText = translate('None') %}
+                {% set AdminGroupOptions = [{key: 0, text: noneText}] %}
+                {% for group in AdminGroups|default([]) %}
+                    {% set AdminGroupOptions = AdminGroupOptions|merge([{key: group.Id(), text: group.Name()}]) %}
+                {% endfor %}
+                {% set AdminGroupOptions = AdminGroupOptions|column('text', 'key') %}
                 <table class="table table-borderless w-100" id="{{ tableIdFilter }}">
                     <thead class="d-none">
                         <tr>
@@ -25,15 +37,7 @@
                                 <td>
                                     {% set id = schedule.GetId() %}
                                     {% set dayOfWeek = schedule.GetWeekdayStart() %}
-                                    {% set daysVisibleSpan %}<span
-                                            class='propertyValue daysVisible inlineUpdate fw-bold text-decoration-underline pe-auto'
-                                            data-type='number' data-pk='{{ id }}' data-name='{{ constant('FormKeys::SCHEDULE_DAYS_VISIBLE') }}'
-                                        data-min='0'>{{ schedule.GetDaysVisible() }}</span>{% endset %}
-                                    {% set dayNameSpan %}<span
-                                            class='propertyValue dayName inlineUpdate fw-bold text-decoration-underline pe-auto'
-                                            data-type='select' data-pk='{{ id }}' data-name='{{ constant('FormKeys::SCHEDULE_WEEKDAY_START') }}'
-                                            data-value='{{ dayOfWeek }}'>{% if dayOfWeek == constant('Schedule::Today') %}{{ Today }}{% else %}{{ DayNames[dayOfWeek] }}{% endif %}</span>
-                                    {% endset %}
+                                    {% set dayNameText = DayOptions[dayOfWeek] %}
                                     <div class="accordion-item">
                                         <h2 class="accordion-header">
                                             <button class="accordion-button" type="button" data-bs-toggle="collapse"
@@ -50,38 +54,36 @@
                                                         <input type="hidden" class="daysVisible" value="" />
                                                         <input type="hidden" class="dayOfWeek" value="{{ dayOfWeek }}" />
 
-                                                        <div>
-                                                            <span class="title scheduleName fw-bold" data-type="text"
-                                                                data-pk="{{ id }}"
-                                                                data-name="{{ constant('FormKeys::SCHEDULE_NAME') }}">{{ schedule.GetName()|escape_once }}</span>
-                                                            <a class="update renameButton link-primary" href="#"><span
-                                                                    class="visually-hidden">{{ translate('Rename') }}</span><span
-                                                                    class="bi bi-pencil-square"></span></a>
+                                                        <div class="scheduleNameContainer">
+                                                            {{ control('PopoverEditControl', {FieldId: 'scheduleName_' ~ id, Label: translate('Name'), FieldValue: schedule.GetName(), DisplayValue: schedule.GetName(), Required: true, PrimaryKey: id, ParameterName: constant('FormKeys::SCHEDULE_NAME'), SubmitUrl: server.SCRIPT_NAME ~ '?action=' ~ constant('ManageSchedules::ActionRename'), CssClass: 'fw-bold'}) }}
+                                                        </div>
+
+                                                        <div class="scheduleStartContainer">
+                                                            {{ translate('StartsOn') }}
+                                                            {{ control('PopoverEditControl', {FieldId: 'scheduleStart_' ~ id, Label: translate('StartsOn'), FieldValue: dayOfWeek, DisplayValue: dayNameText, FieldType: 'select', Options: DayOptions, PrimaryKey: id, ParameterName: constant('FormKeys::SCHEDULE_WEEKDAY_START'), SubmitUrl: server.SCRIPT_NAME ~ '?action=' ~ constant('ManageSchedules::ActionChangeStartDay'), CssClass: 'fw-bold'}) }}
+
+                                                            {{ translate('NumberOfDaysVisible') }}
+                                                            {{ control('PopoverEditControl', {FieldId: 'scheduleDaysVisible_' ~ id, Label: translate('NumberOfDaysVisible'), FieldValue: schedule.GetDaysVisible(), DisplayValue: schedule.GetDaysVisible(), FieldType: 'number', Required: true, Min: 1, Max: 100, PrimaryKey: id, ParameterName: constant('FormKeys::SCHEDULE_DAYS_VISIBLE'), SubmitUrl: server.SCRIPT_NAME ~ '?action=' ~ constant('ManageSchedules::ActionChangeDaysVisible'), CssClass: 'fw-bold'}) }}
                                                         </div>
 
                                                         <div>
-                                                            {{ translate('LayoutDescription', [dayNameSpan, daysVisibleSpan], 'fw-bold') }}</div>
-
-                                                        <div>
                                                             {{ translate('ScheduleAdministrator') }}
-                                                            <span class="propertyValue scheduleAdmin fw-bold"
-                                                                data-type="select" data-pk="{{ id }}"
-                                                                data-value="{{ schedule.GetAdminGroupId() }}"
-                                                                data-name="{{ constant('FormKeys::SCHEDULE_ADMIN_GROUP_ID') }}">
-                                                                {% set adminGroupId = schedule.GetAdminGroupId() %}
-                                                                {% if adminGroupId is not null and GroupLookup[adminGroupId] is defined %}
-                                                                    {{ GroupLookup[adminGroupId].Name|escape_once }}
-                                                                {% else %}
-                                                                    {{ translate('None') }}
-                                                                {% endif %}
-                                                            </span>
-                                                            {% if AdminGroups is defined and AdminGroups|length > 0 %}
-                                                                <a class="link-primary update changeScheduleAdmin"><span
-                                                                        class="visually-hidden">{{ translate('ScheduleAdministrator') }}</span><span
-                                                                        class="bi bi-pencil-square"></span>
-                                                                </a>
+                                                            {% set adminGroupId = schedule.GetAdminGroupId() %}
+                                                            {% set adminGroupKey = adminGroupId|default(0) %}
+                                                            {# A group that lost the Schedule Admin role is no longer an option: None is
+                                                               shown, and the editor opens with nothing selected. The stored group stays
+                                                               the field value, so that choosing None is a change and clears it. #}
+                                                            {% if AdminGroups|default([])|length > 0 %}
+                                                                {{ control('PopoverEditControl', {FieldId: 'scheduleAdmin_' ~ id, Label: translate('ScheduleAdministrator'), FieldValue: adminGroupKey, DisplayValue: AdminGroupOptions[adminGroupKey]|default(noneText), FieldType: 'select', Options: AdminGroupOptions, PrimaryKey: id, ParameterName: constant('FormKeys::SCHEDULE_ADMIN_GROUP_ID'), SubmitUrl: server.SCRIPT_NAME ~ '?action=' ~ constant('ManageSchedules::ChangeAdminGroup'), CssClass: 'fw-bold'}) }}
+                                                            {% else %}
+                                                                <span class="fw-bold">
+                                                                    {% if adminGroupId is not null and GroupLookup[adminGroupId] is defined %}
+                                                                        {{ GroupLookup[adminGroupId].Name|escape_once }}
+                                                                    {% else %}
+                                                                        {{ translate('None') }}
+                                                                    {% endif %}
+                                                                </span>
                                                             {% endif %}
-
                                                         </div>
 
                                                         <div class="availabilityPlaceHolder d-flex align-items-center">
@@ -128,11 +130,7 @@
 
                                                         <div>
                                                             {{ translate('DefaultStyle') }}
-                                                            <span
-                                                                class="propertyValue defaultScheduleStyle inlineUpdate fw-bold text-decoration-underline"
-                                                                data-type="select" data-pk="{{ id }}"
-                                                                data-name="{{ constant('FormKeys::SCHEDULE_DEFAULT_STYLE') }}"
-                                                                data-value="{{ schedule.GetDefaultStyle().value }}">{{ StyleNames[schedule.GetDefaultStyle().value] }}</span>
+                                                            {{ control('PopoverEditControl', {FieldId: 'scheduleStyle_' ~ id, Label: translate('DefaultStyle'), FieldValue: schedule.GetDefaultStyle().value, DisplayValue: StyleNames[schedule.GetDefaultStyle().value], FieldType: 'select', Options: StyleNames, PrimaryKey: id, ParameterName: constant('FormKeys::SCHEDULE_DEFAULT_STYLE'), SubmitUrl: server.SCRIPT_NAME ~ '?action=' ~ constant('ManageSchedules::ActionChangeDefaultStyle'), CssClass: 'fw-bold'}) }}
                                                         </div>
 
                                                         {% if CreditsEnabled is defined and CreditsEnabled %}
@@ -301,13 +299,13 @@
                                                                     {% set atomUrl = schedule.GetSubscriptionUrl().GetAtomUrl() %}
                                                                     {% set icalUrl = schedule.GetSubscriptionUrl().GetWebcalUrl() %}
                                                                     <a target="_blank" class="link-primary"
-                                                                        title="{{ translate('UrlCopiedToClipboard') }}"
+                                                                        title="{{ translate('CopyUrlToClipboard') }}"
                                                                         onclick="copyUrlToClipboard('{{ atomUrl|escape_js|e('html') }}'); return false;"
                                                                         href="{{ atomUrl|e }}"> <i
                                                                             class="bi bi-rss-fill link-primary me-1"></i>Atom</a>
                                                                     <div class="vr"></div>
                                                                     <a target="_blank" class="link-primary"
-                                                                        title="{{ translate('UrlCopiedToClipboard') }}"
+                                                                        title="{{ translate('CopyUrlToClipboard') }}"
                                                                         onclick="copyUrlToClipboard('{{ icalUrl|escape_js|e('html') }}'); return false;"
                                                                         href="{{ icalUrl|e }}">iCalendar</a>
                                                                 {% endif %}
@@ -976,86 +974,15 @@
     {{ control('DatePickerSetupControl', {ControlId: 'availabilityEndDate', DefaultDate: EndDate}) }}
 
     {{ csrf_token() }}
-    {% set InlineEdit = true %}{% set Fullcalendar = true %}{% set DataTable = true %}{{ include('javascript-includes.twig') }}
+    {% set Fullcalendar = true %}{% set DataTable = true %}{{ include('javascript-includes.twig') }}
     {{ datatable(tableIdFilter) }}
     {{ jsfile(src: 'ajax-helpers.js') }}
     {{ jsfile(src: 'date-helper.js') }}
     {{ jsfile(src: 'admin/schedule.js') }}
+    {{ jsfile(src: 'popover-edit.js') }}
 
     <script type="text/javascript">
-        function setUpEditables() {
-            $.fn.editable.defaults.mode = 'popup';
-            $.fn.editable.defaults.toggle = 'manual';
-            $.fn.editable.defaults.emptyclass = '';
-            $.fn.editable.defaults.params = function(params) {
-                params.CSRF_TOKEN = $('#csrf_token').val();
-                return params;
-            };
-
-            var updateUrl = '{{ server.SCRIPT_NAME }}?action=';
-
-            $('.scheduleName').editable({
-                url: updateUrl + '{{ constant('ManageSchedules::ActionRename') }}',
-                validate: function(value) {
-                    if ($.trim(value) === '') {
-                        return "{{ translate('RequiredValue')|escape_js }}";
-                    }
-                }
-            });
-
-            $('.daysVisible').editable({
-                url: updateUrl + '{{ constant('ManageSchedules::ActionChangeDaysVisible') }}'
-            });
-
-            $('.dayName').editable({
-                url: updateUrl + '{{ constant('ManageSchedules::ActionChangeStartDay') }}',
-                source: [{
-                        value: '{{ constant('Schedule::Today') }}',
-                        text: "{{ Today|escape_js }}"
-                    }
-                    {% for dayIndex, dayName in DayNames %}
-                        , {
-                            value: {{ dayIndex }},
-                            text: "{{ dayName|escape_js }}"
-                        }
-                    {% endfor %}
-                ]
-            });
-
-            $('.defaultScheduleStyle').editable({
-                url: updateUrl + '{{ constant('ManageSchedules::ActionChangeDefaultStyle') }}',
-                source: [
-                    {% for styleIndex, styleName in StyleNames %}
-                        {
-                            value: '{{ styleIndex }}',
-                            text: "{{ styleName|escape_js }}"
-                        },
-                    {% endfor %}
-                ]
-            });
-
-            $('.scheduleAdmin').editable({
-                url: updateUrl + '{{ constant('ManageSchedules::ChangeAdminGroup') }}',
-                emptytext: "{{ translate('None')|escape_js }}",
-                source: [{
-                        value: '0',
-                        text: "{{ translate('None')|escape_js }}",
-                    }
-                    {% if AdminGroups is defined %}
-                        {% for group in AdminGroups %}
-                            , {
-                                value: {{ group.Id() }},
-                                text: "{{ group.Name()|escape_js }}"
-                            }
-                        {% endfor %}
-                    {% endif %}
-                ]
-            });
-        }
-
         $(document).ready(function() {
-            setUpEditables();
-
             var opts = {
                 submitUrl: '{{ server.SCRIPT_NAME }}',
                 saveRedirect: '{{ server.SCRIPT_NAME }}',

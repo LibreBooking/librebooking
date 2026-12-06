@@ -24,7 +24,7 @@
                         {{ translate('AddToOutlook') }}</a>
                 </li>
                 <li>
-                    <a href="http://www.google.com/calendar/event?action=TEMPLATE&text={{ ReservationTitle|urlencode }}&dates={{ formatdate(StartDate.ToUtc(), key: 'google') }}/{{ formatdate(EndDate.ToUtc(), key: 'google') }}&ctz={{ StartDate.Timezone() }}&details={{ Description|urlencode }}&location={{ Resource.Name|urlencode }}&trp=false&sprop=&sprop=name:"
+                    <a href="https://www.google.com/calendar/event?action=TEMPLATE&text={{ ReservationTitle|html_entity_decode|url_encode }}&dates={{ formatdate(StartDate.ToUtc(), key: 'google') }}/{{ formatdate(EndDate.ToUtc(), key: 'google') }}&ctz={{ StartDate.Timezone() }}&details={{ Description|escape_once|url_encode }}&location={{ Resource.Name|html_entity_decode|url_encode }}&trp=false&sprop=&sprop=name:"
                         target="_blank" rel="nofollow" class="dropdown-item">
                         <span class="bi bi-google"></span>
                         {{ translate('AddToGoogleCalendar') }}</a>

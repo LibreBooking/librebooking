@@ -1,4 +1,4 @@
-{{ include('globalheader.twig', {InlineEdit: true, DataTable: true}) }}
+{{ include('globalheader.twig', {DataTable: true}) }}
 
 <div id="page-manage-users" class="admin-page">
 
@@ -138,9 +138,23 @@
                                 {% if CreditsEnabled is defined and CreditsEnabled %}
                                     <td class="text-end">
                                         {% if CanChangeCredits is defined and CanChangeCredits %}
-                                            <span class="propertyValue inlineUpdate changeCredits fw-bold text-decoration-underline"
-                                                data-type="number" data-pk="{{ id }}" data-value="{{ user.CurrentCreditCount }}"
-                                                data-name="{{ constant('FormKeys::CREDITS') }}">{{ user.CurrentCreditCount }}</span>
+                                            {# Step, Min and Max are the limits of the credit_count column,
+                                               DECIMAL(7,2). Required, because an empty value is saved as 0. #}
+                                            {{ control('PopoverEditControl', {
+                                                FieldId: 'userCredits_' ~ id,
+                                                Label: translate('Credits'),
+                                                FieldType: 'number',
+                                                Step: '0.01',
+                                                Min: -99999.99,
+                                                Max: 99999.99,
+                                                Required: true,
+                                                FieldValue: user.CurrentCreditCount,
+                                                EmptyText: '-',
+                                                PrimaryKey: id,
+                                                ParameterName: constant('FormKeys::CREDITS'),
+                                                SubmitUrl: server.SCRIPT_NAME ~ '?action=' ~ constant('ManageUsersActions::ChangeCredits'),
+                                                CssClass: 'fw-bold',
+                                            }) }}
                                         {% else %}
                                             <span class="fw-bold">{{ user.CurrentCreditCount }}</span>
                                         {% endif %}
@@ -203,6 +217,11 @@
                                             {% if CanChangePasswords is defined and CanChangePasswords %}
                                                 <li role="presentation"><a role="menuitem" href="#"
                                                         class="dropdown-item update resetPassword">{{ translate('ChangePassword') }}</a>
+                                                </li>
+                                            {% endif %}
+                                            {% if CanImpersonateUsers is defined and CanImpersonateUsers and ImpersonateEnabled is defined and ImpersonateEnabled and not user.IsApplicationAdmin and user.IsActive() %}
+                                                <li role="presentation"><a role="menuitem" href="#"
+                                                        class="dropdown-item update impersonate">{{ translate('Impersonate') }}</a>
                                                 </li>
                                             {% endif %}
 
@@ -710,36 +729,19 @@
     </div>
 
     {{ csrf_token() }}
-    {{ include('javascript-includes.twig', {InlineEdit: true, DataTable: true}) }}
+    {{ include('javascript-includes.twig', {DataTable: true}) }}
     {{ datatable(tableId is defined ? tableId : '') }}
     {{ datatablefilter(tableIdFilter is defined ? tableIdFilter : '') }}
     {{ jsfile(src: 'ajax-helpers.js') }}
     {{ jsfile(src: 'autocomplete.js') }}
     {{ jsfile(src: 'admin/user.js') }}
+    {{ jsfile(src: 'popover-edit.js') }}
 
     <script type="text/javascript">
-        function setUpEditables() {
-            $.fn.editable.defaults.mode = 'popup';
-            $.fn.editable.defaults.toggle = 'manual';
-            $.fn.editable.defaults.emptyclass = '';
-            $.fn.editable.defaults.params = function(params) {
-                params.CSRF_TOKEN = $('#csrf_token').val();
-                return params;
-            };
-
-            var updateUrl = '{{ server.SCRIPT_NAME|raw }}?action=';{# raw: JS string context, matches Smarty #}
-            $('.inlineAttribute').editable({
-                url: updateUrl + '{{ constant('ManageUsersActions::ChangeAttribute') }}', emptytext: '-'
-            });
-
-            $('.changeCredits').editable({
-                url: updateUrl + '{{ constant('ManageUsersActions::ChangeCredits') }}', emptytext: '-'
-            });
-        }
-
         $(document).ready(function() {
             var actions = {
-                activate: '{{ constant('ManageUsersActions::Activate') }}', deactivate: '{{ constant('ManageUsersActions::Deactivate') }}'
+                activate: '{{ constant('ManageUsersActions::Activate') }}', deactivate: '{{ constant('ManageUsersActions::Deactivate') }}',
+                impersonate: '{{ constant('ManageUsersActions::Impersonate') }}'
             };
 
             var userOptions = {
@@ -754,6 +756,7 @@
                 filterUrl: '{{ server.SCRIPT_NAME|raw }}?{{ constant('QueryStringKeys::ACCOUNT_STATUS') }}=',{# raw: JS string context, matches Smarty #}
                 actions: actions,
                 manageReservationsUrl: '{{ ManageReservationsUrl|raw }}',{# raw: JS string context, matches Smarty #}
+                dashboardUrl: '{{ DashboardUrl|raw }}',{# raw: JS string context, matches Smarty #}
             };
 
             var userManagement = new UserManagement(userOptions);
@@ -776,7 +779,6 @@
                 userManagement.addUser(user);
             {% endfor %}
 
-            setUpEditables();
         });
     </script>
 </div>

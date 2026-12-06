@@ -661,8 +661,6 @@ class AdminManageResourcesGoldenTest extends GoldenTemplateTestCase
                 'resourceManagement.initializeStatusFilter(',
                 'resourceManagement.addResourceGroups(',
                 'ResourceManagement(opts)',
-                'setUpEditables()',
-                'addTrumbowygType()',
             ]
         );
     }

@@ -10,8 +10,13 @@
         <meta http-equiv="REFRESH"
             content="{{ SessionTimeoutSeconds }};URL={{ Path }}logout.php?{{ constant('QueryStringKeys::REDIRECT') }}={{ server.REQUEST_URI|urlencode }}" />
     {% endif %}
-    <link rel="shortcut icon" href="{{ Path }}{{ FaviconUrl }}" />
-    <link rel="icon" href="{{ Path }}{{ FaviconUrl }}" />
+    {% if FaviconUrl == 'favicon.svg' %}
+        {# PNG for browsers without SVG favicons; its `sizes` attribute keeps Chrome on the SVG #}
+        <link rel="icon" href="{{ Path }}favicon.png" sizes="62x75" type="image/png" />
+        <link rel="icon" href="{{ Path }}{{ FaviconUrl }}" type="image/svg+xml" />
+    {% else %}
+        <link rel="icon" href="{{ Path }}{{ FaviconUrl }}" />
+    {% endif %}
     <!-- JavaScript -->
     {% if UseLocalJquery is defined and UseLocalJquery %}
         {{ vendor_js(src: 'jquery/3.3.1/jquery-3.3.1.min.js') }}
@@ -63,9 +68,6 @@
             <link href="https://cdn.datatables.net/buttons/4.0.1/css/buttons.bootstrap5.min.css" rel="stylesheet" integrity="sha384-bYPwNBWmi1WFXmRpFZBo/GIeUEOJhbZ+Lcavx5JEeGMZVFxBtV7+FXUtsJZd/+yD" crossorigin="anonymous">
         {% endif %}
     {% endif %}
-    {% if InlineEdit is defined and InlineEdit %}
-        {{ vendor_css(src: 'x-editable/1.5.1/css/bootstrap-editable.css') }}
-    {% endif %}
     {% if Select2 is defined and Select2 %}
         {% if UseLocalJquery is defined and UseLocalJquery %}
             {{ vendor_css(src: 'select2/4.1.0/css/select2.min.css') }}
@@ -74,12 +76,8 @@
         {% endif %}
     {% endif %}
 
-    {% if UseLocalJquery is defined and UseLocalJquery %}
-        {{ cssfile(src: 'assets/fonts/hind/v18/hind.css') }}
-    {% else %}
-        <link rel="preconnect" href="https://fonts.googleapis.com">
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hind:wght@300;400;500;700&display=swap" />
+    {% if CssFontStylesheet is defined and CssFontStylesheet != '' %}
+        {{ cssfile(src: CssFontStylesheet) }}
     {% endif %}
     {{ cssfile(src: 'librebooking.css') }}
     {% if cssFiles is defined and cssFiles != '' %}
@@ -108,7 +106,7 @@
     <!-- End CSS -->
 </head>
 
-<body data-bs-theme="{{ cssTheme }}">
+<body data-bs-theme="{{ cssTheme }}" data-font="{{ CssFont }}">
 
     <noscript>
         <div class="alert alert-warning text-center m-2" role="alert">
@@ -127,10 +125,21 @@
         </div>
     {% endif %}
 
+    {% if IsImpersonating is not empty %}
+        <div class="alert alert-warning text-center m-2" role="alert" id="impersonation-banner">
+            {{ ImpersonationBannerText|raw }}
+            <a href="#" id="switch-back-link" class="alert-link fw-bold ms-2">{{ translate('SwitchBackToMyAccount') }}</a>
+        </div>
+    {% endif %}
+
     {% if HideNavBar is not defined or HideNavBar == false %}
         <div class="d-flex align-items-center gap-2 m-2">
             <a class="navbar-brand" href="{{ HomeUrl }}">
-                <img src="{{ Path }}{{ LogoUrl }}?{{ Version }}" alt="{{ Title }}" class="logo">
+                {% if LogoSvg is not empty %}
+                    <span class="logo logo-svg" role="img" aria-label="{{ Title }}">{{ LogoSvg|raw }}</span>
+                {% else %}
+                    <img src="{{ Path }}{{ LogoUrl }}?{{ Version }}" alt="{{ Title }}" class="logo">
+                {% endif %}
             </a>
             <div class="border-start ps-2 d-flex flex-column">
                 {% if CompanyName != '' %}
