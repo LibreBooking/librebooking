@@ -1035,7 +1035,6 @@ class pt_br extends en_gb
         $strings['PendingApprovalReservations'] = 'Reservas aguardando aprovação';
         $strings['LaterThisMonth'] = 'Mais tarde neste mês';
         $strings['LaterThisYear'] = 'Mais tarde neste ano';
-        $strings['Remaining'] = 'Restante';
         //End Pending Approval Reservations in Dashboard
 
         //Missing Check In/Out Reservations in Dashboard
@@ -1047,17 +1046,6 @@ class pt_br extends en_gb
         $strings['NoResourcePermissions'] = 'Não é possível ver os detalhes da reserva porque você não tem permissões para nenhum dos recursos nesta reserva';
         //End Schedule Resource Permissions
         //END NEEDS CHECKING
-
-        // Currently unused strings
-        $strings['of'] = 'de';
-        $strings['ViewWeek'] = 'Ver Semana';
-        $strings['ViewMonth'] = 'Ver Mês';
-        $strings['CurrentTime'] = 'Hora Atual';
-        $strings['ImageUploadDirectory'] = 'Diretório para enviar imagem física';
-        $strings['ChangePermissions'] = 'Tente aplicar as permissões corretas';
-        $strings['PwComplexity'] = 'A senha deve ter pelo menos 6 caracteres com uma combinação de letras, números e símbolos.';
-        // End of Currently unused strings
-
 
         $this->Strings = $strings;
 

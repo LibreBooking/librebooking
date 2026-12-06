@@ -743,7 +743,6 @@ class eu_es extends en_gb
         $strings['PendingApprovalReservations'] = 'Onartzea zaindako erreserbak';
         $strings['LaterThisMonth'] = 'Hilabete honetan geroago';
         $strings['LaterThisYear'] = 'Aurten geroago';
-        $strings['Remaining'] = 'Geratzen dena';
         //End Pending Approval Reservations in Dashboard
 
         //Missing Check In/Out Reservations in Dashboard

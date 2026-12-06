@@ -48,7 +48,6 @@ class he extends en_gb
         $strings['FirstNameRequired'] = 'שם פרטי חיוני.';
         $strings['LastNameRequired'] = 'שם משפחה חיוני.';
         $strings['PwMustMatch'] = 'אימות סיסמה חייבת להיות זהה לסיסמה.';
-        $strings['PwComplexity'] = 'סיסמה חייבת להיות לפחות 6 תווים, עם צירוף של אותיות, ספרות וסימנים מיוחדים.';
         $strings['ValidEmailRequired'] = 'כתובת דואר אלקטרוני תקינה - חובה.';
         $strings['UniqueEmailRequired'] = 'כתובת דואר אלקטרוני זו כבר רשומה.';
         $strings['UniqueUsernameRequired'] = 'שם משתמש זה כבר שרום.';
@@ -592,7 +591,6 @@ class he extends en_gb
         $strings['ResourceMinLengthCsv'] = 'Reservation Minimum Length';
         $strings['ResourceMaxLengthCsv'] = 'Reservation Maximum Length';
         $strings['ResourceBufferTimeCsv'] = 'זמן חציצה';
-        $strings['ResourceMinNoticeCsv'] = 'Reservation Minimum Notice';
         $strings['ResourceMaxNoticeCsv'] = 'Reservation Maximum End';
         $strings['Export'] = 'Export';
         $strings['DeleteMultipleUserWarning'] = 'Deleting these users will remove all of their current, future, and historical reservations. No emails will be sent.';
@@ -754,7 +752,6 @@ class he extends en_gb
         $strings['PendingApprovalReservations'] = 'ההזמנות בהמתנה לאישור';
         $strings['LaterThisMonth'] = 'מאוחר יותר החודש';
         $strings['LaterThisYear'] = 'מאוחר יותר השנה';
-        $strings['Remaining'] = 'יתרה';
         //End Pending Approval Reservations in Dashboard
 
         //Missing Check In/Out Reservations in Dashboard

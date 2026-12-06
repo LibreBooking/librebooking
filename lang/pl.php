@@ -1041,7 +1041,6 @@ class pl extends en_gb
         $strings['PendingApprovalReservations'] = 'Rezerwacje oczekujące na zatwierdzenie';
         $strings['LaterThisMonth'] = 'Później w tym miesiącu';
         $strings['LaterThisYear'] = 'Później w tym roku';
-        $strings['Remaining'] = 'Pozostałe';
         //End Pending Approval Reservations in Dashboard
 
         //Missing Check In/Out Reservations in Dashboard

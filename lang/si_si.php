@@ -39,7 +39,6 @@ class si_si extends en_gb
         $strings['FirstNameRequired'] = 'Ime je obvezen podatek.';
         $strings['LastNameRequired'] = 'Priimek je obvezen podatek.';
         $strings['PwMustMatch'] = 'Potrditev gesla se mora ujemati z vpisanim geslom.';
-        $strings['PwComplexity'] = 'Geslo mora vsebovati najmanj šest znakov, ki so kombinacija črk, številk in drugih znakov.';
         $strings['ValidEmailRequired'] = 'E-poštni naslov je obvezen podatek.';
         $strings['UniqueEmailRequired'] = 'Ta e-poštni naslov je že registriran.';
         $strings['UniqueUsernameRequired'] = 'To uporabniško ime je že registrirano.';
@@ -470,7 +469,6 @@ class si_si extends en_gb
         $strings['AvailableUntil'] = 'Na voljo do';
         $strings['AvailableBeginningAt'] = 'Na voljo (začetek) od';
         $strings['AllowParticipantsToJoin'] = 'Dovoli sodelujočim, da se pridružijo';
-        $strings['JoinThisReservation'] = 'Pridruži se tej rezervaciji';
         // End Strings
 
         // Install
@@ -670,7 +668,6 @@ class si_si extends en_gb
         $strings['PendingApprovalReservations'] = 'Rezervacije, ki čakajo na odobritev';
         $strings['LaterThisMonth'] = 'Kasneje ta mesec';
         $strings['LaterThisYear'] = 'Kasneje letos';
-        $strings['Remaining'] = 'Preostalo';
         //End Pending Approval Reservations in Dashboard
 
         //Missing Check In/Out Reservations in Dashboard

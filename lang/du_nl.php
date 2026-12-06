@@ -31,7 +31,6 @@ class du_nl extends en_gb
         $strings['FirstNameRequired'] = 'Voornaam is vereist.';
         $strings['LastNameRequired'] = 'Achternaam is vereist.';
         $strings['PwMustMatch'] = 'Wachtwoord bevestiging moet overeenkomen met het wachtwoord.';
-        $strings['PwComplexity'] = 'Wachtwoord moet minstens 6 karakters lang zijn en bestaan uit een combinatie van alfanumerische tekens en symbolen';
         $strings['ValidEmailRequired'] = 'Een geldig email adres moet opgegeven worden.';
         $strings['UniqueEmailRequired'] = 'Dit email adres is al geregistreerd.';
         $strings['UniqueUsernameRequired'] = 'Deze gebruikersnaam is al geregistreerd.';
@@ -298,7 +297,6 @@ class du_nl extends en_gb
         $strings['ReservableTimeSlots'] = 'Reserveerbare tijdsslots';
         $strings['BlockedTimeSlots'] = 'Geblokkeerde tijdsslots';
         $strings['ThisIsTheDefaultSchedule'] = 'Dit is de standaard planning';
-        $strings['DefaultScheduleCannotBeBroughtDown'] = 'De standaard planning kan niet omlaag gebracht worden';
         $strings['MakeDefault'] = 'Maak standaard';
         $strings['BringDown'] = 'Omlaag';
         $strings['ChangeLayout'] = 'Wijzig layout';
@@ -1022,7 +1020,6 @@ class du_nl extends en_gb
         $strings['PendingApprovalReservations'] = 'Reserveringen in afwachting van goedkeuring';
         $strings['LaterThisMonth'] = 'Later deze maand';
         $strings['LaterThisYear'] = 'Later dit jaar';
-        $strings['Remaining'] = 'Resterend';
         //End Pending Approval Reservations in Dashboard
 
         //Missing Check In/Out Reservations in Dashboard

@@ -37,7 +37,6 @@ class sk extends en_gb
         $strings['FirstNameRequired'] = 'Meno je povinné.';
         $strings['LastNameRequired'] = 'Priezvisko je povinné.';
         $strings['PwMustMatch'] = 'Heslá sa nezhodujú.';
-        $strings['PwComplexity'] = 'Heslo musí mať nejmenej 6 znakov v kombinacií s veľkým písmenom, číslom a symbolom.';
         $strings['ValidEmailRequired'] = 'Emailová adresa je povinná.';
         $strings['UniqueEmailRequired'] = 'Táto e-mailová adresa už je v systéme zaregistrovaná.';
         $strings['UniqueUsernameRequired'] = 'Toto uživateľské meno už je v systéme zaregistrované.';
@@ -656,7 +655,6 @@ class sk extends en_gb
         $strings['PendingApprovalReservations'] = 'Rezervácie čakajúce na schválenie';
         $strings['LaterThisMonth'] = 'Neskôr tento mesiac';
         $strings['LaterThisYear'] = 'Neskôr tento rok';
-        $strings['Remaining'] = 'Zostáva';
         //End Pending Approval Reservations in Dashboard
 
         //Missing Check In/Out Reservations in Dashboard

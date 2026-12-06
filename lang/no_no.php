@@ -658,7 +658,6 @@ class no_no extends en_gb
         $strings['PendingApprovalReservations'] = 'Reservasjoner venter på godkjenning';
         $strings['LaterThisMonth'] = 'Senere denne måneden';
         $strings['LaterThisYear'] = 'Senere i år';
-        $strings['Remaining'] = 'Gjenstående';
         //End Pending Approval Reservations in Dashboard
 
         //Missing Check In/Out Reservations in Dashboard

@@ -527,7 +527,6 @@ class de_de extends en_gb
         $strings['AllResourceTypes'] = 'Alle Ressourcentypen';
         $strings['AllResourceStatuses'] = 'Alle Ressourcen-Statusangaben';
         $strings['AllowParticipantsToJoin'] = 'Erlaube Teilnehmern, beizutreten';
-        //        $strings['JoinThisReservation'] = 'Dieser Reservierung hinzufügen';
         $strings['Join'] = 'Beitreten';
         $strings['YouAreAParticipant'] = 'Sie sind Teilnehmer dieser Reservierung';
         $strings['YouAreInvited'] = 'Sie sind zu dieser Reservierung eingeladen';
@@ -1051,7 +1050,6 @@ class de_de extends en_gb
         $strings['PendingApprovalReservations'] = 'Reservierungen zur Genehmigung ausstehend';
         $strings['LaterThisMonth'] = 'Später in diesem Monat';
         $strings['LaterThisYear'] = 'Später in diesem Jahr';
-        $strings['Remaining'] = 'Verbleibend';
         //End Pending Approval Reservations in Dashboard
 
         //Missing Check In/Out Reservations in Dashboard

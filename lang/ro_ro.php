@@ -31,7 +31,6 @@ class ro_ro extends en_gb
         $strings['FirstNameRequired'] = 'Nume � obbligatoriu.';
         $strings['LastNameRequired'] = 'Prenume &obligatoriu.';
         $strings['PwMustMatch'] = 'Confirmati Parola trebuie sa se potriveasca parola.';
-        $strings['PwComplexity'] = 'Parola trebuie să fie de cel puțin 6 caractere cu o combinatie de litere, cifre si simboluri.';
         $strings['ValidEmailRequired'] = 'E\' necesară o adresă de e-mail validă.';
         $strings['UniqueEmailRequired'] = 'Aceasta adresa e-mail este deja înregistrata.';
         $strings['UniqueUsernameRequired'] = 'Acest usernameme este deja înregistrat.';
@@ -516,7 +515,6 @@ class ro_ro extends en_gb
         $strings['PendingApprovalReservations'] = 'Rezervări în așteptare de aprobare';
         $strings['LaterThisMonth'] = 'Mai târziu în acest lună';
         $strings['LaterThisYear'] = 'Mai târziu în acest an';
-        $strings['Remaining'] = 'Rămase';
         //End Pending Approval Reservations in Dashboard
 
         //Missing Check In/Out Reservations in Dashboard

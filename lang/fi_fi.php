@@ -29,7 +29,6 @@ class fi_fi extends en_gb
         $strings['FirstNameRequired'] = 'Etunimi vaaditaan.';
         $strings['LastNameRequired'] = 'Sukunimi vaaditaan.';
         $strings['PwMustMatch'] = 'Salasanan varmistuksen täytyy vastata salasanaan.';
-        $strings['PwComplexity'] = 'Salasanan täytyy olla ainakin 6 merkkiä pitkä.';
         $strings['ValidEmailRequired'] = 'Vaaditaan voimassa oleva sähköpostiosoite.';
         $strings['UniqueEmailRequired'] = 'Kyseisellä sähköpostiosoitteella on jo rekisteröidytty.';
         $strings['UniqueUsernameRequired'] = 'Käyttäjänimi on jo käytössä.';
@@ -209,11 +208,6 @@ class fi_fi extends en_gb
         $strings['Phone'] = 'Puhelin';
         $strings['Organization'] = 'Organisatio';
         $strings['Position'] = 'Rooli';
-        $strings['OrganizationId'] = 'Y-tunnus';
-        $strings['CreditorId'] = 'Laskutustunnus';
-        $strings['StreetAddress'] = 'Katuosoite';
-        $strings['ZipCode'] = 'Postinumero';
-        $strings['City'] = 'Postitoimipaikka';
         $strings['Language'] = 'Kieli';
         $strings['Permissions'] = 'Oikeudet';
         $strings['Reset'] = 'Palauta';
@@ -997,7 +991,6 @@ class fi_fi extends en_gb
         $strings['PendingApprovalReservations'] = 'Hyväksyntää odottavat varaukset';
         $strings['LaterThisMonth'] = 'Myöhemmin tässä kuussa';
         $strings['LaterThisYear'] = 'Myöhemmin tänä vuonna';
-        $strings['Remaining'] = 'Jäljellä oleva';
         $strings['Other'] = 'Muu';
         //End Pending Approval Reservations in Dashboard
 
