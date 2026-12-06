@@ -31,13 +31,8 @@ class sv_sv extends en_gb
         $dates['short_reservation_date'] = 'Y-m-d H:i';
         $dates['dashboard'] = 'l Y-m-d H:i';
         $dates['period_time'] = 'H:i';
-        $dates['mobile_reservation_date'] = 'j/n H:i';
-        $dates['general_date_js'] = 'yy-mm-dd';
-        $dates['general_time_js'] = 'HH:mm';
-        $dates['momentjs_datetime'] = 'YYYY-MM-DD HH:mm';
         $dates['calendar_time'] = 'H:i';
         $dates['calendar_dates'] = 'j/n';
-        $dates['embedded_date'] = 'j/n';
         $dates['embedded_time'] = 'H:i';
         $dates['embedded_datetime'] = 'j/n H:i';
         $dates['report_date'] = '%d/%m';

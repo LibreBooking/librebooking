@@ -32,13 +32,8 @@ class pl extends en_gb
         $dates['short_reservation_date'] = 'j.m.Y H:i';
         $dates['dashboard'] = 'j.m. H:i';
         $dates['period_time'] = 'H:i';
-        $dates['mobile_reservation_date'] = 'j.m. H:i';
-        $dates['general_date_js'] = 'd.m.yy';
-        $dates['general_time_js'] = 'h:mm tt';
-        $dates['momentjs_datetime'] = 'D.M.YY hh:mm';
         $dates['calendar_time'] = 'h:mmt';
         $dates['calendar_dates'] = 'j.m.';
-        $dates['embedded_date'] = 'j.m.';
         $dates['embedded_time'] = 'H:i';
         $dates['embedded_datetime'] = 'j.m. H:i';
         $dates['report_date'] = '%d.%m.';

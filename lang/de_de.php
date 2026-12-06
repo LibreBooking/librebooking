@@ -28,15 +28,8 @@ class de_de extends en_gb
         $dates['short_reservation_date'] = 'd.m.y H:i';
         $dates['dashboard'] = 'l, d.m.Y H:i';
         $dates['period_time'] = 'H:i';
-        $dates['timepicker'] = 'H:i';
-        $dates['mobile_reservation_date'] = 'd.m. H:i';
-        $dates['general_date_js'] = 'dd.mm.yy';
-        $dates['general_time_js'] = 'HH:mm';
-        $dates['timepicker_js'] = 'H:i';
-        $dates['momentjs_datetime'] = 'DD.MM.YY HH:mm';
         $dates['calendar_time'] = 'HH:mm';
         $dates['calendar_dates'] = 'd M';
-        $dates['embedded_date'] = 'd.m.'; // Numeric day.month with leading zeros, e.g. 07.03.
         $dates['embedded_time'] = 'H:i';
         $dates['embedded_datetime'] = 'd.m. H:i';
         $dates['report_date'] = '%d.%m.';

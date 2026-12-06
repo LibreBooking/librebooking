@@ -22,13 +22,8 @@ class da_da extends en_gb
         $dates['short_reservation_date'] = 'j/n-y G.i';
         $dates['dashboard'] = 'l, j/n G.i';
         $dates['period_time'] = 'G.i';
-        $dates['mobile_reservation_date'] = 'j/n G.i';
-        $dates['general_date_js'] = 'dd/mm-yy';
-        $dates['general_time_js'] = 'H.mm tt';
-        $dates['momentjs_datetime'] = 'D/M-YY H.mm';
         $dates['calendar_time'] = 'H:mmt';
         $dates['calendar_dates'] = 'j. M';
-        $dates['embedded_date'] = 'D j.';
         $dates['embedded_time'] = 'G.i';
         $dates['embedded_datetime'] = 'j/n G.i';
         $dates['report_date'] = '%d/%m';
