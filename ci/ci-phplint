@@ -1,12 +1,17 @@
 #!/bin/bash
 
-PROCS=$(nproc)  # use the number of processors on the system
-JOBS="${PHP_LINT_JOBS:-${PROCS}}"
+set -o pipefail
 
+repo_root=$(git -C "$(dirname -- "${BASH_SOURCE[0]}")" rev-parse --show-toplevel) || exit 1
+cd -- "$repo_root" || exit 1
+
+JOBS="${PHP_LINT_JOBS:-$(nproc)}"
 echo "Using ${JOBS} processes to run php linting"
 
-find . -name '*.php' \
-    -not -path './vendor/*' \
-    -not -path './tmp/*' \
-    -not -path './node_modules/*' \
-    -print0 | xargs --null --no-run-if-empty --max-args=1 --max-procs="$JOBS" php -l
+git ls-files --cached --others --exclude-standard --exclude='/tmp/' --exclude='/.tox/' \
+    -z -- '*.php' | while IFS= read -r -d '' path; do
+    # The index can still list files deleted in the working tree.
+    if [[ -f "$path" ]]; then
+        printf './%s\0' "$path"
+    fi
+done | xargs --null --no-run-if-empty --max-args=1 --max-procs="$JOBS" php -l
