@@ -1,5 +1,7 @@
 <?php
 
+use LibreBooking\Application\SearchAvailability\AvailableOpeningsGrouper;
+
 require_once(ROOT_DIR . 'Presenters/ActionPresenter.php');
 require_once(ROOT_DIR . 'Pages/SearchAvailabilityPage.php');
 require_once(ROOT_DIR . 'Presenters/Reservation/ReservationPresenterFactory.php');
@@ -152,7 +154,7 @@ class SearchAvailabilityPresenter extends ActionPresenter
 
         Log::Debug('Searching for available openings found %s times', count($openings));
 
-        $this->page->ShowOpenings($openings);
+        $this->page->ShowOpenings(AvailableOpeningsGrouper::byResourceAndDay(openings: $openings, timezone: $timezone));
     }
 
     /**

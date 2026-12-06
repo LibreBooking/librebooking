@@ -1,5 +1,7 @@
 <?php
 
+use LibreBooking\Application\SearchAvailability\ResourceOpenings;
+
 require_once(ROOT_DIR . 'Presenters/SearchAvailabilityPresenter.php');
 require_once(ROOT_DIR . 'Pages/SecurePage.php');
 require_once(ROOT_DIR . 'Pages/ActionPage.php');
@@ -19,9 +21,9 @@ interface ISearchAvailabilityPage extends IActionPage, IRepeatOptionsComposite
     public function SetResourceTypes($resourceTypes);
 
     /**
-     * @param AvailableOpeningView[] $openings
+     * @param ResourceOpenings[] $openingsByResource the openings grouped by resource and day
      */
-    public function ShowOpenings($openings);
+    public function ShowOpenings(array $openingsByResource);
 
     /**
      * @return int
@@ -151,9 +153,12 @@ class SearchAvailabilityPage extends ActionPage implements ISearchAvailabilityPa
         $this->Set('ResourceTypes', $resourceTypes);
     }
 
-    public function ShowOpenings($openings)
+    /**
+     * @param ResourceOpenings[] $openingsByResource
+     */
+    public function ShowOpenings(array $openingsByResource)
     {
-        $this->Set('Openings', $openings);
+        $this->Set(var: 'OpeningsByResource', value: $openingsByResource);
         $this->Display('SearchAvailability/search-availability-results.tpl');
     }
 
