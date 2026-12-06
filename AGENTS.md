@@ -18,6 +18,13 @@ This file contains essential information for AI coding agents working on the Lib
 
 ## Checks by Task
 
+Run `./ci/check` after making changes. It runs every linter, the static
+analysis and the unit tests, whatever has changed, and takes about a minute.
+A passing check prints one line; a failing check prints its output and the
+command to run it again on its own.
+
+While working on one area, the narrower commands below give faster feedback.
+
 | Change | Start with |
 | --- | --- |
 | PHP domain, page, or presenter logic | `composer phpunit -- --filter TestClassName` and `composer phpstan`. |
@@ -526,21 +533,13 @@ The repository uses several CI workflows:
 Before pushing, validate your changes locally:
 
 ```bash
-# 1. Lint PHP syntax
-./ci/ci-phplint
-
-# 2. Check code style
-composer phpcsfixer:lint
-
-# 3. Run static analysis
-composer phpstan
-
-# 4. Run tests
-composer phpunit
-
-# 5. Preflight check
-composer preflight
+./ci/check
 ```
+
+`ci/check` runs a whitespace check, PHP lint, php-cs-fixer, PHPStan (both configurations),
+PHPUnit, the autoload and generated-config checks, twig-cs-fixer, the
+frontend linters and tests, markdownlint, shellcheck and shfmt. It does not
+run the integration tests, Psalm, doc8 or the commit message check.
 
 ## Common Tasks and Patterns
 
