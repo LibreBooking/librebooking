@@ -34,7 +34,6 @@ class bg_bg extends en_gb
         $strings['FirstNameRequired'] = 'Името е задължително.';
         $strings['LastNameRequired'] = 'Фамилията е задължителна.';
         $strings['PwMustMatch'] = 'Повторението на паролата трябва да съвпада с нея.';
-        $strings['PwComplexity'] = 'Паролата трябва да бъде поне 6 знака с комбинация от букви, цифри и символи.';
         $strings['ValidEmailRequired'] = 'Необходим е валиден email адрес.';
         $strings['UniqueEmailRequired'] = 'Този email адрес вече е регистриран.';
         $strings['UniqueUsernameRequired'] = 'Това потребителско име вече е регистрирано.';
@@ -520,7 +519,6 @@ class bg_bg extends en_gb
         $strings['PendingApprovalReservations'] = 'Резервации в очакване на одобрение';
         $strings['LaterThisMonth'] = 'По-късно този месец';
         $strings['LaterThisYear'] = 'По-късно тази година';
-        $strings['Remaining'] = 'Оставащи';
         //End Pending Approval Reservations in Dashboard
 
         //Missing Check In/Out Reservations in Dashboard

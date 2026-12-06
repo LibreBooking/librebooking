@@ -72,7 +72,6 @@ class zh_tw extends en_us
         $strings['FirstNameRequired'] = '名字是必需的.';
         $strings['LastNameRequired'] = '姓氏是必需的.';
         $strings['PwMustMatch'] = '密碼必須跟前面輸入的密碼一致.';
-        $strings['PwComplexity'] = '密碼必須最少6個字元，由字元、數位、符號組成.';
         $strings['ValidEmailRequired'] = '一個有效的電子郵寄地址是必需的.';
         $strings['UniqueEmailRequired'] = '這個電子郵寄地址已經被註冊過了.';
         $strings['UniqueUsernameRequired'] = '這個用戶名已經被註冊過了.';
@@ -639,7 +638,6 @@ class zh_tw extends en_us
         $strings['PendingApprovalReservations'] = '等待審批的預訂';
         $strings['LaterThisMonth'] = '本月晚些時候';
         $strings['LaterThisYear'] = '本年晚些時候';
-        $strings['Remaining'] = '剩餘';
         //End Pending Approval Reservations in Dashboard
 
         //Missing Check In/Out Reservations in Dashboard

@@ -1014,7 +1014,6 @@ class da_da extends en_gb
         $strings['PendingApprovalReservations'] = 'Reservationer afventer godkendelse';
         $strings['LaterThisMonth'] = 'Senere denne måned';
         $strings['LaterThisYear'] = 'Senere på året';
-        $strings['Remaining'] = 'Resterende';
         //End Pending Approval Reservations in Dashboard
 
         //Missing Check In/Out Reservations in Dashboard

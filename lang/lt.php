@@ -1006,7 +1006,6 @@ class lt extends en_gb
         $strings['PendingApprovalReservations'] = 'Laukiančios patvirtinimo rezervacijos';
         $strings['LaterThisMonth'] = 'Vėliau šį mėnesį';
         $strings['LaterThisYear'] = 'Vėliau šiais metais';
-        $strings['Remaining'] = 'Liko';
         //End Pending Approval Reservations in Dashboard
 
         //Missing Check In/Out Reservations in Dashboard

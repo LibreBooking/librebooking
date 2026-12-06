@@ -1034,7 +1034,6 @@ class el_gr extends en_gb
         $strings['PendingApprovalReservations'] = 'Κρατήσεις προς Έγκριση';
         $strings['LaterThisMonth'] = 'Αργότερα αυτόν το μήνα';
         $strings['LaterThisYear'] = 'Αργότερα φέτος';
-        $strings['Remaining'] = 'Υπολειπόμενο';
         //End Pending Approval Reservations in Dashboard
 
         //Missing Check In/Out Reservations in Dashboard

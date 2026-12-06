@@ -1020,7 +1020,6 @@ class ar extends en_us
         $strings['PendingApprovalReservations'] = 'الحجوزات قيد الموافقة';
         $strings['LaterThisMonth'] = 'في وقت لاحق هذا الشهر';
         $strings['LaterThisYear'] = 'في وقت لاحق هذا العام';
-        $strings['Remaining'] = 'المتبقي';
         //End Pending Approval Reservations in Dashboard
 
         //Missing Check In/Out Reservations in Dashboard

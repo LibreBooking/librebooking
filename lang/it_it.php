@@ -1013,7 +1013,6 @@ class it_it extends en_gb
         $strings['PendingApprovalReservations'] = 'Prenotazioni in attesa di approvazione';
         $strings['LaterThisMonth'] = 'Più tardi questo mese';
         $strings['LaterThisYear'] = 'Più tardi quest\'anno';
-        $strings['Remaining'] = 'Rimanenti';
         //End Pending Approval Reservations in Dashboard
 
         //Missing Check In/Out Reservations in Dashboard

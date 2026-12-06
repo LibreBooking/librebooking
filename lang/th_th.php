@@ -619,7 +619,6 @@ class th_th extends en_gb
         $strings['ResourceMinLengthCsv'] = 'เวลาสั้นที่สุดที่สามารถจองได้';
         $strings['ResourceMaxLengthCsv'] = 'เวลาในการจองสูงสุด';
         $strings['ResourceBufferTimeCsv'] = 'ช่วงกั้นเวลาระหว่างการจอง';
-        $strings['ResourceMinNoticeCsv'] = 'ประกาศขั้นต่ำสำหรับการจอง';
         $strings['ResourceMaxNoticeCsv'] = 'การจองสูงสุด';
         $strings['Export'] = 'ส่งออก';
         $strings['DeleteMultipleUserWarning'] = 'การลบผู้ใช้เหล่านี้จะเป็นการลบการจองปัจจุบันในอนาคตและประวัติทั้งหมดของพวกเขา โดยไม่มีการส่งอีเมล';
@@ -859,7 +858,6 @@ class th_th extends en_gb
         $strings['PendingApprovalReservations'] = 'การจองรอการอนุมัติ';
         $strings['LaterThisMonth'] = 'ในภายหลังเดือนนี้';
         $strings['LaterThisYear'] = 'ในภายหลังปีนี้';
-        $strings['Remaining'] = 'ที่เหลือ';
         //End Pending Approval Reservations in Dashboard
 
         //Missing Check In/Out Reservations in Dashboard

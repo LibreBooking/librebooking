@@ -994,7 +994,6 @@ class hu_hu extends en_us
         $strings['PendingApprovalReservations'] = 'Jóváhagyásra váró foglalások';
         $strings['LaterThisMonth'] = 'Később ebben a hónapban';
         $strings['LaterThisYear'] = 'Később idén';
-        $strings['Remaining'] = 'Megmaradt';
         //End Pending Approval Reservations in Dashboard
 
         //Missing Check In/Out Reservations in Dashboard

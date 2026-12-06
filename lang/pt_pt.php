@@ -939,7 +939,6 @@ class pt_pt extends en_gb
         $strings['YourSettingsWereUpdated'] = 'As suas configurações foram atualizadas';
         $strings['day'] = 'dia';
         $strings['days'] = 'dias';
-        $strings['firsttimeuser'] = 'Está a usar pela primeira vez?';
         $strings['hours'] = 'horas';
         $strings['minutes'] = 'minutos';
         $strings['month'] = 'mês';
@@ -1013,7 +1012,6 @@ class pt_pt extends en_gb
         $strings['PendingApprovalReservations'] = 'Reservas Aguardando Aprovação';
         $strings['LaterThisMonth'] = 'Ainda este mês';
         $strings['LaterThisYear'] = 'Ainda este ano';
-        $strings['Remaining'] = 'Restantes';
         //End Pending Approval Reservations in Dashboard
 
         //Missing Check In/Out Reservations in Dashboard

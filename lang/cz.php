@@ -828,7 +828,6 @@ class cz extends en_us
         $strings['PendingApprovalReservations'] = 'Rezervace čekající na schválení';
         $strings['LaterThisMonth'] = 'Později tento měsíc';
         $strings['LaterThisYear'] = 'Později letos';
-        $strings['Remaining'] = 'Zbývající';
         //End Pending Approval Reservations in Dashboard
 
         //Missing Check In/Out Reservations in Dashboard

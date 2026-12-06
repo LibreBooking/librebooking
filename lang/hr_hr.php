@@ -644,7 +644,6 @@ class hr_hr extends en_gb
         $strings['PendingApprovalReservations'] = 'Rezervacije na odobrenje';
         $strings['LaterThisMonth'] = 'Kasnije ovog mjeseca';
         $strings['LaterThisYear'] = 'Kasnije ove godine';
-        $strings['Remaining'] = 'Preostalo';
         //End Pending Approval Reservations in Dashboard
 
         //Missing Check In/Out Reservations in Dashboard

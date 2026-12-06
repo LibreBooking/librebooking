@@ -783,7 +783,6 @@ class ee_ee extends en_gb
         $strings['PendingApprovalReservations'] = 'Ootel heakskiitmiseks määratud broneeringud';
         $strings['LaterThisMonth'] = 'Hiljem sel kuul';
         $strings['LaterThisYear'] = 'Hiljem sel aastal';
-        $strings['Remaining'] = 'Jäänud';
         //End Pending Approval Reservations in Dashboard
 
         //Missing Check In/Out Reservations in Dashboard

@@ -31,7 +31,6 @@ class id_id extends en_gb
         $strings['FirstNameRequired'] = 'Nama awal diperlukan.';
         $strings['LastNameRequired'] = 'Nama akhir diperlukan.';
         $strings['PwMustMatch'] = 'Konfirmasi kata sandi harus sama dengan kata sandi.';
-        $strings['PwComplexity'] = 'Kata sandi harus sekurangnya 6 karakter dengan kombinasi dari huruf, nomor dan simbol.';
         $strings['ValidEmailRequired'] = 'Alamat email yang sah diperlukan.';
         $strings['UniqueEmailRequired'] = 'Alamat email tersebut telah terdaftar.';
         $strings['UniqueUsernameRequired'] = 'Nama pengguna tersebut telah terdaftar.';
@@ -600,7 +599,6 @@ class id_id extends en_gb
         $strings['PendingApprovalReservations'] = 'Pemesanan Menunggu Persetujuan';
         $strings['LaterThisMonth'] = 'Nanti Bulan Ini';
         $strings['LaterThisYear'] = 'Nanti Tahun Ini';
-        $strings['Remaining'] = 'Sisa';
         //End Pending Approval Reservations in Dashboard
 
         //Missing Check In/Out Reservations in Dashboard

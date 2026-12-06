@@ -571,7 +571,6 @@ class tr_tr extends en_gb
         $strings['ResourceMinLengthCsv'] = 'Reservation Minimum Length';
         $strings['ResourceMaxLengthCsv'] = 'Reservation Maximum Length';
         $strings['ResourceBufferTimeCsv'] = 'Buffer Time';
-        $strings['ResourceMinNoticeCsv'] = 'Reservation Minimum Notice';
         $strings['ResourceMaxNoticeCsv'] = 'Reservation Maximum End';
         $strings['Export'] = 'Export';
         $strings['DeleteMultipleUserWarning'] = 'Deleting these users will remove all of their current, future, and historical reservations. No emails will be sent.';
@@ -802,7 +801,6 @@ class tr_tr extends en_gb
         $strings['PendingApprovalReservations'] = 'Onay bekleyen rezervasyonlar';
         $strings['LaterThisMonth'] = 'Bu ayın ilerisinde';
         $strings['LaterThisYear'] = 'Bu yılın ilerisinde';
-        $strings['Remaining'] = 'Kalan';
         //End Pending Approval Reservations in Dashboard
 
         //Missing Check In/Out Reservations in Dashboard

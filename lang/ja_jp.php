@@ -1019,7 +1019,6 @@ class ja_jp extends en_gb
         $strings['PendingApprovalReservations'] = '承認待ちの予約';
         $strings['LaterThisMonth'] = '今月の後で';
         $strings['LaterThisYear'] = '今年の後で';
-        $strings['Remaining'] = '残り';
         //End Pending Approval Reservations in Dashboard
 
         //Missing Check In/Out Reservations in Dashboard
