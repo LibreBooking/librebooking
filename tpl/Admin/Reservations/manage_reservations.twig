@@ -1,4 +1,4 @@
-{% set InlineEdit = true %}{% set DataTable = true %}{{ include('globalheader.twig') }}
+{% set DataTable = true %}{{ include('globalheader.twig') }}
 
 <div id="page-manage-reservations" class="admin-page">
     <div class="clearfix border-bottom mb-3">
@@ -579,48 +579,11 @@
     {{ jsfile(src: 'autocomplete.js') }}
     {{ jsfile(src: 'reservationPopup.js') }}
     {{ jsfile(src: 'approval.js') }}
+    {{ jsfile(src: 'popover-edit.js') }}
     {{ vendor_js(src: 'dropzone/1.0.0/js/dropzone.js') }}
 
     <script type="text/javascript">
-        /*function hidePopoversWhenClickAway() {
-            $('body').on('click', function(e) {
-                $('[rel="popover"]').each(function() {
-                    if (!$(this).is(e.target) && $(this).has(e.target).length === 0 && $('.popover').has(e
-                            .target).length === 0) {
-                        $(this).popover('hide');
-                    }
-                });
-            });
-        }*/
-
-        function setUpPopovers() {
-            var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
-            var tooltipList = tooltipTriggerList.map(function(tooltipTriggerEl) {
-                return new bootstrap.Tooltip(tooltipTriggerEl);
-            });
-        }
-
-        function setUpEditables() {
-            $.fn.editable.defaults.mode = 'popup';
-            $.fn.editable.defaults.toggle = 'manual';
-            $.fn.editable.defaults.emptyclass = '';
-            $.fn.editable.defaults.params = function(params) {
-                params.CSRF_TOKEN = $('#csrf_token').val();
-                return params;
-            };
-
-            var updateUrl = '{{ server.SCRIPT_NAME|raw }}?action='; {# raw: JS string context #}
-
-            $('.inlineAttribute').editable({
-                url: updateUrl + '{{ constant('ManageReservationsActions::UpdateAttribute')|raw }}', emptytext: '-' {# raw: JS string context #}
-            });
-        }
-
         $(document).ready(function() {
-
-            setUpPopovers();
-            //hidePopoversWhenClickAway();
-            setUpEditables();
             dropzone($("#termsOfServiceUpload"));
 
             var updateScope = {};

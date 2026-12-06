@@ -5,20 +5,13 @@
     <div id="reservation-box" class="card shadow readonly">
         <div id="reservationFormDiv" class="card-body">
             <div class="row">
-                {# CHECK IF USER HAS PERMISSIONS TO THE RESOURCES OF THE RESERVATIONS, HIDE DETAILS IF HE DOESN'T HAVE PERMISSIONS TO ALL OF THEM #}
-                {% set isResourcePermitted = ResourceId in CanViewResourceReservations %}
-                {% for checkAditionalResourcePermissionsId in AdditionalResourceIds %}
-                    {% if not isResourcePermitted and checkAditionalResourcePermissionsId in CanViewResourceReservations %}
-                        {% set isResourcePermitted = true %}
-                    {% endif %}
-                {% endfor %}
-                {# Divergence from Smarty source: Twig has no break; using flag-variable approach.
-                   Smarty source had {break}; and {{/foreach}} (double-brace is a Smarty bug emitting literal {}) #}
-                {# HOWEVER THE USER CAN SEE THE RESERVATION IF HE IS A OWNER, PARTICIPANT OR INVITEE #}
-                {% if not isResourcePermitted %}
-                    {% if UserId == current_user_id() or IAmParticipating or IAmInvited %}
-                        {% set isResourcePermitted = true %}
-                    {% endif %}
+                {# Whether the user may view the reservation is decided once, on the server: see ReservationVisibility.
+                The PDF data, the calendar export and the attributes use the same decision. #}
+                {% set isResourcePermitted = CanViewReservation|default(false) %}
+                {# The owner's id is only put in the page when the owner is shown. #}
+                {% set showOwner = false %}
+                {% if ShowUserDetails and ShowReservationDetails and isResourcePermitted %}
+                    {% set showOwner = true %}
                 {% endif %}
 
                 {% set detailsCol = 'col-12' %}
@@ -32,7 +25,7 @@
                 <div id="reservationDetails" class="{{ detailsCol }}">
                     <div class="col-12">
                         <label class="fw-bold">{{ translate('User') }}</label>
-                        {% if ShowUserDetails and ShowReservationDetails and isResourcePermitted %}
+                        {% if showOwner %}
                             <a href="#" class="bindableUser link-primary" data-userid="{{ UserId }}">{{ ReservationUserName|escape_once }}</a>
                             <input id="userId" type="hidden" value="{{ UserId }}" />
                         {% else %}
@@ -269,9 +262,9 @@
                                 <a href="{{ icsUrl }}" download="{{ icsUrl }}" class="btn btn-outline-secondary">
                                     <i class="bi bi-calendar3"></i>
                                     {{ translate('AddToOutlook') }}</a>
-                                <a href="http://www.google.com/calendar/event?action=TEMPLATE&text={{ ReservationTitle|urlencode }}&dates=
+                                <a href="https://www.google.com/calendar/event?action=TEMPLATE&text={{ ReservationTitle|html_entity_decode|url_encode }}&dates=
                                     {{ formatdate(StartDate.ToUtc(), key: 'google') }}/
-                                    {{ formatdate(EndDate.ToUtc(), key: 'google') }}&ctz={{ StartDate.Timezone() }}&details={{ Description|urlencode }}&location={{ Resource.Name|urlencode }}&trp=false&sprop=&sprop=name:"
+                                    {{ formatdate(EndDate.ToUtc(), key: 'google') }}&ctz={{ StartDate.Timezone() }}&details={{ Description|escape_once|url_encode }}&location={{ Resource.Name|html_entity_decode|url_encode }}&trp=false&sprop=&sprop=name:"
                                     target="_blank" rel="nofollow" class="btn btn-outline-secondary">
                                     <i class="bi bi-google"></i>
                                     {{ translate('AddToGoogleCalendar') }}</a>
@@ -362,7 +355,8 @@
             <input type="hidden" {{ formname(key: 'BEGIN_PERIOD') }} value="{{ SelectedStart.Begin() }}" />
             <input type="hidden" {{ formname(key: 'END_DATE') }} value="{{ formatdate(EndDate, key: 'system') }}" />
             <input type="hidden" {{ formname(key: 'END_PERIOD') }} value="{{ SelectedEnd.End() }}" />
-            <input type="hidden" {{ formname(key: 'USER_ID') }} value="{{ UserId }}" />
+            {# Of the actions this form is posted to, only the wait list reads the user id, and it is for the person viewing the reservation. #}
+            <input type="hidden" {{ formname(key: 'USER_ID') }} value="{{ current_user_id() }}" />
             <input type="hidden" {{ formname(key: 'RESOURCE_ID') }} value="{{ ResourceId }}" />
             {{ csrf_token() }}
         </form>
@@ -425,7 +419,7 @@
             waitlistUrl: 'ajax/reservation_waitlist.php',
         };
         var reservation = new Reservation(reservationOpts);
-        reservation.init('{{ UserId }}',
+        reservation.init('{% if showOwner %}{{ UserId }}{% endif %}',
             '{{ format_date(StartDate, key: 'system_datetime', timezone: Timezone) }}',
             '{{ format_date(EndDate, key: 'system_datetime', timezone: Timezone) }}'
         );

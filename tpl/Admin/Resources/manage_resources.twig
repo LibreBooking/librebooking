@@ -1,4 +1,19 @@
-{{ include('globalheader.twig', {InlineEdit: true, DataTable: true, Trumbowyg: true}) }}
+{{ include('globalheader.twig', {DataTable: true, Trumbowyg: true}) }}
+
+{% set ContactAutocompleteUrl = '../ajax/autocomplete.php?type=' ~ constant('AutoCompleteType::User') %}
+{% set noneText = translate('None') %}
+{% set noResourceTypeText = translate('NoResourceTypeLabel') %}
+{# Built as value/text pairs and keyed with column(): merge() would renumber the ids #}
+{% set ResourceTypePairs = [{value: 0, text: noResourceTypeText}] %}
+{% set AdminGroupPairs = [{value: 0, text: noneText}] %}
+{% for group in AdminGroups|default([]) %}
+    {% set AdminGroupPairs = AdminGroupPairs|merge([{value: group.Id(), text: group.Name()}]) %}
+{% endfor %}
+{% for resourceTypeKey, resourceType in ResourceTypes %}
+    {% set ResourceTypePairs = ResourceTypePairs|merge([{value: resourceTypeKey, text: resourceType.Name()}]) %}
+{% endfor %}
+{% set AdminGroupOptions = AdminGroupPairs|column('text', 'value') %}
+{% set ResourceTypeOptions = ResourceTypePairs|column('text', 'value') %}
 
 <div id="page-manage-resources" class="admin-page">
     <div class="clearfix border-bottom mb-3">
@@ -275,30 +290,21 @@
                                                     <div class="row row-cols-auto row-cols-sm-3 ">
                                                         <div class="col d-block">
                                                             <div>
-                                                                <div class="resourceNameField title fs-5 fw-bold me-1"
-                                                                    data-type="text" data-pk="{{ id }}"
-                                                                    data-name="{{ constant('FormKeys::RESOURCE_NAME') }}">
-                                                                    {{ resource.GetName()|escape_once }}</div>
-                                                                <div>
-                                                                    <a class="update renameButton link-primary me-1"
-                                                                        href="#" title="{{ translate('Rename') }}">
-                                                                        <span
-                                                                            class="visually-hidden">{{ translate('Rename') }}</span>
-                                                                        <i class="bi bi-pencil-square me-1"></i></a>
-                                                                    <div class="vr me-1"></div>
-                                                                    <a class="update copyButton link-primary me-1" href="#"
-                                                                        title="{{ translate('Copy') }}">
-                                                                        <span
-                                                                            class="visually-hidden">{{ translate('Copy') }}</span>
-                                                                        <i class="bi bi-copy"></i></a>
-                                                                    <div class="vr me-1"></div>
-                                                                    <a class="update deleteButton link-danger me-1" href="#"
-                                                                        title="{{ translate('Delete') }}">
-                                                                        <span
-                                                                            class="visually-hidden">{{ translate('Delete') }}</span>
-                                                                        <i class="bi bi-trash3-fill icon delete"></i>
-                                                                    </a>
-                                                                </div>
+                                                                <label class="inline fw-bold">{{ translate('Name') }}</label>
+                                                                {{ control('PopoverEditControl', {FieldId: 'resourceName_' ~ id, Label: translate('Name'), FieldValue: resource.GetName(), Required: true, PrimaryKey: id, ParameterName: constant('FormKeys::RESOURCE_NAME'), SubmitUrl: server.SCRIPT_NAME ~ '?action=' ~ constant('ManageResourcesActions::ActionRename'), CssClass: 'title me-1'}) }}
+
+                                                                <a class="update copyButton link-primary me-1" href="#"
+                                                                    title="{{ translate('Copy') }}">
+                                                                    <span
+                                                                        class="visually-hidden">{{ translate('Copy') }}</span>
+                                                                    <i class="bi bi-copy"></i></a>
+                                                                <div class="vr me-1"></div>
+                                                                <a class="update deleteButton link-danger me-1" href="#"
+                                                                    title="{{ translate('Delete') }}">
+                                                                    <span
+                                                                        class="visually-hidden">{{ translate('Delete') }}</span>
+                                                                    <i class="bi bi-trash3-fill icon delete"></i>
+                                                                </a>
                                                             </div>
                                                             <div>
                                                                 <label class="inline fw-bold">ResourceId:</label>
@@ -308,16 +314,13 @@
                                                                 <label
                                                                     class="inline fw-bold">{{ translate('Status') }}</label>
                                                                 {% if resource.IsAvailable() %}
-                                                                    <a class="update changeStatus link-primary" href="#"
-                                                                        data-popover-content="#statusDialog">{{ translate('Available') }}</a>
+                                                                    <a class="update changeStatus link-primary" href="#">{{ translate('Available') }}</a>
                                                                     <i class="bi bi-check-circle-fill text-success"></i>
                                                                 {% elseif resource.IsUnavailable() %}
-                                                                    <a class="update changeStatus link-primary" href="#"
-                                                                        data-popover-content="#statusDialog">{{ translate('Unavailable') }}</a>
+                                                                    <a class="update changeStatus link-primary" href="#">{{ translate('Unavailable') }}</a>
                                                                     <i class="bi bi-exclamation-circle-fill text-warning"></i>
                                                                 {% else %}
-                                                                    <a class="update changeStatus link-primary" href="#"
-                                                                        data-popover-content="#statusDialog">{{ translate('Hidden') }}</a>
+                                                                    <a class="update changeStatus link-primary" href="#">{{ translate('Hidden') }}</a>
                                                                     <i class="bi bi-x-circle-fill text-danger"></i>
                                                                 {% endif %}
                                                                 {% if resource.GetStatusReasonId() in StatusReasons|keys %}
@@ -328,116 +331,46 @@
                                                             <div>
                                                                 <label
                                                                     class="inline fw-bold">{{ translate('Schedule') }}</label>
-                                                                <span class="propertyValue scheduleName" data-type="select"
-                                                                    data-pk="{{ id }}"
-                                                                    data-value="{{ resource.GetScheduleId() }}"
-                                                                    data-name="{{ constant('FormKeys::SCHEDULE_ID') }}">{{ Schedules[resource.GetScheduleId()]|escape_once }}</span>
-                                                                <a class="update changeScheduleButton link-primary"
-                                                                    title="{{ translate('Edit') }}" href="#"><span
-                                                                        class="bi bi-pencil-square"></span></a>
+                                                                {{ control('PopoverEditControl', {FieldId: 'resourceSchedule_' ~ id, Label: translate('Schedule'), FieldValue: resource.GetScheduleId(), DisplayValue: Schedules[resource.GetScheduleId()], FieldType: 'select', Options: Schedules, PrimaryKey: id, ParameterName: constant('FormKeys::SCHEDULE_ID'), SubmitUrl: server.SCRIPT_NAME ~ '?action=' ~ constant('ManageResourcesActions::ActionChangeSchedule')}) }}
                                                             </div>
                                                             <div>
                                                                 <label
                                                                     class="inline fw-bold">{{ translate('ResourceType') }}</label>
-                                                                <span class="propertyValue resourceTypeName"
-                                                                    data-type="select" data-pk="{{ id }}"
-                                                                    data-value="{{ resource.GetResourceTypeId() }}"
-                                                                    data-name="{{ constant('FormKeys::RESOURCE_TYPE_ID') }}">
-                                                                    {% if resource.HasResourceType() %}
-                                                                        {{ ResourceTypes[resource.GetResourceTypeId()].Name()|escape_once }}
-                                                                    {% else %}
-                                                                        {{ translate('NoResourceTypeLabel') }}
-                                                                    {% endif %}
-                                                                </span>
-                                                                <a class="update changeResourceType link-primary"
-                                                                    title="{{ translate('Edit') }}" href="#">
-                                                                    <span
-                                                                        class="visually-hidden">{{ translate('ResourceType') }}</span>
-                                                                    <span class="bi bi-pencil-square"></span>
-                                                                </a>
+                                                                {% set resourceTypeKey = resource.HasResourceType() ? resource.GetResourceTypeId() : 0 %}
+                                                                {{ control('PopoverEditControl', {FieldId: 'resourceType_' ~ id, Label: translate('ResourceType'), FieldValue: resourceTypeKey, DisplayValue: ResourceTypeOptions[resourceTypeKey], FieldType: 'select', Options: ResourceTypeOptions, PrimaryKey: id, ParameterName: constant('FormKeys::RESOURCE_TYPE_ID'), SubmitUrl: server.SCRIPT_NAME ~ '?action=' ~ constant('ManageResourcesActions::ActionChangeResourceType')}) }}
                                                             </div>
                                                             <div>
                                                                 <label
                                                                     class="inline fw-bold">{{ translate('SortOrder') }}</label>
-                                                                <span class="propertyValue sortOrderValue"
-                                                                    data-type="number" data-pk="{{ id }}"
-                                                                    data-name="{{ constant('FormKeys::RESOURCE_SORT_ORDER') }}">
-                                                                    {{ resource.GetSortOrder()|default('0') }}
-                                                                </span>
-                                                                <a class="update changeSortOrder link-primary"
-                                                                    title="{{ translate('Edit') }}" href="#">
-                                                                    <span
-                                                                        class="visually-hidden">{{ translate('SortOrder') }}</span>
-                                                                    <span class="bi bi-pencil-square"></span>
-                                                                </a>
+                                                                {{ control('PopoverEditControl', {FieldId: 'resourceSortOrder_' ~ id, Label: translate('SortOrder'), FieldValue: resource.GetSortOrder()|default(0), FieldType: 'number', Min: 0, Max: 999, Required: true, PrimaryKey: id, ParameterName: constant('FormKeys::RESOURCE_SORT_ORDER'), SubmitUrl: server.SCRIPT_NAME ~ '?action=' ~ constant('ManageResourcesActions::ActionChangeSort')}) }}
                                                             </div>
                                                             <div class="mt-2">
                                                                 <label
                                                                     class="inline fw-bold">{{ translate('Location') }}</label>
-                                                                <span class="propertyValue locationValue" data-type="text"
-                                                                    data-pk="{{ id }}" data-value="{{ resource.GetLocation()|escape_once }}"
-                                                                    data-name="{{ constant('FormKeys::RESOURCE_LOCATION') }}">
-                                                                    {% if resource.HasLocation() %}
-                                                                        {{ resource.GetLocation()|escape_once }}
-                                                                    {% else %}
-                                                                        {{ translate('NoLocationLabel') }}
-                                                                    {% endif %}
-                                                                </span>
-                                                                <a class="update changeLocation link-primary"
-                                                                    title="{{ translate('Edit') }}" href="#">
-                                                                    <span
-                                                                        class="visually-hidden">{{ translate('Location') }}</span>
-                                                                    <span class="bi bi-pencil-square"></span>
-                                                                </a>
+                                                                {% set noLocation = translate('NoLocationLabel') %}
+                                                                {{ control('PopoverEditControl', {FieldId: 'resourceLocation_' ~ id, Label: translate('Location'), FieldValue: resource.GetLocation(), DisplayValue: resource.GetLocation()|default(noLocation), EmptyText: noLocation, PrimaryKey: id, ParameterName: constant('FormKeys::RESOURCE_LOCATION'), SubmitUrl: server.SCRIPT_NAME ~ '?action=' ~ constant('ManageResourcesActions::ActionChangeLocation')}) }}
                                                             </div>
                                                             <div>
                                                                 <label
                                                                     class="inline fw-bold">{{ translate('Contact') }}</label>
-                                                                <span class="propertyValue contactValue" data-type="{% if ResourceContactIsUser %}select{% else %}text{% endif %}" data-pk="{{ id }}"
-                                                                    data-value="{{ resource.GetContact()|escape_once }}"
-                                                                    data-name="{{ constant('FormKeys::RESOURCE_CONTACT') }}">
-                                                                    {% if resource.HasContact() %}
-                                                                        {{ resource.GetContact()|escape_once }}
-                                                                    {% else %}
-                                                                        {{ translate('NoContactLabel') }}
-                                                                    {% endif %}
-                                                                </span>
-                                                                <a class="update changeContact link-primary"
-                                                                    title="{{ translate('Edit') }}" href="#">
-                                                                    <span
-                                                                        class="visually-hidden">{{ translate('Contact') }}</span>
-                                                                    <span class="bi bi-pencil-square"></span></a>
+                                                                {% set noContact = translate('NoContactLabel') %}
+                                                                {# Users are always suggested. With resource.contact.is.user,
+                                                                   only a suggested user is accepted. #}
+                                                                {{ control('PopoverEditControl', {FieldId: 'resourceContact_' ~ id, Label: translate('Contact'), FieldValue: resource.GetContact(), DisplayValue: resource.GetContact()|default(noContact), EmptyText: noContact, AutocompleteUrl: ContactAutocompleteUrl, RequireSuggestion: ResourceContactIsUser, PrimaryKey: id, ParameterName: constant('FormKeys::RESOURCE_CONTACT'), SubmitUrl: server.SCRIPT_NAME ~ '?action=' ~ constant('ManageResourcesActions::ActionChangeContact')}) }}
                                                             </div>
                                                             <div>
                                                                 <label
                                                                     class="inline fw-bold">{{ translate('Description') }}</label>
-                                                                <a class="update changeDescription link-primary"
-                                                                    title="{{ translate('Edit') }}" href="#">
-                                                                    <span
-                                                                        class="visually-hidden">{{ translate('Description') }}</span>
-                                                                    <span class="bi bi-pencil-square"></span></a>
-                                                                {% if resource.HasDescription() %}
-                                                                    {% set description = resource.GetDescription() %}
-                                                                {% else %}
-                                                                    {% set description = '' %}
-                                                                {% endif %}
-                                                                <div class="descriptionValue" data-type="trumbowyg" data-pk="{{ id }}" data-value="{{ description|escape_once }}" data-name="{{ constant('FormKeys::RESOURCE_DESCRIPTION') }}">{% if resource.HasDescription() %}{{ description|sanitize_rich_text }}{% else %}{{ translate('NoDescriptionLabel') }}{% endif %}</div>
+                                                                {% set descriptionHtml = resource.HasDescription() ? resource.GetDescription()|sanitize_rich_text : translate('NoDescriptionLabel') %}
+                                                                {% set noDescription = translate('NoDescriptionLabel') %}
+                                                                {{ control('PopoverEditControl', {FieldId: 'resourceDescription_' ~ id, Label: translate('Description'), FieldType: 'richtext', FieldValue: resource.GetDescription(), DisplayValue: descriptionHtml, DisplayHtml: true, CssClass: 'descriptionValue', EmptyText: noDescription, PrimaryKey: id, ParameterName: constant('FormKeys::RESOURCE_DESCRIPTION'), SubmitUrl: server.SCRIPT_NAME ~ '?action=' ~ constant('ManageResourcesActions::ActionChangeDescription')}) }}
                                                             </div>
                                                             <div>
                                                                 <label
                                                                     class="inline fw-bold">{{ translate('Notes') }}</label>
-                                                                <a class="update changeNotes link-primary"
-                                                                    title="{{ translate('Edit') }}" href="#">
-                                                                    <span
-                                                                        class="visually-hidden">{{ translate('Notes') }}</span>
-                                                                    <span class="bi bi-pencil-square"></span>
-                                                                </a>
-                                                                {% if resource.HasNotes() %}
-                                                                    {% set notes = resource.GetNotes() %}
-                                                                {% else %}
-                                                                    {% set notes = '' %}
-                                                                {% endif %}
-                                                                <div class="notesValue" data-type="trumbowyg" data-pk="{{ id }}" data-value="{{ notes|escape_once }}" data-name="{{ constant('FormKeys::RESOURCE_NOTES') }}">{% if resource.HasNotes() %}{{ notes|sanitize_rich_text }}{% else %}{{ translate('NoNotesLabel') }}{% endif %}</div>
+                                                                {% set notesHtml = resource.HasNotes() ? resource.GetNotes()|sanitize_rich_text : translate('NoNotesLabel') %}
+                                                                {% set noNotes = translate('NoNotesLabel') %}
+                                                                {{ control('PopoverEditControl', {FieldId: 'resourceNotes_' ~ id, Label: translate('Notes'), FieldType: 'richtext', FieldValue: resource.GetNotes(), DisplayValue: notesHtml, DisplayHtml: true, CssClass: 'notesValue', EmptyText: noNotes, PrimaryKey: id, ParameterName: constant('FormKeys::RESOURCE_NOTES'), SubmitUrl: server.SCRIPT_NAME ~ '?action=' ~ constant('ManageResourcesActions::ActionChangeNotes')}) }}
                                                             </div>
                                                         </div>
                                                         <div class="col">
@@ -457,26 +390,23 @@
                                                             <div class="mt-2">
                                                                 <span
                                                                     class="fs-6 fw-bold">{{ translate('ResourceAdministrator') }}</span>
-                                                                {% if AdminGroups|default([])|length > 0 %}
-                                                                    <a class="update changeResourceAdmin link-primary"
-                                                                        title="{{ translate('Edit') }}" href="#">
-                                                                        <span
-                                                                            class="visually-hidden">{{ translate('ResourceAdministrator') }}</span>
-                                                                        <span class="bi bi-pencil-square"></span></a>
+                                                                {% set adminGroupId = resource.GetAdminGroupId() %}
+                                                                {% if adminGroupId is not null and GroupLookup[adminGroupId] is defined %}
+                                                                    {% set adminGroupName = GroupLookup[adminGroupId].Name %}
+                                                                {% else %}
+                                                                    {% set adminGroupName = noneText %}
                                                                 {% endif %}
-                                                                <div>
-                                                                    <span class="propertyValue resourceAdminValue"
-                                                                        data-type="select" data-pk="{{ id }}"
-                                                                        data-value="{{ resource.GetAdminGroupId() }}"
-                                                                         data-name="{{ constant('FormKeys::RESOURCE_ADMIN_GROUP_ID') }}">
-                                                                            {% set adminGroupId = resource.GetAdminGroupId() %}
-                                                                            {% if adminGroupId is not null and adminGroupId in GroupLookup|keys %}
-                                                                                {{ GroupLookup[adminGroupId].Name|escape_once }}
-                                                                            {% else %}
-                                                                                {{ translate('None') }}
-                                                                            {% endif %}
-                                                                        </span>
-                                                                </div>
+                                                                {% if AdminGroups|default([])|length > 0 or adminGroupId %}
+                                                                    {# A group that lost the Resource Admin role is no longer an option: None is
+                                                                       shown, and the editor opens with nothing selected. The stored group stays
+                                                                       the field value, so that choosing None is a change and clears it, also
+                                                                       when None is the only option left. #}
+                                                                    <div>
+                                                                        {{ control('PopoverEditControl', {FieldId: 'resourceAdmin_' ~ id, Label: translate('ResourceAdministrator'), FieldType: 'select', FieldValue: adminGroupId|default(0), DisplayValue: adminGroupName, Options: AdminGroupOptions, PrimaryKey: id, ParameterName: constant('FormKeys::RESOURCE_ADMIN_GROUP_ID'), SubmitUrl: server.SCRIPT_NAME ~ '?action=' ~ constant('ManageResourcesActions::ActionChangeAdmin')}) }}
+                                                                    </div>
+                                                                {% else %}
+                                                                    <div>{{ adminGroupName }}</div>
+                                                                {% endif %}
                                                             </div>
                                                             <div class="mt-2">
                                                                 <span
@@ -576,7 +506,7 @@
                                                             {{ include('Admin/Resources/manage_resources_public.twig', {resource: resource}) }}
                                                         </div>
                                                         <div class="">
-                                                            <a href="{{ server.SCRIPT_NAME }}?action={{ constant('ManageResourcesActions::ActionPrintQR') }}&rid={{ id }}"
+                                                            <a href="{{ server.SCRIPT_NAME }}?dr=printQR&rid={{ id }}"
                                                                 target="_blank" class="link-primary">{{ translate('PrintQRCode') }}
                                                                 <i class="bi bi-qr-code"></i></a>
                                                         </div>
@@ -2040,103 +1970,17 @@
 
 {{ csrf_token() }}
 
-{{ include('javascript-includes.twig', {InlineEdit: true, Clear: true, DataTable: true, Trumbowyg: true}) }}
+{{ include('javascript-includes.twig', {Clear: true, DataTable: true, Trumbowyg: true}) }}
 {{ datatable(tableId: tableId) }}
 {{ jsfile(src: 'ajax-helpers.js') }}
 {{ jsfile(src: 'autocomplete.js') }}
 {{ vendor_js(src: 'jqtree/1.8.11/js/tree.jquery.js') }}
 {{ jsfile(src: 'admin/resource.js') }}
+{{ jsfile(src: 'popover-edit.js') }}
 {{ vendor_js(src: 'dropzone/1.0.0/js/dropzone.js') }}
 {{ jsfile(src: 'search-clear.js') }}
 
 <script type="text/javascript">
-    function addTrumbowygType() {
-        var Trumbowyg = function(options) {
-            this.init('trumbowyg', options, Trumbowyg.defaults);
-        };
-        $.fn.editableutils.inherit(Trumbowyg, $.fn.editabletypes.abstractinput);
-        $.extend(Trumbowyg.prototype, {
-            render: function() {
-                // Set any provided classes or attributes
-                this.setClass();
-                this.setAttr('placeholder');
-
-                this.$input.trumbowyg({
-                    tagsToRemove: ['script', 'link'],
-                    removeformatPasted: true,
-                    urlProtocol: true,
-                    btns: [
-                        ['bold', 'italic', 'underline'],
-                        ['link'],
-                        ['unorderedList', 'orderedList']
-                    ]
-                });
-            },
-
-            value2html: function(value, element) {
-                const sanitizedHtml = DOMPurify.sanitize(value || '');
-                $(element).html(sanitizedHtml);
-            },
-
-            html2value: function(html) {
-                return html || '';
-            },
-
-            activate: function() {
-                if (this.$input.data('trumbowyg')) {
-                    this.$input.trumbowyg('open');
-                }
-            },
-            value2input: function(value) {
-                this.$input.trumbowyg('html', value);
-            },
-            input2value: function() {
-                const sanitizedHtml = DOMPurify.sanitize(this.$input.trumbowyg('html'));
-                return sanitizedHtml;
-            }
-        });
-
-        Trumbowyg.defaults = $.extend({}, $.fn.editabletypes.abstractinput.defaults, {
-            tpl: '<textarea></textarea>',
-            inputclass: 'input-large',
-            placeholder: null,
-            rows: 7
-        });
-        $.fn.editabletypes.trumbowyg = Trumbowyg;
-    }
-
-    function setUpPopovers() {
-        $('[rel="popover"]').popover({
-            container: 'body',
-            html: true,
-            placement: 'top',
-            trigger: 'manual',
-            content: function() {
-                var popoverId = $(this).data('popover-content');
-                return $(popoverId).html();
-            }
-        });
-
-        $('[rel="popover"]').on('click', function(e) {
-            e.preventDefault();
-            e.stopPropagation();
-
-            // Hide other popovers if needed
-            $('[rel="popover"]').not(this).popover('hide');
-
-            // Toggle the clicked one
-            $(this).popover('toggle');
-        });
-
-        $('.descriptionValue').on('shown', function(e, editable) {
-            $(document).off('click.editable');
-        });
-
-        $('.notesValue').on('shown', function(e, editable) {
-            $(document).off('click.editable');
-        });
-    }
-
     function setupCustomAttributesIcon() {
         $('[id^="customAttributesIcon"]').each(function() {
             const icon = $(this);
@@ -2152,101 +1996,7 @@
         });
     }
 
-    function setUpEditables() {
-        $.fn.editable.defaults.mode = 'popup';
-        $.fn.editable.defaults.toggle = 'manual';
-        $.fn.editable.defaults.emptyclass = '';
-        $.fn.editable.default
-        $.fn.editable.defaults.params = function(params) {
-            params.CSRF_TOKEN = $('#csrf_token').val();
-            return params;
-        };
-
-        var updateUrl = '{{ server.SCRIPT_NAME }}?action=';
-        var xUserAutocompleteUrl = "../ajax/autocomplete.php?type={{ constant('AutoCompleteType::XUser') }}";
-
-        $('.resourceNameField').editable({
-                url: updateUrl + '{{ constant('ManageResourcesActions::ActionRename') }}', validate: function (value) {
-                if ($.trim(value) == '') {
-                    return '{{ translate('RequiredValue') }}';
-                }
-            }
-        });
-
-    $('.scheduleName').editable({
-        url: updateUrl + '{{ constant('ManageResourcesActions::ActionChangeSchedule') }}', source: [
-        {% for scheduleId, scheduleName in Schedules %}
-            {
-                value:{{ scheduleId }}, text: "{{ scheduleName|escape_js }}"
-            },
-        {% endfor %}
-    ]
-    });
-
-    $('.resourceTypeName').editable({
-        url: updateUrl + '{{ constant('ManageResourcesActions::ActionChangeResourceType') }}',
-        emptytext: "{{ translate('NoResourceTypeLabel')|escape_js }}",
-        source: [{
-                value: '0', text: '' //'-- {{ translate('None') }} --'
-            },
-            {% for id, resourceType in ResourceTypes %}
-                {
-                    value:{{ id }}, text: "{{ resourceType.Name()|escape_js }}"
-                },
-            {% endfor %}
-        ]
-    });
-
-    $('.sortOrderValue').editable({
-        url: updateUrl + '{{ constant('ManageResourcesActions::ActionChangeSort') }}', emptytext: '0', min: 0, max: 999
-    });
-
-    $('.locationValue').editable({
-        url: updateUrl + '{{ constant('ManageResourcesActions::ActionChangeLocation') }}', emptytext: "{{ translate('NoLocationLabel')|escape_js }}"
-    });
-
-    $('.contactValue').editable({
-        url: updateUrl + '{{ constant('ManageResourcesActions::ActionChangeContact') }}',
-        {% if ResourceContactIsUser %}
-            emptytext: "{{ translate('NoContactLabel')|escape_js }}",
-            source: xUserAutocompleteUrl,
-        {% else %}
-            emptytext: "{{ translate('NoContactLabel')|escape_js }}"
-        {% endif %}
-    });
-
-    $('.descriptionValue').editable({
-        url: updateUrl + '{{ constant('ManageResourcesActions::ActionChangeDescription') }}',
-        emptytext: "{{ translate('NoDescriptionLabel')|escape_js }}"
-    });
-
-    $('.notesValue').editable({
-        url: updateUrl + '{{ constant('ManageResourcesActions::ActionChangeNotes') }}', emptytext: "{{ translate('NoDescriptionLabel')|escape_js }}"
-    });
-
-    $('.resourceAdminValue').editable({
-        url: updateUrl + '{{ constant('ManageResourcesActions::ActionChangeAdmin') }}', emptytext: "{{ translate('None')|escape_js }}", source: [{
-        value: '0',
-        text: ''
-    },
-    {% for scheduleId, group in AdminGroups %}
-        {
-            value:{{ group.Id() }}, text: "{{ group.Name()|escape_js }}"
-        },
-    {% endfor %}
-    ]
-    });
-
-    $('.inlineAttribute').editable({
-        url: updateUrl + '{{ constant('ManageResourcesActions::ActionChangeAttribute') }}', emptytext: '-'
-    });
-
-    }
-
     $(document).ready(function() {
-        addTrumbowygType();
-        setUpPopovers();
-        setUpEditables();
         setupCustomAttributesIcon();
 
         dropzone($("#addResourceImage"));

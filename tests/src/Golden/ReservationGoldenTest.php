@@ -317,6 +317,7 @@ class ReservationGoldenTest extends GoldenTemplateTestCase
         return [
             'ResourceId' => 1,
             'CanViewResourceReservations' => [1],
+            'CanViewReservation' => true,
             'AdditionalResourceIds' => [],
             'UserId' => 42,
             'IAmParticipating' => false,
@@ -383,6 +384,7 @@ class ReservationGoldenTest extends GoldenTemplateTestCase
     {
         $vars = $this->makeViewVars();
         $vars['CanViewResourceReservations'] = [];
+        $vars['CanViewReservation'] = false;
         $vars['UserId'] = 99; // different from FakeServer UserId=42
         $this->assertTwigContains(
             'Reservation/view.twig',

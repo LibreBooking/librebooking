@@ -1,20 +1,35 @@
 {% if attribute.AppliesToEntity(id) %}
     {% set type = attribute.Type() %}
-    {% set attributeId = 'inline' ~ attribute.Id() ~ id %}
-    {% set datatype = 'text' %}
-    {% set inlineClass = 'inlineAttribute' %}
+    {# Separator between the IDs: without it, attribute 1 of entity 23 and
+       attribute 12 of entity 3 would both be "inline123" #}
+    {% set attributeId = 'inline' ~ attribute.Id() ~ '_' ~ id %}
     {% set pickerValue = value %}
+    {% set attributeFieldType = 'text' %}
+    {% set attributeOptions = [] %}
+    {% set attributeDisplay = value %}
 
     {% if type == constant('CustomAttributeTypes::CHECKBOX') %}
-        {% set datatype = 'checklist' %}
+        {% set attributeFieldType = 'checkbox' %}
+        {% set yesText = translate('Yes') %}
+        {% set attributeOptions = {1: yesText} %}
+        {# Checked shows Yes; any other stored value shows the empty text #}
+        {% set attributeDisplay = '' %}
+        {% if value == '1' %}{% set attributeDisplay = yesText %}{% endif %}
     {% elseif type == constant('CustomAttributeTypes::MULTI_LINE_TEXTBOX') %}
-        {% set datatype = 'textarea' %}
+        {% set attributeFieldType = 'textarea' %}
     {% elseif type == constant('CustomAttributeTypes::SELECT_LIST') %}
-        {% set datatype = 'select' %}
+        {% set attributeFieldType = 'select' %}
+        {# Built as [{key, text}] pairs and keyed by column(): merge() renumbers integer keys #}
+        {% if not attribute.Required() %}
+            {% set attributeOptions = [{key: '', text: ''}] %}
+        {% endif %}
+        {% for possibleValue in attribute.PossibleValueList() %}
+            {% set attributeOptions = attributeOptions|merge([{key: possibleValue, text: possibleValue}]) %}
+        {% endfor %}
+        {% set attributeOptions = attributeOptions|column('text', 'key') %}
     {% elseif type == constant('CustomAttributeTypes::DATETIME') %}
         {% set AltFormat = 'short_datetime' %}
         {% set pickerControlId = 'inlinePickerInput' ~ attributeId %}
-        {% set inlineClass = 'inlineAttributeDateTime' %}
         {% if value != '' %}
             {% set pickerValue = formatdate(date: value, format: 'Y-m-d H:i') %}
         {% endif %}
@@ -23,27 +38,20 @@
     <div class="updateCustomAttribute mb-0 d-inline-block">
         <label class="inline fw-bold">{{ attribute.Label()|escape_once }}</label>
 
-        <a class="update {% if type == constant('CustomAttributeTypes::DATETIME') %}changeAttributeDateTime{% else %}changeAttribute{% endif %} link-primary"
-            title="{{ translate('Edit') }}" href="#">
-            <span class="bi bi-pencil-square"></span>
-            <span class="visually-hidden">{{ translate('Edit') }}</span>
-        </a>
-
-        <span class="{{ inlineClass }} update" id="{{ attributeId }}" data-type="{{ datatype }}" data-pk="{{ id }}"
-            data-value="{{ pickerValue|escape_once }}" data-name="{{ constant('FormKeys::ATTRIBUTE_PREFIX') }}{{ attribute.Id() }}"
-            {% if type == constant('CustomAttributeTypes::SELECT_LIST') %}
-                {% set source = attribute.Required() ? [] : [{value: '', text: ''}] %}
-                {% for v in attribute.PossibleValueList() %}
-                    {% set source = source|merge([{value: v|html_entity_decode, text: v|html_entity_decode}]) %}
-                {% endfor %}
-                data-source='{{ source|json_encode }}'{# HEX flags: no ' < > & in the output #}
-            {% endif %}
-            {% if type == constant('CustomAttributeTypes::CHECKBOX') %}
-            data-source='[{value:"1",text:"{{ translate('Yes') }}"}]' {% endif %}>
         {% if type == constant('CustomAttributeTypes::DATETIME') %}
-            {% if value != '' %}{{ formatdate(date: value, key: AltFormat) }}{% else %}-{% endif %}
+            <a class="update changeAttributeDateTime link-primary"
+                title="{{ translate('Edit') }}" href="#">
+                <span class="bi bi-pencil-square"></span>
+                <span class="visually-hidden">{{ translate('Edit') }}</span>
+            </a>
+
+            <span class="update" id="{{ attributeId }}" data-pk="{{ id }}"
+                data-value="{{ pickerValue|escape_once }}" data-name="{{ constant('FormKeys::ATTRIBUTE_PREFIX') }}{{ attribute.Id() }}">
+                {% if value != '' %}{{ formatdate(date: value, key: AltFormat) }}{% else %}-{% endif %}
+            </span>
+        {% else %}
+            {{ control('PopoverEditControl', {FieldId: attributeId, Label: attribute.Label(), FieldType: attributeFieldType, FieldValue: value, DisplayValue: attributeDisplay, Options: attributeOptions, EmptyText: '-', PrimaryKey: id, ParameterName: constant('FormKeys::ATTRIBUTE_PREFIX') ~ attribute.Id(), SubmitUrl: url, CssClass: 'align-middle'}) }}
         {% endif %}
-    </span>
 
     {% if type == constant('CustomAttributeTypes::DATETIME') %}
         <div class="d-none position-absolute border rounded bg-body shadow p-2 z-3 update" id="inlinePicker{{ attributeId }}">
