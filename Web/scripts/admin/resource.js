@@ -567,32 +567,25 @@ function ResourceManagement(opts) {
 
   ResourceManagement.prototype.addResourceGroups = function (resourceGroups) {
     elements.groupDiv.tree({
-      data: resourceGroups,
+      data: decodeNames(resourceGroups),
       saveState: false,
       dragAndDrop: false,
       selectable: false,
       autoOpen: true,
 
       onCreateLi: function (node, $li) {
-        var span = $li.find('span');
-        var itemName = span.text();
         var id = 'group_id' + node.id;
 
-        var label = $(
-          '<div class="form-check"><input group-id="' +
-            node.id +
-            '" name="group_id[]" class="form-check-input" type="checkbox" id="' +
-            id +
-            '" value="' +
-            node.id +
-            '"/><label class="form-check-label" for="' +
-            id +
-            '">' +
-            itemName +
-            '</label></div>'
-        );
+        // Built as elements, not HTML: the group name is text and must never be parsed as markup.
+        var checkbox = $('<input type="checkbox" name="group_id[]" class="form-check-input"/>').attr({
+          'group-id': node.id,
+          id: id,
+          value: node.id,
+        });
+        var label = $('<label class="form-check-label"/>').attr('for', id).text(node.name);
+        var check = $('<div class="form-check"/>').append(checkbox, label);
 
-        $li.find('span').html(label);
+        $li.children('.jqtree-element').find('.jqtree-title').empty().append(check);
       },
     });
   };

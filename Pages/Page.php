@@ -322,6 +322,23 @@ abstract class Page implements IPage
         $this->smarty->assign($var, $value);
     }
 
+    /**
+     * Assigns a value as JSON to print inside an inline script. `<`, `>`, `&` and both quotes are
+     * hex-escaped, so text in the data such as `</script>` or `<!--` cannot end the script block or
+     * change how the browser parses it.
+     */
+    protected function SetScriptJson(string $var, mixed $value): void
+    {
+        $this->Set(
+            var: $var,
+            value: json_encode(
+                value: $value,
+                flags: JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE
+                    | JSON_THROW_ON_ERROR
+            )
+        );
+    }
+
     public function EnforceCSRFCheck()
     {
         if (!$this->HasValidCSRFToken()) {
