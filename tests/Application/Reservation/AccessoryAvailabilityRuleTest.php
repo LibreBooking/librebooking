@@ -98,16 +98,28 @@ class AccessoryAvailabilityRuleTest extends TestBase
                 [$accessory2->AccessoryId, new Accessory($accessory2->AccessoryId, 'name2', $quantityAvailable)]
             ]);
 
+        /** @var DateRange[] $queriedRanges */
+        $queriedRanges = [];
+
         $this->reservationRepository->expects($this->exactly(2))
             ->method('GetAccessoriesWithin')
-            ->willReturnMap([
-                [$dr1, [$accessoryReservation, $accessoryReservationForOtherResource]],
-                [$dr2, []]
-            ]);
+            ->willReturnCallback(
+                // The rule builds its own DateRange, which a return map would never match.
+                function (DateRange $range) use (&$queriedRanges, $dr1, $accessoryReservation, $accessoryReservationForOtherResource): array {
+                    $queriedRanges[] = $range;
+
+                    return $range->Equals($dr1)
+                        ? [$accessoryReservation, $accessoryReservationForOtherResource]
+                        : [];
+                }
+            );
 
         $result = $this->rule->Validate($reservation, null);
 
         $this->assertTrue($result->IsValid());
+        $this->assertCount(2, $queriedRanges);
+        $this->assertTrue($queriedRanges[0]->Equals($dr1), 'the first instance is queried first');
+        $this->assertTrue($queriedRanges[1]->Equals($dr2), 'the second instance is queried second');
     }
 
     public function testGetsConflictingReservationTimes()

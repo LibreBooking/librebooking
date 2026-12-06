@@ -16,6 +16,7 @@ class FakeResources extends Resources
 
     public function __construct()
     {
+        $this->CurrentLanguage = 'en_us';
     }
 
     public function GetString($key, $args = []): string
@@ -39,7 +40,7 @@ class FakeResources extends Resources
 
     public function GetDays($key)
     {
-        return $key;
+        return ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
     }
 
     public function GetMonths($key)

@@ -19,7 +19,7 @@ class FakeUser extends User
         $this->emailAddress = $email;
         $this->id = $userId;
         $this->statusId = AccountStatus::ACTIVE;
-        $this->homepageId = Pages::CALENDAR;
+        $this->homepageId = Pages::DEFAULT_HOMEPAGE_ID;
         $this->preferences = new UserPreferences();
     }
 

@@ -66,6 +66,7 @@ class ScheduleRepositoryTest extends TestBase
             ColumnNames::BLOCK_CODE => PeriodTypes::RESERVABLE,
             ColumnNames::BLOCK_TIMEZONE => $timezone,
             ColumnNames::BLOCK_DAY_OF_WEEK => null,
+            ColumnNames::LAYOUT_TYPE => ScheduleLayout::Standard,
         ];
 
         $layoutRows[] = [
@@ -75,6 +76,7 @@ class ScheduleRepositoryTest extends TestBase
             ColumnNames::BLOCK_CODE => PeriodTypes::RESERVABLE,
             ColumnNames::BLOCK_TIMEZONE => $timezone,
             ColumnNames::BLOCK_DAY_OF_WEEK => null,
+            ColumnNames::LAYOUT_TYPE => ScheduleLayout::Standard,
         ];
 
         $layoutRows[] = [
@@ -84,6 +86,7 @@ class ScheduleRepositoryTest extends TestBase
             ColumnNames::BLOCK_CODE => PeriodTypes::NONRESERVABLE,
             ColumnNames::BLOCK_TIMEZONE => $timezone,
             ColumnNames::BLOCK_DAY_OF_WEEK => null,
+            ColumnNames::LAYOUT_TYPE => ScheduleLayout::Standard,
         ];
 
         $this->db->SetRows($layoutRows);
@@ -125,6 +128,7 @@ class ScheduleRepositoryTest extends TestBase
             ColumnNames::BLOCK_CODE => PeriodTypes::RESERVABLE,
             ColumnNames::BLOCK_TIMEZONE => $timezone,
             ColumnNames::BLOCK_DAY_OF_WEEK => DayOfWeek::SUNDAY,
+            ColumnNames::LAYOUT_TYPE => ScheduleLayout::Standard,
         ];
 
         $layoutRows[] = [
@@ -134,6 +138,7 @@ class ScheduleRepositoryTest extends TestBase
             ColumnNames::BLOCK_CODE => PeriodTypes::RESERVABLE,
             ColumnNames::BLOCK_TIMEZONE => $timezone,
             ColumnNames::BLOCK_DAY_OF_WEEK => DayOfWeek::SUNDAY,
+            ColumnNames::LAYOUT_TYPE => ScheduleLayout::Standard,
         ];
 
         $layoutRows[] = [
@@ -143,6 +148,7 @@ class ScheduleRepositoryTest extends TestBase
             ColumnNames::BLOCK_CODE => PeriodTypes::NONRESERVABLE,
             ColumnNames::BLOCK_TIMEZONE => $timezone,
             ColumnNames::BLOCK_DAY_OF_WEEK => DayOfWeek::MONDAY,
+            ColumnNames::LAYOUT_TYPE => ScheduleLayout::Standard,
         ];
 
         $layoutRows[] = [
@@ -152,6 +158,7 @@ class ScheduleRepositoryTest extends TestBase
             ColumnNames::BLOCK_CODE => PeriodTypes::NONRESERVABLE,
             ColumnNames::BLOCK_TIMEZONE => $timezone,
             ColumnNames::BLOCK_DAY_OF_WEEK => DayOfWeek::TUESDAY,
+            ColumnNames::LAYOUT_TYPE => ScheduleLayout::Standard,
         ];
 
         $this->db->SetRows($layoutRows);
@@ -208,6 +215,7 @@ class ScheduleRepositoryTest extends TestBase
             ColumnNames::BLOCK_CODE => PeriodTypes::RESERVABLE,
             ColumnNames::BLOCK_TIMEZONE => $timezone,
             ColumnNames::BLOCK_DAY_OF_WEEK => DayOfWeek::SUNDAY,
+            ColumnNames::LAYOUT_TYPE => ScheduleLayout::Standard,
         ];
         $peakTimeRows = [ColumnNames::PEAK_ALL_DAY => 0,
             ColumnNames::PEAK_START_TIME => '08:30 am',

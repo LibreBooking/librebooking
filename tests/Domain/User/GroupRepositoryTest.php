@@ -90,8 +90,8 @@ class GroupRepositoryTest extends TestBase
             [ColumnNames::USER_ID => 2],
         ];
         $permissions = [
-            [ColumnNames::GROUP_ID => 1, ColumnNames::RESOURCE_ID => 1],
-            [ColumnNames::GROUP_ID => 1, ColumnNames::RESOURCE_ID => 2],
+            [ColumnNames::GROUP_ID => 1, ColumnNames::RESOURCE_ID => 1, ColumnNames::PERMISSION_TYPE => ResourcePermissionType::Full],
+            [ColumnNames::GROUP_ID => 1, ColumnNames::RESOURCE_ID => 2, ColumnNames::PERMISSION_TYPE => ResourcePermissionType::Full],
 
         ];
         $roles = [

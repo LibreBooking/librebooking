@@ -15,7 +15,8 @@ class CustomAttributeValueRow
     {
         $this->rows[] = [ColumnNames::ATTRIBUTE_ID => $attributeId,
             ColumnNames::ATTRIBUTE_VALUE => $value,
-            ColumnNames::ATTRIBUTE_LABEL => $attributeLabel];
+            ColumnNames::ATTRIBUTE_LABEL => $attributeLabel,
+            ColumnNames::ATTRIBUTE_ADMIN_ONLY => 0];
 
         return $this;
     }
@@ -280,6 +281,7 @@ class ReservationResourceRow
             ColumnNames::PEAK_CREDIT_COUNT => $this->peakCreditCount,
             ColumnNames::RESOURCE_MINNOTICE_UPDATE => $this->minNoticeUpdate,
             ColumnNames::RESOURCE_MINNOTICE_DELETE => $this->minNoticeDelete,
+            ColumnNames::RESOURCE_ADDITIONAL_PROPERTIES => null,
         ];
     }
 }

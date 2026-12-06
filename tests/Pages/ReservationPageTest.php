@@ -274,7 +274,7 @@ class ReservationPagePdfConfigResources extends FakeResources
 
     public function GetString($key, $args = []): string
     {
-        return $this->strings[$key] ?? parent::GetString($key, $args);
+        return $this->strings[$key ?? ''] ?? parent::GetString($key, $args);
     }
 
     public function GetDateFormat($key)

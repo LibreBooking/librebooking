@@ -186,6 +186,9 @@ class QuotaRuleTest extends TestBase
         $mock->expects($this->any())
              ->method('ToString')
              ->willReturn('');
+        $mock->expects($this->any())
+             ->method('Id')
+             ->willReturn(1);
 
         return $mock;
     }

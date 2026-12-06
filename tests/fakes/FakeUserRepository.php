@@ -63,7 +63,7 @@ class FakeUserRepository implements IUserRepository
      */
     public function LoadById($userId)
     {
-        if (array_key_exists($userId, $this->_UserById)) {
+        if ($userId !== null && array_key_exists($userId, $this->_UserById)) {
             return $this->_UserById[$userId];
         }
         return $this->_User;
