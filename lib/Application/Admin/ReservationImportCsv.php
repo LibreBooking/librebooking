@@ -140,7 +140,7 @@ class ReservationImportCsv
 
         Log::Debug('%s rows in reservation import file', count($csvRows));
 
-        $headers = ReservationImportCsvRow::GetHeaders(str_getcsv($csvRows[0]), $this->attributes);
+        $headers = ReservationImportCsvRow::GetHeaders(str_getcsv(string: $csvRows[0], escape: '\\'), $this->attributes);
 
         if (!$headers) {
             Log::Debug('No headers in reservation import file');
@@ -148,7 +148,7 @@ class ReservationImportCsv
         }
 
         for ($i = 1; $i < count($csvRows); $i++) {
-            $values = str_getcsv($csvRows[$i]);
+            $values = str_getcsv(string: $csvRows[$i], escape: '\\');
 
             $row = new ReservationImportCsvRow($values, $headers, $this->attributes);
 

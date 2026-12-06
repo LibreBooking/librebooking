@@ -265,7 +265,8 @@ class ReservationEmailTemplateContext
         $schedules = $this->SchedulesById();
         $scheduleId = $resource->GetScheduleId();
 
-        return isset($schedules[$scheduleId]) ? $schedules[$scheduleId]->GetName() : '';
+        $key = $scheduleId ?? '';
+        return isset($schedules[$key]) ? $schedules[$key]->GetName() : '';
     }
 
     private function ResourceAdministrator(BookableResource $resource): string

@@ -125,11 +125,11 @@ abstract class ReservationEmailMessage extends EmailMessage
         $googleDateFormat = Resources::GetInstance()->GetDateFormat('google');
         $googleCalendarUrl = sprintf(
             'https://www.google.com/calendar/event?action=TEMPLATE&text=%s&dates=%s/%s&ctz=%s&details=%s&location=%s&trp=false&sprop=&sprop=name:',
-            urlencode($this->reservationSeries->Title()),
+            urlencode((string) $this->reservationSeries->Title()),
             $currentInstance->StartDate()->ToUtc()->Format($googleDateFormat),
             $currentInstance->EndDate()->ToUtc()->Format($googleDateFormat),
             $currentInstance->StartDate()->Timezone(),
-            urlencode($this->reservationSeries->Description()),
+            urlencode((string) $this->reservationSeries->Description()),
             urlencode($this->reservationSeries->Resource()->GetName())
         );
         $this->Set('GoogleCalendarUrl', $googleCalendarUrl);

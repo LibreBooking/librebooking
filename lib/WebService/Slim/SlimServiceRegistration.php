@@ -121,7 +121,7 @@ class SlimServiceMetadata
 
         $this->name = isset($doc['name']) ? $doc['name'] : null;
         $this->description = isset($doc['description']) ? $doc['description'] : null;
-        $this->return = $doc['response'];
+        $this->return = isset($doc['response']) ? $doc['response'] : null;
         $this->request = isset($doc['request']) ? $doc['request'] : null;
     }
 
