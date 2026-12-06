@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use PHPUnit\Framework\Attributes\DataProvider;
+
 class PasswordComplexityValidatorTest extends TestBase
 {
     public function setUp(): void
@@ -14,9 +16,7 @@ class PasswordComplexityValidatorTest extends TestBase
         $this->fakeConfig->SetKey(ConfigKeys::PASSWORD_MINIMUM_SPECIALCHAR, 1);
     }
 
-    /**
-     * @dataProvider passwordProvider
-     */
+    #[DataProvider('passwordProvider')]
     public function testPasswordComplexity(string $password, int $minNumbers, int $minSpecialChars, bool $expectedValid)
     {
         $this->fakeConfig->SetKey(ConfigKeys::PASSWORD_MINIMUM_NUMBERS, $minNumbers);

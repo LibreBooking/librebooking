@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use PHPUnit\Framework\Attributes\DataProvider;
+
 require_once(ROOT_DIR . 'lib/Common/namespace.php');
 
 class RedirectUrlSanitizerTest extends TestBase
@@ -15,9 +17,7 @@ class RedirectUrlSanitizerTest extends TestBase
         $this->fakeConfig->_ScriptUrl = self::SCRIPT_URL;
     }
 
-    /**
-     * @dataProvider safeRedirectProvider
-     */
+    #[DataProvider('safeRedirectProvider')]
     public function testAllowsSafeRedirects(string $url, string $path, string $expected): void
     {
         $actual = RedirectUrlSanitizer::Sanitize($url, $path, self::SCRIPT_URL, self::FALLBACK);
@@ -25,9 +25,7 @@ class RedirectUrlSanitizerTest extends TestBase
         $this->assertSame($expected, $actual);
     }
 
-    /**
-     * @dataProvider blockedRedirectProvider
-     */
+    #[DataProvider('blockedRedirectProvider')]
     public function testFallsBackForUnsafeRedirects(string $url): void
     {
         $actual = RedirectUrlSanitizer::Sanitize($url, '../', self::SCRIPT_URL, self::FALLBACK);

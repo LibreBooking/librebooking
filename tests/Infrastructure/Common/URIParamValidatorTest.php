@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use PHPUnit\Framework\Attributes\DataProvider;
+
 require_once(ROOT_DIR . 'lib/Common/namespace.php');
 
 class URIParamValidatorTest extends TestBase
@@ -67,9 +69,7 @@ class URIParamValidatorTest extends TestBase
         $this->assertFalse($result);
     }
 
-    /**
-     * @dataProvider numericalValidatorProvider
-     */
+    #[DataProvider('numericalValidatorProvider')]
     public function testNumericalValidator(string $uri, bool $expected)
     {
         $result = ParamsValidatorMethods::numericalValidator('uid', $uri);
@@ -114,9 +114,7 @@ class URIParamValidatorTest extends TestBase
         $this->assertFalse($result);
     }
 
-    /**
-     * @dataProvider matchValidatorProvider
-     */
+    #[DataProvider('matchValidatorProvider')]
     public function testMatchValidator(string $param, string $expectedValue, string $uri, bool $expected)
     {
         $result = ParamsValidatorMethods::matchValidator($param, $expectedValue, $uri);
@@ -142,9 +140,7 @@ class URIParamValidatorTest extends TestBase
         ];
     }
 
-    /**
-     * @dataProvider simpleDateTimeProvider
-     */
+    #[DataProvider('simpleDateTimeProvider')]
     public function testSimpleDateTimeValidator(string $uri, bool $expected)
     {
         $result = ParamsValidatorMethods::simpleDateTimeValidator('sd', $uri);
@@ -176,9 +172,7 @@ class URIParamValidatorTest extends TestBase
         ];
     }
 
-    /**
-     * @dataProvider complexDateTimeProvider
-     */
+    #[DataProvider('complexDateTimeProvider')]
     public function testComplexDateTimedateValidator(string $uri, bool $expected)
     {
         $result = ParamsValidatorMethods::complexDateTimedateValidator('sd', $uri);
@@ -211,9 +205,7 @@ class URIParamValidatorTest extends TestBase
         ];
     }
 
-    /**
-     * @dataProvider arrayParamRejectedProvider
-     */
+    #[DataProvider('arrayParamRejectedProvider')]
     public function testArrayParamRejectedAcrossValidators(string $validator, string $param, string $uri)
     {
         $result = match ($validator) {
@@ -243,9 +235,7 @@ class URIParamValidatorTest extends TestBase
         ];
     }
 
-    /**
-     * @dataProvider optionalSimpleDateProvider
-     */
+    #[DataProvider('optionalSimpleDateProvider')]
     public function testOptionalSimpleDateValidator(string $uri, bool $expected)
     {
         $result = ParamsValidatorMethods::optionalSimpleDateValidator('sds', $uri);
@@ -268,9 +258,7 @@ class URIParamValidatorTest extends TestBase
         ];
     }
 
-    /**
-     * @dataProvider optionalNumericProvider
-     */
+    #[DataProvider('optionalNumericProvider')]
     public function testOptionalNumericValidator(string $uri, bool $expected)
     {
         $result = ParamsValidatorMethods::optionalNumericValidator('uid', $uri);
