@@ -1167,9 +1167,12 @@ function Schedule(opts, resourceGroups) {
       $(this).closest('form').submit();
     });
 
+    var toggleIcons = treeToggleIcons();
     groupDiv.tree({
       data: decodeNames(resourceGroups),
       saveState: 'tree' + options.scheduleId,
+      openedIcon: toggleIcons.openedIcon,
+      closedIcon: toggleIcons.closedIcon,
 
       onCreateLi: function (node, $li) {
         var span = $li.find('span');

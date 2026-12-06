@@ -219,6 +219,39 @@ function decodeNames(nodes) {
 }
 
 /**
+ * Bootstrap Icons for jqTree's expand/collapse toggler. Change them here to change every tree that
+ * uses treeToggleIcons(). jqTree's default arrows are the characters ▼ and ►, which most fonts draw
+ * at different sizes. A closed group points the way the text reads, so it is mirrored on
+ * right-to-left pages.
+ */
+const TREE_TOGGLE_ICONS = {
+  opened: 'bi-caret-down-fill',
+  closed: 'bi-caret-right-fill',
+  closedRightToLeft: 'bi-caret-left-fill',
+};
+
+/**
+ * Returns jqTree's openedIcon and closedIcon options. jqTree clones these elements for each group.
+ *
+ * @returns {{openedIcon: HTMLElement, closedIcon: HTMLElement}}
+ */
+// eslint-disable-next-line no-unused-vars -- Used by page scripts loaded separately.
+function treeToggleIcons() {
+  const rightToLeft = document.documentElement.dir === 'rtl';
+  return {
+    openedIcon: createTreeToggleIcon(TREE_TOGGLE_ICONS.opened),
+    closedIcon: createTreeToggleIcon(rightToLeft ? TREE_TOGGLE_ICONS.closedRightToLeft : TREE_TOGGLE_ICONS.closed),
+  };
+}
+
+function createTreeToggleIcon(iconClass) {
+  const icon = document.createElement('i');
+  icon.className = 'bi ' + iconClass;
+  icon.setAttribute('aria-hidden', 'true');
+  return icon;
+}
+
+/**
  * Gets an existing Bootstrap Collapse instance or creates a new one.
  *
  * @param {HTMLElement} element The Collapse element.
