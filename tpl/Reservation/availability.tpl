@@ -72,7 +72,7 @@
                     {assign var=slots value=$DailyLayout->GetLayout($date, $resource->GetId())}
                     <tr class="slots">
                         <td class="resourcename">
-                            <span>{$resource->GetName()}</span>
+                            <span>{$resource->GetName()|escape:'html':'UTF-8':false}</span>
                         </td>
                         {foreach from=$slots item=slot}
                             {displaySlot Slot=$slot ResourceId=$resource->GetId()}
