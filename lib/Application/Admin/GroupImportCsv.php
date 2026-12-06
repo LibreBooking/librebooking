@@ -187,7 +187,7 @@ class GroupImportCsv
 
         Log::Debug('%s rows in group import file', count($csvRows));
 
-        $headers = GroupImportCsvRow::GetHeaders(str_getcsv($csvRows[0]));
+        $headers = GroupImportCsvRow::GetHeaders(str_getcsv(string: $csvRows[0], escape: '\\'));
 
         if (!$headers) {
             Log::Debug('No headers in group import file');
@@ -195,7 +195,7 @@ class GroupImportCsv
         }
 
         for ($i = 1; $i < count($csvRows); $i++) {
-            $values = str_getcsv($csvRows[$i]);
+            $values = str_getcsv(string: $csvRows[$i], escape: '\\');
 
             $row = new GroupImportCsvRow($values, $headers);
 
