@@ -337,6 +337,38 @@ PHP
         $this->assertLogMessage($errorLogs, "Invalid type for 'password.minimum.length'. Should be 'integer'", 'password.minimum.letters type validation error');
     }
 
+    public function testChoicesMatchCaseInsensitivelyAndAreStoredCanonically(): void
+    {
+        $configFile = sys_get_temp_dir() . '/lb-choice-config-' . bin2hex(string: random_bytes(length: 6)) . '.php';
+        file_put_contents(
+            filename: $configFile,
+            data: '<?php return ' . var_export(value: ['settings' => ['logging' => ['level' => 'DEBUG']]], return: true) . ';'
+        );
+
+        $errorLogs = $this->captureErrorLog(testFunction: function () use ($configFile) {
+            Configuration::Instance()->Register(
+                configFile: $configFile,
+                envFile: '',
+                configId: self::CONFIG_ID,
+                overwrite: true
+            );
+            $config = Configuration::Instance()->File(configId: self::CONFIG_ID);
+
+            $this->assertSame(
+                'debug',
+                $config->GetKey(configDef: ConfigKeys::LOGGING_LEVEL),
+                'Upper-case choice is stored in its canonical case'
+            );
+        });
+
+        unlink(filename: $configFile);
+        $this->assertSame(
+            [],
+            array_values(array: preg_grep(pattern: '/logging\.level/', array: $errorLogs)),
+            'No validation warning for a differently cased choice'
+        );
+    }
+
     public function testRegistersPluginConfigFiles()
     {
         Configuration::Instance()->Register(ROOT_DIR . 'tests/data/test_config.php', '', self::CONFIG_ID, true);
