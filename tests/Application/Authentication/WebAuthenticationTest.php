@@ -55,6 +55,16 @@ class WebAuthenticationTest extends TestBase
         $this->assertEquals($user, $this->fakeServer->GetUserSession());
     }
 
+    public function testLoginClearsStashedImpersonatorSession()
+    {
+        $this->fakeAuth->_Session = new FakeUserSession();
+        $this->fakeServer->SetSession(SessionKeys::IMPERSONATOR_SESSION, new FakeUserSession());
+
+        $this->webAuth->Login($this->username, $this->loginContext);
+
+        $this->assertNull($this->fakeServer->GetSession(SessionKeys::IMPERSONATOR_SESSION));
+    }
+
     public function testLoginDoesNotSetAPersistentLoginCookie()
     {
         $this->fakeAuth->_Session = new FakeUserSession();
@@ -129,12 +139,88 @@ class WebAuthenticationTest extends TestBase
         $this->assertEquals(SessionKeys::USER_SESSION, $this->fakeServer->_EndedSession);
     }
 
+    public function testLogoutWritesAuditEntryWhenImpersonating()
+    {
+        $this->fakeServer->SetSession(name: SessionKeys::IMPERSONATOR_SESSION, value: new FakeUserSession(isAdmin: true, userId: 7));
+        $userSession = new FakeUserSession(userId: 42);
+
+        $log = $this->captureLog(fn () => $this->webAuth->Logout($userSession));
+
+        $this->assertStringContainsString('AUDIT: UserId=7 stopped impersonating UserId=42 by logging out', $log);
+    }
+
+    public function testPostLogoutWritesAuditEntryWhenImpersonating()
+    {
+        $this->fakeServer->SetSession(name: SessionKeys::IMPERSONATOR_SESSION, value: new FakeUserSession(isAdmin: true, userId: 7));
+        $userSession = new FakeUserSession(userId: 42);
+
+        $log = $this->captureLog(fn () => $this->webAuth->postLogout($userSession));
+
+        $this->assertStringContainsString('AUDIT: UserId=7 stopped impersonating UserId=42 by logging out', $log);
+    }
+
+    public function testLogoutWritesAuditEntryBeforeThePluginEndsTheRequest()
+    {
+        // CAS-managed logout destroys the session and throws from inside the plugin's Logout().
+        $terminatingAuth = new class () extends FakeAuth {
+            public function Logout(UserSession $user)
+            {
+                ServiceLocator::GetServer()->SetSession(name: SessionKeys::IMPERSONATOR_SESSION, value: null);
+                throw new RuntimeException('request terminated');
+            }
+        };
+        $webAuth = new WebAuthentication($terminatingAuth, $this->fakeServer);
+        $this->fakeServer->SetSession(name: SessionKeys::IMPERSONATOR_SESSION, value: new FakeUserSession(isAdmin: true, userId: 7));
+        $userSession = new FakeUserSession(userId: 42);
+
+        $log = $this->captureLog(function () use ($webAuth, $userSession): void {
+            try {
+                $webAuth->Logout($userSession);
+            } catch (RuntimeException) {
+                // The plugin ended the request.
+            }
+        });
+
+        $this->assertStringContainsString('AUDIT: UserId=7 stopped impersonating UserId=42 by logging out', $log);
+    }
+
+    public function testLogoutWritesNoAuditEntryWithoutImpersonation()
+    {
+        $log = $this->captureLog(fn () => $this->webAuth->Logout(new FakeUserSession()));
+
+        $this->assertStringNotContainsString('AUDIT:', $log);
+    }
+
     public function testHandlesLoginFailure()
     {
         $page = $this->createMock('ILoginPage');
         $this->webAuth->HandleLoginFailure($page);
 
         $this->assertTrue($this->fakeAuth->_HandleLoginFailureCalled);
+    }
+
+    /**
+     * Runs $action with error logging into a temporary folder and returns what was logged.
+     */
+    private function captureLog(callable $action): string
+    {
+        $folder = sys_get_temp_dir() . '/librebooking_log_' . uniqid();
+        mkdir(directory: $folder);
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::LOGGING_LEVEL, value: 'error');
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::LOGGING_FOLDER, value: $folder);
+        // Log keeps its handlers in a singleton; reset it so they pick up the folder.
+        $instance = new ReflectionProperty(class: Log::class, property: '_instance');
+        $instance->setValue(null, null);
+
+        try {
+            $action();
+            $file = $folder . '/app.log';
+            return file_exists($file) ? (string) file_get_contents($file) : '';
+        } finally {
+            $instance->setValue(null, null);
+            array_map('unlink', glob($folder . '/*') ?: []);
+            rmdir(directory: $folder);
+        }
     }
 
     private function assertPersistentLoginCookieWasExpired(): void

@@ -97,6 +97,8 @@ class WebAuthentication implements IWebAuthentication
     public function Login($username, $loginContext)
     {
         $userSession = $this->authentication->Login($username, $loginContext);
+        // A fresh login must not inherit a stashed admin session from an earlier impersonation.
+        $this->server->SetSession(name: SessionKeys::IMPERSONATOR_SESSION, value: null);
         $this->server->SetUserSession($userSession);
     }
 
@@ -106,6 +108,8 @@ class WebAuthentication implements IWebAuthentication
      */
     public function Logout(UserSession $userSession)
     {
+        // Before the plugin: some (such as CAS) destroy the session and end the request.
+        $this->LogImpersonationEnd(userSession: $userSession);
         $this->authentication->Logout($userSession);
         Log::Debug('Logout userId: %s', $userSession->UserId);
 
@@ -119,6 +123,8 @@ class WebAuthentication implements IWebAuthentication
      */
     public function postLogout(UserSession $userSession)
     {
+        // Before the plugin, as in Logout().
+        $this->LogImpersonationEnd(userSession: $userSession);
         // postLogout() is not part of IAuthentication; only some plugins provide it.
         if (method_exists($this->authentication, 'postLogout')) {
             $this->authentication->postLogout($userSession);
@@ -127,6 +133,17 @@ class WebAuthentication implements IWebAuthentication
 
         $this->DeletePersistLoginCookie();
         ServiceLocator::GetServer()->EndSession(SessionKeys::USER_SESSION);
+    }
+
+    /**
+     * Logging out ends an impersonation without going through switch back.
+     */
+    private function LogImpersonationEnd(UserSession $userSession): void
+    {
+        $impersonator = $this->server->GetSession(name: SessionKeys::IMPERSONATOR_SESSION);
+        if ($impersonator instanceof UserSession) {
+            Log::Error('AUDIT: UserId=%s stopped impersonating UserId=%s by logging out', $impersonator->UserId, $userSession->UserId);
+        }
     }
 
     /**
