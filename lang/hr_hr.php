@@ -50,7 +50,6 @@ class hr_hr extends en_gb
         $strings['Password'] = 'Lozinka';
         $strings['PasswordConfirmation'] = 'Potvrdi lozinku';
         $strings['DefaultPage'] = 'Pocetna stranica';
-        $strings['MyCalendar'] = 'Moj kalendar';
         $strings['ScheduleCalendar'] = 'Kalendar rasporeda';
         $strings['Registration'] = 'Registracija';
         $strings['NoAnnouncements'] = 'Nema obavijesti';
@@ -70,8 +69,6 @@ class hr_hr extends en_gb
         $strings['Monthly'] = 'Mjesecno';
         $strings['Yearly'] = 'Godiďż˝nje';
         $strings['RepeatPrompt'] = 'Ponovi';
-        $strings['hours'] = 'sati';
-        $strings['days'] = 'dana';
         $strings['weeks'] = 'tjedana';
         $strings['months'] = 'mjeseci';
         $strings['years'] = 'godina';
@@ -138,21 +135,16 @@ class hr_hr extends en_gb
         $strings['ResourceCapacityNone'] = 'Ovaj resurs ima neogranicen kapacitet';
         $strings['AddNewResource'] = 'Dodaj novi resurs';
         $strings['AddNewUser'] = 'Dodaj novog korisnika';
-        $strings['AddUser'] = 'Dodaj korisnika';
-        $strings['Schedule'] = 'Raspored';
         $strings['AddResource'] = 'Dodaj resurs';
         $strings['Capacity'] = 'Kapacitet';
         $strings['Access'] = 'Pristup';
         $strings['Duration'] = 'Trajanje';
         $strings['Active'] = 'Aktivan';
         $strings['Inactive'] = 'Neaktivan';
-        $strings['ResetPassword'] = 'Resetiraj lozinku';
         $strings['LastLogin'] = 'Posljednje logiranje';
         $strings['Search'] = 'Traďż˝i';
         $strings['ResourcePermissions'] = 'Dozvole resursa';
-        $strings['Reservations'] = 'Rezervacije';
         $strings['Groups'] = 'Grupe';
-        $strings['ResetPassword'] = 'Resetiraj lozinku';
         $strings['AllUsers'] = 'Svi korisnici';
         $strings['AllGroups'] = 'Sve grupe';
         $strings['AllSchedules'] = 'Svi rasporedi';
@@ -185,7 +177,6 @@ class hr_hr extends en_gb
         $strings['ReservationDescription'] = 'Opis rezervacije';
         $strings['ResourceList'] = 'Resursi za rezervaciju';
         $strings['Accessories'] = 'Dodaci';
-        $strings['ParticipantList'] = 'Sudjeluju';
         $strings['InvitationList'] = 'Pozvani';
         $strings['AccessoryName'] = 'Ime dodatka';
         $strings['QuantityAvailable'] = 'Dostupna kolicina';
@@ -239,7 +230,6 @@ class hr_hr extends en_gb
         $strings['ReservationUpdated'] = 'Vaďż˝a rezervacija je aďż˝urirana!';
         $strings['ReservationRemoved'] = 'Vaďż˝a rezervacija je obrisana';
         $strings['YourReferenceNumber'] = 'Vaďż˝ referentni broj je %s';
-        $strings['UpdatingReservation'] = 'Aďż˝uriraj rezervacije';
         $strings['ChangeUser'] = 'Promjeni korisnika';
         $strings['MoreResources'] = 'Viďż˝e resursa';
         $strings['ReservationLength'] = 'Trajanje rezervacije';
@@ -275,7 +265,6 @@ class hr_hr extends en_gb
         $strings['WhatRolesApplyToThisGroup'] = 'Koju ulogu dodajete ovoj grupi?';
         $strings['WhoCanManageThisGroup'] = 'Tko moze uredjivati grupu?';
         $strings['WhoCanManageThisSchedule'] = 'Tko moze uredjivati raspored?';
-        $strings['AddGroup'] = 'Dodaj grupu';
         $strings['AllQuotas'] = 'Sve kvote';
         $strings['QuotaReminder'] = 'Zapamtite: kvote se provode na temelju vremenske zone rasporeda.';
         $strings['AllReservations'] = 'Sve rezervacije';

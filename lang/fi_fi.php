@@ -22,7 +22,6 @@ class fi_fi extends en_gb
         $strings['Delete'] = 'Poista';
         $strings['Update'] = 'Päivitä';
         $strings['Cancel'] = 'Peruuta';
-        $strings['Add'] = 'Lisää';
         $strings['Name'] = 'Nimi';
         $strings['Yes'] = 'Kyllä';
         $strings['No'] = 'Ei';
@@ -44,7 +43,6 @@ class fi_fi extends en_gb
         $strings['Password'] = 'Salasana';
         $strings['PasswordConfirmation'] = 'Varmista salasana';
         $strings['DefaultPage'] = 'Aloitussivu';
-        $strings['MyCalendar'] = 'Oma kalenteri';
         $strings['ScheduleCalendar'] = 'Varauskalenteri';
         $strings['Registration'] = 'Rekisteröityminen';
         $strings['NoAnnouncements'] = 'Ei uusia ilmoituksia';
@@ -68,8 +66,6 @@ class fi_fi extends en_gb
         $strings['Monthly'] = 'Kuukausittainen';
         $strings['Yearly'] = 'Vuosittainen';
         $strings['RepeatPrompt'] = 'Toistuva';
-        $strings['hours'] = 'tunnit';
-        $strings['days'] = 'päivät';
         $strings['weeks'] = 'viikot';
         $strings['months'] = 'kuukaudet';
         $strings['years'] = 'vuodet';
@@ -141,21 +137,16 @@ class fi_fi extends en_gb
         $strings['ResourceCapacityNone'] = 'Tällä resurssilla on rajoittamaton kapasiteetti';
         $strings['AddNewResource'] = 'Lisää uusi resurssi';
         $strings['AddNewUser'] = 'Lisää uusi käyttäjä';
-        $strings['AddUser'] = 'Lisää käyttäjä';
-        $strings['Schedule'] = 'Aikataulu';
         $strings['AddResource'] = 'Lisää resurssi';
         $strings['Capacity'] = 'Kapasiteetti';
         $strings['Access'] = 'Pääsy';
         $strings['Duration'] = 'Kesto';
         $strings['Active'] = 'Aktiivinen';
         $strings['Inactive'] = 'Ei-aktiivinen';
-        $strings['ResetPassword'] = 'Vaihda salasana';
         $strings['LastLogin'] = 'Viimeinen kirjautuminen';
         $strings['Search'] = 'Etsi';
         $strings['ResourcePermissions'] = 'Resurssin käyttöoikeidet';
-        $strings['Reservations'] = 'Varaukset';
         $strings['Groups'] = 'Ryhmät';
-        $strings['Users'] = 'Käyttäjät';
         $strings['AllUsers'] = 'Kaikki käyttäjät';
         $strings['AllGroups'] = 'Kaikki ryhmät';
         $strings['AllSchedules'] = 'Kaikki kalenterit';
@@ -190,7 +181,6 @@ class fi_fi extends en_gb
         $strings['ResourceList'] = 'Resurssit varattaviksi';
         $strings['Accessories'] = 'Tarvikkeet';
         $strings['Add'] = 'Lisää';
-        $strings['ParticipantList'] = 'Osallistujat';
         $strings['InvitationList'] = 'Kutsutut';
         $strings['AccessoryName'] = 'Tarvike';
         $strings['QuantityAvailable'] = 'Käytettävissä oleva määrä';
@@ -245,7 +235,6 @@ class fi_fi extends en_gb
         $strings['ReservationRemoved'] = 'Varauksesi on poistettu';
         $strings['ReservationRequiresApproval'] = 'Yksi tai useampi varauksesi vaatii hyväksynnän. Tämä varaus odottaa kunnes se on hyväksytty.';
         $strings['YourReferenceNumber'] = 'Varauskoodisi on: %s';
-        $strings['UpdatingReservation'] = 'Päivitä varaus';
         $strings['ChangeUser'] = 'Vaihda käyttäjä';
         $strings['MoreResources'] = 'Lisää varattavia tiloja';
         $strings['ReservationLength'] = 'Varauksen pituus';
@@ -353,7 +342,6 @@ class fi_fi extends en_gb
         $strings['AdditionalAttributes'] = 'Lisäkentät';
         $strings['True'] = 'True';
         $strings['False'] = 'False';
-        $strings['ForgotPasswordEmailSent'] = 'Annettuun osoitteeseen on lähetetty sähköposti, jossa on ohjeet salasanan resetoimiseksi ';
         $strings['ActivationEmailSent'] = 'Saat pian aktivointisähköpostin.';
         $strings['AccountActivationError'] = 'Pahoittelut, emme voineet aktivoida tiliäsi.';
         $strings['Attachments'] = 'Liitteet';
@@ -377,7 +365,6 @@ class fi_fi extends en_gb
         $strings['AllTime'] = 'Kaikki Aika';
         $strings['FilterBy'] = 'Suodata';
         $strings['Select'] = 'Valitse';
-        $strings['List'] = 'Lista';
         $strings['TotalTime'] = 'Aika Yhteensä';
         $strings['Count'] = 'Lukumäärä';
         $strings['Usage'] = 'Käyttö';

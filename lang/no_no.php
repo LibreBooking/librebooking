@@ -49,7 +49,6 @@ class no_no extends en_gb
         $strings['Password'] = 'Passord';
         $strings['PasswordConfirmation'] = 'Bekreft passord';
         $strings['DefaultPage'] = 'Standardsiden';
-        $strings['MyCalendar'] = 'Min kalender';
         $strings['ScheduleCalendar'] = 'Bookingkalender';
         $strings['Registration'] = 'Registrering';
         $strings['NoAnnouncements'] = 'Det er ingen kunngjøringer';
@@ -71,8 +70,6 @@ class no_no extends en_gb
         $strings['Monthly'] = 'Månedlig';
         $strings['Yearly'] = 'Årlig';
         $strings['RepeatPrompt'] = 'Repeter';
-        $strings['hours'] = 'timer';
-        $strings['days'] = 'dager';
         $strings['weeks'] = 'uker';
         $strings['months'] = 'måneder';
         $strings['years'] = 'år';
@@ -139,21 +136,16 @@ class no_no extends en_gb
         $strings['ResourceCapacityNone'] = 'Denne enhet har ubegrenset kapasitet';
         $strings['AddNewResource'] = 'Legg til ny enhet';
         $strings['AddNewUser'] = 'Legg til ny bruker';
-        $strings['AddUser'] = 'Legg til bruker';
-        $strings['Schedule'] = 'Bookingkalender';
         $strings['AddResource'] = 'Legg til enhet';
         $strings['Capacity'] = 'Kapasitet';
         $strings['Access'] = 'Tilgang';
         $strings['Duration'] = 'Varighet';
         $strings['Active'] = 'Aktivert';
         $strings['Inactive'] = 'Deaktivert';
-        $strings['ResetPassword'] = 'Tilbakestill passord';
         $strings['LastLogin'] = 'Siste innlogging';
         $strings['Search'] = 'Søk';
         $strings['ResourcePermissions'] = 'Tilgangsrettigheter enhet';
-        $strings['Reservations'] = 'Reservasjoner';
         $strings['Groups'] = 'Grupper';
-        $strings['ResetPassword'] = 'Tilbakestill passord';
         $strings['AllUsers'] = 'Alle brukere';
         $strings['AllGroups'] = 'Alle grupper';
         $strings['AllSchedules'] = 'Alle bookingkalendere';
@@ -186,7 +178,6 @@ class no_no extends en_gb
         $strings['ReservationDescription'] = 'Reservasjonsbeskrivelse';
         $strings['ResourceList'] = 'Enheter til reservasjon';
         $strings['Accessories'] = 'Tilbehør';
-        $strings['ParticipantList'] = 'Deltakere';
         $strings['InvitationList'] = 'Invitasjonsliste';
         $strings['AccessoryName'] = 'Navn tilbehør';
         $strings['QuantityAvailable'] = 'Tilgjengelig antall';
@@ -241,7 +232,6 @@ class no_no extends en_gb
         $strings['ReservationRemoved'] = 'Din reservasjon ble fjernet';
         $strings['ReservationRequiresApproval'] = 'En eller flere av enhetsreservasjonene trenger godkjenning før den er gjeldende.  Denne        reservasjonen   er kun midlertidig fram til den er godkjent.';
         $strings['YourReferenceNumber'] = 'Ditt referansenummer er %s';
-        $strings['UpdatingReservation'] = 'Oppdaterer reservasjonen';
         $strings['ChangeUser'] = 'Bytt bruker';
         $strings['MoreResources'] = 'Flere enheter';
         $strings['ReservationLength'] = 'Reservasjonslengde';
@@ -277,7 +267,6 @@ class no_no extends en_gb
         $strings['WhatRolesApplyToThisGroup'] = 'Hvilke roller gjelder for denne gruppen?';
         $strings['WhoCanManageThisGroup'] = 'Hvem kan administrere denne gruppen?';
         $strings['WhoCanManageThisSchedule'] = 'Hvem kan administrere denne bookingkalenderen?';
-        $strings['AddGroup'] = 'Legg til gruppe';
         $strings['AllQuotas'] = 'Alle kvoter';
         $strings['QuotaReminder'] = 'Husk: Kvotene er styrt av\'s tidssone.';
         $strings['AllReservations'] = 'Alle reservasjoner';

@@ -99,8 +99,6 @@ class el_gr extends en_gb
         $strings['Monthly'] = 'Μηνιαία';
         $strings['Yearly'] = 'Ετήσια';
         $strings['RepeatPrompt'] = 'Επανάληψη';
-        $strings['hours'] = 'ώρες';
-        $strings['days'] = 'ημέρες';
         $strings['weeks'] = 'εβδομάδες';
         $strings['months'] = 'μήνες';
         $strings['years'] = 'έτη';
@@ -183,7 +181,6 @@ class el_gr extends en_gb
         $strings['ResourcePermissions'] = 'Δικαιώματα Πόρων';
         $strings['Reservations'] = 'Κρατήσεις';
         $strings['Groups'] = 'Ομάδες';
-        $strings['Users'] = 'Χρήστες';
         $strings['AllUsers'] = 'Όλοι οι Χρήστες';
         $strings['AllGroups'] = 'Όλες οι Ομάδες';
         $strings['AllSchedules'] = 'Όλοι οι Προγραμματισμοί';
@@ -402,7 +399,6 @@ class el_gr extends en_gb
         $strings['AllTime'] = 'Όλος ο Χρόνος';
         $strings['FilterBy'] = 'Φίλτρο με';
         $strings['Select'] = 'Επιλογή';
-        $strings['List'] = 'Λίστα';
         $strings['TotalTime'] = 'Συνολικός Χρόνος';
         $strings['Count'] = 'Αριθμός';
         $strings['Usage'] = 'Χρήση';
@@ -1003,7 +999,6 @@ class el_gr extends en_gb
         $strings['ReservationSeriesEndingSubject'] = 'Η σειρά Κρατήσεων %s ολοκληρώνεται στις %s';
         $strings['ReservationParticipantAccept'] = 'Ο/Η %s αποδέχθηκε την πρόσκλησή σας για την Κράτησή σας %s για τις %s';
         $strings['ReservationParticipantDecline'] = 'Ο/Η %s απέρριψε την πρόσκληση για συμμετοχή για την Κράτησή σας %s για τις %s';
-        $strings['ReservationParticipantJoin'] = 'Ο/Η %s έχει δηλώσει συμμετοχή για την Κράτησή σας %s για τις %s';
         $strings['ReservationParticipantJoin'] = 'Ο/Η %s έκανε εγγραφή στην κράτησή σας για %s στις %s';
         $strings['ReservationAvailableSubject'] = 'Ο/Η %s είναι διαθέσιμος στις %s';
         $strings['ResourceStatusChangedSubject'] = 'Η διαθεσιμότητα του %s άλλαξε';

@@ -30,7 +30,6 @@ class sk extends en_gb
         $strings['Delete'] = 'Zmazať';
         $strings['Update'] = 'Uložiť';
         $strings['Cancel'] = 'Zrušiť';
-        $strings['Add'] = 'Pridať';
         $strings['Name'] = 'Názov';
         $strings['Yes'] = 'Áno';
         $strings['No'] = 'Nie';
@@ -52,7 +51,6 @@ class sk extends en_gb
         $strings['Password'] = 'Heslo';
         $strings['PasswordConfirmation'] = 'Potvrdiť heslo';
         $strings['DefaultPage'] = 'Východzia hlavná stránka';
-        $strings['MyCalendar'] = 'Môj kalendár';
         $strings['ScheduleCalendar'] = 'Plánovací kalendár';
         $strings['Registration'] = 'Registrácia';
         $strings['NoAnnouncements'] = 'Nieje žiadné obmedzenie prevádzky';
@@ -74,8 +72,6 @@ class sk extends en_gb
         $strings['Monthly'] = 'Mesačný';
         $strings['Yearly'] = 'Ročný';
         $strings['RepeatPrompt'] = 'Opakovanie';
-        $strings['hours'] = 'hodina';
-        $strings['days'] = 'dni';
         $strings['weeks'] = 'týždne';
         $strings['months'] = 'mesiace';
         $strings['years'] = 'roky';
@@ -142,21 +138,16 @@ class sk extends en_gb
         $strings['ResourceCapacityNone'] = 'Táto objednávka má neobmedzenú kapacitu';
         $strings['AddNewResource'] = 'Pridať nový prostriedok';
         $strings['AddNewUser'] = 'Pridať nového užívateľa';
-        $strings['AddUser'] = 'Pridať užívateľa';
-        $strings['Schedule'] = 'Kalendáre';
         $strings['AddResource'] = 'Pridať prosriedok';
         $strings['Capacity'] = 'Kapacita';
         $strings['Access'] = 'Prístup';
         $strings['Duration'] = 'Trvanie';
         $strings['Active'] = 'Aktívne';
         $strings['Inactive'] = 'Vypnuté';
-        $strings['ResetPassword'] = 'Zmeniť heslo';
         $strings['LastLogin'] = 'Posledné prihlásenie';
         $strings['Search'] = 'Hľadanie';
         $strings['ResourcePermissions'] = 'Oprávnenie kalendára';
-        $strings['Reservations'] = 'Rezervácia';
         $strings['Groups'] = 'Skupiny';
-        $strings['ResetPassword'] = 'Resetovať heslo';
         $strings['AllUsers'] = 'Všetci užívatelia';
         $strings['AllGroups'] = 'Všetky skupiny';
         $strings['AllSchedules'] = 'Všetky kalendáre';
@@ -190,7 +181,6 @@ class sk extends en_gb
         $strings['ResourceList'] = 'Rezervované ihriská';
         $strings['Accessories'] = 'Príslušenstvo';
         $strings['Add'] = 'Pridať';
-        $strings['ParticipantList'] = 'Zoznam účastníkov';
         $strings['InvitationList'] = 'Pozvanie';
         $strings['AccessoryName'] = 'Názov príslušenstva';
         $strings['QuantityAvailable'] = 'Dostupné množstvo';
@@ -245,7 +235,6 @@ class sk extends en_gb
         $strings['ReservationRemoved'] = 'Rezervácia bola odstránená.';
         $strings['ReservationRequiresApproval'] = 'Jedna alebo viac rezervácií vyžaduje schválenie. Táto rezervácia čaká, kým nebude schválená adminom.';
         $strings['YourReferenceNumber'] = 'Referenčné číslo: %s';
-        $strings['UpdatingReservation'] = 'Obnovenie rezervácie';
         $strings['ChangeUser'] = 'Zmeniť užívateľa';
         $strings['MoreResources'] = 'Pridať ďalší prostriedok';
         $strings['ReservationLength'] = 'Dĺžka rezervácie';
@@ -279,7 +268,6 @@ class sk extends en_gb
         $strings['WhatRolesApplyToThisGroup'] = 'Aká rola sa vzťahuje k tejto skupine?';
         $strings['WhoCanManageThisGroup'] = 'Kto môže spravovať túto skupinu?';
         $strings['WhoCanManageThisSchedule'] = 'Kto môže spravovať tento kalendár?';
-        $strings['AddGroup'] = 'Pridať skupinu';
         $strings['AllQuotas'] = 'Všetky kvóty';
         $strings['QuotaReminder'] = 'Nezabudnite: Kvóty sa uplatňujú na základe nastavenia časového pásma.';
         $strings['AllReservations'] = 'Všetky rezervácie';
@@ -593,7 +581,6 @@ class sk extends en_gb
 
 
         // Day representations
-        $strings['DaySundaySingle'] = 'Ne';
         $strings['DayMondaySingle'] = 'Po';
         $strings['DayTuesdaySingle'] = 'Út';
         $strings['DayWednesdaySingle'] = 'St';

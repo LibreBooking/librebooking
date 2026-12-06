@@ -71,8 +71,6 @@ class lt extends en_gb
         $strings['Monthly'] = 'Kiekvieną mėnesį';
         $strings['Yearly'] = 'Kiekvienus metus';
         $strings['RepeatPrompt'] = 'Kartoti';
-        $strings['hours'] = 'valandos';
-        $strings['days'] = 'dienos';
         $strings['weeks'] = 'savaitės';
         $strings['months'] = 'mėnesiai';
         $strings['years'] = 'metai';
@@ -155,7 +153,6 @@ class lt extends en_gb
         $strings['ResourcePermissions'] = 'Resurso teisės';
         $strings['Reservations'] = 'Rezervacijos';
         $strings['Groups'] = 'Grupės';
-        $strings['Users'] = 'Naudotojai';
         $strings['AllUsers'] = 'Visi naudotojai';
         $strings['AllGroups'] = 'Visos grupės';
         $strings['AllSchedules'] = 'Visi tvarkaraščiai';
@@ -374,7 +371,6 @@ class lt extends en_gb
         $strings['AllTime'] = 'Visi laikai';
         $strings['FilterBy'] = 'Filtruoti pagal';
         $strings['Select'] = 'Pasirinkt';
-        $strings['List'] = 'Sąrašas';
         $strings['TotalTime'] = 'Laiko suma';
         $strings['Count'] = 'Skaičius/Suma';
         $strings['Usage'] = 'Panaudojimas';

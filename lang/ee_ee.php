@@ -72,8 +72,6 @@ class ee_ee extends en_gb
         $strings['Monthly'] = 'Iga kuu';
         $strings['Yearly'] = 'Iga aasta';
         $strings['RepeatPrompt'] = 'Korda';
-        $strings['hours'] = 'tundi';
-        $strings['days'] = 'päeva';
         $strings['weeks'] = 'nädala';
         $strings['months'] = 'kuud';
         $strings['years'] = 'aastad';
@@ -146,13 +144,11 @@ class ee_ee extends en_gb
         $strings['Duration'] = 'Kestvus';
         $strings['Active'] = 'Aktiivne';
         $strings['Inactive'] = 'Pole aktiivne';
-        $strings['ResetPassword'] = 'Lähtesta parool';
         $strings['LastLogin'] = 'Viimane sisselogimine';
         $strings['Search'] = 'Otsi';
         $strings['ResourcePermissions'] = 'Väljaku load';
         $strings['Reservations'] = 'Broneeringud';
         $strings['Groups'] = 'Grupid';
-        $strings['Users'] = 'Kasutajad';
         $strings['AllUsers'] = 'Kõik kasutajad';
         $strings['AllGroups'] = 'Kõik grupid';
         $strings['AllSchedules'] = 'Kõik kalendrid';
@@ -275,7 +271,6 @@ class ee_ee extends en_gb
         $strings['WhatRolesApplyToThisGroup'] = 'What roles apply to this group?';
         $strings['WhoCanManageThisGroup'] = 'Who can manage this group?';
         $strings['WhoCanManageThisSchedule'] = 'Who can manage this schedule?';
-        $strings['AddGroup'] = 'Add Group';
         $strings['AllQuotas'] = 'All Quotas';
         $strings['QuotaReminder'] = 'Remember: Quotas are enforced based on the schedule\'s timezone.';
         $strings['AllReservations'] = 'All Reservations';
@@ -741,8 +736,6 @@ class ee_ee extends en_gb
         $strings['ReportSubject'] = 'Sinu raport (%s)';
         $strings['ReservationStartingSoonSubject'] = '%s broneering algab varsti';
         $strings['ReservationEndingSoonSubject'] = '%s broneering lõppeb kohe';
-        $strings['UserAdded'] = 'Uus kasutaja on lisatud';
-        $strings['UserDeleted'] = 'Kasutaja %s on kustutatud %s poolt';
         $strings['UserAdded'] = 'Uuus kasutaja on lisatud';
         $strings['UserDeleted'] = '%s kasutaja konto kustutati %s poolt';
         $strings['ReservationApprovedSubjectWithResource'] = '%s broneering on heakskiidetud';

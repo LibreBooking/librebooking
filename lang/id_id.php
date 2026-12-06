@@ -46,7 +46,6 @@ class id_id extends en_gb
         $strings['Password'] = 'Kata Sandi';
         $strings['PasswordConfirmation'] = 'Konfirmasi Kata Sandi';
         $strings['DefaultPage'] = 'Beranda Standar';
-        $strings['MyCalendar'] = 'Kalender Saya';
         $strings['ScheduleCalendar'] = 'Kalender Jadwal';
         $strings['Registration'] = 'Pendaftaran';
         $strings['NoAnnouncements'] = 'Tidak ada pengumuman';
@@ -66,8 +65,6 @@ class id_id extends en_gb
         $strings['Monthly'] = 'Bulanan';
         $strings['Yearly'] = 'Tahunan';
         $strings['RepeatPrompt'] = 'Ulangi';
-        $strings['hours'] = 'jam';
-        $strings['days'] = 'hari';
         $strings['weeks'] = 'minggu';
         $strings['months'] = 'bulan';
         $strings['years'] = 'tahun';
@@ -132,21 +129,16 @@ class id_id extends en_gb
         $strings['ResourceCapacityNone'] = 'Resource memiliki kapasitas yang tak terbatas';
         $strings['AddNewResource'] = 'Tambah Resource Baru';
         $strings['AddNewUser'] = 'Tambah Pengguna Baru';
-        $strings['AddUser'] = 'Tambah Pengguna';
-        $strings['Schedule'] = 'Jadwal';
         $strings['AddResource'] = 'Tambah Resource';
         $strings['Capacity'] = 'Kapasitas';
         $strings['Access'] = 'Akses';
         $strings['Duration'] = 'Durasi';
         $strings['Active'] = 'Aktif';
         $strings['Inactive'] = 'Non-Aktif';
-        $strings['ResetPassword'] = 'Atur Ulang Kata Sandi';
         $strings['LastLogin'] = 'Terakhir Masuk';
         $strings['Search'] = 'Cari';
         $strings['ResourcePermissions'] = 'Izin Resource';
-        $strings['Reservations'] = 'Reservasi';
         $strings['Groups'] = 'Grup';
-        $strings['ResetPassword'] = 'Atur Ulang Kata Sandi';
         $strings['AllUsers'] = 'Semua Pengguna';
         $strings['AllGroups'] = 'Semua Grup';
         $strings['AllSchedules'] = 'Semua Jadwal';
@@ -178,7 +170,6 @@ class id_id extends en_gb
         $strings['ReservationDescription'] = 'Keterangan reservasi';
         $strings['ResourceList'] = 'Resource yang bisa direservasi';
         $strings['Accessories'] = 'Aksesoris';
-        $strings['ParticipantList'] = 'Partisipan';
         $strings['InvitationList'] = 'Undangan';
         $strings['AccessoryName'] = 'Nama Aksesoris';
         $strings['QuantityAvailable'] = 'Jumlah Tersedia';
@@ -232,7 +223,6 @@ class id_id extends en_gb
         $strings['ReservationUpdated'] = 'Reservasi Anda berhasil diperbarui!';
         $strings['ReservationRemoved'] = 'Reservasi Anda telah dihapus';
         $strings['YourReferenceNumber'] = 'Nomor referensi kamu adalah %s';
-        $strings['UpdatingReservation'] = 'Memperbarui reservasi';
         $strings['ChangeUser'] = 'Ganti Pengguna';
         $strings['MoreResources'] = 'Resource Lain';
         $strings['ReservationLength'] = 'Lama Reservasi';

@@ -70,8 +70,6 @@ class fr_fr extends en_gb
         $strings['Monthly'] = 'Mensuelle';
         $strings['Yearly'] = 'Annuelle';
         $strings['RepeatPrompt'] = 'Répétition';
-        $strings['hours'] = 'heures';
-        $strings['days'] = 'jours';
         $strings['weeks'] = 'semaines';
         $strings['months'] = 'mois';
         $strings['years'] = 'années';
@@ -156,7 +154,6 @@ class fr_fr extends en_gb
         $strings['ResourcePermissions'] = 'Permissions de la ressource';
         $strings['Reservations'] = 'Réservations';
         $strings['Groups'] = 'Groupes';
-        $strings['Users'] = 'Utilisateurs';
         $strings['AllUsers'] = 'Tous les utilisateurs';
         $strings['AllGroups'] = 'Tous les groupes';
         $strings['AllSchedules'] = 'Tous les plannings';
@@ -279,7 +276,6 @@ class fr_fr extends en_gb
         $strings['WhatRolesApplyToThisGroup'] = 'Quels rôles appliquer à ce groupe ?';
         $strings['WhoCanManageThisGroup'] = 'Qui peut gérer ce groupe?';
         $strings['WhoCanManageThisSchedule'] = 'Qui peut gérer cet horaire ?';
-        $strings['AddGroup'] = 'Ajouter un groupe';
         $strings['AllQuotas'] = 'Tous les quotas';
         $strings['QuotaReminder'] = 'Attention: les quotas sont forcément basés sur le fuseau horaire du planning.';
         $strings['AllReservations'] = 'Toutes les réservations';
@@ -354,7 +350,6 @@ class fr_fr extends en_gb
         $strings['AdditionalAttributes'] = 'Attribut supplémentaire';
         $strings['True'] = 'Vrai';
         $strings['False'] = 'Faux';
-        $strings['ForgotPasswordEmailSent'] = 'Un email a été envoyé à l\'adresse fournie avec les instructions pour réinitialiser votre mot de passe';
         $strings['ActivationEmailSent'] = 'Vous recevrez bientôt un email d\'activation.';
         $strings['AccountActivationError'] = 'Désolé, impossible d\'activer votre compte.';
         $strings['Attachments'] = 'Pièces-jointes';
@@ -378,7 +373,6 @@ class fr_fr extends en_gb
         $strings['AllTime'] = 'Tout';
         $strings['FilterBy'] = 'Filtré par';
         $strings['Select'] = 'Sélectionnez';
-        $strings['List'] = 'Liste';
         $strings['TotalTime'] = 'Temps total';
         $strings['Count'] = 'Compte';
         $strings['Usage'] = 'Utilisation';

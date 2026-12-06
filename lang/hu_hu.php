@@ -95,8 +95,6 @@ class hu_hu extends en_us
         $strings['Monthly'] = 'Havonta';
         $strings['Yearly'] = 'Évente';
         $strings['RepeatPrompt'] = 'Ismétlés';
-        $strings['hours'] = 'óra';
-        $strings['days'] = 'nap';
         $strings['weeks'] = 'hét';
         $strings['months'] = 'hónap';
         $strings['years'] = 'év';
@@ -179,7 +177,6 @@ class hu_hu extends en_us
         $strings['ResourcePermissions'] = 'Erőforrás-jogosultságok';
         $strings['Reservations'] = 'Foglalások';
         $strings['Groups'] = 'Csoportok';
-        $strings['Users'] = 'Felhasználók';
         $strings['AllUsers'] = 'Minden felhasználó';
         $strings['AllGroups'] = 'Minden csoport';
         $strings['AllSchedules'] = 'Minden naptár';
@@ -398,7 +395,6 @@ class hu_hu extends en_us
         $strings['AllTime'] = 'Teljes időszak';
         $strings['FilterBy'] = 'Szűrés alapja';
         $strings['Select'] = 'Kiválasztás';
-        $strings['List'] = 'Lista';
         $strings['TotalTime'] = 'Idő';
         $strings['Count'] = 'Mennyiség';
         $strings['Usage'] = 'Használat';

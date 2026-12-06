@@ -94,8 +94,6 @@ class da_da extends en_gb
         $strings['Monthly'] = 'Månedligt';
         $strings['Yearly'] = 'Årligt';
         $strings['RepeatPrompt'] = 'Gentag ';
-        $strings['hours'] = 'timer';
-        $strings['days'] = 'dage';
         $strings['weeks'] = 'uger';
         $strings['months'] = 'måneder';
         $strings['years'] = 'år';
@@ -178,7 +176,6 @@ class da_da extends en_gb
         $strings['ResourcePermissions'] = 'Tilladelser til faciliteter';
         $strings['Reservations'] = 'Reservationer';
         $strings['Groups'] = 'Grupper';
-        $strings['Users'] = 'Brugere';
         $strings['AllUsers'] = 'Alle brugere';
         $strings['AllGroups'] = 'Alle grupper';
         $strings['AllSchedules'] = 'Alle tidsplaner';
@@ -397,7 +394,6 @@ class da_da extends en_gb
         $strings['AllTime'] = 'Alle tidspunkter';
         $strings['FilterBy'] = 'Sorter ud fra';
         $strings['Select'] = 'Vælg';
-        $strings['List'] = 'Liste';
         $strings['TotalTime'] = 'Tid';
         $strings['Count'] = 'Tæl';
         $strings['Usage'] = 'Brug';

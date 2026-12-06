@@ -70,8 +70,6 @@ class es extends en_gb
         $strings['Monthly'] = 'Mensual';
         $strings['Yearly'] = 'Anual';
         $strings['RepeatPrompt'] = 'Repetir';
-        $strings['hours'] = 'horas';
-        $strings['days'] = 'días';
         $strings['weeks'] = 'semanas';
         $strings['months'] = 'meses';
         $strings['years'] = 'años';
@@ -155,7 +153,6 @@ class es extends en_gb
         $strings['ResourcePermissions'] = 'Permisos del recurso';
         $strings['Reservations'] = 'Reservas';
         $strings['Groups'] = 'Grupos';
-        $strings['Users'] = 'Usuarios';
         $strings['AllUsers'] = 'Todos los usuarios';
         $strings['AllGroups'] = 'Todos los grupos';
         $strings['AllSchedules'] = 'Todos los horarios';
@@ -376,7 +373,6 @@ class es extends en_gb
         $strings['AllTime'] = 'Todo el tiempo';
         $strings['FilterBy'] = 'Filtrar por';
         $strings['Select'] = 'Seleccionar';
-        $strings['List'] = 'Lista';
         $strings['TotalTime'] = 'Tiempo total';
         $strings['Count'] = 'Cuenta';
         $strings['Usage'] = 'Uso';
