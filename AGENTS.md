@@ -406,6 +406,13 @@ Follow conventional commits format:
 
 - Header, body and footer lines max 72 characters (enforced by commitlint)
 - Use imperative, present tense ("change" not "changed")
+- Put back-ticks around literal code text, in the subject and the body:
+  identifiers (classes, methods, functions, variables, constants), config
+  keys, CSS classes, HTML attributes, literal values, file paths and shell
+  commands. For example, write `ShowOpenings()`, `role="status"` and
+  `tpl/globalheader.tpl`, not ShowOpenings(), role="status" or
+  tpl/globalheader.tpl. Do not put back-ticks around ordinary words or
+  around text quoted from the user interface; use double quotes for that
 - Reference GitHub issues in footer (e.g., `Closes: #123`)
 - Breaking changes: Start footer with `BREAKING CHANGE:`
 
@@ -461,6 +468,8 @@ Assisted-by: Claude:claude-sonnet-4-6
 2. **No merge commits**: PRs must not contain merge commits (use rebase)
 3. **Linear history**: Maintainers will use "Rebase and merge" or "Squash and merge"
 4. **PR title**: Follow commit message header format
+   - The back-tick rule for literal code text in commit messages also applies
+     to the PR title and description
 5. **Update docs**: If changing interfaces, update README.md and relevant docs
 6. **Tests required**: Add tests for new features/bug fixes when applicable
 7. **CI must pass**: All lint, analysis, and test checks must pass
