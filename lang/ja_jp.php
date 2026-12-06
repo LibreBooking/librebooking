@@ -27,13 +27,8 @@ class ja_jp extends en_gb
         $dates['short_reservation_date'] = 'Y-m-d G:i';
         $dates['dashboard'] = 'Y-m-d (l) G:i';
         $dates['period_time'] = 'G:i';
-        $dates['mobile_reservation_date'] = 'M/d G:i';
-        $dates['general_date_js'] = 'yy-mm-dd';
-        $dates['general_time_js'] = 'h:mm tt';
-        $dates['momentjs_datetime'] = 'YY-m-d h:mm A';
         $dates['calendar_time'] = 'h:mmt';
         $dates['calendar_dates'] = 'm/d';
-        $dates['embedded_date'] = 'D d';
         $dates['embedded_time'] = 'G:i';
         $dates['embedded_datetime'] = 'm/d G:i';
         $dates['report_date'] = '%m/%d';

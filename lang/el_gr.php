@@ -27,13 +27,8 @@ class el_gr extends en_gb
         $dates['short_reservation_date'] = 'j/n/y g:i A';
         $dates['dashboard'] = 'D, d/n g:i A';
         $dates['period_time'] = 'g:i A';
-        $dates['mobile_reservation_date'] = 'j/n g:i A';
-        $dates['general_date_js'] = 'dd/mm/yy';
-        $dates['general_time_js'] = 'h:mm tt';
-        $dates['momentjs_datetime'] = 'D/M/YY h:mm A';
         $dates['calendar_time'] = 'h:mmt';
         $dates['calendar_dates'] = 'M d';
-        $dates['embedded_date'] = 'D d';
         $dates['embedded_time'] = 'g:i A';
         $dates['embedded_datetime'] = 'n/j g:i A';
         $dates['report_date'] = '%m/%d';

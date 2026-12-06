@@ -27,13 +27,8 @@ class ar extends en_us
         $dates['short_reservation_date'] = 'n/j/y g:i A';
         $dates['dashboard'] = 'D, n/d g:i A';
         $dates['period_time'] = 'g:i A';
-        $dates['mobile_reservation_date'] = 'n/j g:i A';
-        $dates['general_date_js'] = 'mm/dd/yy';
-        $dates['general_time_js'] = 'h:mm tt';
-        $dates['momentjs_datetime'] = 'M/D/YY h:mm A';
         $dates['calendar_time'] = 'h:mmt';
         $dates['calendar_dates'] = 'M d';
-        $dates['embedded_date'] = 'D d';
         $dates['embedded_time'] = 'g:i A';
         $dates['embedded_datetime'] = 'n/j g:i A';
         $dates['report_date'] = '%m/%d';

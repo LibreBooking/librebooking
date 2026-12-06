@@ -21,13 +21,8 @@ class hu_hu extends en_us
         $dates['short_reservation_date'] = 'Y. m. d. H:i';
         $dates['dashboard'] = 'Y. m. d. H:i';
         $dates['period_time'] = 'H:i';
-        $dates['mobile_reservation_date'] = 'm. d. H:i';
-        $dates['general_date_js'] = 'yy. mm. dd.';
-        $dates['general_time_js'] = 'HH:mm';
-        $dates['momentjs_datetime'] = 'YYYY. MM. DD. HH:mm';
         $dates['calendar_time'] = 'H:mm';
         $dates['calendar_dates'] = 'm. d.';
-        $dates['embedded_date'] = 'm. d.';
         $dates['embedded_time'] = 'H:i';
         $dates['embedded_datetime'] = 'm. d. H:i';
         $dates['report_date'] = '%m.%d.';

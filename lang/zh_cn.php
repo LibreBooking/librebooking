@@ -41,7 +41,6 @@ class zh_cn extends en_us
         $dates['res_popup'] = 'Y/m/d g:i A';
         $dates['dashboard'] = 'l, Y/m/d g:i A';
         $dates['period_time'] = 'g:i A';
-        $dates['general_date_js'] = 'yy/mm/dd';
         $dates['calendar_time'] = 'h:mmt';
         $dates['calendar_dates'] = 'M/d';
 
