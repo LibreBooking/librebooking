@@ -16,6 +16,20 @@ This file contains essential information for AI coding agents working on the Lib
 - **Main Branch**: `main`
 - **License**: GPL-3.0
 
+## Checks by Task
+
+| Change | Start with |
+| --- | --- |
+| PHP domain, page, or presenter logic | `composer phpunit -- --filter TestClassName` and `composer phpstan`. |
+| New or moved PSR-4 class | `composer dump-autoload --optimize --strict-psr` and `composer phpunit -- --testsuite src`. |
+| Smarty template | Run the feature's render or page tests. See [the availability results template test](tests/Pages/SearchAvailabilityResultsTemplateTest.php) for a render test example. |
+| JavaScript or CSS | `npm run lint:frontend`. For JavaScript behavior, also run `npm run test:js`. |
+| Configuration definitions | Regenerate the artifacts listed under [Configuration Changes](#configuration-changes), then run `composer config-dist:check` and `composer env-example:check`. |
+| Database queries or schema | `composer test:integration:db` against a [configured test database](#test-database-setup). The HTTP smoke suite is CI-only because it overwrites `config/config.php`. |
+
+Use `./ci/ci-phplint` for PHP syntax and `git diff --check` for whitespace.
+See [Local CI Validation](#local-ci-validation) for the broader checks before pushing.
+
 ## Repository Structure
 
 ```text
