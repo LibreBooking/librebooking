@@ -38,7 +38,7 @@ class FakeAttributeList implements IEntityAttributeList
      */
     public function GetAttributes($entityId = null): array
     {
-        if (array_key_exists($entityId, $this->_entityAttributes)) {
+        if ($entityId !== null && array_key_exists($entityId, $this->_entityAttributes)) {
             return $this->_entityAttributes[$entityId];
         }
         return $this->_attributes;
