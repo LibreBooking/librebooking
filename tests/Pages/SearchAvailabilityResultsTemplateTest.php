@@ -114,7 +114,7 @@ class SearchAvailabilityResultsTemplateTest extends TestBase
         $this->assertInstanceOf(DOMElement::class, $warning);
         $this->assertStringContainsString('NoAvailableMatchingTimes', $warning->textContent);
         // availability-search.js finds the message by this class and moves it into the page's status region
-        $this->assertStringContainsString('availability-empty', $warning->getAttribute(qualifiedName: 'class'));
+        $this->assertStringContainsString('availability-announcement', $warning->getAttribute(qualifiedName: 'class'));
         $this->assertFalse($warning->hasAttribute(qualifiedName: 'role'));
 
         $groups = $xpath->query(expression: '//li[contains(concat(" ", normalize-space(@class), " "), " list-group-item ")]');
@@ -184,6 +184,25 @@ class SearchAvailabilityResultsTemplateTest extends TestBase
         $this->assertStringContainsString('#ffffff" onclick="alert(1)', $resourceName->getAttribute(qualifiedName: 'style'));
     }
 
+    public function testFoundOpeningsAreCountedInTheAnnouncementForScreenReaders(): void
+    {
+        $resource = new TestResourceDto(id: 1, name: 'Room');
+        $xpath = $this->render(openings: [
+            $this->opening(resource: $resource, start: '2025-01-15 09:00:00', end: '2025-01-15 10:00:00'),
+            $this->opening(resource: $resource, start: '2025-01-16 09:00:00', end: '2025-01-16 10:00:00'),
+        ]);
+
+        // availability-search.js finds the announcement by this class and moves it into the page's status region
+        $announcements = $xpath->query(expression: '//*[contains(concat(" ", normalize-space(@class), " "), " availability-announcement ")]');
+        $this->assertNotFalse($announcements);
+        $this->assertCount(1, $announcements);
+        $announcement = $announcements->item(index: 0);
+        $this->assertInstanceOf(DOMElement::class, $announcement);
+        $this->assertStringContainsString('visually-hidden', $announcement->getAttribute(qualifiedName: 'class'));
+        // FakeResources appends the arguments to the key
+        $this->assertSame('AvailableTimesFound2', trim(string: $announcement->textContent));
+    }
+
     private function opening(TestResourceDto $resource, string $start, string $end): AvailableOpeningView
     {
         return new AvailableOpeningView(
@@ -205,6 +224,7 @@ class SearchAvailabilityResultsTemplateTest extends TestBase
             tpl_var: 'OpeningsByResource',
             value: AvailableOpeningsGrouper::byResourceAndDay(openings: $openings, timezone: 'UTC')
         );
+        $page->assign(tpl_var: 'OpeningCount', value: count($openings));
 
         $document = new DOMDocument();
         $document->loadHTML(source: $page->fetch(template: 'SearchAvailability/search-availability-results.tpl'));

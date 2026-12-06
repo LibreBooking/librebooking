@@ -154,7 +154,10 @@ class SearchAvailabilityPresenter extends ActionPresenter
 
         Log::Debug('Searching for available openings found %s times', count($openings));
 
-        $this->page->ShowOpenings(AvailableOpeningsGrouper::byResourceAndDay(openings: $openings, timezone: $timezone));
+        $this->page->ShowOpenings(
+            openingsByResource: AvailableOpeningsGrouper::byResourceAndDay(openings: $openings, timezone: $timezone),
+            openingCount: count($openings)
+        );
     }
 
     /**

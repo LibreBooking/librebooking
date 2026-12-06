@@ -111,6 +111,7 @@ class SearchAvailabilityPresenterTest extends TestBase
 
         $this->assertEquals(count($expectedOpenings), count($this->page->_Openings));
         $this->assertEquals($expectedOpenings, $this->page->_Openings);
+        $this->assertSame(count($expectedOpenings), $this->page->_OpeningCount);
         $this->assertEquals($expectedSearchRange, $this->reservationService->_LastDateRange);
     }
 
@@ -414,10 +415,7 @@ class FakeSearchAvailabilityPage extends SearchAvailabilityPage
      */
     public $_Openings;
 
-    /**
-     * @var ResourceOpenings[]
-     */
-    public $_OpeningsByResource;
+    public int $_OpeningCount = 0;
 
     /**
      * @var int
@@ -473,15 +471,15 @@ class FakeSearchAvailabilityPage extends SearchAvailabilityPage
     }
 
     /**
-     * Keeps what the presenter sent, and flattens it back into _Openings in
-     * resource, day and search order, so assertions on the found openings stay
-     * as they were and also check that grouping keeps that order.
+     * Flattens what the presenter sent back into _Openings in resource, day
+     * and search order, so assertions on the found openings stay as they were
+     * and also check that grouping keeps that order.
      *
      * @param ResourceOpenings[] $openingsByResource
      */
-    public function ShowOpenings(array $openingsByResource)
+    public function ShowOpenings(array $openingsByResource, int $openingCount)
     {
-        $this->_OpeningsByResource = $openingsByResource;
+        $this->_OpeningCount = $openingCount;
         $this->_Openings = [];
         foreach ($openingsByResource as $resourceOpenings) {
             foreach ($resourceOpenings->days() as $day) {
