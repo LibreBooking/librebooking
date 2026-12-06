@@ -168,6 +168,22 @@ class SearchAvailabilityResultsTemplateTest extends TestBase
         $this->assertCount(0, $xpath->query(expression: '//b'));
     }
 
+    public function testEscapesTheResourceColor(): void
+    {
+        // The first six characters are a valid colour, the rest tries to leave the style attribute
+        $resource = new TestResourceDto(id: 1, name: 'Room', color: '#ffffff" onclick="alert(1)');
+        $xpath = $this->render(openings: [
+            $this->opening(resource: $resource, start: '2025-01-15 09:00:00', end: '2025-01-15 10:00:00'),
+        ]);
+
+        $resourceNames = $xpath->query(expression: '//span[contains(concat(" ", normalize-space(@class), " "), " resourceName ")]');
+        $this->assertNotFalse($resourceNames);
+        $resourceName = $resourceNames->item(index: 0);
+        $this->assertInstanceOf(DOMElement::class, $resourceName);
+        $this->assertFalse($resourceName->hasAttribute(qualifiedName: 'onclick'));
+        $this->assertStringContainsString('#ffffff" onclick="alert(1)', $resourceName->getAttribute(qualifiedName: 'style'));
+    }
+
     private function opening(TestResourceDto $resource, string $start, string $end): AvailableOpeningView
     {
         return new AvailableOpeningView(

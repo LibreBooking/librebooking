@@ -18,7 +18,7 @@
                         <h2 class="fs-6 mb-3" id="availability-resource-{$resource->Id}">
                             <span class="resourceName badge rounded-pill fs-6 text-wrap text-break text-start mw-100"
                                 data-resourceId="{$resource->Id}" {if $resource->HasColor()}
-                                style="background-color: {$resource->Color};color:{$resource->TextColor};" {/if}>
+                                style="background-color: {$resource->Color|escape};color:{$resource->TextColor|escape};" {/if}>
                                 <i class="bi bi-info-circle-fill pe-1"></i>{$resource->Name|escape}
                             </span>
                         </h2>
