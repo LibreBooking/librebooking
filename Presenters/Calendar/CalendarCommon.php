@@ -161,8 +161,7 @@ abstract class CommonCalendarPage extends ActionPage implements ICommonCalendarP
     {
         $this->Set('filters', $filters);
         $this->Set('IsAccessible', !$filters->IsEmpty());
-        $this->Set('ResourceGroupsAsJson', json_encode($filters->GetResourceGroupTree()->GetGroups(false)));
-        ;
+        $this->SetScriptJson(var: 'ResourceGroupsAsJson', value: $filters->GetResourceGroupTree()->GetGroups(false));
     }
 
     public function GetScheduleId(): ?int

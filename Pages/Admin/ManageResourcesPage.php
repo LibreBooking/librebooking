@@ -888,7 +888,7 @@ class ManageResourcesPage extends ActionPage implements IManageResourcesPage
      */
     public function BindResourceGroups(ResourceGroupTree $resourceGroups)
     {
-        $this->Set('ResourceGroups', json_encode($resourceGroups->GetGroups(false)));
+        $this->SetScriptJson(var: 'ResourceGroups', value: $resourceGroups->GetGroups(false));
         $groupList = $resourceGroups->GetGroupList(false);
         $this->Set('ResourceGroupList', $groupList);
     }

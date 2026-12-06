@@ -20,14 +20,22 @@ insert into `user_groups` values (2,2);
 
 insert into `resources` (`resource_id`, `name`, `location`, `contact_info`, `description`, `notes`, `min_duration`, `min_increment`, `max_duration`, `unit_cost`, `autoassign`, `requires_approval`, `allow_multiday_reservations`, `max_participants`, `min_notice_time_add`, `max_notice_time`, `image_name`, `legacyid`, `schedule_id`) VALUES
   (1, 'Conference Room 1', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, 0, 1, NULL, NULL, NULL, 'resource1.jpg', NULL, 1),
-  (2, 'Conference Room 2', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, 0, 1, NULL, NULL, NULL, 'resource2.jpg', NULL, 1);
+  (2, 'Conference Room 2', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, 0, 1, NULL, NULL, NULL, 'resource2.jpg', NULL, 1),
+  -- Markup in names (resource-group-names.spec.ts): stored entity-encoded, as the admin pages store names.
+  (3, 'Lab &lt;img src=x onerror=window.e2eInjected=1&gt;', NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 1, 0, 1, NULL, NULL, NULL, NULL, NULL, 1);
+
+-- Stored raw, as the API stores names.
+insert into `resource_groups` (`resource_group_id`, `resource_group_name`, `parent_id`) values
+  (1, 'Group <img src=x onerror=window.e2eInjected=1>', NULL);
+
+insert into `resource_group_assignment` (`resource_group_id`, `resource_id`) values (1, 1), (1, 3);
 
 insert into `accessories` (`accessory_id`, `accessory_name`, `accessory_quantity`) values
   (1, 'accessory limited to 10', 10),
   (2, 'accessory limited to 2', 2),
   (3, 'unlimited accessory', NULL);
 
-insert into `user_resource_permissions` values (1,1,1,0),(1,2,1,0),(2,1,1,0),(2,2,1,0);
+insert into `user_resource_permissions` values (1,1,1,0),(1,2,1,0),(1,3,1,0),(2,1,1,0),(2,2,1,0),(2,3,1,0);
 
 insert into `custom_attributes` (`custom_attribute_id`,`display_label`,`display_type`,`attribute_category`,`validation_regex`,`is_required`,`possible_values`) VALUES
   (1, 'Test Number', 1, 1, null, false, null),
