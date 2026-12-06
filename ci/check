@@ -1,0 +1,191 @@
+#!/bin/bash
+#
+# Run the linters, static analysis and unit tests.
+#
+# A check that passes prints one line. A check that fails prints its full
+# output and the command to run it again on its own. The exit status is
+# non-zero when any check fails.
+
+set -o pipefail
+
+usage() {
+    cat <<'EOF'
+Usage: ci/check [--base <ref>]
+
+Run the linters, static analysis and unit tests. Every check runs each time,
+whatever has changed.
+
+  --base <ref>  Look for whitespace errors in the changes since the merge
+                base with <ref> (default: origin/main, or main).
+  -h, --help    Show this help.
+
+Not run here: the integration tests, Psalm, doc8 and the commit message check.
+EOF
+}
+
+base=''
+base_given=false
+
+while (($# > 0)); do
+    case "$1" in
+        --base)
+            if (($# < 2)); then
+                usage >&2
+                exit 2
+            fi
+            base=$2
+            base_given=true
+            shift
+            ;;
+        -h | --help)
+            usage
+            exit 0
+            ;;
+        *)
+            usage >&2
+            exit 2
+            ;;
+    esac
+    shift
+done
+
+repo_root=$(git -C "$(dirname -- "${BASH_SOURCE[0]}")" rev-parse --show-toplevel) || exit 2
+cd -- "$repo_root" || exit 2
+
+status=0
+
+# run_check <label> <command> [<argument>...]
+run_check() {
+    local label=$1
+    shift
+
+    local log
+    log=$(mktemp) || exit 2
+
+    if "$@" >"$log" 2>&1; then
+        local detail=''
+        if [[ "$label" == phpunit ]]; then
+            detail=$(grep --max-count=1 '^OK' "$log")
+        fi
+        printf 'ok    %s%s\n' "$label" "${detail:+  $detail}"
+    else
+        status=1
+        printf 'FAIL  %s\n' "$label"
+        cat -- "$log"
+        # Some tools do not end their output with a newline.
+        if [[ -n "$(tail --bytes=1 -- "$log")" ]]; then
+            printf '\n'
+        fi
+        printf '      run again with:'
+        printf ' %q' "$@"
+        printf '\n'
+    fi
+
+    rm -f -- "$log"
+}
+
+# skip_check <label> <reason>
+skip_check() {
+    printf 'skip  %s (%s)\n' "$1" "$2"
+}
+
+have() {
+    command -v "$1" >/dev/null 2>&1
+}
+
+# list_files <array name> <git ls-files argument>...
+#
+# Store the files that Git lists and that exist in the working tree.
+list_files() {
+    local -n result=$1
+    shift
+
+    local listing
+    listing=$(mktemp) || exit 2
+
+    if ! git ls-files -z "$@" >"$listing"; then
+        rm -f -- "$listing"
+        echo 'ci/check: cannot list the files to check' >&2
+        exit 2
+    fi
+
+    local listed path
+    mapfile -d '' listed <"$listing"
+    rm -f -- "$listing"
+
+    result=()
+    for path in "${listed[@]}"; do
+        # The index can still list files deleted in the working tree.
+        if [[ -f "$path" ]]; then
+            result+=("$path")
+        fi
+    done
+}
+
+if [[ -z "$base" ]]; then
+    if git rev-parse --verify --quiet origin/main >/dev/null; then
+        base=origin/main
+    else
+        base=main
+    fi
+fi
+
+if merge_base=$(git merge-base "$base" HEAD 2>/dev/null); then
+    run_check whitespace git diff --check "$merge_base" --
+elif $base_given; then
+    echo "ci/check: cannot find a merge base with '$base'" >&2
+    exit 2
+else
+    skip_check whitespace "no merge base with $base"
+fi
+
+run_check php-lint ./ci/ci-phplint
+run_check php-cs-fixer ./vendor/bin/php-cs-fixer fix --dry-run --diff --show-progress=none
+run_check phpstan ./vendor/bin/phpstan analyse --no-progress --memory-limit=2G --error-format=raw
+run_check phpstan_next ./vendor/bin/phpstan analyse -c phpstan_next.neon --no-progress --memory-limit=2G \
+    --error-format=raw
+run_check phpunit ./vendor/bin/phpunit --no-progress
+run_check autoload composer dump-autoload --optimize --strict-psr --dry-run
+run_check config-dist composer config-dist:check
+run_check env-example composer env-example:check
+run_check twig-cs-fixer ./vendor/bin/twig-cs-fixer lint tpl lang
+
+if [[ -d node_modules ]]; then
+    run_check lint:frontend npm run --silent lint:frontend
+    run_check test:js npm run --silent test:js
+else
+    skip_check frontend 'run "npm ci" first'
+fi
+
+# CI lints only tracked Markdown in these places. Untracked notes are left alone.
+markdown_files=()
+list_files markdown_files -- ':(glob)*.md' ':(glob).github/**/*.md'
+
+if ((${#markdown_files[@]} == 0)); then
+    skip_check markdownlint 'no Markdown files'
+elif have markdownlint-cli2; then
+    run_check markdownlint markdownlint-cli2 --config docs/.markdownlint.yml "${markdown_files[@]}"
+else
+    skip_check markdownlint 'markdownlint-cli2 is not installed'
+fi
+
+shell_files=()
+list_files shell_files --cached --others --exclude-standard -- '*.sh' ci/check ci/ci-phplint
+
+if ((${#shell_files[@]} == 0)); then
+    skip_check shellcheck 'no shell scripts'
+else
+    if have shellcheck; then
+        run_check shellcheck shellcheck --severity style "${shell_files[@]}"
+    else
+        skip_check shellcheck 'not installed'
+    fi
+
+    if have shfmt; then
+        run_check shfmt shfmt -d -i 4 -ci "${shell_files[@]}"
+    else
+        skip_check shfmt 'not installed'
+    fi
+fi
+
+exit "$status"
