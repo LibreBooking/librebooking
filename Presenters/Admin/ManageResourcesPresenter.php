@@ -1269,54 +1269,6 @@ class AdminResourceJson
     }
 }
 
-class UserResults
-{
-    /**
-     * @param UserItemView[] $users
-     * @param int $totalUsers
-     */
-    public function __construct($users, $totalUsers)
-    {
-        foreach ($users as $user) {
-            $this->Users[] = new AutocompleteUser($user->Id, $user->First, $user->Last, $user->Email, $user->Username);
-        }
-        $this->Total = $totalUsers;
-    }
-
-    /**
-     * @var int
-     */
-    public $Total;
-
-    /**
-     * @var AutocompleteUser[]
-     */
-    public $Users;
-}
-
-class GroupResults
-{
-    /**
-     * @param GroupItemView[] $groups
-     * @param int $totalGroups
-     */
-    public function __construct($groups, $totalGroups)
-    {
-        $this->Groups = $groups;
-        $this->Total = $totalGroups;
-    }
-
-    /**
-     * @var int
-     */
-    public $Total;
-
-    /**
-     * @var GroupItemView[]
-     */
-    public $Groups;
-}
-
 class ResourceFilterNone implements IResourceFilter
 {
     /**
