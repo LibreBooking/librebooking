@@ -116,7 +116,9 @@ This script checks PHP version, required extensions, permissions, and optional d
 ./ci/ci-phplint
 ```
 
-This uses parallel processing to lint all PHP files (excluding vendor, tmp, node_modules).
+This command requires a Git checkout. It lints tracked PHP files and unignored
+new PHP files outside `tmp/` and `.tox/`. Set `PHP_LINT_JOBS` to override the
+number of parallel processes.
 
 **PHP-CS-Fixer** (PSR-12 compliance):
 
