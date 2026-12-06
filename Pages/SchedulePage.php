@@ -504,7 +504,7 @@ class SchedulePage extends ActionPage implements ISchedulePage
 
     public function SetResourceGroupTree(ResourceGroupTree $resourceGroupTree)
     {
-        $this->Set('ResourceGroupsAsJson', json_encode($resourceGroupTree->GetGroups()));
+        $this->SetScriptJson(var: 'ResourceGroupsAsJson', value: $resourceGroupTree->GetGroups());
     }
 
     public function SetResourceTypes($resourceTypes)

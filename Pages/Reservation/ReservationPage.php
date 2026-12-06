@@ -499,7 +499,7 @@ abstract class ReservationPage extends Page implements IReservationPage
 
     public function BindResourceGroups($groups)
     {
-        $this->Set('ResourceGroupsAsJson', json_encode($groups->GetGroups()));
+        $this->SetScriptJson(var: 'ResourceGroupsAsJson', value: $groups->GetGroups());
     }
 
     public function SetSelectedStart(SchedulePeriod $selectedStart, Date $startDate)

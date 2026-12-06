@@ -78,7 +78,7 @@ class ManageResourceGroupsPage extends ActionPage implements IManageResourceGrou
 
     public function BindResourceGroups(ResourceGroupTree $resourceGroups)
     {
-        $this->Set('ResourceGroups', json_encode($resourceGroups->GetGroups(false)));
+        $this->SetScriptJson(var: 'ResourceGroups', value: $resourceGroups->GetGroups(false));
     }
 
     /**
