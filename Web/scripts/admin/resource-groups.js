@@ -44,9 +44,12 @@ function ResourceGroupManagement(opts) {
   };
 
   function wireUpTree(groups) {
+    var toggleIcons = treeToggleIcons();
     elements.groupDiv.tree({
       data: decodeNames(groups),
       saveState: false,
+      openedIcon: toggleIcons.openedIcon,
+      closedIcon: toggleIcons.closedIcon,
       dragAndDrop: true,
       selectable: false,
       autoOpen: true,

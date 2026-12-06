@@ -566,12 +566,15 @@ function ResourceManagement(opts) {
   };
 
   ResourceManagement.prototype.addResourceGroups = function (resourceGroups) {
+    var toggleIcons = treeToggleIcons();
     elements.groupDiv.tree({
       data: decodeNames(resourceGroups),
       saveState: false,
       dragAndDrop: false,
       selectable: false,
       autoOpen: true,
+      openedIcon: toggleIcons.openedIcon,
+      closedIcon: toggleIcons.closedIcon,
 
       onCreateLi: function (node, $li) {
         var id = 'group_id' + node.id;

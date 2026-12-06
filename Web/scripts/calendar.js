@@ -374,9 +374,12 @@ function Calendar(opts) {
     }
 
     var groupDiv = $('#resourceGroups');
+    var toggleIcons = treeToggleIcons();
     groupDiv.tree({
       data: decodeNames(resourceGroups),
       saveState: 'resourceCalendar',
+      openedIcon: toggleIcons.openedIcon,
+      closedIcon: toggleIcons.closedIcon,
 
       onCreateLi: function (node, $li) {
         if (node.type == 'resource') {

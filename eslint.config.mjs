@@ -34,6 +34,7 @@ export default [
         initializeAccordions: 'readonly',
         cookies: 'readonly',
         decodeNames: 'readonly',
+        treeToggleIcons: 'readonly',
         getCollapseInstance: 'readonly',
         syncCollapse: 'readonly',
         setDialogVisible: 'readonly',
