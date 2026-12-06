@@ -113,6 +113,10 @@ function UserManagement(opts) {
       window.location.href = url;
     });
 
+    elements.userList.on('click', '.impersonate', function (e) {
+      impersonateUser($(this));
+    });
+
     elements.userAutocomplete.userAutoComplete(options.userAutocompleteUrl, function (ui) {
       elements.userAutocomplete.val(ui.item.label);
       window.location.href = options.selectUserUrl + ui.item.value;
@@ -403,6 +407,17 @@ function UserManagement(opts) {
         changeStatusResultCallback
       );
     }
+  };
+
+  var impersonateUser = function (linkElement) {
+    PerformAsyncAction(linkElement, getSubmitCallback(options.actions.impersonate), null, function (data) {
+      if (data && data.success) {
+        window.location.href = options.dashboardUrl;
+      } else {
+        // Denied server-side; reload to refresh the list.
+        window.location.reload();
+      }
+    });
   };
 
   var changeGroups = function () {

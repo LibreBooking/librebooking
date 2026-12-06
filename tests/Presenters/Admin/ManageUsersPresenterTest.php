@@ -369,6 +369,34 @@ class ManageUsersPresenterTest extends TestBase
         $this->assertSame([3, 20], $this->userRepo->_GetListPaging);
     }
 
+    public function testPageLoadMarksApplicationAdminsByEmailAndGroup()
+    {
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::ADMIN_EMAIL, value: 'admin@example.com');
+
+        $byEmail = new UserItemView();
+        $byEmail->Email = 'Admin@example.com';
+        $byEmail->GroupIds = [];
+        $byGroup = new UserItemView();
+        $byGroup->Email = 'group-admin@example.com';
+        $byGroup->GroupIds = [7];
+        $regular = new UserItemView();
+        $regular->Email = 'user@example.com';
+        $regular->GroupIds = [8];
+
+        $this->userRepo->_UserList = new PageableData([$byEmail, $byGroup, $regular]);
+        $this->userRepo->_User = new FakeUser();
+        $this->groupViewRepository->method('GetList')->willReturn(new PageableData([
+            new GroupItemView(groupId: 7, groupName: 'admins', adminGroupName: null, isDefault: 0, roles: [RoleLevel::APPLICATION_ADMIN]),
+            new GroupItemView(groupId: 8, groupName: 'group admins', adminGroupName: null, isDefault: 0, roles: [RoleLevel::GROUP_ADMIN]),
+        ]));
+
+        $this->presenter->PageLoad();
+
+        $this->assertTrue($byEmail->IsApplicationAdmin);
+        $this->assertTrue($byGroup->IsApplicationAdmin);
+        $this->assertFalse($regular->IsApplicationAdmin);
+    }
+
     public function testExportUsersLoadsAllUsers()
     {
         $this->fakeUser->IsAdmin = true;
@@ -777,6 +805,67 @@ class ManageUsersPresenterTest extends TestBase
 
         $this->assertEquals($this->page->_BoundUpdateUser, $user);
         $this->assertEquals($this->page->_BoundUpdateAttributes, $attributes);
+    }
+
+    private function CreatePresenterWithImpersonationService($impersonationService)
+    {
+        return new ManageUsersPresenter(
+            $this->page,
+            $this->userRepo,
+            $this->resourceRepo,
+            $this->encryption,
+            $this->manageUsersService,
+            $this->attributeService,
+            $this->groupRepository,
+            $this->groupViewRepository,
+            impersonationService: $impersonationService,
+        );
+    }
+
+    public function testImpersonateDeniedWhenNotPost()
+    {
+        $this->page->_IsPostBack = false;
+
+        $impersonationService = $this->createMock('IImpersonationService');
+        $impersonationService->expects($this->never())->method('StartImpersonation');
+        $presenter = $this->CreatePresenterWithImpersonationService($impersonationService);
+
+        $this->page->_UserId = 55;
+        $presenter->Impersonate();
+
+        $this->assertNull($this->page->_JsonResponse);
+    }
+
+    public function testImpersonateRespondsWithoutSuccessWhenServiceDenies()
+    {
+        $this->page->_IsPostBack = true;
+        $targetUser = new FakeUser(55);
+        $this->userRepo->_UserById[55] = $targetUser;
+
+        $impersonationService = $this->createMock('IImpersonationService');
+        $impersonationService->expects($this->once())->method('StartImpersonation')->with($targetUser)->willReturn(false);
+        $presenter = $this->CreatePresenterWithImpersonationService($impersonationService);
+
+        $this->page->_UserId = 55;
+        $presenter->Impersonate();
+
+        $this->assertNull($this->page->_JsonResponse);
+    }
+
+    public function testImpersonateRespondsWithSuccessWhenServiceStarts()
+    {
+        $this->page->_IsPostBack = true;
+        $targetUser = new FakeUser(55);
+        $this->userRepo->_UserById[55] = $targetUser;
+
+        $impersonationService = $this->createMock('IImpersonationService');
+        $impersonationService->expects($this->once())->method('StartImpersonation')->with($targetUser)->willReturn(true);
+        $presenter = $this->CreatePresenterWithImpersonationService($impersonationService);
+
+        $this->page->_UserId = 55;
+        $presenter->Impersonate();
+
+        $this->assertEquals(['success' => true], $this->page->_JsonResponse);
     }
 }
 

@@ -91,6 +91,15 @@ abstract class Page implements IPage
         $this->smarty->assign('CanViewResourceAdmin', $userSession->IsResourceAdmin);
         $this->smarty->assign('CanViewScheduleAdmin', $userSession->IsScheduleAdmin);
         $this->smarty->assign('CanViewResponsibilities', !$userSession->IsAdmin && ($userSession->IsGroupAdmin || $userSession->IsResourceAdmin || $userSession->IsScheduleAdmin));
+        $impersonator = $this->server->GetSession(name: SessionKeys::IMPERSONATOR_SESSION);
+        $isImpersonating = $userSession->IsLoggedIn() && $impersonator instanceof UserSession;
+        $this->smarty->assign(tpl_var: 'IsImpersonating', value: $isImpersonating);
+        if ($isImpersonating) {
+            // Not {translate args=}: it splits args on commas and doesn't HTML-escape.
+            $name = htmlspecialchars(string: (string) $userSession->FullName());
+            $bannerText = sprintf($resources->GetString(key: 'ImpersonationBannerText'), $name);
+            $this->smarty->assign(tpl_var: 'ImpersonationBannerText', value: $bannerText);
+        }
         $allowAllUsersToReports = Configuration::Instance()->GetKey(ConfigKeys::REPORTS_ALLOW_ALL_USERS, new BooleanConverter());
         $this->smarty->assign('CanViewReports', ($allowAllUsersToReports || $userSession->IsAdmin || $userSession->IsGroupAdmin || $userSession->IsResourceAdmin || $userSession->IsScheduleAdmin));
 
