@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once(ROOT_DIR . 'Pages/Page.php');
 
+use LibreBooking\Common\Templating\TemplateRenderer;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 class PageTest extends TestBase
@@ -600,6 +601,62 @@ class PageTest extends TestBase
         $this->fakeServer->SetUserSession(new NullUserSession());
 
         $this->assertTrue($this->CreateFormReadingPage()->HasValidCSRFToken());
+    }
+
+    public function testTheRendererAndThePageShareTemplateVariables(): void
+    {
+        $page = new class () extends Page {
+            public function __construct()
+            {
+                parent::__construct();
+            }
+
+            public function PageLoad()
+            {
+            }
+
+            public function Renderer(): TemplateRenderer
+            {
+                return $this->renderer;
+            }
+
+            public function ReadVar(string $name): mixed
+            {
+                return $this->GetVar($name);
+            }
+        };
+
+        $page->Set(var: 'SetOnThePage', value: 'page');
+        $page->Renderer()->assign(name: 'AssignedToTheRenderer', value: 'renderer');
+
+        $this->assertSame('page', $page->Renderer()->getTemplateVars(name: 'SetOnThePage'));
+        $this->assertSame('renderer', $page->ReadVar(name: 'AssignedToTheRenderer'));
+    }
+
+    public function testTheRendererAndThePageShareValidators(): void
+    {
+        $page = new class () extends Page {
+            public function __construct()
+            {
+                parent::__construct();
+            }
+
+            public function PageLoad()
+            {
+            }
+
+            public function Renderer(): TemplateRenderer
+            {
+                return $this->renderer;
+            }
+        };
+        $failing = new FakeValidator();
+        $failing->_IsValid = false;
+
+        $page->RegisterValidator(validatorId: 'failing', validator: $failing);
+
+        $this->assertFalse($page->Renderer()->isValid());
+        $this->assertSame(['failing' => $failing], $page->Renderer()->validators()->GetFailed());
     }
 
     private function CreateFormReadingPage(): object
