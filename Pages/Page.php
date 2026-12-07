@@ -11,6 +11,7 @@ require_once(ROOT_DIR . 'lib/Config/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Admin/ImageUploadDirectory.php');
 
 use Detection\MobileDetect;
+use LibreBooking\Common\Templating\TemplateRenderer;
 
 abstract class Page implements IPage
 {
@@ -30,6 +31,12 @@ abstract class Page implements IPage
         'atkinson-hyperlegible' => 'assets/fonts/atkinson-hyperlegible/v12/atkinson-hyperlegible.css',
         'none' => '',
     ];
+
+    /**
+     * Renders the page's templates. It wraps $smarty, so both hold the same
+     * template variables and validators.
+     */
+    protected TemplateRenderer $renderer;
 
     /**
      * @var SmartyPage
@@ -56,7 +63,10 @@ abstract class Page implements IPage
         $this->server = ServiceLocator::GetServer();
         $resources = Resources::GetInstance();
 
-        $this->smarty = new SmartyPage($resources, $this->path);
+        $smartyRenderer = new SmartyRenderer(resources: $resources, rootPath: $this->path);
+        $this->renderer = $smartyRenderer;
+        // The pages still call SmartyPage directly
+        $this->smarty = $smartyRenderer->smarty();
 
         $userSession = ServiceLocator::GetServer()->GetUserSession();
         $this->smarty->assign('Timezone', $userSession->Timezone);
