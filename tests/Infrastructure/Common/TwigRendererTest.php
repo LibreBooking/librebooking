@@ -177,6 +177,11 @@ class TwigRendererTest extends TestBase
         $this->assertSame('german', $renderer->fetch(templateName: $template));
     }
 
+    public function testTheLibreBookingExtensionIsRegistered(): void
+    {
+        $this->assertTrue((new TwigRenderer())->environment()->hasExtension(LibreBookingExtension::class));
+    }
+
     public function testFetchLocalizedIsNotImplementedYet(): void
     {
         $this->expectException(LogicException::class);
