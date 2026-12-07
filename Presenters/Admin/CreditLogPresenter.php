@@ -25,10 +25,17 @@ class CreditLogPresenter
     public function PageLoad(UserSession $userSession)
     {
         $userId = $this->page->GetUserId();
+        if (empty($userId)) {
+            // The page heading shows the user's name, even with the error
+            $this->page->BindUserName('');
+            $this->page->ShowError();
+            return;
+        }
+
         $currentUser = $this->userRepository->LoadById($userSession->UserId);
         $searchUser = $this->userRepository->LoadById($userId);
 
-        if (!empty($userId) && $currentUser->IsAdminFor($searchUser)) {
+        if ($currentUser->IsAdminFor($searchUser)) {
             $credits = $this->creditRepository->GetList($this->page->GetPageNumber(), $this->page->GetPageSize(), $userId);
             $this->page->BindCredits($credits->Results());
             $this->page->BindPageInfo($credits->PageInfo());

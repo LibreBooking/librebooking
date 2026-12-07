@@ -169,7 +169,8 @@ class DailyLayout implements IDailyLayout
                 $tempPeriod = $currentPeriod;
                 while ($tempPeriod != null && $tempPeriod->BeginDate()->LessThan($nextPeriodTime)) {
                     $span++;
-                    $tempPeriod = $periods[++$i];
+                    // null past the last period, which ends the loop
+                    $tempPeriod = $periods[++$i] ?? null;
                 }
                 if ($span > 0) {
                     $i--;
