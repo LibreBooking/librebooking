@@ -41,7 +41,12 @@ class ManageResourceStatusPresenter extends ActionPresenter
     public function PageLoad()
     {
         $statusReasons = $this->resourceRepository->GetStatusReasons();
-        $statusReasonList = [];
+        // The page lists every status, including those without reasons
+        $statusReasonList = [
+            ResourceStatus::AVAILABLE => [],
+            ResourceStatus::UNAVAILABLE => [],
+            ResourceStatus::HIDDEN => [],
+        ];
 
         foreach ($statusReasons as $reason) {
             $statusReasonList[$reason->StatusId()][] = $reason;

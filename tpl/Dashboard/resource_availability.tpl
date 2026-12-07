@@ -42,9 +42,9 @@
                 {assign var=hasData value=false}
 
                 {foreach from=$Schedules item=s}
-                    {assign var=availability value=$section.data[$s->GetId()]}
-
-                    {if is_array($availability) && $availability|count > 0}
+                    {* Only schedules with resources in this section have an entry *}
+                    {if !empty($section.data[$s->GetId()])}
+                        {assign var=availability value=$section.data[$s->GetId()]}
                         {assign var=hasData value=true}
 
                         <div class="text-body-secondary fs-4 mt-3 text-center fw-bold">
