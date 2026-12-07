@@ -39,17 +39,17 @@ VALUES
   (3,  'Alice',    'Chen',      'achen@example.com',      'achen',     '7b6aec38ff9b7650d64d0374194307bdde711425', '3b3dbb9b', 'America/New_York', NULL, 1, NOW(), 'en_us', 'Acme Corp'),
   (4,  'Bob',      'Martinez',  'bmartinez@example.com',  'bmartinez', '7b6aec38ff9b7650d64d0374194307bdde711425', '3b3dbb9b', 'America/New_York', NULL, 1, NOW(), 'en_us', 'Acme Corp'),
   (5,  'Carol',    'Johnson',   'cjohnson@example.com',   'cjohnson',  '7b6aec38ff9b7650d64d0374194307bdde711425', '3b3dbb9b', 'America/New_York', NULL, 1, NOW(), 'en_us', 'Acme Corp'),
-  (6,  'Edgar',    'Roncancio Tafur', 'eroncancio@example.com', 'eroncancio', '7b6aec38ff9b7650d64d0374194307bdde711425', '3b3dbb9b', 'America/New_York', NULL, 1, NOW(), 'en_us', 'Globex Inc'),
+  (6,  'Edgar',    'Roncancio Tafur', 'eroncancio@example.com', 'eroncancio', '7b6aec38ff9b7650d64d0374194307bdde711425', '3b3dbb9b', 'America/Bogota', NULL, 1, NOW(), 'en_us', 'Globex Inc'),
   (7,  'Eva',      'Singh',     'esingh@example.com',     'esingh',    '7b6aec38ff9b7650d64d0374194307bdde711425', '3b3dbb9b', 'America/New_York', NULL, 1, NOW(), 'en_us', 'Globex Inc'),
   (8,  'Frank',    'Brown',     'fbrown@example.com',     'fbrown',    '7b6aec38ff9b7650d64d0374194307bdde711425', '3b3dbb9b', 'America/New_York', NULL, 1, NOW(), 'en_us', 'Globex Inc'),
   (9,  'Grace',    'Taylor',    'gtaylor@example.com',    'gtaylor',   '7b6aec38ff9b7650d64d0374194307bdde711425', '3b3dbb9b', 'America/New_York', NULL, 1, NOW(), 'en_us', 'Initech'),
-  (10, 'Eric',     'Béliveau',  'ebeliveau@example.com',  'ebeliveau', '7b6aec38ff9b7650d64d0374194307bdde711425', '3b3dbb9b', 'America/New_York', NULL, 1, NOW(), 'en_us', 'Initech'),
+  (10, 'Eric',     'Béliveau',  'ebeliveau@example.com',  'ebeliveau', '7b6aec38ff9b7650d64d0374194307bdde711425', '3b3dbb9b', 'America/Toronto', NULL, 1, NOW(), 'en_us', 'Initech'),
   (11, 'Irene',    'Garcia',    'igarcia@example.com',    'igarcia',   '7b6aec38ff9b7650d64d0374194307bdde711425', '3b3dbb9b', 'America/New_York', NULL, 1, NOW(), 'en_us', 'Initech'),
-  (12, 'John',     'Villalovos', 'jvillalovos@example.com', 'jvillalovos', '7b6aec38ff9b7650d64d0374194307bdde711425', '3b3dbb9b', 'America/New_York', NULL, 1, NOW(), 'en_us', 'Acme Corp'),
+  (12, 'John',     'Villalovos', 'jvillalovos@example.com', 'jvillalovos', '7b6aec38ff9b7650d64d0374194307bdde711425', '3b3dbb9b', 'America/Los_Angeles', NULL, 1, NOW(), 'en_us', 'Acme Corp'),
   (13, 'Karen',    'Patel',     'kpatel@example.com',     'kpatel',    '7b6aec38ff9b7650d64d0374194307bdde711425', '3b3dbb9b', 'America/New_York', NULL, 1, NOW(), 'en_us', 'Acme Corp'),
   (14, 'Leo',      'Anderson',  'landerson@example.com',  'landerson', '7b6aec38ff9b7650d64d0374194307bdde711425', '3b3dbb9b', 'America/New_York', NULL, 1, NOW(), 'en_us', 'Globex Inc'),
   (15, 'Maria',    'Thomas',    'mthomas@example.com',    'mthomas',   '7b6aec38ff9b7650d64d0374194307bdde711425', '3b3dbb9b', 'America/New_York', NULL, 1, NOW(), 'en_us', 'Globex Inc'),
-  (16, 'Nathan',   'Jackson',   'njackson@example.com',   'njackson',  '7b6aec38ff9b7650d64d0374194307bdde711425', '3b3dbb9b', 'America/New_York', NULL, 1, NOW(), 'en_us', 'Initech'),
+  (16, 'Robin',    'Alexander', 'robin.alexander@example.com', 'ralexander', '7b6aec38ff9b7650d64d0374194307bdde711425', '3b3dbb9b', 'Europe/Zurich', NULL, 1, NOW(), 'en_us', 'Initech'),
   (17, 'Olivia',   'White',     'owhite@example.com',     'owhite',    '7b6aec38ff9b7650d64d0374194307bdde711425', '3b3dbb9b', 'America/New_York', NULL, 1, NOW(), 'en_us', 'Initech'),
   (18, 'Peter',    'Harris',    'pharris@example.com',    'pharris',   '7b6aec38ff9b7650d64d0374194307bdde711425', '3b3dbb9b', 'America/New_York', NULL, 1, NOW(), 'en_us', 'Acme Corp'),
   (19, 'Quinn',    'Clark',     'qclark@example.com',     'qclark',    '7b6aec38ff9b7650d64d0374194307bdde711425', '3b3dbb9b', 'America/New_York', NULL, 1, NOW(), 'en_us', 'Globex Inc'),
@@ -63,7 +63,7 @@ VALUES
 INSERT INTO `user_groups` (`user_id`, `group_id`) VALUES
   -- Admin user -> Management
   (2, 8),
-  -- Engineering: Alice, Bob, Edgar, Eric, John, Nathan (6 members)
+  -- Engineering: Alice, Bob, Edgar, Eric, John, Robin (6 members)
   (3, 5), (4, 5), (6, 5), (10, 5), (12, 5), (16, 5),
   -- Marketing: Carol, Eva, Karen, Maria, Olivia (5 members)
   (5, 6), (7, 6), (13, 6), (15, 6), (17, 6),
