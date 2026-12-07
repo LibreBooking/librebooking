@@ -131,6 +131,28 @@ class DailyLayoutTest extends TestBase
         $this->assertEquals(1, $labels[$i]->Span());
     }
 
+    public function testSpansTheLastHourOfTheDayWithoutReadingPastTheLastPeriod(): void
+    {
+        $timezone = 'America/Chicago';
+        $displayDate = Date::Parse(dateString: '2010-03-17', timezone: $timezone);
+
+        // The day ends with two half-hour periods that share the last hour.
+        $periods = [
+            new SchedulePeriod(begin: Date::Parse('2010-03-17 8:00'), end: Date::Parse('2010-03-17 8:30')),
+            new SchedulePeriod(begin: Date::Parse('2010-03-17 8:30'), end: Date::Parse('2010-03-17 9:00')),
+        ];
+
+        $scheduleLayout = $this->createMock(IScheduleLayout::class);
+        $scheduleLayout->method('GetLayout')->willReturn($periods);
+        $scheduleLayout->method('FitsToHours')->willReturn(true);
+
+        $layout = new DailyLayout(listing: new ReservationListing($timezone), layout: $scheduleLayout);
+        $spans = $layout->GetPeriods(displayDate: $displayDate, fitToHours: true);
+
+        $this->assertCount(1, $spans);
+        $this->assertEquals(2, $spans[0]->Span());
+    }
+
     public function testGetsDailySummaryForResource()
     {
         $targetTimezone = 'America/Chicago';
