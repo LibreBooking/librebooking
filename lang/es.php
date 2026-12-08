@@ -819,6 +819,7 @@ class es extends en_gb
         $strings['ErrorCode'] = 'Código de error:';
         $strings['ErrorText'] = 'Texto del error:';
         $strings['InstallationSuccess'] = '¡La instalación se ha completado correctamente!';
+        $strings['SampleDataIncomplete'] = 'LibreBooking está instalado, pero los datos de ejemplo no se cargaron por completo. Es posible que existan algunos datos de ejemplo, incluidas las cuentas de ejemplo. Puedes usar la instalación tal como está, o eliminar la base de datos e instalar de nuevo para obtener todos los datos de ejemplo.';
         $strings['RegisterAdminUser'] = 'Registra tu usuario administrador. Esto es necesario si no importaste los datos de ejemplo. Asegúrate de que $conf[\'settings\'][\'allow.self.registration\'] = \'true\' en el archivo %s.';
         $strings['LoginWithSampleAccounts'] = 'Si importaste los datos de ejemplo, puedes iniciar sesión con admin/password para usuario administrador o user/password para usuario básico.';
         $strings['InstalledVersion'] = 'Ahora estás ejecutando la versión %s de LibreBooking';

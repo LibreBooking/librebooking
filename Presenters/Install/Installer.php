@@ -12,15 +12,9 @@ class Installer
     private const HOST_PORT_SEPARATOR = ':';
     private const HOST_SPEC_PARTS = 2;
 
-    /**
-     * @var string
-     */
-    private $user;
+    private string $user;
 
-    /**
-     * @var string
-     */
-    private $password;
+    private string $password;
 
     private string $schemaDir;
 
@@ -31,8 +25,8 @@ class Installer
      */
     public function __construct($user, $password, ?string $schemaDir = null)
     {
-        $this->user = $user;
-        $this->password = $password;
+        $this->user = (string)$user;
+        $this->password = (string)$password;
         $this->schemaDir = $schemaDir ?? ROOT_DIR . 'database_schema';
     }
 
@@ -181,34 +175,197 @@ class Installer
         $results[] = $schemaResult;
         if (!$schemaResult->WasSuccessful()) {
             // Nothing else may run against a partly created schema.
-            $results[] = $this->Failure(
-                taskName: "Installing into database $database_name",
-                message: 'The installation stopped because the tables could not be created. '
-                    . "Correct the problem, remove the tables that were created in database $database_name, and run the installation again.",
+            $results[] = $this->InstallationStopped(databaseName: $database_name, cause: 'the tables could not be created');
+            return $results;
+        }
+
+        try {
+            $requiredResults = $this->ApplyUpgradesAndInitialData(
+                link: $link,
+                hostname: $hostname,
+                databaseName: $database_name,
+                initialData: $populate_data,
+            );
+        } catch (Throwable $exception) {
+            // However these steps end, an unfinished installation must not
+            // keep a recorded schema version.
+            $this->ForgetRecordedVersions(link: $link, databaseName: $database_name);
+            throw $exception;
+        }
+        $results = array_merge($results, $requiredResults);
+        if (!$this->AllSuccessful(results: $requiredResults)) {
+            return $results;
+        }
+
+        // The application is installed at this point. Sample data is an
+        // extra: a failure there is reported, but does not fail the install.
+        if ($should_create_sample_data || $should_create_large_sample_data) {
+            $sampleResult = $this->ExecuteScript(
+                hostname: $hostname,
+                database_name: $database_name,
+                db_user: $this->user,
+                db_password: $this->password,
+                script: $populate_sample_data,
+            );
+            $sampleResult->MarkOptional();
+            $results[] = $sampleResult;
+
+            if ($should_create_large_sample_data) {
+                $results[] = $this->LargeSampleData(
+                    hostname: $hostname,
+                    databaseName: $database_name,
+                    script: $populate_large_sample_data,
+                    sampleDataLoaded: $sampleResult->WasSuccessful(),
+                );
+            }
+        }
+
+        return $results;
+    }
+
+    /**
+     * The steps of a fresh installation that follow the creation of the
+     * tables and that the application cannot run without. The upgrade
+     * scripts record schema versions before the initial data is loaded, so
+     * a failure here removes them again.
+     *
+     * @return InstallationResult[] ends with the reason when a step failed
+     */
+    private function ApplyUpgradesAndInitialData(
+        mysqli $link,
+        string $hostname,
+        string $databaseName,
+        MySqlScript $initialData,
+    ): array {
+        // Read on the installer's own connection: the credentials in
+        // config.php must never decide which upgrade scripts run.
+        $currentVersion = mysqli_select_db(mysql: $link, database: $databaseName)
+            ? $this->ReadFreshInstallVersion(link: $link)
+            : false;
+        $results = $this->ApplyUpgrades(currentVersion: $currentVersion);
+        if (!$this->AllSuccessful(results: $results)) {
+            $results[] = $this->InstallationStoppedAfterTablesExist(
+                link: $link,
+                databaseName: $databaseName,
+                cause: 'an upgrade script failed',
             );
             return $results;
         }
 
-        // Read on the installer's own connection: the credentials in
-        // config.php must never decide which upgrade scripts run.
-        $currentVersion = mysqli_select_db(mysql: $link, database: $database_name)
-            ? $this->ReadFreshInstallVersion(link: $link)
-            : false;
-        $upgradeResults = $this->ApplyUpgrades(currentVersion: $currentVersion);
-
-        $results[] = $this->ExecuteScript($hostname, $database_name, $this->user, $this->password, $populate_data);
-
-        // Large sample data requires the small sample data to be installed first
-        if ($should_create_sample_data || $should_create_large_sample_data) {
-            $results[] = $this->ExecuteScript($hostname, $database_name, $this->user, $this->password, $populate_sample_data);
+        $dataResult = $this->ExecuteScript(
+            hostname: $hostname,
+            database_name: $databaseName,
+            db_user: $this->user,
+            db_password: $this->password,
+            script: $initialData,
+            inTransaction: true,
+        );
+        $results[] = $dataResult;
+        if (!$dataResult->WasSuccessful()) {
+            $results[] = $this->InstallationStoppedAfterTablesExist(
+                link: $link,
+                databaseName: $databaseName,
+                cause: 'the initial data could not be loaded',
+            );
         }
 
-        if ($should_create_large_sample_data) {
-            $results[] = $this->ExecuteScript($hostname, $database_name, $this->user, $this->password, $populate_large_sample_data);
-        }
-
-        $results = array_merge($results, $upgradeResults);
         return $results;
+    }
+
+    /**
+     * The large sample data adds to the sample data, so it only runs when
+     * that was loaded.
+     */
+    private function LargeSampleData(
+        string $hostname,
+        string $databaseName,
+        MySqlScript $script,
+        bool $sampleDataLoaded,
+    ): InstallationResult {
+        if ($sampleDataLoaded) {
+            $result = $this->ExecuteScript(
+                hostname: $hostname,
+                database_name: $databaseName,
+                db_user: $this->user,
+                db_password: $this->password,
+                script: $script,
+            );
+        } else {
+            $result = $this->Failure(
+                taskName: $script->Name(),
+                message: 'Not run, because the sample data it adds to was not loaded.',
+            );
+        }
+        $result->MarkOptional();
+
+        return $result;
+    }
+
+    private function InstallationStopped(string $databaseName, string $cause): InstallationResult
+    {
+        return $this->Failure(
+            taskName: "Installing into database $databaseName",
+            message: "The installation stopped because $cause. "
+                . "Correct the problem, remove the tables that were created in database $databaseName, and run the installation again.",
+        );
+    }
+
+    /**
+     * Stops an installation whose upgrade scripts may already have recorded
+     * schema versions. Those are removed: with a version recorded, the
+     * upgrade would accept the unfinished database, find nothing to apply
+     * and report success.
+     */
+    private function InstallationStoppedAfterTablesExist(mysqli $link, string $databaseName, string $cause): InstallationResult
+    {
+        $result = $this->InstallationStopped(databaseName: $databaseName, cause: $cause);
+        if (!$this->ForgetRecordedVersions(link: $link, databaseName: $databaseName)) {
+            $result->SetFailure(
+                message: $result->sqlErrorText
+                    . ' Do not run the upgrade on this database: a schema version is still recorded for it.',
+            );
+        }
+
+        return $result;
+    }
+
+    /**
+     * Only for a fresh installation, where every recorded version was
+     * written by this run.
+     *
+     * @return bool false when recorded versions may remain
+     */
+    private function ForgetRecordedVersions(mysqli $link, string $databaseName): bool
+    {
+        $escapedName = mysqli_real_escape_string(mysql: $link, string: $databaseName);
+        $versionTableCount = $this->FetchCount(
+            link: $link,
+            sql: "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = '$escapedName' AND TABLE_NAME = 'dbversion'",
+        );
+        if ($versionTableCount === 0) {
+            return true;
+        }
+        if ($versionTableCount === null) {
+            return false;
+        }
+
+        $quotedName = '`' . str_replace(search: '`', replace: '``', subject: $databaseName) . '`';
+
+        return @mysqli_query(mysql: $link, query: "DELETE FROM $quotedName.`dbversion`") === true;
+    }
+
+    /**
+     * @param InstallationResult[] $results
+     */
+    private function AllSuccessful(array $results): bool
+    {
+        foreach ($results as $result) {
+            if (!$result->WasSuccessful()) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**
@@ -389,15 +546,26 @@ class Installer
     public function Upgrade()
     {
         $installedSchema = $this->ReadSchemaVersionWithCredentials(
-            user: (string)$this->user,
-            password: (string)$this->password,
+            user: $this->user,
+            password: $this->password,
         );
         $currentVersion = $installedSchema->upgradableVersion();
         if ($currentVersion === null) {
             return [$this->UpgradeRefusal(installedSchema: $installedSchema)];
         }
 
-        return $this->ApplyUpgrades(currentVersion: $currentVersion);
+        $results = $this->ApplyUpgrades(currentVersion: $currentVersion);
+        if (!$this->AllSuccessful(results: $results)) {
+            $databaseName = (string)Configuration::Instance()->GetKey(ConfigKeys::DATABASE_NAME);
+            $results[] = $this->Failure(
+                taskName: "Upgrading database $databaseName",
+                message: 'The upgrade stopped at the script that failed, and nothing was run after it. '
+                    . 'Correct the problem and run the upgrade again. '
+                    . 'It continues from the schema version that is recorded in the database.',
+            );
+        }
+
+        return $results;
     }
 
     /**
@@ -502,7 +670,9 @@ class Installer
     }
 
     /**
-     * Runs every upgrade that is newer than the given version.
+     * Runs every upgrade that is newer than the given version, in ascending
+     * order, and stops at the first script that fails. A later version must
+     * never be applied, or recorded, on top of one that is incomplete.
      *
      * @return array|InstallationResult[]
      */
@@ -522,12 +692,19 @@ class Installer
 
             $upgradeResults = $this->ExecuteUpgrade($upgradeDir, $upgrade, $currentVersion);
             $results = array_merge($results, $upgradeResults);
+            if (!$this->AllSuccessful(results: $upgradeResults)) {
+                break;
+            }
         }
 
         return $results;
     }
 
     /**
+     * Applies one schema version. Its data script records the version, so it
+     * only runs when the schema script succeeded, and it runs in a
+     * transaction: the version is recorded with all of the data or not at all.
+     *
      * @param string $upgradeDir
      * @param string $versionNumber
      * @param float|string|false $currentVersion
@@ -535,28 +712,40 @@ class Installer
      */
     private function ExecuteUpgrade($upgradeDir, $versionNumber, $currentVersion)
     {
-        $results = [];
         $fullUpgradeDir = "$upgradeDir/$versionNumber";
         if (!is_dir($fullUpgradeDir)) {
-            $results[] = new InstallationResultSkipped($versionNumber);
-        } else {
-            $greaterThanCurrent = floatval($versionNumber) > floatval($currentVersion);
-
-            if ($greaterThanCurrent) {
-                $config = Configuration::Instance();
-                $hostname = $config->GetKey(ConfigKeys::DATABASE_HOSTSPEC);
-                $database_name = $config->GetKey(ConfigKeys::DATABASE_NAME);
-                $database_user = $this->user;
-                $database_password = $this->password;
-
-                $create_schema = new MySqlScript("$fullUpgradeDir/schema.sql");
-                $results[] = $this->ExecuteScript($hostname, $database_name, $database_user, $database_password, $create_schema);
-
-                $populate_data = new MySqlScript("$fullUpgradeDir/data.sql");
-                $results[] = $this->ExecuteScript($hostname, $database_name, $database_user, $database_password, $populate_data);
-            }
+            return [new InstallationResultSkipped($versionNumber)];
         }
-        return $results;
+
+        if (floatval($versionNumber) <= floatval($currentVersion)) {
+            return [];
+        }
+
+        $config = Configuration::Instance();
+        $hostname = (string)$config->GetKey(ConfigKeys::DATABASE_HOSTSPEC);
+        $database_name = (string)$config->GetKey(ConfigKeys::DATABASE_NAME);
+
+        $schemaResult = $this->ExecuteScript(
+            hostname: $hostname,
+            database_name: $database_name,
+            db_user: $this->user,
+            db_password: $this->password,
+            script: new MySqlScript("$fullUpgradeDir/schema.sql"),
+        );
+        if (!$schemaResult->WasSuccessful()) {
+            return [$schemaResult];
+        }
+
+        $dataResult = $this->ExecuteScript(
+            hostname: $hostname,
+            database_name: $database_name,
+            db_user: $this->user,
+            db_password: $this->password,
+            script: new MySqlScript("$fullUpgradeDir/data.sql"),
+            inTransaction: true,
+        );
+
+        return [$schemaResult, $dataResult];
     }
 
     private function SortDirectories($dir1, $dir2)
@@ -570,13 +759,31 @@ class Installer
         return ($d1 < $d2) ? -1 : 1;
     }
 
-    protected function ExecuteScript($hostname, $database_name, $db_user, $db_password, MySqlScript $script)
-    {
+    /**
+     * Runs the statements of a script and stops at the first one that fails.
+     *
+     * @param bool $inTransaction run all statements in one transaction and
+     *     keep none of their changes when one fails. Only for scripts without
+     *     statements that change the schema, because the server commits
+     *     before and after each of those.
+     */
+    protected function ExecuteScript(
+        string $hostname,
+        string $database_name,
+        string $db_user,
+        string $db_password,
+        MySqlScript $script,
+        bool $inTransaction = false,
+    ): InstallationResult {
         $result = new InstallationResult($script->Name());
 
-        $sqlErrorCode = 0;
-        $sqlErrorText = null;
-        $sqlStmt = null;
+        // Reported like a failed statement, so that the run stops in the usual way.
+        if (!is_file(filename: $script->Name()) || !is_readable(filename: $script->Name())) {
+            $result->SetFailure(
+                message: 'The script file ' . $script->Name() . ' is missing or cannot be read. No statement was run.',
+            );
+            return $result;
+        }
 
         $link = $this->Connect(hostSpec: $hostname, user: $db_user, password: $db_password);
         if ($link === null) {
@@ -584,11 +791,39 @@ class Installer
             return $result;
         }
 
-        $select_db_result = @mysqli_select_db($link, $database_name);
-        if (!$select_db_result) {
-            $result->SetAuthenticationError();
+        try {
+            if (!@mysqli_select_db($link, $database_name)) {
+                $result->SetAuthenticationError();
+                return $result;
+            }
+
+            // Checked like a statement: without the transaction every
+            // statement would be committed on its own.
+            if ($inTransaction && !$this->BeginTransaction(link: $link)) {
+                $result->SetFailure(
+                    message: 'The transaction for this script could not be started, so none of its statements were run. '
+                        . mysqli_error(mysql: $link),
+                );
+                return $result;
+            }
+
+            $this->RunStatements(link: $link, script: $script, result: $result);
+
+            if ($inTransaction) {
+                $this->EndTransaction(link: $link, result: $result);
+            }
+
             return $result;
+        } finally {
+            mysqli_close(mysql: $link);
         }
+    }
+
+    private function RunStatements(mysqli $link, MySqlScript $script, InstallationResult $result): void
+    {
+        $sqlErrorCode = 0;
+        $sqlErrorText = null;
+        $sqlStmt = null;
 
         @mysqli_query($link, 'SET foreign_key_checks = 0;');
 
@@ -608,8 +843,38 @@ class Installer
         @mysqli_query($link, 'SET foreign_key_checks = 1;');
 
         $result->SetResult($sqlErrorCode, $sqlErrorText, $sqlStmt);
+    }
 
-        return $result;
+    /**
+     * Keeps the changes of a script when every statement succeeded, and
+     * none of them when a statement failed. A commit that fails is a failed
+     * script, but its outcome is not known: the server may have committed
+     * and the connection failed before its answer arrived.
+     */
+    private function EndTransaction(mysqli $link, InstallationResult $result): void
+    {
+        if (!$result->WasSuccessful()) {
+            @mysqli_rollback(mysql: $link);
+            return;
+        }
+
+        if (!$this->CommitTransaction(link: $link)) {
+            $result->SetFailure(
+                message: 'The server did not confirm the commit of this script, so it is not known whether its changes were kept. '
+                    . mysqli_error(mysql: $link),
+            );
+            @mysqli_rollback(mysql: $link);
+        }
+    }
+
+    protected function BeginTransaction(mysqli $link): bool
+    {
+        return @mysqli_begin_transaction(mysql: $link);
+    }
+
+    protected function CommitTransaction(mysqli $link): bool
+    {
+        return @mysqli_commit(mysql: $link);
     }
 
     /**

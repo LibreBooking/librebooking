@@ -28,4 +28,23 @@ class InstallationResultTest extends TestBase
 
         $this->assertFalse($result->WasSuccessful());
     }
+
+    public function testAResultIsRequiredUnlessMarkedOptional(): void
+    {
+        $result = new InstallationResult('task');
+        $this->assertFalse($result->IsOptional());
+
+        $result->MarkOptional();
+
+        $this->assertTrue($result->IsOptional());
+    }
+
+    public function testAnOptionalResultStillReportsItsFailure(): void
+    {
+        $result = new InstallationResult('task');
+        $result->MarkOptional();
+        $result->SetFailure(message: 'not loaded');
+
+        $this->assertFalse($result->WasSuccessful());
+    }
 }

@@ -640,6 +640,12 @@ adding new Moment.js usage or ad hoc date parsing.
    (`Web/install/`). There is no command-line upgrade; never run
    `phing-tasks/UpgradeDbTask.php` against an installed database, because it
    replays every upgrade script
+5. Put statements that change the schema in `schema.sql` only. The installer
+   runs `data.sql` in a transaction, and a statement such as `ALTER TABLE`
+   commits it. Record the version as the last statement of `data.sql`
+6. Write every statement of a new upgrade so that it is safe to run again.
+   After a failure the installer stops, and the whole version is applied
+   again by the next upgrade
 
 ### Configuration Changes
 

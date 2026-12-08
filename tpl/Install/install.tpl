@@ -153,6 +153,11 @@
 						<div>&nbsp;</div>
 						<div>
 							{if $InstallCompletedSuccessfully}
+								{if $SampleDataIncomplete}
+									<div class="alert alert-warning" id="sampleDataIncomplete">
+										{translate key=SampleDataIncomplete}
+									</div>
+								{/if}
 								{translate key=InstallationSuccess}
 								<br />
 								<a href="{$Path}{Pages::REGISTRATION}" class="link-primary">{translate key=Register}</a>

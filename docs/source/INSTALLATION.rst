@@ -207,6 +207,13 @@ the LibreBooking database. If that existing password differs from the one
 in ``config.php``, the installer stops before it creates any tables. Correct
 one of the two and run the installation again.
 
+The installation stops at the first script that fails and runs nothing after
+it. It records no schema version for the unfinished database, so the upgrade
+is not offered for it. Correct the problem, remove the tables that were
+created, and run the installation again. The sample data is the exception: when only the sample
+data fails to load, LibreBooking is installed and usable, and the installer
+says that the sample data is incomplete.
+
 .. note::
    Some may see directory permission issues displayed on the page.
    The web server must have write access to ``/librebooking/tpl_c`` and
@@ -742,6 +749,11 @@ empty. What to do depends on which of the two it is:
    ``dbversion`` table from a backup. If there is no backup, work out the
    schema version by comparing the tables with the upgrade scripts before
    you enter it by hand.
+
+The automatic upgrade stops at the first script that fails and runs nothing
+after it. A schema version is recorded only when its scripts have completed.
+Correct the problem and run the upgrade again: it continues from the schema
+version that is recorded in the database.
 
 Automatical Database Upgrade
 ''''''''''''''''''''''''''''

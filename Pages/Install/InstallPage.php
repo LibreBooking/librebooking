@@ -256,14 +256,23 @@ class InstallPage extends Page implements IInstallPage
     public function SetInstallResults($results): void
     {
         $failure = false;
+        $optionalFailure = false;
         foreach ($results as $result) {
-            if (!$result->WasSuccessful()) {
+            if ($result->WasSuccessful()) {
+                continue;
+            }
+
+            if ($result->IsOptional()) {
+                $optionalFailure = true;
+            } else {
                 $failure = true;
             }
         }
         // Set installation status
         $this->Set('InstallCompletedSuccessfully', !$failure);
         $this->Set('InstallFailed', $failure);
+        // The application is installed, so the page must not ask for another attempt.
+        $this->Set(var: 'SampleDataIncomplete', value: !$failure && $optionalFailure);
         $this->Set('installresults', $results);
     }
 

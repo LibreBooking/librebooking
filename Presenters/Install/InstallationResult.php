@@ -12,10 +12,25 @@ class InstallationResult
     public $sqlErrorText;
     public $sqlText;
     private bool $failed = false;
+    private bool $optional = false;
 
     public function __construct($taskName)
     {
         $this->taskName = $taskName;
+    }
+
+    /**
+     * Marks a step the installation does not depend on, such as sample
+     * data. Its failure is shown, but the installation still succeeded.
+     */
+    public function MarkOptional(): void
+    {
+        $this->optional = true;
+    }
+
+    public function IsOptional(): bool
+    {
+        return $this->optional;
     }
 
     /**

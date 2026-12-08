@@ -139,6 +139,52 @@ class InstallerTest extends TestBase
         $this->assertSame([], $installer->executedScripts);
     }
 
+    public function testAFailedSchemaScriptSkipsItsDataScriptAndEveryLaterVersion(): void
+    {
+        $installer = $this->installer(installedSchema: SchemaVersionReading::recorded(version: SchemaVersion::MINIMUM_UPGRADABLE));
+        $installer->failingScripts = ['2.9/schema.sql'];
+
+        $results = $installer->Upgrade();
+
+        $this->assertSame(['2.9/schema.sql'], $installer->executedScripts);
+        $this->assertStoppedAfterOneFailedScript(results: $results);
+    }
+
+    public function testAFailedDataScriptStopsEveryLaterVersion(): void
+    {
+        $installer = $this->installer(installedSchema: SchemaVersionReading::recorded(version: SchemaVersion::MINIMUM_UPGRADABLE));
+        $installer->failingScripts = ['2.9/data.sql'];
+
+        $results = $installer->Upgrade();
+
+        $this->assertSame(['2.9/schema.sql', '2.9/data.sql'], $installer->executedScripts);
+        $this->assertStoppedAfterOneFailedScript(results: $results);
+    }
+
+    public function testOnlyDataScriptsRunInATransaction(): void
+    {
+        $installer = $this->installer(installedSchema: SchemaVersionReading::recorded(version: SchemaVersion::MINIMUM_UPGRADABLE));
+
+        $installer->Upgrade();
+
+        $this->assertSame(['2.9/data.sql', '3.0/data.sql'], $installer->scriptsRunInATransaction);
+    }
+
+    /**
+     * @param InstallationResult[] $results
+     */
+    private function assertStoppedAfterOneFailedScript(array $results): void
+    {
+        $failed = array_values(array: array_filter(
+            array: $results,
+            callback: static fn (InstallationResult $result): bool => !$result->WasSuccessful(),
+        ));
+
+        $this->assertCount(2, $failed, 'The failed script and the explanation that the upgrade stopped');
+        $this->assertSame($failed[1], end(array: $results));
+        $this->assertStringContainsString('nothing was run after it', (string)$failed[1]->sqlErrorText);
+    }
+
     private function installer(SchemaVersionReading $installedSchema): InstallerWithFakeDatabase
     {
         $this->stagedSchemaDir = sys_get_temp_dir() . '/lb-installer-test-' . bin2hex(string: random_bytes(length: self::STAGING_SUFFIX_BYTES));
@@ -173,6 +219,16 @@ class InstallerWithFakeDatabase extends Installer
      */
     public array $executedScripts = [];
 
+    /**
+     * @var string[] the executed scripts that were run in a transaction
+     */
+    public array $scriptsRunInATransaction = [];
+
+    /**
+     * @var string[] scripts, as "version/file", that report a failure
+     */
+    public array $failingScripts = [];
+
     public function __construct(private readonly SchemaVersionReading $installedSchema, string $schemaDir)
     {
         parent::__construct(user: self::ENTERED_USER, password: self::ENTERED_SECRET, schemaDir: $schemaDir);
@@ -185,13 +241,27 @@ class InstallerWithFakeDatabase extends Installer
         return $this->installedSchema;
     }
 
-    protected function ExecuteScript($hostname, $database_name, $db_user, $db_password, MySqlScript $script)
-    {
+    protected function ExecuteScript(
+        string $hostname,
+        string $database_name,
+        string $db_user,
+        string $db_password,
+        MySqlScript $script,
+        bool $inTransaction = false,
+    ): InstallationResult {
         $path = $script->Name();
-        $this->executedScripts[] = basename(path: dirname(path: $path)) . '/' . basename(path: $path);
+        $name = basename(path: dirname(path: $path)) . '/' . basename(path: $path);
+        $this->executedScripts[] = $name;
+        if ($inTransaction) {
+            $this->scriptsRunInATransaction[] = $name;
+        }
 
         $result = new InstallationResult(taskName: $path);
-        $result->SetResult(sqlErrorCode: 0, sqlErrorText: null, sqlStmt: null);
+        if (in_array(needle: $name, haystack: $this->failingScripts, strict: true)) {
+            $result->SetFailure(message: 'This script was made to fail.');
+        } else {
+            $result->SetResult(sqlErrorCode: 0, sqlErrorText: null, sqlStmt: null);
+        }
 
         return $result;
     }
