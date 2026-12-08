@@ -126,6 +126,15 @@ class ManageResourceGroupsPresenter extends ActionPresenter
     }
 
     /**
+     * The page updates the tree before the server stores each change, so it
+     * must know when a change was not stored to tell the user.
+     */
+    protected function OnActionFailed(string $action, Exception $exception): void
+    {
+        $this->page->SetActionFailed();
+    }
+
+    /**
      * @internal should only be used for testing
      */
     public function Rename()

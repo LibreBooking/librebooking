@@ -150,4 +150,42 @@ class ManageResourceGroupsPresenterTest extends TestBase
 
         $this->presenter->MoveNode();
     }
+
+    public function testReportsAFailedActionToThePage()
+    {
+        $this->givenTheActionIsRequested(ManageResourceGroupsActions::AddResource);
+
+        $this->resourceRepository
+            ->method('AddResourceToGroup')
+            ->willThrowException(new Exception('database error'));
+
+        $this->page
+            ->expects($this->once())
+            ->method('SetActionFailed');
+
+        $this->presenter->ProcessAction();
+    }
+
+    public function testDoesNotReportASuccessfulActionAsFailed()
+    {
+        $this->givenTheActionIsRequested(ManageResourceGroupsActions::AddResource);
+
+        $this->resourceRepository
+            ->expects($this->once())
+            ->method('AddResourceToGroup');
+
+        $this->page
+            ->expects($this->never())
+            ->method('SetActionFailed');
+
+        $this->presenter->ProcessAction();
+    }
+
+    private function givenTheActionIsRequested(string $action): void
+    {
+        $this->page->method('GetAction')->willReturn($action);
+        $this->page->method('IsValid')->willReturn(true);
+        $this->page->method('GetResourceId')->willReturn(1);
+        $this->page->method('GetGroupId')->willReturn(2);
+    }
 }
