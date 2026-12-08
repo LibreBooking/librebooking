@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use LibreBooking\Database\SchemaVersion;
+
 require_once(__DIR__ . '/DatabaseTestCase.php');
 require_once(ROOT_DIR . 'Presenters/Install/Installer.php');
 require_once(ROOT_DIR . 'Presenters/Install/MySqlScript.php');
@@ -21,6 +23,7 @@ class InstallerDatabaseTest extends DatabaseTestCase
     private const REQUIRED_NAME_SUFFIX = '_test';
     private const SAFE_NAME_PATTERN = '/^[A-Za-z0-9_]+$/D';
     private const ACCESS_DENIED_TO_DATABASE = 1044;
+    private const VERSION_BELOW_MINIMUM = '2.7';
     private const PARTIAL_TABLE = 'partly_installed';
     private const STAGING_SUFFIX_BYTES = 8;
     private const STAGING_DIRECTORY_MODE = 0777;
@@ -237,6 +240,88 @@ class InstallerDatabaseTest extends DatabaseTestCase
             $this->tableNames(databaseName: $this->installDbName),
             'No upgrade or data script may run after the failure'
         );
+    }
+
+    public function testUpgradeIsRefusedAndChangesNothingWithoutAnUpgradableVersion(): void
+    {
+        $this->installIntoTheInstallDatabase();
+        $versionTable = '`' . $this->installDbName . '`.`dbversion`';
+
+        $this->assertUpgradeRefused(
+            installer: new Installer(user: $this->dbUser, password: $this->dbPassword . '-wrong'),
+            reason: 'could not be read',
+        );
+
+        $this->execute(sql: "DELETE FROM $versionTable");
+        $this->assertUpgradeRefused(installer: $this->installer(), reason: 'cannot be determined');
+
+        $this->execute(sql: sprintf('INSERT INTO %s (`version_number`) VALUES (%s)', $versionTable, self::VERSION_BELOW_MINIMUM));
+        $this->assertUpgradeRefused(installer: $this->installer(), reason: 'schema version ' . self::VERSION_BELOW_MINIMUM);
+
+        $this->execute(sql: "DROP TABLE $versionTable");
+        $this->assertUpgradeRefused(installer: $this->installer(), reason: 'cannot be determined');
+    }
+
+    public function testUpgradeIsRefusedForADatabaseWithoutTables(): void
+    {
+        $this->createEmptyInstallDatabase();
+        $this->configureInstaller(databaseName: $this->installDbName);
+
+        $this->assertUpgradeRefused(installer: $this->installer(), reason: 'contains no tables');
+    }
+
+    public function testUpgradeFromTheMinimumVersionAppliesEveryNewerVersion(): void
+    {
+        $this->installIntoTheInstallDatabase();
+        $schema = $this->tableDefinitions(databaseName: $this->installDbName);
+        $this->execute(sql: sprintf(
+            'DELETE FROM `%s`.`dbversion` WHERE `version_number` > %s',
+            $this->installDbName,
+            SchemaVersion::MINIMUM_UPGRADABLE
+        ));
+
+        $results = $this->installer()->Upgrade();
+
+        $this->assertAllSuccessful(results: $results);
+        $this->assertInstalledAtNewestVersion();
+        $this->assertSame($schema, $this->tableDefinitions(databaseName: $this->installDbName));
+    }
+
+    private function installIntoTheInstallDatabase(): void
+    {
+        $this->dropInstallDatabase();
+        $this->configureInstaller(databaseName: $this->installDbName);
+
+        $results = $this->installer()->InstallFresh(
+            should_create_db: true,
+            should_create_user: false,
+            should_create_sample_data: false,
+        );
+
+        $this->assertAllSuccessful(results: $results);
+    }
+
+    /**
+     * Runs the upgrade and asserts that it stopped at the version check
+     * without changing a table or a row of the install database.
+     */
+    private function assertUpgradeRefused(Installer $installer, string $reason): void
+    {
+        $schemaBefore = $this->tableDefinitions(databaseName: $this->installDbName);
+        $rowsBefore = $this->tableRowCounts(databaseName: $this->installDbName);
+
+        $results = $installer->Upgrade();
+
+        $this->assertCount(1, $results, 'Nothing may run after the refusal');
+        $this->assertFalse($results[0]->WasSuccessful());
+        $this->assertStringContainsString($reason, (string)$results[0]->sqlErrorText);
+        $this->assertSame($schemaBefore, $this->tableDefinitions(databaseName: $this->installDbName));
+        $this->assertSame($rowsBefore, $this->tableRowCounts(databaseName: $this->installDbName));
+    }
+
+    private function execute(string $sql): void
+    {
+        $this->assertNotFalse(mysqli_query(mysql: $this->admin, query: $sql), mysqli_error(mysql: $this->admin) . "\n" . $sql);
     }
 
     /**

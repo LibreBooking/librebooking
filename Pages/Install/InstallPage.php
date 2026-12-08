@@ -110,6 +110,18 @@ interface IInstallPage
     public function ShowUpToDate($showUpToDateMessage);
 
     /**
+     * The database is older than this release upgrades from.
+     *
+     * @param string $minimumVersion the oldest schema version that can be upgraded
+     */
+    public function ShowSchemaTooOld(string $minimumVersion): void;
+
+    /**
+     * The database has tables, but no recorded schema version.
+     */
+    public function ShowSchemaVersionUnknown(): void;
+
+    /**
      * @param string $currentScriptUrl
      * @param string $suggestedScriptUrl
      */
@@ -313,5 +325,16 @@ class InstallPage extends Page implements IInstallPage
     public function ShowUpToDate($showUpToDateMessage)
     {
         $this->Set('ShowUpToDateMessage', $showUpToDateMessage);
+    }
+
+    public function ShowSchemaTooOld(string $minimumVersion): void
+    {
+        $this->Set(var: 'MinimumSchemaVersion', value: $minimumVersion);
+        $this->Set(var: 'ShowSchemaTooOld', value: true);
+    }
+
+    public function ShowSchemaVersionUnknown(): void
+    {
+        $this->Set(var: 'ShowSchemaVersionUnknown', value: true);
     }
 }

@@ -811,6 +811,8 @@ class es extends en_gb
         $strings['RunInstallation'] = 'Ejecutar la instalación';
         $strings['UpgradeNotice'] = 'Estás actualizando desde la versión <b>%s</b> a la versión <b>%s</b>';
         $strings['RunUpgrade'] = 'Ejecutar actualización';
+        $strings['SchemaTooOldToUpgrade'] = 'Esta base de datos es demasiado antigua para actualizarla con esta versión, que solo permite actualizar desde la versión %s del esquema de la base de datos o una posterior. Actualiza primero la base de datos con LibreBooking 8.0 y luego vuelve a esta página.';
+        $strings['SchemaVersionUnknown'] = 'La base de datos contiene tablas, pero no se puede determinar la versión de su esquema, por lo que no se ofrece ninguna actualización.';
         $strings['Executing'] = 'Ejecutando';
         $strings['StatementFailed'] = 'Error. Detalles:';
         $strings['SQLStatement'] = 'Sentencia SQL:';

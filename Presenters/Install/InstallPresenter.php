@@ -1,6 +1,10 @@
 <?php
 
+use LibreBooking\Database\SchemaVersionState;
+use LibreBooking\Database\SchemaVersion;
+
 require_once(ROOT_DIR . 'Presenters/Install/Installer.php');
+require_once(ROOT_DIR . 'Presenters/Install/InstallerFactory.php');
 require_once(ROOT_DIR . 'Presenters/Install/MySqlScript.php');
 require_once(ROOT_DIR . 'Presenters/Install/InstallationResult.php');
 require_once(ROOT_DIR . 'Presenters/Install/InstallSecurityGuard.php');
@@ -17,10 +21,28 @@ class InstallPresenter
      */
     private $securityGuard;
 
-    public function __construct(IInstallPage $page, InstallSecurityGuard $securityGuard)
-    {
+    private IInstallerFactory $installerFactory;
+
+    /**
+     * @param IInstallerFactory|null $installerFactory builds the installer from the database user and
+     *     password entered on the page; tests supply their own
+     */
+    public function __construct(
+        IInstallPage $page,
+        InstallSecurityGuard $securityGuard,
+        ?IInstallerFactory $installerFactory = null,
+    ) {
         $this->page = $page;
         $this->securityGuard = $securityGuard;
+        $this->installerFactory = $installerFactory ?? new InstallerFactory();
+    }
+
+    private function CreateInstaller(): Installer
+    {
+        return $this->installerFactory->Create(
+            user: (string)$this->page->GetInstallUser(),
+            password: (string)$this->page->GetInstallUserPassword(),
+        );
     }
 
     public function PageLoad()
@@ -98,7 +120,7 @@ class InstallPresenter
 
     private function RunInstall()
     {
-        $install = new Installer($this->page->GetInstallUser(), $this->page->GetInstallUserPassword());
+        $install = $this->CreateInstaller();
 
         $results = $install->InstallFresh(
             should_create_db: $this->page->GetShouldCreateDatabase(),
@@ -113,35 +135,63 @@ class InstallPresenter
 
     private function RunUpgrade()
     {
-        $install = new Installer($this->page->GetInstallUser(), $this->page->GetInstallUserPassword());
+        $install = $this->CreateInstaller();
         $results = $install->Upgrade();
         $install->ClearCachedTemplates();
 
         $this->page->SetUpgradeResults($results, Configuration::VERSION);
     }
 
+    /**
+     * Decides what the page offers. This is for display only: the install
+     * and upgrade actions check the database themselves.
+     */
     private function CheckForUpgrade()
     {
-        $install = new Installer($this->page->GetInstallUser(), $this->page->GetInstallUserPassword());
-        $currentVersion = $install->GetVersion();
+        $installedSchema = $this->CreateInstaller()->ReadSchemaVersionWithConfiguredCredentials();
 
-        if (!$currentVersion) {
-            $this->page->ShowInstallOptions(true);
+        switch ($installedSchema->state) {
+            case SchemaVersionState::Unreadable:
+            case SchemaVersionState::NoTables:
+                // On a first installation the configured account may not exist yet.
+                $this->page->ShowInstallOptions(true);
+                return;
+            case SchemaVersionState::VersionTableMissing:
+            case SchemaVersionState::VersionTableEmpty:
+                $this->page->ShowSchemaVersionUnknown();
+                $this->HideEveryPrompt();
+                return;
+            case SchemaVersionState::Recorded:
+                break;
+        }
+
+        $currentVersion = $installedSchema->upgradableVersion();
+        if ($currentVersion === null) {
+            $this->page->ShowSchemaTooOld((string)SchemaVersion::MINIMUM_UPGRADABLE);
+            $this->HideEveryPrompt();
             return;
         }
 
-        if (floatval($currentVersion) < floatval(Configuration::VERSION)) {
-            $this->page->SetCurrentVersion($currentVersion);
+        if ($currentVersion < floatval(Configuration::VERSION)) {
+            $this->page->SetCurrentVersion((string)$currentVersion);
             $this->page->SetTargetVersion(Configuration::VERSION);
             $this->page->ShowUpgradeOptions(true);
         } else {
             $this->page->ShowUpToDate(true);
-            $this->page->ShowInstallOptions(false);
-            $this->page->ShowUpgradeOptions(false);
-            $this->page->SetShowDatabasePrompt(false);
-            $this->page->SetShowPasswordPrompt(false);
-            $this->page->SetInstallPasswordMissing(false);
+            $this->HideEveryPrompt();
         }
+    }
+
+    /**
+     * For a state that leaves nothing to enter or to log in for.
+     */
+    private function HideEveryPrompt(): void
+    {
+        $this->page->ShowInstallOptions(false);
+        $this->page->ShowUpgradeOptions(false);
+        $this->page->SetShowDatabasePrompt(false);
+        $this->page->SetShowPasswordPrompt(false);
+        $this->page->SetInstallPasswordMissing(false);
     }
 
     private function CheckIfScriptUrlMayBeWrong()
