@@ -41,10 +41,17 @@ interface IManageResourceGroupsPage extends IActionPage
     public function GetTargetNodeId(): ?int;
 
     public function GetPreviousNodeId(): ?string;
+
+    /**
+     * Reports that the requested change was not stored.
+     */
+    public function SetActionFailed(): void;
 }
 
 class ManageResourceGroupsPage extends ActionPage implements IManageResourceGroupsPage
 {
+    private const int HTTP_INTERNAL_SERVER_ERROR = 500;
+
     protected ManageResourceGroupsPresenter $_presenter;
 
     public function __construct()
@@ -137,5 +144,12 @@ class ManageResourceGroupsPage extends ActionPage implements IManageResourceGrou
         $previousId = $this->GetQuerystring(QueryStringKeys::PREVIOUS_ID);
 
         return is_string($previousId) ? $previousId : null;
+    }
+
+    public function SetActionFailed(): void
+    {
+        // A non-2xx status makes jQuery report the request as failed, so the
+        // page shows that the change was not saved.
+        http_response_code(self::HTTP_INTERNAL_SERVER_ERROR);
     }
 }
