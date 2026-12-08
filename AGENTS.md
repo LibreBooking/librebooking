@@ -596,7 +596,7 @@ Templates use Smarty syntax:
 - Variables: `{$variableName}`
 - Conditionals: `{if $condition}...{/if}`
 - Loops: `{foreach $items as $item}...{/foreach}`
-- Functions: `{translate key="some.key"}`
+- Functions: `{translate key="FirstName"}`
 
 Templates are cached in `/tpl_c/` - this directory is auto-generated.
 
@@ -655,13 +655,19 @@ adding new Moment.js usage or ad hoc date parsing.
 
 ### Localization
 
-- Translation files in `/lang/{language_code}/`
-- Each language has separate files for different sections
-- Use `translate` function in templates
-- Keys use dot notation: `section.subsection.key`
-- Per-language string overrides are supported via
-  `config/lang-overrides.example.php`; prefer that path for deployment-specific
-  wording instead of editing tracked language files.
+- UI strings live in `lang/{language_code}.php` (for example
+  `lang/en_us.php`), one `$strings['Key'] = '...';` line per entry in
+  `_LoadStrings()`
+- Keys are flat PascalCase names, such as `FirstNameRequired`
+- Email templates live in `lang/{language_code}/*.tpl`
+- Use the `translate` function in templates: `{translate key="FirstName"}`
+- Every other language extends `en_us`, most of them through `en_gb`, so a
+  key missing from a translation falls back to English
+- When adding or changing a translation entry or email template, `en_us` is
+  required. Also add it in French (`fr_fr`), German (`de_de`) and Spanish
+  (`es`) as a minimum. Other languages are optional.
+- Deployment-specific wording goes in `config/lang-overrides.php` (copy
+  `config/lang-overrides.example.php`) instead of the tracked language files.
 
 ## Known Issues and Workarounds
 
