@@ -528,18 +528,53 @@ span.searchclear-label {
   color: var(--primary);
 }
 
-.resource-draggable {
-  cursor: move;
-  border: solid 1px transparent;
-  padding: 3px;
+.resource-list-items {
+  max-height: 50vh;
 }
 
-.resource-draggable:hover {
-  border: dotted 1px #666;
+@media (width >= 768px) {
+  .resource-list-items {
+    max-height: 420px;
+  }
 }
 
-.drop-resource {
-  background-color: #fffcd3;
+@media (pointer: coarse) {
+  #group-tree .group-menu .btn,
+  #group-tree .remove-resource {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+  }
+}
+
+.group-resources-body {
+  height: min(28rem, 60vh);
+}
+
+.group-resources-list {
+  grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+}
+
+.group-resources-list label {
+  cursor: pointer;
+}
+
+.group-resources-list label:hover {
+  background-color: var(--bs-tertiary-bg);
+}
+
+#group-tree .jqtree-element {
+  cursor: default;
+}
+
+#group-tree li:not(.group-resource) > .jqtree-element:hover {
+  background-color: var(--bs-tertiary-bg);
+}
+
+#group-tree li:not(.group-resource) > .jqtree-element > .jqtree-title {
+  color: var(--primary);
 }
 
 .jqtree-tree a,
@@ -556,10 +591,6 @@ span.searchclear-label {
 
 ul.jqtree-tree .group-resource .jqtree-title {
   color: #111111;
-}
-
-#manage-resource-groups-container {
-  max-width: 700px;
 }
 
 .availability-highlighter {

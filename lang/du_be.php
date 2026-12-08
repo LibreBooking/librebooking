@@ -231,6 +231,17 @@ class du_be extends en_gb
         $strings['AddParticipants'] = 'Voeg deelnemers toe';
         $strings['InviteOthers'] = 'Nodig anderen uit';
         $strings['AddResources'] = 'Voeg bron toe';
+        $strings['ResourceGroupPurpose'] = 'Brongroepen ordenen de bronnen in een boom, zodat ze makkelijker te vinden zijn: gebruikers kunnen het rooster en de kalender per groep filteren en in één keer een hele groep aan een reservering toevoegen. Groepen veranderen niet wie een bron kan zien of reserveren, en bronnen die in geen enkele groep zitten, kunnen nog steeds gereserveerd worden: de lijst met bronnen markeert ze met “%s”.';
+        $strings['ResourceGroupHelp1'] = 'Gebruik de bewerkknop naast de naam van een brongroep voor meer acties.';
+        $strings['ResourceGroupHelp2'] = 'Om bronnen aan een groep toe te voegen of eruit te verwijderen, gebruik je de optie om bronnen toe te voegen in het bewerkmenu van de groep.';
+        $strings['ResourceGroupHelp3'] = 'Om een groep in een andere groep te plaatsen, gebruik je de optie verplaatsen in het bewerkmenu van de groep.';
+        $strings['SearchResources'] = 'Bronnen zoeken';
+        $strings['NotInAnyGroup'] = 'In geen enkele groep';
+        $strings['Selected'] = 'Geselecteerd';
+        $strings['NotSelected'] = 'Niet geselecteerd';
+        $strings['TopLevelGroup'] = 'Hoogste niveau';
+        $strings['ResourceGroupSaveError'] = 'De wijziging kon niet worden opgeslagen. Laad de pagina opnieuw om de brongroepen te zien zoals ze zijn opgeslagen.';
+        $strings['Refresh'] = 'Vernieuwen';
         $strings['AddAccessories'] = 'Voeg hulpmiddel toe';
         $strings['Accessory'] = 'Hulpmiddel';
         $strings['QuantityRequested'] = 'Hoeveelheid vereist';

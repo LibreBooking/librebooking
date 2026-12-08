@@ -231,6 +231,17 @@ class ca extends en_gb
         $strings['AddParticipants'] = 'Afegir Participants';
         $strings['InviteOthers'] = 'Convidar A Altres';
         $strings['AddResources'] = 'Afegir Recursos';
+        $strings['ResourceGroupPurpose'] = 'Els grups de recursos organitzen els recursos en un arbre perquè siguin més fàcils de trobar: els usuaris poden filtrar la planificació i el calendari per grup, i afegir un grup sencer a una reserva d’una vegada. Els grups no canvien qui pot veure o reservar un recurs, i els recursos que no són a cap grup es poden reservar igualment: la llista de recursos els marca amb «%s».';
+        $strings['ResourceGroupHelp1'] = 'Utilitzeu el botó d’editar al costat del nom d’un grup de recursos per veure més accions.';
+        $strings['ResourceGroupHelp2'] = 'Per afegir recursos a un grup o treure’ls, utilitzeu l’opció d’afegir recursos del menú d’editar del grup.';
+        $strings['ResourceGroupHelp3'] = 'Per posar un grup dins d’un altre, utilitzeu l’opció de moure del menú d’editar del grup.';
+        $strings['SearchResources'] = 'Cerca recursos';
+        $strings['NotInAnyGroup'] = 'Sense grup';
+        $strings['Selected'] = 'Seleccionats';
+        $strings['NotSelected'] = 'No seleccionats';
+        $strings['TopLevelGroup'] = 'Primer nivell';
+        $strings['ResourceGroupSaveError'] = 'No s’ha pogut desar el canvi. Torna a carregar la pàgina per veure els grups de recursos tal com estan desats.';
+        $strings['Refresh'] = 'Actualitza';
         $strings['AddAccessories'] = 'Afegir Accesoris';
         $strings['Accessory'] = 'Accesori';
         $strings['QuantityRequested'] = 'Quantitat Requerida';
