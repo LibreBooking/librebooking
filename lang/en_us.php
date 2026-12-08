@@ -854,6 +854,7 @@ class en_us extends Language
         $strings['ErrorCode'] = 'Error Code:';
         $strings['ErrorText'] = 'Error Text:';
         $strings['InstallationSuccess'] = 'Installation completed successfully!';
+        $strings['SampleDataIncomplete'] = 'LibreBooking is installed, but the sample data did not load completely. Some sample records, including the sample accounts, may exist. You can use the installation as it is, or drop the database and install again to get all of the sample data.';
         $strings['RegisterAdminUser'] = 'Register your admin user. This is required if you did not import the sample data. Ensure that $conf[\'settings\'][\'allow.self.registration\'] = \'true\' in your %s file.';
         $strings['LoginWithSampleAccounts'] = 'If you imported the sample data, you can log in with admin/password for admin user or user/password for basic user.';
         $strings['InstalledVersion'] = 'You are now running version %s of LibreBooking';

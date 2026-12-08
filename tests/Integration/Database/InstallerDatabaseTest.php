@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use LibreBooking\Database\SchemaVersion;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 require_once(__DIR__ . '/DatabaseTestCase.php');
 require_once(ROOT_DIR . 'Presenters/Install/Installer.php');
@@ -24,6 +25,12 @@ class InstallerDatabaseTest extends DatabaseTestCase
     private const SAFE_NAME_PATTERN = '/^[A-Za-z0-9_]+$/D';
     private const ACCESS_DENIED_TO_DATABASE = 1044;
     private const VERSION_BELOW_MINIMUM = '2.7';
+    private const FIRST_UPGRADE = '2.9';
+    private const SECOND_UPGRADE = '3.0';
+    private const UPGRADE_WITHIN_A_FRESH_INSTALL = '2.5';
+    private const NOT_SQL = 'THIS IS NOT SQL;';
+    private const BOOKED_2_8_2_SCRIPTS = __DIR__ . '/fixtures/booked-2.8.2';
+    private const FIXTURE_ATTRIBUTE_LABEL = 'Kept by the upgrade';
     private const PARTIAL_TABLE = 'partly_installed';
     private const STAGING_SUFFIX_BYTES = 8;
     private const STAGING_DIRECTORY_MODE = 0777;
@@ -272,19 +279,346 @@ class InstallerDatabaseTest extends DatabaseTestCase
 
     public function testUpgradeFromTheMinimumVersionAppliesEveryNewerVersion(): void
     {
-        $this->installIntoTheInstallDatabase();
+        $this->installAtTheMinimumVersion();
         $schema = $this->tableDefinitions(databaseName: $this->installDbName);
-        $this->execute(sql: sprintf(
-            'DELETE FROM `%s`.`dbversion` WHERE `version_number` > %s',
-            $this->installDbName,
-            SchemaVersion::MINIMUM_UPGRADABLE
-        ));
 
         $results = $this->installer()->Upgrade();
 
         $this->assertAllSuccessful(results: $results);
         $this->assertInstalledAtNewestVersion();
         $this->assertSame($schema, $this->tableDefinitions(databaseName: $this->installDbName));
+    }
+
+    public function testUpgradeStopsAtAFailedSchemaScript(): void
+    {
+        $this->installAtTheMinimumVersion();
+        $schemaDir = $this->stageSchemaCopy();
+        file_put_contents(filename: $schemaDir . '/upgrades/' . self::SECOND_UPGRADE . '/schema.sql', data: self::NOT_SQL);
+
+        $results = $this->installer(schemaDir: $schemaDir)->Upgrade();
+
+        $this->assertStoppedAtTheFailedScript(results: $results, script: self::SECOND_UPGRADE . '/schema.sql');
+        $this->assertSame(
+            (float)self::FIRST_UPGRADE,
+            $this->newestRecordedVersion(),
+            'Neither the failed version nor a later one may be recorded'
+        );
+    }
+
+    public function testADataScriptThatFailsAfterItsVersionInsertRecordsNoVersion(): void
+    {
+        $this->installAtTheMinimumVersion();
+        $schemaDir = $this->stageSchemaCopy();
+        file_put_contents(
+            filename: $schemaDir . '/upgrades/' . self::FIRST_UPGRADE . '/data.sql',
+            data: "\n" . self::NOT_SQL,
+            flags: FILE_APPEND,
+        );
+
+        $results = $this->installer(schemaDir: $schemaDir)->Upgrade();
+
+        $this->assertStoppedAtTheFailedScript(results: $results, script: self::FIRST_UPGRADE . '/data.sql');
+        $this->assertSame(SchemaVersion::MINIMUM_UPGRADABLE, $this->newestRecordedVersion());
+    }
+
+    public function testADataScriptRunsNoStatementWhenItsTransactionCannotStart(): void
+    {
+        $this->installAtTheMinimumVersion();
+        $installer = new InstallerWithBrokenTransactions(
+            user: $this->dbUser,
+            password: $this->dbPassword,
+            transactionStarts: false,
+            transactionCommits: true,
+        );
+
+        $results = $installer->Upgrade();
+
+        $this->assertStoppedAtTheFailedScript(results: $results, script: self::FIRST_UPGRADE . '/data.sql');
+        $this->assertStringContainsString('could not be started', $this->textOfFailedScript(results: $results));
+        $this->assertSame(SchemaVersion::MINIMUM_UPGRADABLE, $this->newestRecordedVersion());
+    }
+
+    public function testADataScriptThatCannotBeCommittedIsAFailure(): void
+    {
+        $this->installAtTheMinimumVersion();
+        $installer = new InstallerWithBrokenTransactions(
+            user: $this->dbUser,
+            password: $this->dbPassword,
+            transactionStarts: true,
+            transactionCommits: false,
+        );
+
+        $results = $installer->Upgrade();
+
+        $this->assertStoppedAtTheFailedScript(results: $results, script: self::FIRST_UPGRADE . '/data.sql');
+        $this->assertStringContainsString('did not confirm the commit', $this->textOfFailedScript(results: $results));
+        $this->assertSame(SchemaVersion::MINIMUM_UPGRADABLE, $this->newestRecordedVersion());
+    }
+
+    public function testFreshInstallStopsAtAFailedUpgradeScript(): void
+    {
+        $this->dropInstallDatabase();
+        $this->configureInstaller(databaseName: $this->installDbName);
+        $schemaDir = $this->stageSchemaCopy();
+        file_put_contents(
+            filename: $schemaDir . '/upgrades/' . self::UPGRADE_WITHIN_A_FRESH_INSTALL . '/schema.sql',
+            data: self::NOT_SQL,
+        );
+
+        $results = $this->installer(schemaDir: $schemaDir)->InstallFresh(
+            should_create_db: true,
+            should_create_user: false,
+            should_create_sample_data: true,
+        );
+
+        $this->assertInstallationStopped(results: $results, cause: 'an upgrade script failed');
+        $rows = $this->tableRowCounts(databaseName: $this->installDbName);
+        $this->assertSame(0, $rows['user_statuses'], 'The initial data must not be loaded');
+        $this->assertSame(0, $rows['users'], 'The sample data must not be loaded');
+        $this->assertUpgradeRefused(installer: $this->installer(), reason: 'cannot be determined');
+    }
+
+    /**
+     * Both layouts record schema versions before the initial data is loaded.
+     */
+    #[DataProvider('installLayouts')]
+    public function testFreshInstallStopsAndKeepsNoInitialDataWhenItCannotBeLoaded(bool $packaged): void
+    {
+        $this->dropInstallDatabase();
+        $this->configureInstaller(databaseName: $this->installDbName);
+        $schemaDir = $packaged ? $this->stagePackagedSchema() : $this->stageSchemaCopy();
+        file_put_contents(filename: $schemaDir . '/create-data.sql', data: "\n" . self::NOT_SQL, flags: FILE_APPEND);
+
+        $results = $this->installer(schemaDir: $schemaDir)->InstallFresh(
+            should_create_db: true,
+            should_create_user: false,
+            should_create_sample_data: true,
+        );
+
+        $this->assertInstallationStopped(results: $results, cause: 'the initial data could not be loaded');
+        $rows = $this->tableRowCounts(databaseName: $this->installDbName);
+        $this->assertSame(0, $rows['user_statuses'], 'Rows inserted before the failure must be rolled back');
+        $this->assertSame(0, $rows['users'], 'The sample data must not be loaded');
+        $this->assertNoVersionIsRecordedAndTheUpgradeIsRefused();
+    }
+
+    #[DataProvider('installLayouts')]
+    public function testFreshInstallStopsWhenTheInitialDataScriptIsMissing(bool $packaged): void
+    {
+        $this->dropInstallDatabase();
+        $this->configureInstaller(databaseName: $this->installDbName);
+        $schemaDir = $packaged ? $this->stagePackagedSchema() : $this->stageSchemaCopy();
+        unlink(filename: $schemaDir . '/create-data.sql');
+
+        $results = $this->installer(schemaDir: $schemaDir)->InstallFresh(
+            should_create_db: true,
+            should_create_user: false,
+            should_create_sample_data: false,
+        );
+
+        $this->assertInstallationStopped(results: $results, cause: 'the initial data could not be loaded');
+        $this->assertStringContainsString(
+            $schemaDir . '/create-data.sql is missing or cannot be read',
+            $this->textOfFailedScript(results: $results)
+        );
+        $this->assertNoVersionIsRecordedAndTheUpgradeIsRefused();
+    }
+
+    public function testFreshInstallRecordsNoVersionWhenItEndsWithAnException(): void
+    {
+        $this->dropInstallDatabase();
+        $this->configureInstaller(databaseName: $this->installDbName);
+        $installer = new InstallerThatFailsUnexpectedly(user: $this->dbUser, password: $this->dbPassword);
+
+        try {
+            $installer->InstallFresh(
+                should_create_db: true,
+                should_create_user: false,
+                should_create_sample_data: false,
+            );
+            $this->fail('The exception must reach the caller');
+        } catch (RuntimeException $exception) {
+            $this->assertSame(InstallerThatFailsUnexpectedly::MESSAGE, $exception->getMessage());
+        }
+
+        $this->assertNoVersionIsRecordedAndTheUpgradeIsRefused();
+    }
+
+    private function assertNoVersionIsRecordedAndTheUpgradeIsRefused(): void
+    {
+        $this->assertSame(
+            0,
+            $this->tableRowCounts(databaseName: $this->installDbName)['dbversion'],
+            'An unfinished installation must not record a schema version'
+        );
+        $this->assertUpgradeRefused(installer: $this->installer(), reason: 'cannot be determined');
+    }
+
+    /**
+     * @return array<string, array{bool}>
+     */
+    public static function installLayouts(): array
+    {
+        return [
+            'source checkout' => [false],
+            'release package' => [true],
+        ];
+    }
+
+    public function testFreshInstallSucceedsWhenOnlyTheSampleDataFails(): void
+    {
+        $this->dropInstallDatabase();
+        $this->configureInstaller(databaseName: $this->installDbName);
+        $schemaDir = $this->stageSchemaCopy();
+        file_put_contents(filename: $schemaDir . '/sample-data-utf8.sql', data: self::NOT_SQL);
+
+        $results = $this->installer(schemaDir: $schemaDir)->InstallFresh(
+            should_create_db: true,
+            should_create_user: false,
+            should_create_sample_data: true,
+            should_create_large_sample_data: true,
+        );
+
+        $failed = $this->failedResults(results: $results);
+        $this->assertCount(2, $failed, 'The sample data and the large sample data that depends on it');
+        foreach ($failed as $result) {
+            $this->assertTrue($result->IsOptional(), $result->taskName . ' must not fail the installation');
+        }
+        $this->assertStringContainsString('sample-data-large-utf8.sql', (string)$failed[1]->taskName);
+        $this->assertStringContainsString('Not run', (string)$failed[1]->sqlErrorText);
+        $this->assertInstalledAtNewestVersion();
+        $this->assertGreaterThan(0, $this->tableRowCounts(databaseName: $this->installDbName)['user_statuses']);
+    }
+
+    /**
+     * Upgrades a database as Booked Scheduler 2.8.2 created it. The scripts
+     * up to 2.8 are unchanged since that release, apart from whitespace and
+     * the 2.8 schema script, which was edited in November 2022. The fixture
+     * holds that script as tag 2.8.2 has it.
+     */
+    public function testUpgradesADatabaseCreatedByBookedScheduler282(): void
+    {
+        $this->installBookedScheduler282();
+        $database = '`' . $this->installDbName . '`';
+        $this->execute(sql: "UPDATE $database.`payment_configuration` SET `credit_cost` = 12.5, `credit_currency` = 'EUR'");
+        $this->execute(sql: sprintf(
+            'INSERT INTO %s.`custom_attributes` (`display_label`, `display_type`, `attribute_category`, `is_required`)'
+                . " VALUES ('%s', 1, 1, 0)",
+            $database,
+            self::FIXTURE_ATTRIBUTE_LABEL
+        ));
+        $paymentSetting = "SELECT `credit_cost`, `credit_currency` FROM $database.`payment_configuration`";
+        $paymentBefore = $this->rows(sql: $paymentSetting);
+        $this->assertCount(1, $paymentBefore);
+
+        $results = $this->installer()->Upgrade();
+
+        $this->assertAllSuccessful(results: $results);
+        $this->assertInstalledAtNewestVersion();
+        $this->assertSame($paymentBefore, $this->rows(sql: $paymentSetting));
+        $this->assertSame(
+            self::FIXTURE_ATTRIBUTE_LABEL,
+            $this->scalar(sql: "SELECT `display_label` FROM $database.`custom_attributes`")
+        );
+    }
+
+    /**
+     * Leaves the install database at schema 2.8 with the tables Booked
+     * Scheduler 2.8.2 had.
+     */
+    private function installBookedScheduler282(): void
+    {
+        $this->dropInstallDatabase();
+        $this->configureInstaller(databaseName: $this->installDbName);
+        $schemaDir = $this->stageSchemaCopy();
+        foreach (glob(pattern: $schemaDir . '/upgrades/*', flags: GLOB_ONLYDIR) as $upgradeDir) {
+            if ((float)basename(path: $upgradeDir) > SchemaVersion::MINIMUM_UPGRADABLE) {
+                $this->removeDirectory(dir: $upgradeDir);
+            }
+        }
+        $historicalScript = '/upgrades/' . SchemaVersion::MINIMUM_UPGRADABLE . '/schema.sql';
+        copy(from: self::BOOKED_2_8_2_SCRIPTS . $historicalScript, to: $schemaDir . $historicalScript);
+
+        $results = $this->installer(schemaDir: $schemaDir)->InstallFresh(
+            should_create_db: true,
+            should_create_user: false,
+            should_create_sample_data: false,
+        );
+
+        $this->assertAllSuccessful(results: $results);
+        $this->assertSame(SchemaVersion::MINIMUM_UPGRADABLE, $this->newestRecordedVersion());
+        $paymentColumns = array_column(
+            array: $this->rows(sql: 'SHOW COLUMNS FROM `' . $this->installDbName . '`.`payment_configuration`'),
+            column_key: 'Field',
+        );
+        $this->assertContains('payment_configuration_id', $paymentColumns, 'The fixture must have the table as Booked had it');
+        $this->assertNotContains('credit_count', $paymentColumns, 'The fixture must have the table as Booked had it');
+    }
+
+    /**
+     * Installs the current schema and then removes the record of every
+     * version above the minimum, so that an upgrade applies those again.
+     */
+    private function installAtTheMinimumVersion(): void
+    {
+        $this->installIntoTheInstallDatabase();
+        $this->execute(sql: sprintf(
+            'DELETE FROM `%s`.`dbversion` WHERE `version_number` > %s',
+            $this->installDbName,
+            SchemaVersion::MINIMUM_UPGRADABLE
+        ));
+    }
+
+    private function newestRecordedVersion(): float
+    {
+        return (float)$this->scalar(sql: 'SELECT MAX(`version_number`) FROM `' . $this->installDbName . '`.`dbversion`');
+    }
+
+    /**
+     * @param InstallationResult[] $results
+     * @return InstallationResult[]
+     */
+    private function failedResults(array $results): array
+    {
+        return array_values(array: array_filter(
+            array: $results,
+            callback: static fn (InstallationResult $result): bool => !$result->WasSuccessful(),
+        ));
+    }
+
+    /**
+     * @param InstallationResult[] $results
+     */
+    private function textOfFailedScript(array $results): string
+    {
+        return (string)$this->failedResults(results: $results)[0]->sqlErrorText;
+    }
+
+    /**
+     * Asserts that the given script is the only one that failed and that the
+     * upgrade ran nothing after it.
+     *
+     * @param InstallationResult[] $results
+     */
+    private function assertStoppedAtTheFailedScript(array $results, string $script): void
+    {
+        $failed = $this->failedResults(results: $results);
+        $this->assertCount(2, $failed, 'The failed script and the explanation that the upgrade stopped');
+        $this->assertStringEndsWith('/upgrades/' . $script, (string)$failed[0]->taskName);
+        $this->assertSame($failed, array_slice(array: $results, offset: -2), 'Nothing may run after the failed script');
+        $this->assertStringContainsString('nothing was run after it', (string)$failed[1]->sqlErrorText);
+    }
+
+    /**
+     * @param InstallationResult[] $results
+     */
+    private function assertInstallationStopped(array $results, string $cause): void
+    {
+        $failed = $this->failedResults(results: $results);
+        $this->assertCount(2, $failed, 'The failed script and the explanation that the installation stopped');
+        $this->assertSame($failed, array_slice(array: $results, offset: -2), 'Nothing may run after the failed script');
+        $this->assertFalse($failed[1]->IsOptional());
+        $this->assertStringContainsString($cause, (string)$failed[1]->sqlErrorText);
     }
 
     private function installIntoTheInstallDatabase(): void
@@ -551,5 +885,70 @@ class InstallerDatabaseTest extends DatabaseTestCase
             }
         }
         rmdir(directory: $dir);
+    }
+}
+
+/**
+ * An installer that throws when it reaches the initial data, after the
+ * upgrade scripts have recorded their versions.
+ */
+class InstallerThatFailsUnexpectedly extends Installer
+{
+    public const MESSAGE = 'The installer was made to fail.';
+    private const INITIAL_DATA_SCRIPT = 'create-data.sql';
+
+    protected function ExecuteScript(
+        string $hostname,
+        string $database_name,
+        string $db_user,
+        string $db_password,
+        MySqlScript $script,
+        bool $inTransaction = false,
+    ): InstallationResult {
+        if (basename(path: $script->Name()) === self::INITIAL_DATA_SCRIPT) {
+            throw new RuntimeException(message: self::MESSAGE);
+        }
+
+        return parent::ExecuteScript(
+            hostname: $hostname,
+            database_name: $database_name,
+            db_user: $db_user,
+            db_password: $db_password,
+            script: $script,
+            inTransaction: $inTransaction,
+        );
+    }
+}
+
+/**
+ * An installer whose transactions can be made to fail at the start or at the
+ * commit. Neither can be provoked with a statement in a script.
+ */
+class InstallerWithBrokenTransactions extends Installer
+{
+    public function __construct(
+        string $user,
+        string $password,
+        private readonly bool $transactionStarts,
+        private readonly bool $transactionCommits,
+    ) {
+        parent::__construct(user: $user, password: $password);
+    }
+
+    protected function BeginTransaction(mysqli $link): bool
+    {
+        return $this->transactionStarts && parent::BeginTransaction(link: $link);
+    }
+
+    protected function CommitTransaction(mysqli $link): bool
+    {
+        if ($this->transactionCommits) {
+            return parent::CommitTransaction(link: $link);
+        }
+
+        // A commit that fails keeps nothing.
+        mysqli_rollback(mysql: $link);
+
+        return false;
     }
 }

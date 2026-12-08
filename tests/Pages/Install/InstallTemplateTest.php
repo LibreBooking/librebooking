@@ -45,6 +45,27 @@ class InstallTemplateTest extends TestBase
         $this->assertCount(1, $xpath->query(expression: '//button[@name="run_upgrade"]'));
     }
 
+    public function testASuccessfulInstallWithIncompleteSampleDataShowsTheWarning(): void
+    {
+        $xpath = $this->render(variables: ['InstallCompletedSuccessfully' => true, 'SampleDataIncomplete' => true]);
+
+        $this->assertSame('SampleDataIncomplete', $this->textOf(xpath: $xpath, id: 'sampleDataIncomplete'));
+    }
+
+    public function testASuccessfulInstallShowsNoSampleDataWarning(): void
+    {
+        $xpath = $this->render(variables: ['InstallCompletedSuccessfully' => true, 'SampleDataIncomplete' => false]);
+
+        $this->assertCount(0, $xpath->query(expression: '//*[@id="sampleDataIncomplete"]'));
+    }
+
+    public function testAFailedInstallShowsNoSampleDataWarning(): void
+    {
+        $xpath = $this->render(variables: ['InstallFailed' => true, 'SampleDataIncomplete' => true]);
+
+        $this->assertCount(0, $xpath->query(expression: '//*[@id="sampleDataIncomplete"]'));
+    }
+
     private function assertNothingToSubmit(DOMXPath $xpath): void
     {
         $this->assertCount(0, $xpath->query(expression: '//input'));
