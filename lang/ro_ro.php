@@ -232,6 +232,17 @@ class ro_ro extends en_gb
         $strings['AddParticipants'] = 'Adauga Participanti';
         $strings['InviteOthers'] = 'Invita Altii';
         $strings['AddResources'] = 'Adauga resurse';
+        $strings['ResourceGroupPurpose'] = 'Grupurile de săli organizează sălile într-un arbore, ca să fie mai ușor de găsit: utilizatorii pot filtra programul și calendarul după grup și pot adăuga dintr-odată un grup întreg la o rezervare. Grupurile nu schimbă cine poate vedea sau rezerva o sală, iar sălile care nu sunt în niciun grup pot fi rezervate în continuare: lista sălilor le marchează cu „%s”.';
+        $strings['ResourceGroupHelp1'] = 'Folosiți butonul de editare de lângă numele unui grup de săli pentru acțiuni suplimentare.';
+        $strings['ResourceGroupHelp2'] = 'Pentru a adăuga săli într-un grup sau a le scoate din el, folosiți opțiunea de adăugare a sălilor din meniul de editare al grupului.';
+        $strings['ResourceGroupHelp3'] = 'Pentru a pune un grup în interiorul altui grup, folosiți opțiunea de mutare din meniul de editare al grupului.';
+        $strings['SearchResources'] = 'Caută săli';
+        $strings['NotInAnyGroup'] = 'În niciun grup';
+        $strings['Selected'] = 'Selectate';
+        $strings['NotSelected'] = 'Neselectate';
+        $strings['TopLevelGroup'] = 'Nivel superior';
+        $strings['ResourceGroupSaveError'] = 'Modificarea nu a putut fi salvată. Reîncărcați pagina pentru a vedea grupurile de săli așa cum sunt salvate.';
+        $strings['Refresh'] = 'Reîmprospătează';
         $strings['AddAccessories'] = 'Adauga Accesorii';
         $strings['Accessory'] = 'Accesorii';
         $strings['QuantityRequested'] = 'Cantitate\' Solicitata';

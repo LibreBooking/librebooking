@@ -274,6 +274,17 @@ class zh_cn extends en_us
         $strings['AddParticipants'] = '添加';
         $strings['InviteOthers'] = '邀请他人';
         $strings['AddResources'] = '添加资源';
+        $strings['ResourceGroupPurpose'] = '资源群组将资源整理成树状结构，便于查找：用户可以按群组筛选日程和日历，也可以一次将整个群组加入预约。群组不会改变谁可以查看或预约某个资源；不属于任何群组的资源仍可预约，资源列表会将其标记为“%s”。';
+        $strings['ResourceGroupHelp1'] = '使用资源群组名称旁的编辑按钮执行更多操作。';
+        $strings['ResourceGroupHelp2'] = '要向群组添加资源或从群组移除资源，请使用群组编辑菜单中的添加资源选项。';
+        $strings['ResourceGroupHelp3'] = '要将群组放入另一个群组，请使用群组编辑菜单中的移动选项。';
+        $strings['SearchResources'] = '搜寻资源';
+        $strings['NotInAnyGroup'] = '不在任何群组中';
+        $strings['Selected'] = '已选择';
+        $strings['NotSelected'] = '未选择';
+        $strings['TopLevelGroup'] = '顶层';
+        $strings['ResourceGroupSaveError'] = '无法保存更改。请重新加载页面，以查看已保存的资源群组。';
+        $strings['Refresh'] = '刷新';
         $strings['AddAccessories'] = '添加设备/附件';
         $strings['Accessory'] = '附件';
         $strings['QuantityRequested'] = '请求数';

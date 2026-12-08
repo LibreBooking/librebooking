@@ -240,23 +240,47 @@ Status option from the top right menu within Manage Resources.
 Resource Groups
 ~~~~~~~~~~~~~~~
 
-Resource Groups are a simple way to organize and filter resources. When a
-booking is being created, the user will have an option to book all resources
-in a group. If resources in a group are assigned to different schedules then
-only the resources which share a schedule will be booked together.
+Resource groups organize resources into a tree so they are easier to find.
+They are used in these places:
 
-If using resource groups, each resource must be assigned to at least one
-group. Due to the group hierarchy, unassigned resources will not be able to
-be reserved.
+- The schedule and the calendar can be filtered by group.
+- When a reservation is being created or updated, the user can add a whole
+  group at once. Only the resources in the group that belong to the
+  reservation's schedule are added.
+- In Manage Resources, each resource shows the groups it belongs to, which
+  can also be changed there or set with the "resource groups" column of the
+  CSV import.
+- The API can list the group tree and filter resources by group (see
+  :doc:`API`).
 
-Drag and drop resource groups to reorganize.
+Groups do not change who can see or book a resource: that is controlled by
+resource permissions. A resource can belong to several groups, and a group can
+contain subgroups. Resources that are not in any group can still be reserved.
+The schedule and the reservation page list every resource under the "All"
+group at the top of their resource tree, but ungrouped resources do not appear
+when a user filters by one of your groups. Manage Resource Groups marks them as
+"Not in any group".
 
-Right click a resource group name for additional actions.
+Resource groups are managed by clicking the Resource Groups option from the
+top right menu within Manage Resources. The page has two parts:
 
-Drag and drop resources to add them to groups.
+- The group tree. Use the "Add a new group" field above it to add a top level
+  group. Each group shows how many resources it contains, including those in
+  its subgroups, and has an edit button that opens a menu with these actions:
 
-Resource groups can be added, updated, and removed by clicking the Resource
-Groups option from the top right menu within Manage Resources.
+  - Add Resources opens a dialog that lists every resource with a checkbox.
+    Check a resource to add it to the group and clear it to remove it. The
+    dialog has a search field and can show all resources, only the selected
+    ones or only those not selected.
+  - Add Group adds a subgroup.
+  - Rename changes the group name.
+  - Move places the group inside another group, or at the top level.
+  - Delete removes the group and its subgroups. The resources themselves are
+    not deleted.
+
+- The resource list. It shows the groups each resource belongs to and marks
+  the resources that are not in any group. Use its search field to find a
+  resource by name.
 
 Resource Types
 ~~~~~~~~~~~~~~

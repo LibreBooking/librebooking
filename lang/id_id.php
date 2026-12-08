@@ -230,6 +230,17 @@ class id_id extends en_gb
         $strings['AddParticipants'] = 'Tambah Partisipan';
         $strings['InviteOthers'] = 'Undang Yang Lain';
         $strings['AddResources'] = 'Tambah Resource';
+        $strings['ResourceGroupPurpose'] = 'Grup resource menyusun resource dalam bentuk pohon agar lebih mudah ditemukan: pengguna dapat memfilter jadwal dan kalender berdasarkan grup, serta menambahkan seluruh grup ke reservasi sekaligus. Grup tidak mengubah siapa yang dapat melihat atau memesan resource, dan resource yang tidak berada di grup mana pun tetap dapat dipesan: daftar resource menandainya dengan “%s”.';
+        $strings['ResourceGroupHelp1'] = 'Gunakan tombol edit di samping nama grup resource untuk tindakan lainnya.';
+        $strings['ResourceGroupHelp2'] = 'Untuk menambahkan resource ke grup atau menghapusnya dari grup, gunakan opsi tambah resource di menu edit grup.';
+        $strings['ResourceGroupHelp3'] = 'Untuk menempatkan grup di dalam grup lain, gunakan opsi pindahkan di menu edit grup.';
+        $strings['SearchResources'] = 'Cari resource';
+        $strings['NotInAnyGroup'] = 'Tidak ada di grup mana pun';
+        $strings['Selected'] = 'Dipilih';
+        $strings['NotSelected'] = 'Tidak dipilih';
+        $strings['TopLevelGroup'] = 'Tingkat teratas';
+        $strings['ResourceGroupSaveError'] = 'Perubahan tidak dapat disimpan. Muat ulang halaman untuk melihat grup resource sebagaimana tersimpan.';
+        $strings['Refresh'] = 'Muat ulang';
         $strings['AddAccessories'] = 'Tambah Aksesoris';
         $strings['Accessory'] = 'Aksesoris';
         $strings['QuantityRequested'] = 'Jumlah Diminta';

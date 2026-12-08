@@ -271,6 +271,17 @@ class zh_tw extends en_us
         $strings['AddParticipants'] = '添加';
         $strings['InviteOthers'] = '邀請他人';
         $strings['AddResources'] = '添加資源';
+        $strings['ResourceGroupPurpose'] = '資源群組會將資源整理成樹狀結構，方便尋找：使用者可以依群組篩選排程與行事曆，也可以一次將整個群組加入預約。群組不會改變誰可以檢視或預約某項資源；不屬於任何群組的資源仍可預約，資源列表會將其標示為「%s」。';
+        $strings['ResourceGroupHelp1'] = '使用資源群組名稱旁的編輯按鈕執行更多操作。';
+        $strings['ResourceGroupHelp2'] = '若要將資源添加到群組或從群組移除，請使用群組編輯選單中的添加資源選項。';
+        $strings['ResourceGroupHelp3'] = '若要將群組放入另一個群組，請使用群組編輯選單中的移動選項。';
+        $strings['SearchResources'] = '搜尋資源';
+        $strings['NotInAnyGroup'] = '不在任何群組中';
+        $strings['Selected'] = '已選取';
+        $strings['NotSelected'] = '未選取';
+        $strings['TopLevelGroup'] = '最上層';
+        $strings['ResourceGroupSaveError'] = '無法儲存變更。請重新載入頁面，以檢視已儲存的資源群組。';
+        $strings['Refresh'] = '重新整理';
         $strings['AddAccessories'] = '添加設備/附件';
         $strings['Accessory'] = '附件';
         $strings['QuantityRequested'] = '請求數';
