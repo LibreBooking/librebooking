@@ -720,6 +720,29 @@ Database
 After the application files have been upgraded you will need to upgrade
 the database.
 
+This release upgrades a database from schema version 2.8 or later. That is
+the schema of Booked Scheduler 2.8.2 (June 2020) and later, and every
+LibreBooking release uses it or a later one. The schema version is separate
+from the LibreBooking release number; `Manual Database Upgrade`_ shows how to
+read it.
+
+The automatic upgrade runs nothing when the schema version is older than
+2.8, or when it cannot be read because the ``dbversion`` table is missing or
+empty. What to do depends on which of the two it is:
+
+-  **The schema version is older than 2.8.** First upgrade the database with
+   LibreBooking 8.0 and then with this release. If an earlier upgrade of that
+   database is known to have stopped part-way, restore it from a backup
+   before you start: LibreBooking 8.0 can record a half-applied upgrade to
+   schema 2.2 as complete.
+-  **The** ``dbversion`` **table is missing or empty.** Do not run an upgrade
+   with any release, including LibreBooking 8.0. Without the table an older
+   release treats the database as schema 2.0 and runs every upgrade script
+   again, and some of those scripts drop and recreate tables. Restore the
+   ``dbversion`` table from a backup. If there is no backup, work out the
+   schema version by comparing the tables with the upgrade scripts before
+   you enter it by hand.
+
 Automatical Database Upgrade
 ''''''''''''''''''''''''''''
 
@@ -732,7 +755,7 @@ Manual Database Upgrade
 '''''''''''''''''''''''
 
 The upgrade scripts are located in ``librebooking/database_schema/upgrades/``,
-with one subdirectory per database schema version (``2.1``, ``2.2``, and so
+with one subdirectory per database schema version (``2.9``, ``3.0``, and so
 on). The schema version is separate from the LibreBooking release number.
 
 To find the schema version of your database, run:
@@ -741,15 +764,9 @@ To find the schema version of your database, run:
 
    SELECT MAX(version_number) FROM dbversion;
 
-Two very old installations need care when reading the result:
-
--  If the ``dbversion`` table does not exist, the database is at version 2.0.
--  If the query returns 2.1 but a ``custom_attributes`` table already exists,
-   the database is really at version 2.2. The original 2.2 upgrade did not
-   record its version number. Do **not** import the 2.2 scripts again: they
-   drop and recreate the custom attribute tables, which deletes their data.
-   Use the automatic upgrade instead, which detects this case, or start from
-   version 2.3.
+If the result is lower than 2.8, or the ``dbversion`` table is missing or
+empty, do not import any script. The two cases need different handling, which
+is described under `Database`_ above.
 
 Import the scripts for every version higher than that one, in ascending
 version order (we recommend `adminer <https://www.adminer.org/>`__ for this).
@@ -760,17 +777,17 @@ Which files to import depends on how you obtained LibreBooking:
 -  **Source checkout (git):** there is no ``upgrade.sql``. Import
    ``schema.sql`` first and then ``data.sql`` from each version subdirectory.
 
-For example, if your database is at version 2.0 and the scripts go up to 2.2,
+For example, if your database is at version 2.8 and the scripts go up to 3.0,
 a release package needs
-``librebooking/database_schema/upgrades/2.1/upgrade.sql`` and then
-``librebooking/database_schema/upgrades/2.2/upgrade.sql``. From a source
-checkout, import ``upgrades/2.1/schema.sql``, ``upgrades/2.1/data.sql``,
-``upgrades/2.2/schema.sql`` and ``upgrades/2.2/data.sql``, in that order.
+``librebooking/database_schema/upgrades/2.9/upgrade.sql`` and then
+``librebooking/database_schema/upgrades/3.0/upgrade.sql``. From a source
+checkout, import ``upgrades/2.9/schema.sql``, ``upgrades/2.9/data.sql``,
+``upgrades/3.0/schema.sql`` and ``upgrades/3.0/data.sql``, in that order.
 
 .. warning::
    Back up your database first, and only import versions that have not been
-   applied yet. Most upgrade scripts are not safe to run twice, and some of
-   the older ones drop and recreate tables.
+   applied yet. The scripts for version 2.8 and older are not safe to run
+   twice, and some of them drop and recreate tables.
 
 Migrating from version 1.2
 ~~~~~~~~~~~~~~~~~~~~~~~~~~

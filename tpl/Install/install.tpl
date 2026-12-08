@@ -34,6 +34,18 @@
 						</div>
 					{/if}
 
+					{if $ShowSchemaTooOld}
+						<div class="alert alert-danger" id="schemaTooOld">
+							{translate key=SchemaTooOldToUpgrade args=$MinimumSchemaVersion}
+						</div>
+					{/if}
+
+					{if $ShowSchemaVersionUnknown}
+						<div class="alert alert-danger" id="schemaVersionUnknown">
+							{translate key=SchemaVersionUnknown}
+						</div>
+					{/if}
+
 					{if $ShowPasswordPrompt}
 						<div class="form-group">
 							<div>{translate key=ProvideInstallPassword}</div>

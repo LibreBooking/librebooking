@@ -1,5 +1,9 @@
 <?php
 
+use LibreBooking\Database\SchemaVersionReading;
+use LibreBooking\Database\SchemaVersionState;
+use LibreBooking\Database\SchemaVersion;
+
 class Installer
 {
     private const LOCK_NAME_PREFIX = 'lb_install_';
@@ -188,7 +192,7 @@ class Installer
         // Read on the installer's own connection: the credentials in
         // config.php must never decide which upgrade scripts run.
         $currentVersion = mysqli_select_db(mysql: $link, database: $database_name)
-            ? $this->ReadVersion(link: $link)
+            ? $this->ReadFreshInstallVersion(link: $link)
             : false;
         $upgradeResults = $this->ApplyUpgrades(currentVersion: $currentVersion);
 
@@ -376,11 +380,125 @@ class Installer
     }
 
     /**
+     * Upgrades an installed database. The schema version is read once, with
+     * the credentials that also run the scripts, and no script runs unless
+     * that read returned a version this release upgrades from.
+     *
      * @return array|InstallationResult[]
      */
     public function Upgrade()
     {
-        return $this->ApplyUpgrades(currentVersion: $this->GetVersion());
+        $installedSchema = $this->ReadSchemaVersionWithCredentials(
+            user: (string)$this->user,
+            password: (string)$this->password,
+        );
+        $currentVersion = $installedSchema->upgradableVersion();
+        if ($currentVersion === null) {
+            return [$this->UpgradeRefusal(installedSchema: $installedSchema)];
+        }
+
+        return $this->ApplyUpgrades(currentVersion: $currentVersion);
+    }
+
+    /**
+     * Reads the recorded schema version for display on the install page.
+     * The page decides what to offer before any credentials are entered, so
+     * this uses the application's own from the config file. The upgrade
+     * itself never relies on this read.
+     */
+    public function ReadSchemaVersionWithConfiguredCredentials(): SchemaVersionReading
+    {
+        $config = Configuration::Instance();
+
+        return $this->ReadSchemaVersionWithCredentials(
+            user: (string)$config->GetKey(ConfigKeys::DATABASE_USER),
+            password: (string)$config->GetKey(ConfigKeys::DATABASE_PASSWORD),
+        );
+    }
+
+    /**
+     * Reads the recorded schema version without guessing and without
+     * changing anything in the database.
+     */
+    protected function ReadSchemaVersionWithCredentials(string $user, string $password): SchemaVersionReading
+    {
+        $config = Configuration::Instance();
+        $hostname = (string)$config->GetKey(ConfigKeys::DATABASE_HOSTSPEC);
+        $databaseName = (string)$config->GetKey(ConfigKeys::DATABASE_NAME);
+
+        $link = $this->Connect(hostSpec: $hostname, user: $user, password: $password);
+        if ($link === null) {
+            return SchemaVersionReading::without(state: SchemaVersionState::Unreadable);
+        }
+
+        try {
+            return $this->ReadSchemaVersionOn(link: $link, databaseName: $databaseName);
+        } finally {
+            mysqli_close(mysql: $link);
+        }
+    }
+
+    private function ReadSchemaVersionOn(mysqli $link, string $databaseName): SchemaVersionReading
+    {
+        $escapedName = mysqli_real_escape_string(mysql: $link, string: $databaseName);
+        $tablesInDatabase = "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = '$escapedName'";
+
+        $tableCount = $this->FetchCount(link: $link, sql: $tablesInDatabase);
+        if ($tableCount === null) {
+            return SchemaVersionReading::without(state: SchemaVersionState::Unreadable);
+        }
+        if ($tableCount === 0) {
+            return SchemaVersionReading::without(state: SchemaVersionState::NoTables);
+        }
+
+        // Looked up instead of inferred from a failed query, which could have failed for another reason.
+        $versionTableCount = $this->FetchCount(link: $link, sql: $tablesInDatabase . " AND TABLE_NAME = 'dbversion'");
+        if ($versionTableCount === null) {
+            return SchemaVersionReading::without(state: SchemaVersionState::Unreadable);
+        }
+        if ($versionTableCount === 0) {
+            return SchemaVersionReading::without(state: SchemaVersionState::VersionTableMissing);
+        }
+
+        $quotedName = '`' . str_replace(search: '`', replace: '``', subject: $databaseName) . '`';
+        $queryResult = @mysqli_query(mysql: $link, query: "SELECT MAX(`version_number`) FROM $quotedName.`dbversion`");
+        if (!$queryResult instanceof mysqli_result) {
+            return SchemaVersionReading::without(state: SchemaVersionState::Unreadable);
+        }
+
+        $row = mysqli_fetch_row(result: $queryResult);
+        if (!is_array(value: $row)) {
+            return SchemaVersionReading::without(state: SchemaVersionState::Unreadable);
+        }
+        if ($row[0] === null) {
+            return SchemaVersionReading::without(state: SchemaVersionState::VersionTableEmpty);
+        }
+
+        return SchemaVersionReading::recorded(version: (float)$row[0]);
+    }
+
+    private function UpgradeRefusal(SchemaVersionReading $installedSchema): InstallationResult
+    {
+        $databaseName = (string)Configuration::Instance()->GetKey(ConfigKeys::DATABASE_NAME);
+        $minimum = SchemaVersion::MINIMUM_UPGRADABLE;
+
+        $reason = match ($installedSchema->state) {
+            SchemaVersionState::Unreadable => "The schema version of database $databaseName could not be read. "
+                . 'Check the configured host and the entered username and password.',
+            SchemaVersionState::NoTables => "Database $databaseName does not exist or contains no tables. "
+                . 'Run the installation instead.',
+            SchemaVersionState::VersionTableMissing,
+            SchemaVersionState::VersionTableEmpty => "The schema version of database $databaseName cannot be determined, "
+                . 'because its dbversion table is missing or empty.',
+            SchemaVersionState::Recorded => "Database $databaseName is at schema version {$installedSchema->version}. "
+                . "This release upgrades from schema version $minimum or later. "
+                . 'Upgrade the database with LibreBooking 8.0 first.',
+        };
+
+        return $this->Failure(
+            taskName: "Checking the schema version of database $databaseName",
+            message: $reason . ' No upgrade was run and nothing was changed.',
+        );
     }
 
     /**
@@ -495,38 +613,13 @@ class Installer
     }
 
     /**
-     * Returns the installed database version, or false when the database
-     * cannot be reached or is not installed.
+     * Tells a fresh installation which upgrades its new tables still need,
+     * on a connection that has the database selected. The guessed values
+     * stand for the two states the create script leaves behind: no dbversion
+     * table in a source checkout, an empty one in a release package. Only a
+     * fresh installation may rely on them.
      */
-    public function GetVersion(): float|string|false
-    {
-        // if dbversion table does not exist or version in db is less than current
-
-        $config = Configuration::Instance();
-        $hostname = $config->GetKey(ConfigKeys::DATABASE_HOSTSPEC);
-        $database_name = $config->GetKey(ConfigKeys::DATABASE_NAME);
-        $database_user = $config->GetKey(ConfigKeys::DATABASE_USER);
-        $database_password = $config->GetKey(ConfigKeys::DATABASE_PASSWORD);
-
-        $link = $this->Connect(hostSpec: $hostname, user: $database_user, password: $database_password);
-        if ($link === null) {
-            return false;
-        }
-
-        $select_db_result = mysqli_select_db($link, $database_name);
-        if (!$select_db_result) {
-            return false;
-        }
-
-        // The version is read with the application's own credentials here
-        // because the install page shows it before any others are entered.
-        return $this->ReadVersion(link: $link);
-    }
-
-    /**
-     * Reads the version on a connection that has the database selected.
-     */
-    private function ReadVersion(mysqli $link): float|string|false
+    private function ReadFreshInstallVersion(mysqli $link): float|string|false
     {
         $select_table_result = mysqli_query($link, 'select * from layouts');
 
@@ -542,21 +635,7 @@ class Installer
         }
 
         if ($row = mysqli_fetch_assoc($result)) {
-            $versionNumber = $row['version_number'];
-
-            if ($versionNumber == 2.1) {
-                // bug in 2.2 upgrade did not insert version number, check for table instead
-
-                $getCustomAttributes = 'SELECT * FROM custom_attributes';
-                $customAttributesResults = mysqli_query($link, $getCustomAttributes);
-
-                if ($customAttributesResults) {
-                    mysqli_query($link, "insert into dbversion values('2.2', now())");
-                    return 2.2;
-                }
-            }
-
-            return $versionNumber;
+            return $row['version_number'];
         }
 
         return 2.8; //returns the current db version being installed

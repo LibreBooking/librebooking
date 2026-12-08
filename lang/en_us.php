@@ -846,6 +846,8 @@ class en_us extends Language
         $strings['RunInstallation'] = 'Run Installation';
         $strings['UpgradeNotice'] = 'You are upgrading from version <b>%s</b> to version <b>%s</b>';
         $strings['RunUpgrade'] = 'Run Upgrade';
+        $strings['SchemaTooOldToUpgrade'] = 'This database is too old to upgrade with this release, which upgrades from database schema version %s or later. Upgrade the database with LibreBooking 8.0 first, then return to this page.';
+        $strings['SchemaVersionUnknown'] = 'The database contains tables, but its schema version cannot be determined, so no upgrade is offered.';
         $strings['Executing'] = 'Executing';
         $strings['StatementFailed'] = 'Failed. Details:';
         $strings['SQLStatement'] = 'SQL Statement:';
