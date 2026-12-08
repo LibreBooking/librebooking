@@ -40,6 +40,7 @@ class ManageResourceGroupsPresenterTest extends TestBase
         $this->resourceRepository
                 ->expects($this->once())
         ->method('GetResourceGroups')
+        ->with($this->anything(), $this->anything(), $this->isTrue())
         ->willReturn($groupTree);
 
         $this->resourceRepository

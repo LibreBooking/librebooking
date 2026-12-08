@@ -98,9 +98,12 @@ interface IResourceRepository
     /**
      * @param int|null $scheduleId
      * @param IResourceFilter|null $resourceFilter
+     * @param bool $includeHidden true to also place hidden resources in their groups, for administration.
+     *                            Only applies when loading all schedules; a specific schedule never
+     *                            includes hidden resources.
      * @return ResourceGroupTree
      */
-    public function GetResourceGroups($scheduleId = null, $resourceFilter = null);
+    public function GetResourceGroups($scheduleId = null, $resourceFilter = null, bool $includeHidden = false);
 
     /**
      * @param int $userId

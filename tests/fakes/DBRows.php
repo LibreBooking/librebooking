@@ -509,13 +509,13 @@ class ResourceGroupAssignmentRow
         return $this->rows;
     }
 
-    public function With($resourceId, $resourceName, $groupId)
+    public function With($resourceId, $resourceName, $groupId, $statusId = ResourceStatus::AVAILABLE)
     {
         $this->rows[] = [
             ColumnNames::RESOURCE_GROUP_ID => $groupId,
             ColumnNames::RESOURCE_NAME => $resourceName,
             ColumnNames::RESOURCE_ID => $resourceId,
-            ColumnNames::RESOURCE_STATUS_ID => ResourceStatus::AVAILABLE,
+            ColumnNames::RESOURCE_STATUS_ID => $statusId,
         ];
 
         return $this;
