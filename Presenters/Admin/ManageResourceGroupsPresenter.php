@@ -46,7 +46,8 @@ class ManageResourceGroupsPresenter extends ActionPresenter
 
     public function PageLoad()
     {
-        $this->page->BindResourceGroups($this->resourceRepository->GetResourceGroups());
+        // The resource list includes hidden resources, so the tree must show their groups too.
+        $this->page->BindResourceGroups($this->resourceRepository->GetResourceGroups(includeHidden: true));
         $this->page->BindResources($this->resourceRepository->GetResourceList());
     }
 

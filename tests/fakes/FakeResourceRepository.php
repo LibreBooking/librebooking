@@ -129,7 +129,7 @@ class FakeResourceRepository implements IResourceRepository
         return [];
     }
 
-    public function GetResourceGroups($scheduleId = null, $resourceFilter = null)
+    public function GetResourceGroups($scheduleId = null, $resourceFilter = null, bool $includeHidden = false)
     {
         throw new LogicException('GetResourceGroups() not implemented in FakeResourceRepository');
     }

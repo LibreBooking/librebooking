@@ -381,8 +381,11 @@ class ResourceRepository implements IResourceRepository
         return $accessories;
     }
 
-    public function GetResourceGroups($scheduleId = ResourceRepository::ALL_SCHEDULES, $resourceFilter = null)
-    {
+    public function GetResourceGroups(
+        $scheduleId = ResourceRepository::ALL_SCHEDULES,
+        $resourceFilter = null,
+        bool $includeHidden = false
+    ) {
         if (empty($scheduleId)) {
             $scheduleId = ResourceRepository::ALL_SCHEDULES;
         }
@@ -427,7 +430,7 @@ class ResourceRepository implements IResourceRepository
         }
 
         while ($row = $resources->GetRow()) {
-            if ($row[ColumnNames::RESOURCE_STATUS_ID] == ResourceStatus::HIDDEN) {
+            if (!$includeHidden && $row[ColumnNames::RESOURCE_STATUS_ID] == ResourceStatus::HIDDEN) {
                 continue;
             }
             $resourceId = $row[ColumnNames::RESOURCE_ID];
