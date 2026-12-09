@@ -810,7 +810,7 @@ class fr_fr extends en_gb
         $strings['PopulateLargeExampleData'] = 'Importer également un grand jeu de données d\'exemple. Ajoute plus d\'utilisateurs, de ressources, de groupes et de réservations pour des tests réalistes';
         $strings['DataWipeWarning'] = 'Attention: cela va effacer toutes les données existantes';
         $strings['RunInstallation'] = 'Effectuer l\'installation';
-        $strings['UpgradeNotice'] = 'Vous effectuez une mise à jour de la version <b>%s</b> vers la version <b>%s</b>';
+        $strings['SchemaVersions'] = 'LibreBooking %s nécessite la version <b>%s</b> du schéma de base de données. Cette base de données est à la version <b>%s</b> du schéma.';
         $strings['RunUpgrade'] = 'Effectuer la mise à jour';
         $strings['SchemaTooOldToUpgrade'] = 'Cette base de données est trop ancienne pour être mise à jour avec cette version, qui prend en charge la mise à jour à partir de la version %s du schéma de base de données. Mettez d\'abord la base de données à jour avec LibreBooking 8.0, puis revenez sur cette page.';
         $strings['SchemaVersionUnknown'] = 'La base de données contient des tables, mais la version de son schéma ne peut pas être déterminée ; aucune mise à jour n\'est donc proposée.';
@@ -823,7 +823,7 @@ class fr_fr extends en_gb
         $strings['SampleDataIncomplete'] = 'LibreBooking est installé, mais les exemples de données n\'ont pas été entièrement chargés. Certains exemples de données, dont les comptes d\'exemple, peuvent exister. Vous pouvez utiliser l\'installation telle quelle, ou supprimer la base de données et recommencer l\'installation pour obtenir tous les exemples de données.';
         $strings['RegisterAdminUser'] = 'Enregistrer votre compte administrateur. Ceci est obligatoire si vous n\'avez pas importé les exemples de données. Vérifiez que $conf[\'settings\'][\'allow.self.registration\'] = \'true\' dans votre fichier %s.';
         $strings['LoginWithSampleAccounts'] = 'Si vous avez importé les exemples de données, vous pouvez vous connecter avec admin/password pour être administrateur ou avec user/password pour un simple compte utilisateur.';
-        $strings['InstalledVersion'] = 'Vous utilisez à présent la version %s de LibreBooking';
+        $strings['DatabaseUpgraded'] = 'La base de données est à présent à la version %s du schéma.';
         $strings['InstallUpgradeConfig'] = 'Il est recommandé de mettre à jour votre fichier de configuration';
         $strings['InstallationFailure'] = 'Il y a des problèmes avec l\'installation. Veuillez les corriger et réessayer.';
         $strings['ConfigureApplication'] = 'Configurer LibreBooking';

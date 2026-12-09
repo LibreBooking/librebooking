@@ -436,7 +436,6 @@ class id_id extends en_gb
         $strings['PopulateExampleData'] = 'Impor data contoh. Buat akun admin: admin/password dan pengguna akun: user/password';
         $strings['DataWipeWarning'] = 'Peringatan: Akan menghapus semua data yang ada';
         $strings['RunInstallation'] = 'Jalankan Pemasangan';
-        $strings['UpgradeNotice'] = 'Anda mengupgrade dari versi <b>%s</b> ke versi <b>%s</b>';
         $strings['RunUpgrade'] = 'Jalankan Upgrade';
         $strings['Executing'] = 'Laksanakan';
         $strings['StatementFailed'] = 'Gagal. Keterangan:';
@@ -446,7 +445,6 @@ class id_id extends en_gb
         $strings['InstallationSuccess'] = 'Pemasangan berhasil!';
         $strings['RegisterAdminUser'] = 'Daftar pengguna admin Anda. Dibutuhkan jika Anda tidak ingin impor contoh data. Pastikan $conf[\'settings\'][\'allow.self.registration\'] = \'true\' dalam file %s .';
         $strings['LoginWithSampleAccounts'] = 'Jika Anda impor contoh data, Anda bisa masuk dengan admin/password untuk pengguna admin atau user/password untuk pengguna dasar.';
-        $strings['InstalledVersion'] = 'Anda sekarang menjalankan versi %s dari LibreBooking';
         $strings['InstallUpgradeConfig'] = 'Direkomendasikan untuk mengupgrade file config Anda';
         $strings['InstallationFailure'] = 'Ada masalah dengan instalasi. Mohon perbaik dan ulangi pemasangan.';
         $strings['ConfigureApplication'] = 'Pengaturan LibreBooking';

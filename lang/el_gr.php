@@ -808,7 +808,6 @@ class el_gr extends en_gb
         $strings['PopulateExampleData'] = 'Εισαγωγή δοκιμαστικών δεδομένων. Δημιουργεί διαχειριστικό λογαριασμό: admin/password και λογαριασμό χρήστη: user/password';
         $strings['DataWipeWarning'] = 'Προσοχή: Αυτό θα διαγράψει τυχόν υπάρχοντα δεδομένα';
         $strings['RunInstallation'] = 'Εκτέλεση της εγκατάστασης';
-        $strings['UpgradeNotice'] = 'Κάνετε αναβάθμιση από την έκδοση <b>%s</b> στην έκδοση <b>%s</b>';
         $strings['RunUpgrade'] = 'Εκτέλεση Αναβάθμισης';
         $strings['Executing'] = 'Εκτέλεση';
         $strings['StatementFailed'] = 'Απέτυχε. Λεπτομέρειες:';
@@ -818,7 +817,6 @@ class el_gr extends en_gb
         $strings['InstallationSuccess'] = 'Η εγκατάσταση ολοκληρώθηκε με επιτυχία!';
         $strings['RegisterAdminUser'] = 'Κάντε εγγραφή για τον διαχειριστή. Αυτό απαιτείται αν δεν κάνατε εισαγωγή των δοκιμαστικών δεδομένων. Βεβαιωθείτε ότι το είναι $conf[\'settings\'][\'allow.self.registration\'] = \'true\' στο αρχείο %s.';
         $strings['LoginWithSampleAccounts'] = 'Αν κάνατε εισαγωγή των δοκιμαστικών δεδομένων, κάνετε είσοδο με τα στοιχεία χρήστη admin/password για το διαχειριστή ή user/password για τον απλό χρήστη.';
-        $strings['InstalledVersion'] = 'Εκτελείτε τώρα την έκδοση %s του LibreBooking';
         $strings['InstallUpgradeConfig'] = 'Προτείνεται να αναβαθμίσετε το αρχείο ρυθμίσεών σας';
         $strings['InstallationFailure'] = 'Υπάρχουν προβλήματα με την εγκατάσταση. Παρακαλούμε διορθώστε τα και ξαναδοκιμάστε την εγκατάσταση.';
         $strings['ConfigureApplication'] = 'Παραμετροποίηση του LibreBooking';

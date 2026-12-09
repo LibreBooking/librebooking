@@ -13,12 +13,13 @@ require_once(ROOT_DIR . 'Pages/Install/InstallPage.php');
 class InstallPresenterTest extends TestBase
 {
     private const VERSION_BELOW_MINIMUM = 2.7;
-    private const VERSION_NEWER_THAN_ANY_RELEASE = 9999.0;
+    private const VERSION_NEWER_THAN_REQUIRED = SchemaVersion::REQUIRED + 1.0;
     private const RECORDED_PAGE_METHODS = [
         'SetInstallPasswordMissing',
         'SetShowPasswordPrompt',
         'SetShowDatabasePrompt',
         'SetCurrentVersion',
+        'SetTargetVersion',
         'ShowUpgradeOptions',
         'ShowInstallOptions',
         'ShowUpToDate',
@@ -134,21 +135,42 @@ class InstallPresenterTest extends TestBase
         );
 
         $this->assertSame([true], $shown['ShowUpgradeOptions']);
-        $this->assertSame([(string)SchemaVersion::MINIMUM_UPGRADABLE], $shown['SetCurrentVersion']);
+        $this->assertSame([SchemaVersion::label(version: SchemaVersion::MINIMUM_UPGRADABLE)], $shown['SetCurrentVersion']);
+        $this->assertSame([SchemaVersion::label(version: SchemaVersion::REQUIRED)], $shown['SetTargetVersion']);
         $this->assertSame([true], $shown['SetShowDatabasePrompt']);
         $this->assertArrayNotHasKey('ShowInstallOptions', $shown);
         $this->assertArrayNotHasKey('ShowSchemaTooOld', $shown);
+        $this->assertArrayNotHasKey('ShowUpToDate', $shown);
     }
 
-    public function testReportsAnUpToDateDatabase(): void
+    /**
+     * The schema version is independent of the application version, which is
+     * the larger number. A database at the required schema version needs no
+     * upgrade.
+     */
+    #[DataProvider('currentSchemaVersions')]
+    public function testReportsAnUpToDateDatabase(float $recorded): void
     {
         $shown = $this->loadPageFor(
-            installedSchema: SchemaVersionReading::recorded(version: self::VERSION_NEWER_THAN_ANY_RELEASE),
+            installedSchema: SchemaVersionReading::recorded(version: $recorded),
             authenticated: true,
         );
 
         $this->assertSame([true], $shown['ShowUpToDate']);
+        $this->assertSame([SchemaVersion::label(version: $recorded)], $shown['SetCurrentVersion']);
+        $this->assertSame([SchemaVersion::label(version: SchemaVersion::REQUIRED)], $shown['SetTargetVersion']);
         $this->assertNothingIsOffered(shown: $shown);
+    }
+
+    /**
+     * @return array<string, array{float}>
+     */
+    public static function currentSchemaVersions(): array
+    {
+        return [
+            'the required version' => [SchemaVersion::REQUIRED],
+            'a newer version' => [self::VERSION_NEWER_THAN_REQUIRED],
+        ];
     }
 
     public function testUpgradeSubmissionLeavesTheVersionCheckToTheInstaller(): void
@@ -160,7 +182,9 @@ class InstallPresenterTest extends TestBase
 
         $page = $this->createMock(IInstallPage::class);
         $page->method('RunningUpgrade')->willReturn(true);
-        $page->expects($this->once())->method('SetUpgradeResults')->with($results, Configuration::VERSION);
+        $page->expects($this->once())
+            ->method('SetUpgradeResults')
+            ->with($results, SchemaVersion::label(version: SchemaVersion::REQUIRED));
 
         $guard = $this->createStub(InstallSecurityGuard::class);
         $guard->method('IsAuthenticated')->willReturn(true);

@@ -13,6 +13,16 @@ class InstallTemplateTest extends TestBase
     private const TEMPLATE = 'tpl/Install/install.tpl';
     private const FORM = '/<form class="register".*?<\/form>/s';
     private const MINIMUM_VERSION = '2.8';
+    private const APPLICATION_VERSION = '8.0.0';
+    private const REQUIRED_VERSION = '4.1';
+    private const FOUND_VERSION = '4.0';
+    private const VERSIONS = [
+        'Version' => self::APPLICATION_VERSION,
+        'TargetVersion' => self::REQUIRED_VERSION,
+        'CurrentVersion' => self::FOUND_VERSION,
+    ];
+    // FakeResources appends the arguments to the key
+    private const VERSIONS_MESSAGE = 'SchemaVersions' . self::APPLICATION_VERSION . ',' . self::REQUIRED_VERSION . ',' . self::FOUND_VERSION;
 
     public function testASchemaThatIsTooOldShowsItsMessageAndNothingToSubmit(): void
     {
@@ -43,6 +53,29 @@ class InstallTemplateTest extends TestBase
         $this->assertCount(0, $xpath->query(expression: '//*[@id="schemaTooOld"]'));
         $this->assertCount(0, $xpath->query(expression: '//*[@id="schemaVersionUnknown"]'));
         $this->assertCount(1, $xpath->query(expression: '//button[@name="run_upgrade"]'));
+    }
+
+    public function testAnUpgradeNamesTheApplicationVersionAndBothSchemaVersions(): void
+    {
+        $xpath = $this->render(variables: self::VERSIONS + ['ShowDatabasePrompt' => true, 'ShowUpgradeOptions' => true]);
+
+        $this->assertSame(self::VERSIONS_MESSAGE, $this->textOf(xpath: $xpath, id: 'schemaVersionsToUpgrade'));
+        $this->assertCount(0, $xpath->query(expression: '//*[@id="schemaVersionsUpToDate"]'));
+    }
+
+    public function testAnUpToDateDatabaseNamesTheApplicationVersionAndBothSchemaVersions(): void
+    {
+        $xpath = $this->render(variables: self::VERSIONS + ['ShowUpToDateMessage' => true]);
+
+        $this->assertSame(self::VERSIONS_MESSAGE, $this->textOf(xpath: $xpath, id: 'schemaVersionsUpToDate'));
+        $this->assertNothingToSubmit(xpath: $xpath);
+    }
+
+    public function testASuccessfulUpgradeNamesTheSchemaVersionOfTheDatabase(): void
+    {
+        $xpath = $this->render(variables: self::VERSIONS + ['UpgradeCompletedSuccessfully' => true]);
+
+        $this->assertSame('DatabaseUpgraded' . self::REQUIRED_VERSION, $this->textOf(xpath: $xpath, id: 'databaseUpgraded'));
     }
 
     public function testASuccessfulInstallWithIncompleteSampleDataShowsTheWarning(): void

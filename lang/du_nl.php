@@ -775,7 +775,6 @@ class du_nl extends en_gb
         $strings['PopulateExampleData'] = 'Import voorbeeld data. Maak administrator account: admin/password en gebruiker account: user/password';
         $strings['DataWipeWarning'] = 'Let op: Dit zal alle bestaande data verwijderen';
         $strings['RunInstallation'] = 'Start Installatie';
-        $strings['UpgradeNotice'] = 'Je zal nu upgraden van versie <b>%s</b> naar versie <b>%s</b>';
         $strings['RunUpgrade'] = 'Start Upgrade';
         $strings['Executing'] = 'Uitvoeren';
         $strings['StatementFailed'] = 'Mislukt. Details:';
@@ -785,7 +784,6 @@ class du_nl extends en_gb
         $strings['InstallationSuccess'] = 'Installatie succesvol afgerond!';
         $strings['RegisterAdminUser'] = 'Registreer je administrator account. Dit is noodzakelijk als je de voorbeeld data niet geimporteerd hebt. Zorg ervoor dat $conf[\'settings\'][\'allow.self.registration\'] = \'true\' in je %s bestand.';
         $strings['LoginWithSampleAccounts'] = 'Als je de voorbeeld data geimporteerd hebt, kan je inloggen met admin/password voor de administrator account of user/password voor de standaard gebruiker.';
-        $strings['InstalledVersion'] = 'Je zit nu op versie %s van LibreBooking';
         $strings['InstallUpgradeConfig'] = 'Het is aanbevolen om je config bestand to upgraden';
         $strings['InstallationFailure'] = 'Er waren problemen met de installatie. Graag deze corrigeren en probeer de installatie opnieuw.';
         $strings['ConfigureApplication'] = 'Configureer LibreBooking';

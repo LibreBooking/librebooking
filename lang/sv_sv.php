@@ -834,7 +834,6 @@ class sv_sv extends en_gb
         $strings['PopulateLargeExampleData'] = 'Importera även omfattande exempeldata. Lägger till fler användare, resurser, grupper och bokningar för realistisk testning';
         $strings['DataWipeWarning'] = 'Varning: detta raderar all befintlig data';
         $strings['RunInstallation'] = 'Kör installationen';
-        $strings['UpgradeNotice'] = 'Du uppgraderar från version <b>%s</b> till version <b>%s</b>';
         $strings['RunUpgrade'] = 'Kör uppgraderingen';
         $strings['Executing'] = 'Kör';
         $strings['StatementFailed'] = 'Misslyckades. Detaljer:';
@@ -844,7 +843,6 @@ class sv_sv extends en_gb
         $strings['InstallationSuccess'] = 'Installationen är klar!';
         $strings['RegisterAdminUser'] = 'Registrera din administratörsanvändare. Detta krävs om du inte importerade exempeldata. Kontrollera att $conf[\'settings\'][\'allow.self.registration\'] = \'true\' i filen %s.';
         $strings['LoginWithSampleAccounts'] = 'Om du importerade exempeldata kan du logga in med admin/password som administratör eller user/password som vanlig användare.';
-        $strings['InstalledVersion'] = 'Du kör nu version %s av LibreBooking';
         $strings['InstallUpgradeConfig'] = 'Vi rekommenderar att du uppgraderar din konfigurationsfil';
         $strings['InstallationFailure'] = 'Det uppstod problem under installationen. Åtgärda dem och försök installera igen.';
         $strings['ConfigureApplication'] = 'Konfigurera LibreBooking';

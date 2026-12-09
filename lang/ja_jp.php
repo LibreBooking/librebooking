@@ -793,7 +793,6 @@ class ja_jp extends en_gb
         $strings['PopulateExampleData'] = 'サンプルデータをインポートする。管理者アカウント: admin/password と一般ユーザーアカウント: user/password を作成する。';
         $strings['DataWipeWarning'] = '警告: この操作は全てのデータを削除します。';
         $strings['RunInstallation'] = 'インストールを実行';
-        $strings['UpgradeNotice'] = 'バージョン <b>%s</b> からバージョン <b>%s</b> へアップグレードします。';
         $strings['RunUpgrade'] = 'アップグレードの実行';
         $strings['Executing'] = '実行中';
         $strings['StatementFailed'] = '失敗 詳細:';
@@ -803,7 +802,6 @@ class ja_jp extends en_gb
         $strings['InstallationSuccess'] = 'インストールは無事完了しました！';
         $strings['RegisterAdminUser'] = '管理者アカウントを作成してください。サンプルデータをインポートしていない場合は必須です。 %s 内で $conf[\'settings\'][\'allow.self.registration\'] = \'true\' にしておいてください。';
         $strings['LoginWithSampleAccounts'] = 'サンプルデータをインポートした場合は、admin/password で管理者、user/password で一般ユーザーとしてログインできます。';
-        $strings['InstalledVersion'] = '実行中のphpScheduleItのバージョンは %s です';
         $strings['InstallUpgradeConfig'] = '設定ファイルをアップグレードしてください。';
         $strings['InstallationFailure'] = 'インストール中に問題が発生しました。問題箇所を修正し再度インストールを実行してください。';
         $strings['ConfigureApplication'] = 'phpScheduleItの設定';

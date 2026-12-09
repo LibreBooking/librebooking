@@ -780,7 +780,6 @@ class lt extends en_gb
         $strings['PopulateExampleData'] = 'Įkelti pavyzdinius duomenis. Bus sukurta administratoriaus paskyra: admin/password ir naudotojo paskyra: user/password';
         $strings['DataWipeWarning'] = 'Dėmesio: Bus ištrinta visi esami duomenys';
         $strings['RunInstallation'] = 'Diegti';
-        $strings['UpgradeNotice'] = 'Jūs atnaujinate iš versijos <b>%s</b> į versiją <b>%s</b>';
         $strings['RunUpgrade'] = 'Atnaujinti';
         $strings['Executing'] = 'Vykdoma';
         $strings['StatementFailed'] = 'Nepavyko. Smulkiau:';
@@ -790,7 +789,6 @@ class lt extends en_gb
         $strings['InstallationSuccess'] = 'Diegimas baigtas sėkmingai!';
         $strings['RegisterAdminUser'] = 'Registruokite savo administratoriaus naudotoją. To reikia, jei nepasirinkote įkelti pavyzdinių duomenų. Įsitikinkite, kad eilutė $conf[\'settings\'][\'allow.self.registration\'] = \'true\' yra faile %s .';
         $strings['LoginWithSampleAccounts'] = 'Jei įkėlėte pavyzdinius duomenis, galite jungtis admin/password duomenimis administratoriaus vardu, arba user/password įprasto naudotojo vardu.';
-        $strings['InstalledVersion'] = 'Naudojate LibreBooking %s versiją';
         $strings['InstallUpgradeConfig'] = 'Rekomenduojama atnaujinti nustatymų failą';
         $strings['InstallationFailure'] = 'Diegiant nutiko bėdų. Pataisykite nesklandumus ir bandykite pakartoti diegimą.';
         $strings['ConfigureApplication'] = 'Nustatyti LibreBooking';

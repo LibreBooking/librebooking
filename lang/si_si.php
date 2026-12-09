@@ -486,7 +486,6 @@ class si_si extends en_gb
         $strings['PopulateExampleData'] = 'Uvozi vzorčne podatke. Ustvari se tudi admin račun: admin/password ter uporabniški račun: user/password';
         $strings['DataWipeWarning'] = 'Opozorilo: ta akcija bo zbrisala vse obstoječe podatke';
         $strings['RunInstallation'] = 'Zaženi namestitev';
-        $strings['UpgradeNotice'] = 'Nadgrajujete program z različice <b>%s</b> na različico <b>%s</b>';
         $strings['RunUpgrade'] = 'Zaženi nadgradnjo';
         $strings['Executing'] = 'Se izvaja';
         $strings['StatementFailed'] = 'Odpoved. Podrobnosti:';
@@ -496,7 +495,6 @@ class si_si extends en_gb
         $strings['InstallationSuccess'] = 'Namestitev je bila uspešno zaključena!';
         $strings['RegisterAdminUser'] = 'Registrirajte vašega administratorskega uporabnika (admin). To se zahteva, če niste uvozili vzorčnih podatkov. Poskrbite, da bo $conf[\'settings\'][\'allow.self.registration\'] = \'true\' v vaši datoteki %s.';
         $strings['LoginWithSampleAccounts'] = 'Če ste uvozili vzorčne podatke, se lahko prijavite kot administrator (admin/password) ali kot navaden uporabnik (user/password).';
-        $strings['InstalledVersion'] = 'Trenutno teče različica %s programa LibreBooking';
         $strings['InstallUpgradeConfig'] = 'Priporočamo, da nadgradite vašo konfiguracijsko datoteko';
         $strings['InstallationFailure'] = 'Pri namestitvi je prišlo do napak.  Prosimo, odpravite jih in ponovno poskusite z namestitvijo.';
         $strings['ConfigureApplication'] = 'Konfiguracija programa LibreBooking';

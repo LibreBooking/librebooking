@@ -646,6 +646,10 @@ adding new Moment.js usage or ad hoc date parsing.
 6. Write every statement of a new upgrade so that it is safe to run again.
    After a failure the installer stops, and the whole version is applied
    again by the next upgrade
+7. Number a new schema version `X.Y` with one digit after the point, and set
+   `SchemaVersion::REQUIRED` in `src/Database/SchemaVersion.php` to it. The
+   version is stored as a `DOUBLE`, so `4.10` would be the same version as
+   `4.1`. Schema versions are independent of the application version
 
 ### Configuration Changes
 

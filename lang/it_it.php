@@ -783,7 +783,6 @@ class it_it extends en_gb
         $strings['PopulateExampleData'] = 'Importa dati di esempio. Crea un account per l\'amministratore: admin/password e un account per l\'utente: user/password';
         $strings['DataWipeWarning'] = 'Attenzione: Questo distruggerà ogni dato preesistente';
         $strings['RunInstallation'] = 'Avvia l\'installazione';
-        $strings['UpgradeNotice'] = 'Si sta aggiornando dalla versione <b>%s</b> alla versione <b>%s</b>';
         $strings['RunUpgrade'] = 'Avvia l\'aggiornamento';
         $strings['Executing'] = 'Esecuzione in corso';
         $strings['StatementFailed'] = 'Errore. Dettagli:';
@@ -793,7 +792,6 @@ class it_it extends en_gb
         $strings['InstallationSuccess'] = 'Installazione eseguita con successo!';
         $strings['RegisterAdminUser'] = 'Registra l\'utente amministratore. Questo è necessario se non sono stati importati dati di esempio. Assicurarsi che $conf[\'settings\'][\'allow.self.registration\'] = \'true\' nel file %s.';
         $strings['LoginWithSampleAccounts'] = 'Se sono stati importati dati di esempio, è possibile accedere come amministratore con credenziali: admin/password o come utente con credenziali: user/password.';
-        $strings['InstalledVersion'] = 'Si sta usando la versione %s di LibreBooking';
         $strings['InstallUpgradeConfig'] = 'Si raccomanda di aggiornare il file config';
         $strings['InstallationFailure'] = 'Si sono verificati dei problemi durante l\'installazione. Si prega di correggerli e di riprovare l\'installazione.';
         $strings['ConfigureApplication'] = 'Configura LibreBooking';

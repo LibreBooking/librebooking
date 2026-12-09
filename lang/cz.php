@@ -625,7 +625,6 @@ class cz extends en_us
         $strings['PopulateExampleData'] = 'Importovat vzorová data. Vytvoří administrátorský účet: admin/password a uživatelský účet: user/password';
         $strings['DataWipeWarning'] = 'Varování: Tato akce smaže veškerá data';
         $strings['RunInstallation'] = 'Spustit instalaci';
-        $strings['UpgradeNotice'] = 'Aktualizujete z verze <b>%s</b> na verzi <b>%s</b>';
         $strings['RunUpgrade'] = 'Spustit aktualizaci';
         $strings['Executing'] = 'Provádí se';
         $strings['StatementFailed'] = 'Dotaz selhal. Podrobnosti:';
@@ -635,7 +634,6 @@ class cz extends en_us
         $strings['InstallationSuccess'] = 'Instalace byla úspěšně dokončena!';
         $strings['RegisterAdminUser'] = 'Zaregistrujte si administrátorského uživatele, pokud jste neimportovali vzorová data. Ověřte že $conf[\'settings\'][\'allow.self.registration\'] = \'true\' v souboru %s.';
         $strings['LoginWithSampleAccounts'] = 'Pokud jste importovali vzorová data, přihlašte se s administrátorským pověřením admin/password nebo uživatelským pověřením user/password.';
-        $strings['InstalledVersion'] = 'Nainstalovaná verze LibreBooking je %s';
         $strings['InstallUpgradeConfig'] = 'Doporučujeme aktualizovat váš konfigurační soubor';
         $strings['InstallationFailure'] = 'Vyskytly se problémy během instalace. Prosím opravte je a zkuste instalaci spustit znovu.';
         $strings['ConfigureApplication'] = 'Nastavit LibreBooking';

@@ -657,7 +657,6 @@ class th_th extends en_gb
         $strings['PopulateExampleData'] = 'นำเข้าตัวอย่างข้อมูล สร้างบัญชีผู้ดูแลระบบ: admin/password และบัญชีผู้ใช้: user/password';
         $strings['DataWipeWarning'] = 'ระวัง: การดำเนินการนี้จะลบข้อมูลที่มีอยู่เดิม';
         $strings['RunInstallation'] = 'เริ่มการติดตั้ง';
-        $strings['UpgradeNotice'] = 'คุณกำลังจพอัพเกรดจากเวอร์ชั่น<b>%s</b>  ไปยังเวอร์ชั่น <b>%s</b>';
         $strings['RunUpgrade'] = 'เริ่มการอัพเกรด';
         $strings['Executing'] = 'กำลังดำเนินการ';
         $strings['StatementFailed'] = 'ผิดพลาด รายละเอียด:';
@@ -667,7 +666,6 @@ class th_th extends en_gb
         $strings['InstallationSuccess'] = 'การติดตั้งเสร็จสมบูรณ์!';
         $strings['RegisterAdminUser'] = 'การลงทะเบียนผู้ดูแลระบบนี้ จำเป็นอย่างยิ่งหากคุณไม่ได้นำเข้าข้อมูลตัวอย่าง แต่ทั้งนี้ต้องแน่ใจว่า  $conf[\'settings\'][\'allow.self.registration\'] = \'true\' ในไฟล์ %s .';
         $strings['LoginWithSampleAccounts'] = 'หากคุณนำเข้าข้อมูลตัวอย่างคุณสามารถเข้าสู่ระบบด้วย admin / password สำหรับผู้ใช้ admin หรือ user / password สำหรับผู้ใช้ขั้นพื้นฐาน';
-        $strings['InstalledVersion'] = 'คุณกำลังใช้งาน LibreBooking รุ่น %s';
         $strings['InstallUpgradeConfig'] = 'ขอแนะนำให้อัปเกรดไฟล์คอนฟิกของคุณ';
         $strings['InstallationFailure'] = 'เกิดปัญหากับการติดตั้ง โปรดแก้ไขปัญหาเหล่านี้และลองติดตั้งอีกครั้ง';
         $strings['ConfigureApplication'] = 'การตั้งค่า LibreBooking';
