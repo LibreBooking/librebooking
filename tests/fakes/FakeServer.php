@@ -15,6 +15,8 @@ class FakeServer extends Server
 
     public $_DeletedCookie;
     public $_EndedSession;
+    public int $_SessionIdRenewals = 0;
+    public bool $_SessionIdRenewalFails = false;
 
     /**
      * @var UserSession
@@ -71,6 +73,17 @@ class FakeServer extends Server
     {
         $this->SetSession($name, null);
         $this->_EndedSession = $name;
+    }
+
+    public function EnsureSessionStarted(): void
+    {
+        // Never start a real session in tests.
+    }
+
+    public function RegenerateSessionId(): bool
+    {
+        $this->_SessionIdRenewals++;
+        return !$this->_SessionIdRenewalFails;
     }
 
     public function GetUrl()

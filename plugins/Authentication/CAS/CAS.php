@@ -37,6 +37,9 @@ class CAS extends Authentication implements IAuthentication
         if ($this->options->IsCasDebugOn()) {
             phpCAS::setDebug($this->options->DebugFile());
         }
+        // phpCAS starts the session itself if none is active, without the
+        // cookie parameters (HttpOnly, Secure, path).
+        ServiceLocator::GetServer()->EnsureSessionStarted();
         phpCAS::client(
             $this->options->CasVersion(),
             $this->options->HostName(),
@@ -74,6 +77,12 @@ class CAS extends Authentication implements IAuthentication
         $username = phpCAS::getUser();
         $attributes = phpCAS::getAttributes();
         $this->Synchronize($username, $attributes);
+
+        // With change.session.id, phpCAS already renamed the session to the
+        // ticket for single sign-out; renewing it again would break that.
+        if ($this->options->ChangeSessionId()) {
+            ServiceLocator::GetServer()->MarkSessionIdRenewedBySso();
+        }
 
         return $this->authToDecorate->Login($username, $loginContext);
     }

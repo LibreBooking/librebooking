@@ -375,6 +375,10 @@ class LoginPresenter
      */
     public function GetFacebookUrl()
     {
+        // The SDK picks session storage for its CSRF state when it is created,
+        // so the session must be active before that.
+        ServiceLocator::GetServer()->EnsureSessionStarted();
+
         $facebook_Client = new Facebook\Facebook([
             'app_id' => Configuration::Instance()->GetKey(ConfigKeys::AUTHENTICATION_FACEBOOK_CLIENT_ID),
             'app_secret' => Configuration::Instance()->GetKey(ConfigKeys::AUTHENTICATION_FACEBOOK_CLIENT_SECRET),
@@ -384,12 +388,6 @@ class LoginPresenter
         $helper = $facebook_Client->getRedirectLoginHelper();
 
         $permissions = ['email', 'public_profile']; // Add other permissions as needed
-
-        //The FacebookRedirectLoginHelper makes use of sessions to store a CSRF value.
-        //You need to make sure you have sessions enabled before invoking the getLoginUrl() method.
-        if (!session_id()) {
-            session_start();
-        }
 
         // Build the full redirect URL
         $redirectUri = $this->buildRedirectUri(Configuration::Instance()->GetKey(ConfigKeys::AUTHENTICATION_FACEBOOK_REDIRECT_URI));
