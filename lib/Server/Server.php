@@ -4,6 +4,8 @@ require_once(ROOT_DIR . 'lib/Server/UserSession.php');
 
 class Server
 {
+    public const sessionId = 'booked';
+
     public function __construct()
     {
     }
@@ -36,7 +38,23 @@ class Server
         return null;
     }
 
-    public const sessionId = 'booked';
+    public function GetSession($name)
+    {
+        if (!$this->IsSessionStarted() && PHP_SAPI !== 'cli') {
+            $parts = parse_url(Configuration::Instance()->GetScriptUrl());
+            $path = isset($parts['path']) ? $parts['path'] : '';
+            $seconds = Configuration::Instance()->GetKey(ConfigKeys::INACTIVITY_TIMEOUT, new IntConverter()) * 60;
+            ini_set('session.gc_maxlifetime', $seconds);
+            session_set_cookie_params(0, $path);
+            @session_unset();
+            @session_destroy();
+            @session_start();
+        }
+        if (isset($_SESSION[self::sessionId][$name])) {
+            return $_SESSION[self::sessionId][$name];
+        }
+        return null;
+    }
 
     public function SetSession($name, $value)
     {
@@ -54,22 +72,33 @@ class Server
         $_SESSION[self::sessionId][$name] = $value;
     }
 
-    public function GetSession($name)
+    /**
+     * @return UserSession
+     */
+    public function GetUserSession()
     {
-        if (!$this->IsSessionStarted() && PHP_SAPI !== 'cli') {
-            $parts = parse_url(Configuration::Instance()->GetScriptUrl());
-            $path = isset($parts['path']) ? $parts['path'] : '';
-            $seconds = Configuration::Instance()->GetKey(ConfigKeys::INACTIVITY_TIMEOUT, new IntConverter()) * 60;
-            ini_set('session.gc_maxlifetime', $seconds);
-            session_set_cookie_params(0, $path);
-            @session_unset();
-            @session_destroy();
-            @session_start();
+        $userSession = $this->GetSession(SessionKeys::USER_SESSION);
+
+        if (empty($userSession)) {
+            return new NullUserSession();
         }
-        if (isset($_SESSION[self::sessionId][$name])) {
-            return $_SESSION[self::sessionId][$name];
+
+        if ($userSession instanceof UserSession) {
+            return $userSession;
         }
-        return null;
+
+        // Fail closed for unexpected session payloads instead of coercing them
+        // into authenticated UserSession instances.
+        return new NullUserSession();
+    }
+
+    /**
+     * @param $userSession UserSession
+     * @return void
+     */
+    public function SetUserSession($userSession)
+    {
+        $this->SetSession(SessionKeys::USER_SESSION, $userSession);
     }
 
     public function EndSession($name)
@@ -219,35 +248,6 @@ class Server
         }
 
         return $url;
-    }
-
-    /**
-     * @return UserSession
-     */
-    public function GetUserSession()
-    {
-        $userSession = $this->GetSession(SessionKeys::USER_SESSION);
-
-        if (empty($userSession)) {
-            return new NullUserSession();
-        }
-
-        if ($userSession instanceof UserSession) {
-            return $userSession;
-        }
-
-        // Fail closed for unexpected session payloads instead of coercing them
-        // into authenticated UserSession instances.
-        return new NullUserSession();
-    }
-
-    /**
-     * @param $userSession UserSession
-     * @return void
-     */
-    public function SetUserSession($userSession)
-    {
-        $this->SetSession(SessionKeys::USER_SESSION, $userSession);
     }
 
     /**
