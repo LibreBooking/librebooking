@@ -659,6 +659,18 @@ class SmartyPage extends Smarty
     public function CreateDataTable(array $params, Template $template): string
     {
         $tableId = $params['tableId'];
+        // responsive=true needs the Responsive library: include globalheader.tpl and
+        // javascript-includes.tpl with Responsive=true.
+        // The listHiddenNodes renderer moves the real cell nodes into the expanded child
+        // row. The default renderer (listHidden) rebuilds them from the HTML captured when
+        // the table was created, so inline editors (x-editable, popover editor, flatpickr)
+        // lose their values, event handlers and state, and their ids get duplicated.
+        // A header with the class dtr-no-title passes it to the child row item, whose
+        // label datatable-responsive.js then hides.
+        $responsive = !empty($params['responsive'])
+            ? '"responsive": { details: { renderer: DataTable.Responsive.renderer.listHiddenNodes() } },
+                "columnDefs": [{ targets: "dtr-no-title", className: "dtr-no-title" }],'
+            : '';
         $searchText = $this->Resources->GetString('Filter');
         $NoResultsFoundText = $this->Resources->GetString('NoResultsFound');
         $copyText = $this->Resources->GetString('Copy');
@@ -684,6 +696,7 @@ class SmartyPage extends Smarty
                 "searching": false,
                 "dom": \'<"d-flex justify-content-center flex-wrap"B><"d-flex justify-content-between flex-wrap mt-2"fil>rt<"d-flex justify-content-center"i><"d-flex justify-content-center"p><"clear">\',
                 ' . $pagination . '
+                ' . $responsive . '
                 "language": {
                     search: "' . $searchText . '",
                     info: "' . $infoText . '",

@@ -49,7 +49,9 @@
         {/if}
         {if isset($DataTable) && $DataTable}
             {vendor_css src="datatables/3.0.1/css/dataTables.bootstrap5.min.css"}
-            {vendor_css src="datatables-responsive/4.0.1/css/responsive.bootstrap5.min.css"}
+            {if isset($Responsive) && $Responsive}
+                {vendor_css src="datatables-responsive/4.0.1/css/responsive.bootstrap5.min.css"}
+            {/if}
             {vendor_css src="datatables-buttons/4.0.1/css/buttons.bootstrap5.min.css"}
         {/if}
     {else}
@@ -65,7 +67,9 @@
         {/if}
         {if isset($DataTable) && $DataTable}
             <link href="https://cdn.datatables.net/3.0.1/css/dataTables.bootstrap5.min.css" rel="stylesheet" integrity="sha384-OlHQFPrLwnmeXJfLPQ4jqFbOgPdCIW0hRoNKjPLyIZv7FxVwt3dythZstNHJQRtV" crossorigin="anonymous">
-            <link href="https://cdn.datatables.net/responsive/4.0.1/css/responsive.bootstrap5.min.css" rel="stylesheet" integrity="sha384-IccFVZxMebKzou2YAT+5kHCpRTtvbJKtU1WS6PmGGeO3LvfGhMNgmeDE5k59j9Qk" crossorigin="anonymous">
+            {if isset($Responsive) && $Responsive}
+                <link href="https://cdn.datatables.net/responsive/4.0.1/css/responsive.bootstrap5.min.css" rel="stylesheet" integrity="sha384-IccFVZxMebKzou2YAT+5kHCpRTtvbJKtU1WS6PmGGeO3LvfGhMNgmeDE5k59j9Qk" crossorigin="anonymous">
+            {/if}
             <link href="https://cdn.datatables.net/buttons/4.0.1/css/buttons.bootstrap5.min.css" rel="stylesheet" integrity="sha384-bYPwNBWmi1WFXmRpFZBo/GIeUEOJhbZ+Lcavx5JEeGMZVFxBtV7+FXUtsJZd/+yD" crossorigin="anonymous">
         {/if}
     {/if}

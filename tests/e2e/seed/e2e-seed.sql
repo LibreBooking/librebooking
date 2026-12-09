@@ -43,4 +43,16 @@ insert into `custom_attributes` (`custom_attribute_id`,`display_label`,`display_
   (3, 'Test Number', 1, 4, null, false, null),
   (4, 'Test String', 1, 4, null, false, null);
 
+-- A reservation for tomorrow, inside the default date filter of the manage
+-- reservations page (bulk-selection.spec.ts). Owned by user 1 on resource 1.
+insert into `reservation_series` (`series_id`, `date_created`, `title`, `allow_participation`, `allow_anon_participation`, `type_id`, `status_id`, `repeat_type`, `owner_id`)
+values (1, now(), 'E2E reservation', 0, 0, 1, 1, 'none', 1);
+
+insert into `reservation_instances` (`reservation_instance_id`, `start_date`, `end_date`, `reference_number`, `series_id`)
+values (1, curdate() + interval 1 day + interval 14 hour, curdate() + interval 1 day + interval 15 hour, 'e2e-reservation-1', 1);
+
+insert into `reservation_resources` (`series_id`, `resource_id`, `resource_level_id`) values (1, 1, 1);
+
+insert into `reservation_users` (`reservation_instance_id`, `user_id`, `reservation_user_level`) values (1, 1, 1);
+
 SET foreign_key_checks = 1;
