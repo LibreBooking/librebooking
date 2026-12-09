@@ -29,7 +29,7 @@ class ManageConfigurationPresenter extends ActionPresenter
     private $configFilePath;
 
     /**
-     * @var string
+     * @var class-string<AbstractConfigKeys>
      */
     private $configKeyClass;
 
@@ -137,20 +137,32 @@ class ManageConfigurationPresenter extends ActionPresenter
     {
         // For plugin configs, the key might not include the section prefix
         // Check both the full key and the section.key format
-        $meta = call_user_func([$this->configKeyClass, 'findByKey'], $key);
+        $meta = $this->configKeyClass::findByKey(key: $key);
 
         // If not found and we have a section, try without section prefix
         if (!isset($meta) && $section) {
             $keyWithoutSection = str_replace("$section.", '', $key);
-            $meta = call_user_func([$this->configKeyClass, 'findByKey'], $keyWithoutSection);
+            $meta = $this->configKeyClass::findByKey(key: $keyWithoutSection);
         }
 
         if (!isset($meta) || $this->ShouldBeSkipped($key, $meta)) {
             return;
         }
 
-        $isPrivate = call_user_func([$this->configKeyClass, 'isPrivate'], $meta) ?? false;
-        $hasEnv = call_user_func([$this->configKeyClass, 'hasEnv'], $meta) ?? false;
+        $isPrivate = $this->configKeyClass::isPrivate(config: $meta);
+        $hasEnv = $this->configKeyClass::hasEnv(config: $meta);
+
+        // An environment variable overrides the file, so show the value in
+        // effect. Not for private or protected settings (passwords of
+        // plugins): the page must not carry a secret that is only in the
+        // environment.
+        if ($hasEnv && !$isPrivate && !$meta->isProtected) {
+            $value = $this->configKeyClass::envValue(config: $meta);
+            $converter = ConfigurationFile::DefaultConverter(config: $meta);
+            if ($converter !== null) {
+                $value = $converter->Convert($value);
+            }
+        }
 
         // Use the key without section prefix for display
         $displayKey = $section ? str_replace("$section.", '', $key) : $key;
