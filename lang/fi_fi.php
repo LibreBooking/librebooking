@@ -1027,7 +1027,6 @@ class fi_fi extends en_gb
         $strings['PopulateExampleData'] = 'Tuo esimerkkidata. Luo ylläpitäjätili: admin/password ja käyttäjätili: user/password';
         $strings['DataWipeWarning'] = 'Varoitus: Tämä poistaa kaikki olemassa olevat tiedot';
         $strings['RunInstallation'] = 'Suorita asennus';
-        $strings['UpgradeNotice'] = 'Päivität versiosta <b>%s</b> versioon <b>%s</b>';
         $strings['RunUpgrade'] = 'Suorita päivitys';
         $strings['Executing'] = 'Suoritetaan';
         $strings['StatementFailed'] = 'Epäonnistui. Yksityiskohdat:';
@@ -1037,7 +1036,6 @@ class fi_fi extends en_gb
         $strings['InstallationSuccess'] = 'Asennus valmistui onnistuneesti!';
         $strings['RegisterAdminUser'] = 'Rekisteröi ylläpitäjätilisi. Tämä vaaditaan, jos et tuonut esimerkkidataa. Varmista, että $conf[\'settings\'][\'allow.self.registration\'] = \'true\' tiedostossasi %s.';
         $strings['LoginWithSampleAccounts'] = 'Jos tuot esimerkkidatan, voit kirjautua admin/password (ylläpitäjä) tai user/password (peruskäyttäjä).';
-        $strings['InstalledVersion'] = 'Käytössä on nyt LibreBooking versio %s';
         $strings['InstallUpgradeConfig'] = 'Suositus: päivitä konfiguraatiotiedostosi';
         $strings['InstallationFailure'] = 'Asennuksessa ilmeni ongelmia. Korjaa ne ja yritä asennus uudelleen.';
         $strings['ConfigureApplication'] = 'Konfiguroi LibreBooking';

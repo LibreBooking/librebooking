@@ -825,7 +825,7 @@ class de_de extends en_gb
         $strings['PopulateExampleData'] = 'Importieren Sie Beispiel-Daten. Es wird ein Admin-Benutzerkonto: admin/password und ein normales Benutzerkonto: user/passwort erstellt.';
         $strings['DataWipeWarning'] = 'Achtung: Es werden alle existierenden Daten gelöscht.';
         $strings['RunInstallation'] = 'Installation starten';
-        $strings['UpgradeNotice'] = 'Sie machen ein Upgrade von Version <b>%s</b> auf Version <b>%s</b>';
+        $strings['SchemaVersions'] = 'LibreBooking %s benötigt die Datenbankschema-Version <b>%s</b>. Diese Datenbank hat die Schemaversion <b>%s</b>.';
         $strings['RunUpgrade'] = 'Upgrade starten';
         $strings['SchemaTooOldToUpgrade'] = 'Diese Datenbank ist zu alt für ein Upgrade mit dieser Version, die ein Upgrade erst ab der Datenbankschema-Version %s unterstützt. Führen Sie zuerst das Upgrade der Datenbank mit LibreBooking 8.0 durch und kehren Sie dann zu dieser Seite zurück.';
         $strings['SchemaVersionUnknown'] = 'Die Datenbank enthält Tabellen, aber ihre Schemaversion kann nicht ermittelt werden. Daher wird kein Upgrade angeboten.';
@@ -838,7 +838,7 @@ class de_de extends en_gb
         $strings['SampleDataIncomplete'] = 'LibreBooking ist installiert, aber die Beispiel-Daten wurden nicht vollständig geladen. Einige Beispiel-Datensätze, darunter die Beispiel-Benutzerkonten, sind möglicherweise vorhanden. Sie können die Installation so verwenden oder die Datenbank löschen und erneut installieren, um alle Beispiel-Daten zu erhalten.';
         $strings['RegisterAdminUser'] = 'Registrieren Sie Ihren Admin-Benutzer. Dies ist erforderlich, wenn Sie die Beispiel-Daten nicht importiert haben. Stellen Sie sicher, dass $conf[\'settings\'][\'allow.self.registration\'] = \'true\' in Ihrer %s-Datei ist.';
         $strings['LoginWithSampleAccounts'] = 'Wenn Sie die Beispiel-Daten importiert haben, können Sie sich mit admin/password als Admin Benutzer oder mit user/password als Benutzer anmelden.';
-        $strings['InstalledVersion'] = 'Sie haben jetzt die Version %s von LibreBooking.';
+        $strings['DatabaseUpgraded'] = 'Die Datenbank hat jetzt die Schemaversion %s.';
         $strings['InstallUpgradeConfig'] = 'Es wird empfohlen, dass Sie Ihre Konfigurationsdatei aktualisieren.';
         $strings['InstallationFailure'] = 'Es gab Probleme mit der Installation. Bitte korrigieren Sie sie und wiederholen Sie die Installation.';
         $strings['ConfigureApplication'] = 'LibreBooking konfigurieren';

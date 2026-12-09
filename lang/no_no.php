@@ -478,7 +478,6 @@ class no_no extends en_gb
         $strings['PopulateExampleData'] = 'Importer eksempeldata. Oppretter adminkonto: admin/passord og brukerkonto: bruker/passord';
         $strings['DataWipeWarning'] = 'Advarsel: Dette vil slette eksisterende data';
         $strings['RunInstallation'] = 'Kjør innstallasjon';
-        $strings['UpgradeNotice'] = 'Du oppgraderer fra versjon <b>%s</b> til versjon <b>%s</b>';
         $strings['RunUpgrade'] = 'Kjør oppgradering';
         $strings['Executing'] = 'Gjennomfører';
         $strings['StatementFailed'] = 'Feilet. Detaljer:';
@@ -488,7 +487,6 @@ class no_no extends en_gb
         $strings['InstallationSuccess'] = 'Installasjonen er gjennomført!';
         $strings['RegisterAdminUser'] = 'Registrer til administratorbruker. Dette er påkrevet om du ikke importerte eksempeldata. Forsikre deg om at $conf[\'settings\'][\'allow.self.registration\'] = \'true\' er i %s filen.';
         $strings['LoginWithSampleAccounts'] = 'Hvis du importerte eksempeldata, kan du nå logge deg inn med admin/password for adminbruker eller user/password for basisbruker.';
-        $strings['InstalledVersion'] = 'Du kjører nå versjon %s av LibreBooking';
         $strings['InstallUpgradeConfig'] = 'Det er anbefalt å oppgradere konfigurasjonsfilen';
         $strings['InstallationFailure'] = 'Det oppsto et problem med innstallasjonen.  Vennligst korriger og prøv igjen.';
         $strings['ConfigureApplication'] = 'Konfigurer LibreBooking';

@@ -494,7 +494,6 @@ class sr_sr extends en_gb
         $strings['PopulateExampleData'] = 'Uvozi test podatke. Kreira administratorski nalog admin/password i korisniČki user/password';
         $strings['DataWipeWarning'] = 'Pažnja: Ovo će obrisati sve postojeće podatke!';
         $strings['RunInstallation'] = 'Pokreni instalaciju';
-        $strings['UpgradeNotice'] = 'Ažurirate verziju <b>%s</b> na verziju <b>%s</b>';
         $strings['RunUpgrade'] = 'Pokreni nadogradnju';
         $strings['Executing'] = 'Izvršavam';
         $strings['StatementFailed'] = 'Greška! Detalji:';
@@ -504,7 +503,6 @@ class sr_sr extends en_gb
         $strings['InstallationSuccess'] = 'Instalacija uspešno završena!';
         $strings['RegisterAdminUser'] = 'Register your admin user. This is required if you did not import the sample data. Ensure that $conf[\'settings\'][\'allow.self.registration\'] = \'true\' in your %s file.';
         $strings['LoginWithSampleAccounts'] = 'If you imported the sample data, you can log in with admin/password for admin user or user/password for basic user.';
-        $strings['InstalledVersion'] = 'Radite u %s verziji 1.0 INFOTOK Schedulera';
         $strings['InstallUpgradeConfig'] = 'Preporučujemo da nadogradite vašu konfiguracionu datoteku.';
         $strings['InstallationFailure'] = 'There were problems with the installation.  Please correct them and retry the installation.';
         $strings['ConfigureApplication'] = 'Konfiguriši INFOTOK Scheduler';

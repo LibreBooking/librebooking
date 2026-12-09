@@ -401,7 +401,6 @@ class pt_pt extends en_gb
         $strings['InstallUpgradeConfig'] = 'É recomendável atualizar o seu ficheiro de configuração';
         $strings['InstallationFailure'] = 'Ocorreram problemas com a instalação. Por favor corrija-os e tente novamente a instalação.';
         $strings['InstallationSuccess'] = 'Instalação concluída com sucesso!';
-        $strings['InstalledVersion'] = 'Esta agora a correr a versão %s do LibreBooking';
         $strings['InsufficientPermissionsError'] = 'Não tem permissão para aceder a este recurso';
         $strings['InvalidAttachmentExtension'] = 'Só pode fazer upload de arquivos do tipo: %s';
         $strings['AttachmentUploadFailed'] = 'Não foi possível carregar o ficheiro %s. O tamanho máximo de carregamento é %s MB.';
@@ -881,7 +880,6 @@ class pt_pt extends en_gb
         $strings['UpdateUsersOnImport'] = 'Atualizar utilizador existente se o email já existir';
         $strings['Updated'] = 'Atualizado';
         $strings['UpdatingReservation'] = 'Atualizando reserva';
-        $strings['UpgradeNotice'] = 'Está a atualizar da versão <b>%1$s</b> para a versão <b>%2$s</b>';
         $strings['UploadTerms'] = 'Carregar Termos de serviço';
         $strings['UponRegistration'] = 'Após o registo';
         $strings['UponReservation'] = 'Após a reserva';

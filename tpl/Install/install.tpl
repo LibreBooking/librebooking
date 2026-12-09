@@ -31,6 +31,9 @@
 					{if $ShowUpToDateMessage}
 						<div class="error mb-3">
 							<h3>{translate key=NoUpgradeNeeded}</h3>
+							<div id="schemaVersionsUpToDate">
+								{translate key=SchemaVersions args="$Version,$TargetVersion,$CurrentVersion"}
+							</div>
 						</div>
 					{/if}
 
@@ -117,7 +120,9 @@
 							{/if}
 							{if $ShowUpgradeOptions}
 								<li class="list-group-item">
-									{translate key=UpgradeNotice args="$CurrentVersion,$TargetVersion"}
+									<span id="schemaVersionsToUpgrade">
+										{translate key=SchemaVersions args="$Version,$TargetVersion,$CurrentVersion"}
+									</span>
 									<div class="my-3">
 										<button type="submit" name="run_upgrade" class="btn btn-outline-secondary"
 											value="submit">{translate key=RunUpgrade}<i
@@ -168,7 +173,7 @@
 								{translate key=LoginWithSampleAccounts}
 							{/if}
 							{if $UpgradeCompletedSuccessfully}
-								{translate key=InstalledVersion args=$TargetVersion}
+								<div id="databaseUpgraded">{translate key=DatabaseUpgraded args=$TargetVersion}</div>
 								<h3><a href="configure.php" class="link-primary">{translate key=InstallUpgradeConfig}</a>
 								</h3>
 							{/if}

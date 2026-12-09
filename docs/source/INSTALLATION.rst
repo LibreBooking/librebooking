@@ -733,6 +733,19 @@ LibreBooking release uses it or a later one. The schema version is separate
 from the LibreBooking release number; `Manual Database Upgrade`_ shows how to
 read it.
 
+The install page (``/Web/install``) shows the schema version that this release
+needs and the schema version of the database, and offers the upgrade when the
+database is behind. The releases that need each schema version are:
+
+============== =====================
+Schema version LibreBooking releases
+============== =====================
+2.8            2.8.x
+3.0            3.0.0 to 4.0.0
+4.0            4.1.0 to 8.0.0
+4.1            releases after 8.0.0
+============== =====================
+
 The automatic upgrade runs nothing when the schema version is older than
 2.8, or when it cannot be read because the ``dbversion`` table is missing or
 empty. What to do depends on which of the two it is:

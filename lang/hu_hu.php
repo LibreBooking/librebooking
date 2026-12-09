@@ -774,7 +774,6 @@ class hu_hu extends en_us
         $strings['PopulateExampleData'] = 'Mintaadatok importálása. Létrejön az admin/password adminisztrátori és a user/password felhasználói fiók.';
         $strings['DataWipeWarning'] = 'Figyelem: ezzel minden meglévő adat törlődik.';
         $strings['RunInstallation'] = 'Telepítés futtatása';
-        $strings['UpgradeNotice'] = 'Az alábbi verzióról frissít <b>%s</b> az alábbira <b>%s</b>';
         $strings['RunUpgrade'] = 'Frissítés futtatása';
         $strings['Executing'] = 'Végrehajtás';
         $strings['StatementFailed'] = 'Sikertelen. Részletek:';
@@ -784,7 +783,6 @@ class hu_hu extends en_us
         $strings['InstallationSuccess'] = 'A telepítés sikeresen végrehajtva!';
         $strings['RegisterAdminUser'] = 'Hozz létre adminisztrátori fiókot, ha nem importáltál mintaadatokat. A(z) %s fájlban ehhez engedélyezni kell az önálló regisztrációt.';
         $strings['LoginWithSampleAccounts'] = 'Ha importáltad a mintaadatokat, adminisztrátorként az admin/password, általános felhasználóként a user/password adatokkal léphetsz be.';
-        $strings['InstalledVersion'] = 'A LibreBooking telepített verziója: %s';
         $strings['InstallUpgradeConfig'] = 'Ajánlott a konfigurációs fájl frissítése';
         $strings['InstallationFailure'] = 'Hiba történt a telepítés során. Javítsd a jelzett problémákat, majd próbáld újra.';
         $strings['ConfigureApplication'] = 'LibreBooking beállítása';

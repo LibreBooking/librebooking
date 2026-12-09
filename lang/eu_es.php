@@ -550,7 +550,6 @@ class eu_es extends en_gb
         $strings['PopulateExampleData'] = 'Eredu datuak inportatu. Kudeatzailearen kontua sortuko du: admin/password eta erabiltzaile kontu hau: user/password';
         $strings['DataWipeWarning'] = 'Oharra: honek dauden datuak ezabatuko ditu';
         $strings['RunInstallation'] = 'Instalazioa abiarazi';
-        $strings['UpgradeNotice'] = '<b>%s</b> bertsiotik <b>%s</b> bertsiora eguneratzen ari zara';
         $strings['RunUpgrade'] = 'Eguneraketa abiarazi';
         $strings['Executing'] = 'Lanean';
         $strings['StatementFailed'] = 'Errorea. Xehetasunak:';
@@ -560,7 +559,6 @@ class eu_es extends en_gb
         $strings['InstallationSuccess'] = 'Instalazioa arrakastaz burutu da!';
         $strings['RegisterAdminUser'] = 'Erregistratu zure kudeatzaile erabiltzailea. Hau beharrezkoa da ez bazenituen eredu daturik inportatu. Ziurtatu $conf[\'settings\'][\'allow.self.registration\'] = \'true\' ezarrita dagoela %s fitxategian.';
         $strings['LoginWithSampleAccounts'] = 'Eredu datuak inportatu bazenituen, saioa hasi ahal duzu admin/password erabilita kudeatzaile erabiltzaile gisa edo user/password erabiltzaile arrunt gisa.';
-        $strings['InstalledVersion'] = 'Une honetan LibreBooking-en %s bertsioa erabiltzen ari zara';
         $strings['InstallUpgradeConfig'] = 'Gomendagarria da konfigurazio fitxategia eguneratzea';
         $strings['InstallationFailure'] = 'Arazoak egon dira instalazioarekin. Mesedez, zuzendu itzazu eta saiatu berriro.';
         $strings['ConfigureApplication'] = 'LibreBooking konfiguratu';

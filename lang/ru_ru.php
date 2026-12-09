@@ -841,7 +841,6 @@ class ru_ru extends en_gb
         $strings['PopulateLargeExampleData'] = 'Также импортировать большой набор демонстрационных данных: добавляет пользователей, ресурсы, группы и бронирования для реалистичного тестирования';
         $strings['DataWipeWarning'] = 'Внимание: все существующие данные будут удалены';
         $strings['RunInstallation'] = 'Запустить установку';
-        $strings['UpgradeNotice'] = 'Вы обновляете версию <b>%s</b> до версии <b>%s</b>';
         $strings['RunUpgrade'] = 'Запустить обновление';
         $strings['Executing'] = 'Выполнение';
         $strings['StatementFailed'] = 'Не удалось. Детали:';
@@ -851,7 +850,6 @@ class ru_ru extends en_gb
         $strings['InstallationSuccess'] = 'Установка успешно завершена!';
         $strings['RegisterAdminUser'] = 'Зарегистрируйте пользователя с правами администратора. Это необходимо, если вы не импортировали демонстрационные данные. Проверьте, что в файле %s задано $conf[\'settings\'][\'allow.self.registration\'] = \'true\'.';
         $strings['LoginWithSampleAccounts'] = 'Если вы импортировали демонстрационные данные, можно войти как admin/password (администратор) или user/password (обычный пользователь).';
-        $strings['InstalledVersion'] = 'Сейчас установлена версия LibreBooking %s';
         $strings['InstallUpgradeConfig'] = 'Рекомендуется обновить конфигурационный файл';
         $strings['InstallationFailure'] = 'Были проблемы с установкой. Пожалуйста, исправьте их и повторите установку.';
         $strings['ConfigureApplication'] = 'Настройка LibreBooking';

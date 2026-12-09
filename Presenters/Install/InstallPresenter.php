@@ -139,7 +139,7 @@ class InstallPresenter
         $results = $install->Upgrade();
         $install->ClearCachedTemplates();
 
-        $this->page->SetUpgradeResults($results, Configuration::VERSION);
+        $this->page->SetUpgradeResults($results, SchemaVersion::label(SchemaVersion::REQUIRED));
     }
 
     /**
@@ -172,13 +172,14 @@ class InstallPresenter
             return;
         }
 
-        if ($currentVersion < floatval(Configuration::VERSION)) {
-            $this->page->SetCurrentVersion((string)$currentVersion);
-            $this->page->SetTargetVersion(Configuration::VERSION);
-            $this->page->ShowUpgradeOptions(true);
-        } else {
+        $this->page->SetCurrentVersion(SchemaVersion::label($currentVersion));
+        $this->page->SetTargetVersion(SchemaVersion::label(SchemaVersion::REQUIRED));
+
+        if (SchemaVersion::isCurrent($currentVersion)) {
             $this->page->ShowUpToDate(true);
             $this->HideEveryPrompt();
+        } else {
+            $this->page->ShowUpgradeOptions(true);
         }
     }
 

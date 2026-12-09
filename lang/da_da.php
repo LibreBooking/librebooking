@@ -791,7 +791,6 @@ class da_da extends en_gb
         $strings['PopulateExampleData'] = 'Importer "sample data". Opretter en administratorkonto: admin/password og en brugerkonto: user/password';
         $strings['DataWipeWarning'] = 'Adarsel: Dette sletter al eksisterende data';
         $strings['RunInstallation'] = 'Kør installationen';
-        $strings['UpgradeNotice'] = 'Du opgraderer fra version <b>%s</b> til version <b>%s</b>';
         $strings['RunUpgrade'] = 'Kør Opgradering';
         $strings['Executing'] = 'Udfører';
         $strings['StatementFailed'] = 'Mislykket. Beskrivelse:';
@@ -801,7 +800,6 @@ class da_da extends en_gb
         $strings['InstallationSuccess'] = 'Installationen blev gennemført!';
         $strings['RegisterAdminUser'] = 'Opret din administrator bruger. Dette er nødvendigt, hvis du ikke importerede "sample data". Vær sikker på at $conf[\'settings\'][\'allow.self.registration\'] = \'true\' i din %s fil.';
         $strings['LoginWithSampleAccounts'] = 'Hvis du importerede "sample data", kan du logge ind med admin/password for administratoren eller user/password for almindelig bruger.';
-        $strings['InstalledVersion'] = 'Du kører nu version %s af LibreBooking';
         $strings['InstallUpgradeConfig'] = 'Vi anbefaler, at du opgraderer din config fil';
         $strings['InstallationFailure'] = 'Der var problemer med installationen. Ret problemerne og kør installationen forfra.';
         $strings['ConfigureApplication'] = 'Konfigurer Booked Scheduler';

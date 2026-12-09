@@ -477,7 +477,6 @@ class zh_tw extends en_us
         $strings['PopulateExampleData'] = '導入示例數據。創建管理員帳號：admin/password 和 用戶帳號：user/password';
         $strings['DataWipeWarning'] = '警告：這將刪除任何現有的數據';
         $strings['RunInstallation'] = '執行安裝';
-        $strings['UpgradeNotice'] = '你從 <b>%s</b> 版本升級到 <b>%s</b> 版本';
         $strings['RunUpgrade'] = '進行升級';
         $strings['Executing'] = '執行中';
         $strings['StatementFailed'] = '失敗。詳細信息：';
@@ -487,7 +486,6 @@ class zh_tw extends en_us
         $strings['InstallationSuccess'] = '安裝完成';
         $strings['RegisterAdminUser'] = '註冊您的管理員用戶。這是必需的，如果你沒有導入示例數據。請確保 $conf[\'settings\'][\'allow.self.registration\'] = \'true\' 在 %s 檔案';
         $strings['LoginWithSampleAccounts'] = '如果有導入示例數據，您可以登錄 admin/password 為管理員用戶或者 user/password 為普通用戶';
-        $strings['InstalledVersion'] = '您現在正在運行 %s 版本的phpScheduleIt';
         $strings['InstallUpgradeConfig'] = '建議升級您的配置文件';
         $strings['InstallationFailure'] = '安裝過程出現問題。請予以更正，並重新安裝。';
         $strings['ConfigureApplication'] = '配置 phpScheduleIt';
