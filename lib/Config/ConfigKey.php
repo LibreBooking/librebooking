@@ -31,6 +31,7 @@ readonly class ConfigKey
         'is_hidden',
         'allow_custom',
         'is_protected',
+        'requires',
     ];
 
     /**
@@ -81,6 +82,14 @@ readonly class ConfigKey
         public bool $allowCustom = false,
         /** When true (plugin use only), the value is not overwritten when the admin UI saves other fields. */
         public bool $isProtected = false,
+        /**
+         * Settings this one depends on, keyed by config key: true or false for a
+         * boolean, or a value of a choice key. Only for the admin configuration
+         * UI, which disables the setting while a requirement is not met.
+         *
+         * @var array<string, bool|string>
+         */
+        public array $requires = [],
     ) {
         if (trim($this->key) === '') {
             throw new \InvalidArgumentException('Config key cannot be empty or whitespace');
@@ -89,6 +98,13 @@ readonly class ConfigKey
             throw new \InvalidArgumentException(
                 "Invalid config type '{$this->type}' for key '{$this->key}'"
             );
+        }
+        foreach ($this->requires as $requiredKey => $requiredValue) {
+            if (!is_string($requiredKey) || !(is_bool($requiredValue) || is_string($requiredValue))) {
+                throw new \InvalidArgumentException(
+                    "Config key \"{$this->key}\" has an invalid \"requires\" value: must map config keys to a boolean or string"
+                );
+            }
         }
     }
 
@@ -185,6 +201,15 @@ readonly class ConfigKey
             ));
         }
 
+        // The entries are checked in the constructor, which also covers keys
+        // built without fromArray().
+        if (array_key_exists('requires', $def) && !is_array($def['requires'])) {
+            throw new \InvalidArgumentException(sprintf(
+                'Config key %s has an invalid "requires" value: must map config keys to a boolean or string',
+                $keyDescriptor
+            ));
+        }
+
         return new self(
             key: $def['key'],
             type: $def['type'],
@@ -199,6 +224,7 @@ readonly class ConfigKey
             isHidden: $def['is_hidden'] ?? false,
             allowCustom: $def['allow_custom'] ?? false,
             isProtected: $def['is_protected'] ?? false,
+            requires: $def['requires'] ?? [],
         );
     }
 }

@@ -422,6 +422,7 @@ class de_de extends en_gb
         $strings['Top20UsersTimeBooked'] = 'Top 20 Benutzer - Gebuchte Zeit';
         $strings['Top20UsersReservationCount'] = 'Top 20 Benutzer - Reservierungszähler';
         $strings['ConfigurationUpdated'] = 'Konfigurationsdatei wurde upgedated';
+        $strings['ConfigSettingRequires'] = 'Nur wirksam, wenn';
         $strings['ConfigurationUiNotEnabled'] = 'Auf diese Seite kann nicht zugegriffen werden, da $conf[\'settings\'][\'pages\'][\'enable.configuration\'] auf false gesetzt wurde oder fehlt.';
         $strings['ConfigurationFileNotWritable'] = 'Die Konfigurationsdatei ist nicht beschreibbar. Bitte überprüfen Sie die Berechtigungen dieser Datei und versuchen Sie es erneut.';
         $strings['ConfigurationEnvWarning'] = 'Einige Konfigurationswerte werden durch Ihre Umgebungsvariablen oder die <code>.env</code>-Datei überschrieben. Änderungen an dieser Stelle werden erst möglich, wenn Sie die entsprechenden Umgebungsvariablen entfernt haben.';

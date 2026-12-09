@@ -328,7 +328,8 @@ class ConfigKeys extends AbstractConfigKeys
         'label' => 'PHPMailer Mailer',
         'description' => 'Mailer type to use for sending emails',
         'config_file_comment' => "Mailer type:\nOptions: mail, smtp or sendmail",
-        'section' => 'phpmailer'
+        'section' => 'phpmailer',
+        'requires' => [self::EMAIL_ENABLED['key'] => true],
     ];
 
     public const PHPMAILER_SMTP_HOST = [
@@ -339,7 +340,8 @@ class ConfigKeys extends AbstractConfigKeys
         'description' => 'SMTP server hostname',
         'config_file_comment' => 'SMTP host address or IP',
         'is_private' => true,
-        'section' => 'phpmailer'
+        'section' => 'phpmailer',
+        'requires' => [self::PHPMAILER_MAILER['key'] => 'smtp'],
     ];
 
     public const PHPMAILER_SMTP_PORT = [
@@ -349,7 +351,8 @@ class ConfigKeys extends AbstractConfigKeys
         'label' => 'SMTP Port',
         'description' => 'SMTP server port',
         'config_file_comment' => 'SMTP port',
-        'section' => 'phpmailer'
+        'section' => 'phpmailer',
+        'requires' => [self::PHPMAILER_MAILER['key'] => 'smtp'],
     ];
 
     public const PHPMAILER_SMTP_SECURE = [
@@ -364,7 +367,8 @@ class ConfigKeys extends AbstractConfigKeys
         'label' => 'SMTP Secure',
         'description' => 'Encryption type for SMTP',
         'config_file_comment' => "SMTP encryption\nOptions: tls, ssl",
-        'section' => 'phpmailer'
+        'section' => 'phpmailer',
+        'requires' => [self::PHPMAILER_MAILER['key'] => 'smtp'],
     ];
 
     public const PHPMAILER_SMTP_AUTOTLS = [
@@ -374,7 +378,8 @@ class ConfigKeys extends AbstractConfigKeys
         'label' => 'SMTP AutoTLS',
         'description' => 'If an unencrypted SMTP connection should attempt to use STARTTLS',
         'config_file_comment' => 'SMTP Auto TLS, if an unencrypted SMTP connection should attempt to use STARTTLS',
-        'section' => 'phpmailer'
+        'section' => 'phpmailer',
+        'requires' => [self::PHPMAILER_MAILER['key'] => 'smtp'],
     ];
 
     public const PHPMAILER_SMTP_AUTH = [
@@ -383,7 +388,8 @@ class ConfigKeys extends AbstractConfigKeys
         'default' => true,
         'label' => 'SMTP Authentication',
         'description' => 'Enable SMTP authentication',
-        'section' => 'phpmailer'
+        'section' => 'phpmailer',
+        'requires' => [self::PHPMAILER_MAILER['key'] => 'smtp'],
     ];
 
     public const PHPMAILER_SMTP_USERNAME = [
@@ -393,7 +399,8 @@ class ConfigKeys extends AbstractConfigKeys
         'label' => 'SMTP Username',
         'description' => 'Username for SMTP authentication',
         'config_file_comment' => 'SMTP username',
-        'section' => 'phpmailer'
+        'section' => 'phpmailer',
+        'requires' => [self::PHPMAILER_SMTP_AUTH['key'] => true],
     ];
 
     public const PHPMAILER_SMTP_PASSWORD = [
@@ -404,7 +411,8 @@ class ConfigKeys extends AbstractConfigKeys
         'description' => 'Password for SMTP authentication',
         'config_file_comment' => 'SMTP password',
         'section' => 'phpmailer',
-        'is_private' => true
+        'is_private' => true,
+        'requires' => [self::PHPMAILER_SMTP_AUTH['key'] => true],
     ];
 
     public const PHPMAILER_SENDMAIL_PATH = [
@@ -414,7 +422,8 @@ class ConfigKeys extends AbstractConfigKeys
         'label' => 'Sendmail Path',
         'description' => 'Path to the sendmail binary',
         'config_file_comment' => 'Path to sendmail binary',
-        'section' => 'phpmailer'
+        'section' => 'phpmailer',
+        'requires' => [self::PHPMAILER_MAILER['key'] => 'sendmail'],
     ];
 
     public const PHPMAILER_SMTP_DEBUG = [
@@ -423,7 +432,8 @@ class ConfigKeys extends AbstractConfigKeys
         'default' => false,
         'label' => 'SMTP Debug Level',
         'description' => 'Enable SMTP debug output',
-        'section' => 'phpmailer'
+        'section' => 'phpmailer',
+        'requires' => [self::PHPMAILER_MAILER['key'] => 'smtp'],
     ];
 
     // Email
@@ -447,7 +457,8 @@ class ConfigKeys extends AbstractConfigKeys
         'label' => 'Enforce Custom Email Template',
         'description' => 'Force the use of a custom email template for all emails',
         'config_file_comment' => 'Enable custom email templates',
-        'section' => 'email'
+        'section' => 'email',
+        'requires' => [self::EMAIL_ENABLED['key'] => true],
     ];
 
     # previously DEFAULT_FROM_ADDRESS
@@ -458,7 +469,8 @@ class ConfigKeys extends AbstractConfigKeys
         'label' => 'Default From Address',
         'description' => 'Default email address for outgoing emails',
         'config_file_comment' => 'Default email address to use for outgoing emails',
-        'section' => 'email'
+        'section' => 'email',
+        'requires' => [self::EMAIL_ENABLED['key'] => true],
     ];
 
     # previously DEFAULT_FROM_NAME
@@ -469,7 +481,8 @@ class ConfigKeys extends AbstractConfigKeys
         'label' => 'Default From Name',
         'description' => 'Default display name for outgoing emails',
         'config_file_comment' => 'Default name to use for outgoing emails',
-        'section' => 'email'
+        'section' => 'email',
+        'requires' => [self::EMAIL_ENABLED['key'] => true],
     ];
 
     // Logging
@@ -575,7 +588,8 @@ class ConfigKeys extends AbstractConfigKeys
         'default' => false,
         'label' => 'Notify Application Admin on Reservation Add',
         'description' => 'Send notification to application administrators when a reservation is created',
-        'section' => 'reservation.notify'
+        'section' => 'reservation.notify',
+        'requires' => [self::EMAIL_ENABLED['key'] => true],
     ];
     # previously NOTIFY_UPDATE_APPLICATION_ADMINS
     public const RESERVATION_NOTIFY_APPLICATION_ADMIN_UPDATE = [
@@ -584,7 +598,8 @@ class ConfigKeys extends AbstractConfigKeys
         'default' => false,
         'label' => 'Notify Application Admin on Reservation Update',
         'description' => 'Send notification to application administrators when a reservation is updated',
-        'section' => 'reservation.notify'
+        'section' => 'reservation.notify',
+        'requires' => [self::EMAIL_ENABLED['key'] => true],
     ];
     # previously NOTIFY_DELETE_APPLICATION_ADMINS
     public const RESERVATION_NOTIFY_APPLICATION_ADMIN_DELETE = [
@@ -593,7 +608,8 @@ class ConfigKeys extends AbstractConfigKeys
         'default' => false,
         'label' => 'Notify Application Admin on Reservation Delete',
         'description' => 'Send notification to application administrators when a reservation is deleted',
-        'section' => 'reservation.notify'
+        'section' => 'reservation.notify',
+        'requires' => [self::EMAIL_ENABLED['key'] => true],
     ];
     # previously NOTIFY_APPROVAL_APPLICATION_ADMINS
     public const RESERVATION_NOTIFY_APPLICATION_ADMIN_APPROVAL = [
@@ -602,7 +618,8 @@ class ConfigKeys extends AbstractConfigKeys
         'default' => false,
         'label' => 'Notify Application Admin on Reservation Approval',
         'description' => 'Send notification to application administrators when a reservation requires approval',
-        'section' => 'reservation.notify'
+        'section' => 'reservation.notify',
+        'requires' => [self::EMAIL_ENABLED['key'] => true],
     ];
     # previously NOTIFY_CREATE_GROUP_ADMINS
     public const RESERVATION_NOTIFY_GROUP_ADMIN_ADD = [
@@ -611,7 +628,8 @@ class ConfigKeys extends AbstractConfigKeys
         'default' => false,
         'label' => 'Notify Group Admin on Reservation Add',
         'description' => 'Send notification to group administrators when a reservation is created',
-        'section' => 'reservation.notify'
+        'section' => 'reservation.notify',
+        'requires' => [self::EMAIL_ENABLED['key'] => true],
     ];
     # previously NOTIFY_UPDATE_GROUP_ADMINS
     public const RESERVATION_NOTIFY_GROUP_ADMIN_UPDATE = [
@@ -620,7 +638,8 @@ class ConfigKeys extends AbstractConfigKeys
         'default' => false,
         'label' => 'Notify Group Admin on Reservation Update',
         'description' => 'Send notification to group administrators when a reservation is updated',
-        'section' => 'reservation.notify'
+        'section' => 'reservation.notify',
+        'requires' => [self::EMAIL_ENABLED['key'] => true],
     ];
     # previously NOTIFY_DELETE_GROUP_ADMINS
     public const RESERVATION_NOTIFY_GROUP_ADMIN_DELETE = [
@@ -629,7 +648,8 @@ class ConfigKeys extends AbstractConfigKeys
         'default' => false,
         'label' => 'Notify Group Admin on Reservation Delete',
         'description' => 'Send notification to group administrators when a reservation is deleted',
-        'section' => 'reservation.notify'
+        'section' => 'reservation.notify',
+        'requires' => [self::EMAIL_ENABLED['key'] => true],
     ];
     # previously NOTIFY_APPROVAL_GROUP_ADMINS
     public const RESERVATION_NOTIFY_GROUP_ADMIN_APPROVAL = [
@@ -638,7 +658,8 @@ class ConfigKeys extends AbstractConfigKeys
         'default' => false,
         'label' => 'Notify Group Admin on Reservation Approval',
         'description' => 'Send notification to group administrators when a reservation requires approval',
-        'section' => 'reservation.notify'
+        'section' => 'reservation.notify',
+        'requires' => [self::EMAIL_ENABLED['key'] => true],
     ];
     # previously NOTIFY_CREATE_RESOURCE_ADMINS
     public const RESERVATION_NOTIFY_RESOURCE_ADMIN_ADD = [
@@ -647,7 +668,8 @@ class ConfigKeys extends AbstractConfigKeys
         'default' => false,
         'label' => 'Notify Resource Admin on Reservation Add',
         'description' => 'Send notification to resource administrators when a reservation is created',
-        'section' => 'reservation.notify'
+        'section' => 'reservation.notify',
+        'requires' => [self::EMAIL_ENABLED['key'] => true],
     ];
     # previously NOTIFY_UPDATE_RESOURCE_ADMINS
     public const RESERVATION_NOTIFY_RESOURCE_ADMIN_UPDATE = [
@@ -656,7 +678,8 @@ class ConfigKeys extends AbstractConfigKeys
         'default' => false,
         'label' => 'Notify Resource Admin on Reservation Update',
         'description' => 'Send notification to resource administrators when a reservation is updated',
-        'section' => 'reservation.notify'
+        'section' => 'reservation.notify',
+        'requires' => [self::EMAIL_ENABLED['key'] => true],
     ];
     # previously NOTIFY_DELETE_RESOURCE_ADMINS
     public const RESERVATION_NOTIFY_RESOURCE_ADMIN_DELETE = [
@@ -665,7 +688,8 @@ class ConfigKeys extends AbstractConfigKeys
         'default' => false,
         'label' => 'Notify Resource Admin on Reservation Delete',
         'description' => 'Send notification to resource administrators when a reservation is deleted',
-        'section' => 'reservation.notify'
+        'section' => 'reservation.notify',
+        'requires' => [self::EMAIL_ENABLED['key'] => true],
     ];
     # previously NOTIFY_APPROVAL_RESOURCE_ADMINS
     public const RESERVATION_NOTIFY_RESOURCE_ADMIN_APPROVAL = [
@@ -674,7 +698,8 @@ class ConfigKeys extends AbstractConfigKeys
         'default' => false,
         'label' => 'Notify Resource Admin on Reservation Approval',
         'description' => 'Send notification to resource administrators when a reservation requires approval',
-        'section' => 'reservation.notify'
+        'section' => 'reservation.notify',
+        'requires' => [self::EMAIL_ENABLED['key'] => true],
     ];
 
     // Schedule Display and Behavior
@@ -879,7 +904,8 @@ class ConfigKeys extends AbstractConfigKeys
         'label' => 'Enable Reservation Reminders',
         'description' => 'Enable email reminders for reservations',
         'config_file_comment' => 'Enable reminder notifications for upcoming reservations',
-        'section' => 'reservation'
+        'section' => 'reservation',
+        'requires' => [self::EMAIL_ENABLED['key'] => true],
     ];
     # previously RESERVATION_DEFAULT_START_REMINDER
     public const RESERVATION_REMINDER_DEFAULT_START = [
@@ -1062,7 +1088,7 @@ class ConfigKeys extends AbstractConfigKeys
         'default' => false,
         'label' => 'Auto Subscribe Email',
         'description' => 'Automatically subscribe new users to email notifications',
-        'section' => 'registration'
+        'section' => 'registration',
     ];
     # previously REGISTRATION_NOTIFY
     public const REGISTRATION_NOTIFY_ADMIN = [
@@ -1072,7 +1098,8 @@ class ConfigKeys extends AbstractConfigKeys
         'label' => 'Notify Admin on Registration',
         'description' => 'Send notification to admin when a new user registers',
         'config_file_comment' => 'Notify the admin when a new user registers',
-        'section' => 'registration'
+        'section' => 'registration',
+        'requires' => [self::EMAIL_ENABLED['key'] => true],
     ];
 
     // Resource settings

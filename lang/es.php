@@ -391,6 +391,7 @@ class es extends en_gb
         $strings['Top20UsersTimeBooked'] = 'Top 20 - Tiempo reservado';
         $strings['Top20UsersReservationCount'] = 'Top 20 - Número de reservas';
         $strings['ConfigurationUpdated'] = 'Se actualizó el fichero de configuración';
+        $strings['ConfigSettingRequires'] = 'Solo se usa cuando';
         $strings['ConfigurationUiNotEnabled'] = 'No se puede acceder a esta página porque $conf[\'settings\'][\'pages\'][\'enable.configuration\'] está configurado a Falso.';
         $strings['ConfigurationFileNotWritable'] = 'El fichero de configuración no es editable. Por favor compruebe los permisos de este fichero e inténtelo de nuevo.';
         $strings['ConfigurationEnvWarning'] = 'Algunos valores de configuración están siendo anulados por sus variables de entorno o archivo <code>.env</code>. Es posible que solo pueda realizar cambios si elimina las variables de entorno correspondientes.';
