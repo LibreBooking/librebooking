@@ -9,6 +9,7 @@ test.use({ viewport: { width: 400, height: 800 } });
 
 const pages = [
   { name: 'manage reservations', url: 'admin/manage_reservations.php', tableId: 'reservationTable' },
+  { name: 'manage users', url: 'admin/manage_users.php', tableId: 'userList' },
 ];
 
 // Clicks the expand control drawn at the start of the cell, not the link in it.
