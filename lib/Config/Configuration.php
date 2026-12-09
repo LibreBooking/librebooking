@@ -494,7 +494,7 @@ class ConfigurationFile implements IConfigurationFile
                 continue;
             }
 
-            $converter = $this->GetDefaultConverter($configDef);
+            $converter = self::DefaultConverter(config: $configDef);
             if (!$converter->IsValid($value)) {
                 error_log("[CONFIG] Invalid type for '{$fullKey}'. Should be '{$configDef->type}', using default.");
                 $validated[$key] = $configDef->default;
@@ -536,7 +536,7 @@ class ConfigurationFile implements IConfigurationFile
         $value = null;
         $fullKey = $configKey->key;
         $section = $configKey->section;
-        $converter = $converter ?? $this->GetDefaultConverter($configKey);
+        $converter = $converter ?? self::DefaultConverter(config: $configKey);
 
         $envKey = ConfigKeysMeta::envKeyForConfig(config: $configKey);
         $envValue = $envKey !== null ? env($envKey) : null;
@@ -586,7 +586,10 @@ class ConfigurationFile implements IConfigurationFile
         ));
     }
 
-    private function GetDefaultConverter(ConfigKey $config): ?IConvert
+    /**
+     * The converter GetKey() applies to a key of this type.
+     */
+    public static function DefaultConverter(ConfigKey $config): ?IConvert
     {
         return match ($config->type) {
             ConfigSettingType::Integer => new IntConverter(),

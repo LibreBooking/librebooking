@@ -63,7 +63,7 @@ class FakeConfigFile extends ConfigurationFile implements IConfigurationFile
         $value = null;
         $fullKey = $configKey->key;
         $section = $configKey->section;
-        $converter = $converter ?? $this->GetDefaultConverter($configKey);
+        $converter = $converter ?? self::DefaultConverter(config: $configKey);
 
         if ($section !== null && $section !== '') {
             $sectionKey = str_starts_with($fullKey, $section . '.') ? substr($fullKey, strlen($section) + 1) : $fullKey;
@@ -82,16 +82,6 @@ class FakeConfigFile extends ConfigurationFile implements IConfigurationFile
     public function GetSectionKey($section, $keyName, $converter = null)
     {
         return $this->GetKey($keyName, $converter);
-    }
-
-    private function GetDefaultConverter(ConfigKey $config): ?IConvert
-    {
-        return match ($config->type) {
-            ConfigSettingType::Integer => new IntConverter(),
-            ConfigSettingType::Boolean => new BooleanConverter(),
-            ConfigSettingType::String => new StringConverter(),
-            default => null
-        };
     }
 
     protected function Convert($value, $converter)
