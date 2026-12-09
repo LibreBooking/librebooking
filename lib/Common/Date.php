@@ -836,6 +836,11 @@ class NullDate extends Date
     {
         return '';
     }
+
+    public function GetDate()
+    {
+        return $this;
+    }
 }
 
 class DateDiff

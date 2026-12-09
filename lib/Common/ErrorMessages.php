@@ -45,7 +45,7 @@ class ErrorMessages
 
     public function GetResourceKey($errorMessageId)
     {
-        if (!isset($this->_resourceKeys[$errorMessageId])) {
+        if ($errorMessageId === null || !isset($this->_resourceKeys[$errorMessageId])) {
             return 'UnknownError';
         }
 
