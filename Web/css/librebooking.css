@@ -370,8 +370,7 @@ fieldset:disabled .btn {
   white-space: nowrap;
 }
 
-.updateCustomAttribute,
-.reservation-list-dates div {
+.updateCustomAttribute {
   min-width: 240px;
 }
 

@@ -69,24 +69,21 @@ function ReservationManagement(opts, approval) {
       e.preventDefault();
       e.stopPropagation();
 
-      var td = $(this);
-      if (this.tagName != 'TD') {
-        td = $(this).closest('td');
-      }
-      setCurrentReservationInformation(td);
+      setCurrentReservationInformation(this);
     });
 
-    elements.reservationTable.on('click', 'tr.editable', function (e) {
-      if (
-        $(e.target).hasClass('action') ||
-        $(e.target).hasClass('user') ||
-        $(e.target).closest('td').hasClass('action')
-      ) {
+    elements.reservationTable[0].addEventListener('click', function (e) {
+      const row = e.target.closest('tr.editable');
+      if (!row || !this.contains(row)) {
+        return;
+      }
+      // The Responsive expand control (td.dtr-control) moves to the first visible column
+      if (e.target.matches('.action, .user') || e.target.closest('td.action, td.dtr-control')) {
         e.stopPropagation();
         return;
       }
-      $(this).addClass('clicked');
-      viewReservation($(this).attr('data-refnum'));
+      row.classList.add('clicked');
+      viewReservation(row.dataset.refnum);
     });
 
     elements.reservationTable.on('click', '.delete', function (e) {
@@ -117,28 +114,21 @@ function ReservationManagement(opts, approval) {
       }
     });
 
-    function setCurrentReservationInformation(td) {
-      var tr = td.parents('tr');
-      var referenceNumber = tr.attr('data-refnum');
-      var reservationId = tr.find('.id').text();
-      setActiveReferenceNumber(referenceNumber);
-      setActiveReservationId(reservationId);
-      elements.referenceNumberList.val(referenceNumber);
+    function setCurrentReservationInformation(element) {
+      // The link may be in the Responsive child row, outside the reservation's row
+      const row = dataTableRowOf(element);
+      setActiveReferenceNumber(row.dataset.refnum);
+      setActiveReservationId(row.dataset.id);
+      elements.referenceNumberList.val(row.dataset.refnum);
     }
 
     elements.reservationTable.on('click', '.edit', function (e) {
-      viewReservation($(this).closest('tr').attr('data-refnum'));
+      viewReservation(dataTableRowOf(this).dataset.refnum);
     });
 
     elements.reservationTable.find('tr.editable').each(function () {
       var refNum = $(this).attr('data-refnum');
       $(this).find('.reservationTitle').attachReservationPopup(refNum, options.popupUrl);
-
-      /*$(this).hover(function (e) {
-                $(this).find('td').addClass('highlight');
-            }, function (e) {
-                $(this).find('td').removeClass('highlight');
-            });*/
     });
 
     elements.statusOptions.change(function (e) {

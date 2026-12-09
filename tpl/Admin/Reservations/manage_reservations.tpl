@@ -1,4 +1,4 @@
-{include file='globalheader.tpl' DataTable=true}
+{include file='globalheader.tpl' DataTable=true Responsive=true}
 
 <div id="page-manage-reservations" class="admin-page">
 	<div class="clearfix border-bottom mb-3">
@@ -175,10 +175,8 @@
 			<div class="table-responsive">
 				{assign var=tableId value=reservationTable}
 				<table class="table table-striped table-hover border-top w-100 admin-panel" id="{$tableId}">
-					{assign var=colCount value=11}
 					<thead>
 						<tr>
-							<th class="id d-none">ID</th>
 							<th>{translate key='User'}</th>
 							<th>{translate key='Resource'}</th>
 							<th>{translate key='Title'}</th>
@@ -189,15 +187,15 @@
 							<th>{translate key='ReferenceNumber'}</th>
 							{if $CreditsEnabled}
 								<th>{translate key='Credits'}</th>
-								{assign var=colCount value=$colCount+1}
 							{/if}
 							{if !$IsDesktop}
 								<th class="action">{translate key='Edit'}</th>
-								{assign var=colCount value=$colCount+1}
 							{/if}
 							<th class="action">{translate key='Approve'}</th>
 							<th class="action">{translate key='Delete'}</th>
-							<th class="action">
+							{* "all": DataTables Responsive never hides the bulk selection column, so its header
+							   controls stay reachable and its checkboxes never move into a child row *}
+							<th class="action all">
 								<div class="form-check checkbox-single">
 									<input type="checkbox" id="delete-all" aria-label="{translate key=All}"
 										class="form-check-input" title="{translate key=All}" />
@@ -210,7 +208,8 @@
 									</a>
 								</div>
 							</th>
-							<th>{translate key='More'}</th>
+							{* "none": DataTables Responsive always shows this column in the expandable child row; "dtr-no-title": without its label *}
+							<th class="none dtr-no-title">{translate key='More'}</th>
 						</tr>
 					</thead>
 					<tbody>
@@ -219,9 +218,8 @@
 								{assign var=rowCss value='table-warning pending'}
 							{/if}
 							{assign var=reservationId value=$reservation->ReservationId}
-							<tr class="{$rowCss} {if $IsDesktop}editable{/if}" data-seriesId="{$reservation->SeriesId}"
+							<tr class="{$rowCss} {if $IsDesktop}editable{/if}" data-seriesId="{$reservation->SeriesId}" data-id="{$reservationId}"
 								data-refnum="{$reservation->ReferenceNumber}">
-								<td class="id d-none">{$reservationId}</td>
 								<td class="user">
 									{fullname first=$reservation->FirstName|default:''|unescape:'html' last=$reservation->LastName|default:''|unescape:'html' ignorePrivacy=true}
 								</td>
@@ -280,35 +278,24 @@
 									</div>
 								</td>
 								<td>
-									<div class="reservation-list-dates d-flex">
-										<div>
-											<label class="fw-bold">{translate key='Created'}</label>
-											{formatdate date=$reservation->CreatedDate timezone=$Timezone key=short_datetime}
-										</div>
-										<div>
-											<label class="fw-bold">{translate key='LastModified'}</label>
-											{formatdate date=$reservation->ModifiedDate timezone=$Timezone key=short_datetime}
-										</div>
-										<div>
-											<label class="fw-bold">{translate key='CheckInTime'}</label>
-											{formatdate date=$reservation->CheckinDate timezone=$Timezone key=short_datetime}
-										</div>
-										<div>
-											<label class="fw-bold">{translate key='CheckOutTime'}</label>
-											{formatdate date=$reservation->CheckoutDate timezone=$Timezone key=short_datetime}
-										</div>
-										<div>
-											<label class="fw-bold">{translate key='OriginalEndDate'}</label>
-											{formatdate date=$reservation->OriginalEndDate timezone=$Timezone key=short_datetime}
-										</div>
-									</div>
-									{if $ReservationAttributes|default:array()|count > 0}
-										<div class="reservation-list-attributes d-flex">
-											{foreach from=$ReservationAttributes item=attribute}
+									{* Dates and custom attributes, shown in the Responsive child row:
+									   one grid of columns *}
+									<div class="reservation-more row row-cols-1 row-cols-md-2 row-cols-xl-4 g-2">
+										{foreach ['Created' => $reservation->CreatedDate, 'LastModified' => $reservation->ModifiedDate,
+											'CheckInTime' => $reservation->CheckinDate, 'CheckOutTime' => $reservation->CheckoutDate,
+											'OriginalEndDate' => $reservation->OriginalEndDate] as $labelKey => $date}
+											<div class="col">
+												<span class="fw-bold">{translate key=$labelKey}</span>
+												{capture assign=formattedDate}{formatdate date=$date timezone=$Timezone key=short_datetime}{/capture}
+												<span>{$formattedDate|default:'-'}</span>
+											</div>
+										{/foreach}
+										{foreach from=$ReservationAttributes|default:array() item=attribute}
+											<div class="col">
 												{include file='Admin/InlineAttributeEdit.tpl' id=$reservation->ReferenceNumber attribute=$attribute value=$reservation->Attributes->Get($attribute->Id()) url="{$smarty.server.SCRIPT_NAME}?action={ManageReservationsActions::UpdateAttribute}"}
-											{/foreach}
-										</div>
-									{/if}
+											</div>
+										{/foreach}
+									</div>
 
 								</td>
 							</tr>
@@ -571,8 +558,9 @@
 		</div>
 	</div>
 
-	{include file="javascript-includes.tpl" DataTable=true}
-	{datatable tableId=$tableId}
+	{include file="javascript-includes.tpl" DataTable=true Responsive=true}
+	{datatable tableId=$tableId responsive=true}
+	{jsfile src="datatable-responsive.js"}
 	{jsfile src="ajax-helpers.js"}
 	{jsfile src="admin/reservations.js"}
 	{jsfile src="search-clear.js"}

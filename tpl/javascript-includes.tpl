@@ -14,7 +14,9 @@
     {if isset($DataTable) && $DataTable}
         {vendor_js src="datatables/3.0.1/js/dataTables.min.js"}
         {vendor_js src="datatables/3.0.1/js/dataTables.bootstrap5.min.js"}
-        {vendor_js src="datatables-responsive/4.0.1/js/dataTables.responsive.min.js"}
+        {if isset($Responsive) && $Responsive}
+            {vendor_js src="datatables-responsive/4.0.1/js/dataTables.responsive.min.js"}
+        {/if}
         {vendor_js src="datatables-buttons/4.0.1/js/dataTables.buttons.min.js"}
         {vendor_js src="datatables-buttons/4.0.1/js/buttons.bootstrap5.min.js"}
         {vendor_js src="jszip/3.10.1/js/jszip.min.js"}
@@ -42,7 +44,9 @@
     {if isset($DataTable) && $DataTable}
         <script src="https://cdn.datatables.net/3.0.1/js/dataTables.min.js" integrity="sha384-stLBvQI26SIgZOke0kAZbmVfcxb89mRjkgJ/aRVpYms4krlKaYvhLnDow4tbqS4U" crossorigin="anonymous"></script>
         <script src="https://cdn.datatables.net/3.0.1/js/dataTables.bootstrap5.min.js" integrity="sha384-4d8X9sr6Gnv9AgIQn6bv3lmQxj5fD+9bVAun0/XMmdy7oPRvT0adfiUUiiYpi4Ck" crossorigin="anonymous"></script>
-        <script src="https://cdn.datatables.net/responsive/4.0.1/js/dataTables.responsive.min.js" integrity="sha384-C0VOmWDEHSWlpFIv8zJotfCUs4Ejf8BYURTNmgfGzfRq7nrdQXO9Z0VcyrQ5GMGn" crossorigin="anonymous"></script>
+        {if isset($Responsive) && $Responsive}
+            <script src="https://cdn.datatables.net/responsive/4.0.1/js/dataTables.responsive.min.js" integrity="sha384-C0VOmWDEHSWlpFIv8zJotfCUs4Ejf8BYURTNmgfGzfRq7nrdQXO9Z0VcyrQ5GMGn" crossorigin="anonymous"></script>
+        {/if}
         <script src="https://cdn.datatables.net/buttons/4.0.1/js/dataTables.buttons.min.js" integrity="sha384-lnmZrBuLlzWz9qGhfn0/0MTMN7gEMk3UMg4XlCGPvLGQtwHsP+6EXEMUQrwrF9a2" crossorigin="anonymous"></script>
         <script src="https://cdn.datatables.net/buttons/4.0.1/js/buttons.bootstrap5.min.js" integrity="sha384-yCE1DqXYAduX6eIFQKSAy0I/zqnRZpRsHxILgx3STQiVoO8OEBnmysybTp3DSZkk" crossorigin="anonymous"></script>
         <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
