@@ -152,6 +152,17 @@ class ManageConfigurationPresenter extends ActionPresenter
         $isPrivate = call_user_func([$this->configKeyClass, 'isPrivate'], $meta) ?? false;
         $hasEnv = call_user_func([$this->configKeyClass, 'hasEnv'], $meta) ?? false;
 
+        // An environment variable overrides the file, so show the value in
+        // effect. Not for private settings: the page must not carry a secret
+        // that is only in the environment.
+        if ($hasEnv && !$isPrivate) {
+            $value = call_user_func([$this->configKeyClass, 'envValue'], $meta);
+            $converter = ConfigurationFile::DefaultConverter(config: $meta);
+            if ($converter !== null) {
+                $value = $converter->Convert($value);
+            }
+        }
+
         // Use the key without section prefix for display
         $displayKey = $section ? str_replace("$section.", '', $key) : $key;
 
