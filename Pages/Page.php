@@ -11,6 +11,7 @@ require_once(ROOT_DIR . 'lib/Config/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Admin/ImageUploadDirectory.php');
 
 use Detection\MobileDetect;
+use LibreBooking\Application\Admin\EmailConfigurationCheck;
 use LibreBooking\Common\Templating\TemplateRenderer;
 
 abstract class Page implements IPage
@@ -93,6 +94,11 @@ abstract class Page implements IPage
         $scriptUrl = Configuration::Instance()->GetScriptUrl();
         $this->smarty->assign('ScriptUrl', $scriptUrl);
         $this->smarty->assign('ScriptUrlMissingWebSuffix', $scriptUrl !== '' && !str_ends_with(rtrim($scriptUrl, '/'), '/Web'));
+        // Only administrators can act on a mail problem, so only they are told.
+        $this->smarty->assign(
+            tpl_var: 'EmailConfigWarningKeys',
+            value: $userSession->IsAdmin ? (new EmailConfigurationCheck(config: Configuration::Instance()))->Warnings() : []
+        );
         $this->smarty->assign('UserName', !is_null($userSession) ? $userSession->FirstName : '');
         $this->smarty->assign('DisplayWelcome', $this->DisplayWelcome());
         $this->smarty->assign('UserId', $userSession->UserId);

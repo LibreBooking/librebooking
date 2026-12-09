@@ -821,6 +821,10 @@ class it_it extends en_gb
         $strings['RecurringWithoutTerminationRule'] = 'È richiesta una data di termine per i blocchi ricorrenti.';
         $strings['StartIsInPast'] = 'La data di inizio non può essere nel passato';
         $strings['EmailDisabled'] = 'L\'amministratore ha disabilitato le notifiche via email';
+        $strings['EmailNotConfiguredWarning'] = 'L\'email è attivata ma non è configurato alcun server di posta, quindi non è possibile inviare email. Configura SMTP o disattiva l\'email.';
+        $strings['EmailActivationWithoutEmailWarning'] = 'L\'email è disattivata, ma i nuovi account devono essere attivati via email. I nuovi utenti restano in attesa finché un amministratore non li attiva. Attiva l\'email o non richiedere più l\'attivazione via email.';
+        $strings['PasswordResetWithoutEmailWarning'] = 'L\'email è disattivata, ma il ripristino della password è consentito, quindi l\'email di ripristino non viene mai inviata. Attiva l\'email o disattiva il ripristino della password.';
+        $strings['EmailSettingsLink'] = 'Impostazioni email';
         $strings['ValidLayoutRequired'] = 'L\'insieme delle fasce orarie deve coprire tutte le 24 ore del giorno iniziando e finendo alle 00:00.';
         $strings['CustomAttributeErrors'] = 'C\'è un problema con gli attributi aggiuntivi:';
         $strings['CustomAttributeRequired'] = '%s è un campo obbligatorio';

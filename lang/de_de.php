@@ -866,6 +866,10 @@ class de_de extends en_gb
         $strings['RecurringWithoutTerminationRule'] = 'Ein Enddatum ist für wiederkehrende Blockierungen erforderlich.';
         $strings['StartIsInPast'] = 'Der Startzeitpunkt darf nicht in der Vergangenheit liegen';
         $strings['EmailDisabled'] = 'E-Mail-Benachrichtigungen wurden vom Administrator deaktiviert';
+        $strings['EmailNotConfiguredWarning'] = 'E-Mail ist eingeschaltet, aber es ist kein Mailserver konfiguriert, daher können keine E-Mails gesendet werden. Konfigurieren Sie SMTP oder schalten Sie E-Mail aus.';
+        $strings['EmailActivationWithoutEmailWarning'] = 'E-Mail ist ausgeschaltet, aber neue Konten müssen per E-Mail aktiviert werden. Neue Benutzer bleiben ausstehend, bis ein Administrator sie aktiviert. Schalten Sie E-Mail ein oder verlangen Sie keine Aktivierung per E-Mail mehr.';
+        $strings['PasswordResetWithoutEmailWarning'] = 'E-Mail ist ausgeschaltet, aber das Zurücksetzen des Passworts ist erlaubt, daher wird die E-Mail zum Zurücksetzen nie gesendet. Schalten Sie E-Mail ein oder deaktivieren Sie das Zurücksetzen des Passworts.';
+        $strings['EmailSettingsLink'] = 'E-Mail-Einstellungen';
         $strings['ValidLayoutRequired'] = 'Zeitfenster müssen für alle 24 Stunden eines Tages vorgegeben werden, von und bis 0 Uhr.';
         $strings['CustomAttributeErrors'] = 'Es gibt Probleme mit den von Ihnen hinzugefügten Attributen:';
         $strings['CustomAttributeRequired'] = '%s ist ein Pflichtfeld';

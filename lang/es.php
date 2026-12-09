@@ -851,6 +851,10 @@ class es extends en_gb
         $strings['RecurringWithoutTerminationRule'] = 'Se requiere una fecha de finalización para los bloqueos recurrentes.';
         $strings['StartIsInPast'] = 'La fecha inicial no puede ser pasada';
         $strings['EmailDisabled'] = 'El administrador ha desactivado las notificaciones por correo';
+        $strings['EmailNotConfiguredWarning'] = 'El correo electrónico está activado pero no hay ningún servidor de correo configurado, por lo que no se puede enviar ningún mensaje. Configure SMTP o desactive el correo electrónico.';
+        $strings['EmailActivationWithoutEmailWarning'] = 'El correo electrónico está desactivado, pero las cuentas nuevas deben activarse por correo. Los usuarios nuevos quedan pendientes hasta que un administrador los active. Active el correo electrónico o deje de exigir la activación por correo.';
+        $strings['PasswordResetWithoutEmailWarning'] = 'El correo electrónico está desactivado, pero se permite restablecer la contraseña, por lo que el correo de restablecimiento nunca se envía. Active el correo electrónico o desactive el restablecimiento de contraseña.';
+        $strings['EmailSettingsLink'] = 'Configuración del correo electrónico';
         $strings['ValidLayoutRequired'] = 'Se deben proporcionar intervalos de tiempo para las 24 horas del día comenzando y terminando a las 12:00 AM.';
         $strings['CustomAttributeErrors'] = 'Hay problemas con los atributos adicionales que proporcionaste:';
         $strings['CustomAttributeRequired'] = '%s es un campo requerido.';

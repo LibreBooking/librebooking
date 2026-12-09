@@ -851,6 +851,10 @@ class pt_br extends en_gb
         $strings['RecurringWithoutTerminationRule'] = 'Uma data de término é obrigatória para bloqueios recorrentes.';
         $strings['StartIsInPast'] = 'A data e a hora de início não podem ser no passado.';
         $strings['EmailDisabled'] = 'O administrador desativou as notificações por e-mail.';
+        $strings['EmailNotConfiguredWarning'] = 'O e-mail está ativado, mas nenhum servidor de e-mail está configurado, portanto nenhum e-mail pode ser enviado. Configure o SMTP ou desative o e-mail.';
+        $strings['EmailActivationWithoutEmailWarning'] = 'O e-mail está desativado, mas as novas contas precisam ser ativadas por e-mail. Os novos usuários ficam pendentes até que um administrador os ative. Ative o e-mail ou deixe de exigir a ativação por e-mail.';
+        $strings['PasswordResetWithoutEmailWarning'] = 'O e-mail está desativado, mas a redefinição de senha é permitida, portanto o e-mail de redefinição nunca é enviado. Ative o e-mail ou desative a redefinição de senha.';
+        $strings['EmailSettingsLink'] = 'Configurações de e-mail';
         $strings['ValidLayoutRequired'] = 'Intervalos devem ser fornecidas para todas as 24 horas do dia começando e terminando às 00:00.';
         $strings['CustomAttributeErrors'] = 'Existem problemas com os atributos adicionais que você forneceu:';
         $strings['CustomAttributeRequired'] = '%s é um campo obrigatório.';
