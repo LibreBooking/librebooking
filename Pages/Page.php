@@ -11,6 +11,8 @@ require_once(ROOT_DIR . 'lib/Config/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Admin/ImageUploadDirectory.php');
 
 use Detection\MobileDetect;
+use LibreBooking\Application\Admin\AdminCheck;
+use LibreBooking\Application\Admin\EmailConfigurationCheck;
 use LibreBooking\Common\Templating\EngineSelector;
 use LibreBooking\Common\Templating\TemplateComparison;
 use LibreBooking\Common\Templating\TemplateEngine;
@@ -107,6 +109,10 @@ abstract class Page implements IPage
         $scriptUrl = Configuration::Instance()->GetScriptUrl();
         $this->smarty->assign('ScriptUrl', $scriptUrl);
         $this->smarty->assign('ScriptUrlMissingWebSuffix', $scriptUrl !== '' && !str_ends_with(rtrim($scriptUrl, '/'), '/Web'));
+        // Only administrators can act on these problems, so only they are told.
+        // globalheader.tpl runs the checks, so requests that do not render it
+        // (Ajax, JSON) run none.
+        $this->smarty->assign(tpl_var: 'AdminChecks', value: $userSession->IsAdmin ? $this->AdminChecks() : []);
         $this->smarty->assign('UserName', !is_null($userSession) ? $userSession->FirstName : '');
         $this->smarty->assign('DisplayWelcome', $this->DisplayWelcome());
         $this->smarty->assign('UserId', $userSession->UserId);
@@ -313,6 +319,16 @@ abstract class Page implements IPage
         $scriptUrl = Configuration::Instance()->GetScriptUrl();
         $page = str_ireplace($scriptUrl, '', $referer);
         return ltrim($page, '/');
+    }
+
+    /**
+     * The checks whose warnings administrators see at the top of every page.
+     *
+     * @return list<AdminCheck>
+     */
+    protected function AdminChecks(): array
+    {
+        return [new EmailConfigurationCheck(config: Configuration::Instance())];
     }
 
     public function DisplayWelcome()
