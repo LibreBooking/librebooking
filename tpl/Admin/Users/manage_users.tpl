@@ -1,4 +1,4 @@
-{include file='globalheader.tpl' DataTable=true}
+{include file='globalheader.tpl' DataTable=true Responsive=true}
 
 <div id="page-manage-users" class="admin-page">
 
@@ -75,7 +75,12 @@
                 <table class="table table-striped table-hover w-100 admin-panel" id="{$tableId}">
                     <thead>
                         <tr>
-                            <th>{translate key='Name'}</th>
+                            {* data-priority: DataTables Responsive hides the columns with the
+                               highest value first, so the name and actions stay visible.
+                               "all": the bulk selection column is never hidden, so its header
+                               controls stay reachable and its checkboxes never move into a
+                               child row *}
+                            <th data-priority="1">{translate key='Name'}</th>
                             <th>{translate key='Username'}</th>
                             <th>{translate key='Email'}</th>
                             <th>{translate key='Phone'}</th>
@@ -90,9 +95,9 @@
                             {if $PerUserColors}
                                 <th class="action">{translate key='Color'}</th>
                             {/if}
-                            <th>{translate key='Actions'}</th>
+                            <th data-priority="2">{translate key='Actions'}</th>
                             {if $CanDeleteUsers}
-                                <th class="action-delete">
+                                <th class="action-delete all">
                                     <div class="form-check checkbox-single">
                                         <input class="form-check-input" type="checkbox" id="delete-all"
                                             aria-label="{translate key=All}" title="{translate key=All}" />
@@ -105,8 +110,8 @@
                             {/if}
                             {assign var=attributes value=$AttributeList}
                             {if $attributes|default:array()|count > 0}
-                                <th>{translate key='More'}
-                                </th>
+                                {* "none": DataTables Responsive always shows this column in the expandable child row; "dtr-no-title": without its label *}
+                                <th class="none dtr-no-title">{translate key='More'}</th>
                             {/if}
                         </tr>
                     </thead>
@@ -137,32 +142,36 @@
                                 </td>
                                 {if $CreditsEnabled}
                                     <td class="text-end">
-                                        {if $CanChangeCredits}
-                                            {* Step, Min and Max are the limits of the credit_count column,
-                                               DECIMAL(7,2). Required, because an empty value is saved as 0. *}
-                                            {control type="PopoverEditControl"
-                                                FieldId="userCredits_{$id}"
-                                                Label={translate key='Credits'}
-                                                FieldType='number'
-                                                Step='0.01'
-                                                Min=-99999.99
-                                                Max=99999.99
-                                                Required=true
-                                                FieldValue=$user->CurrentCreditCount
-                                                EmptyText='-'
-                                                PrimaryKey=$id
-                                                ParameterName=FormKeys::CREDITS
-                                                SubmitUrl=$smarty.server.SCRIPT_NAME|cat:'?action='|cat:ManageUsersActions::ChangeCredits
-                                                CssClass='fw-bold'
-                                                }
-                                        {else}
-                                            <span class="fw-bold">{$user->CurrentCreditCount}</span>
-                                        {/if}
-                                        <a href="credit_log.php?{QueryStringKeys::USER_ID}={$id}"
-                                            title="{translate key=CreditHistory}" class="link-primary">
-                                            <span class="no-color">{translate key=CreditHistory}</span>
-                                            <i class="bi bi-list-task"></i>
-                                        </a>
+                                        {* Credit count and history link on one line, split by a vertical rule *}
+                                        <div class="d-inline-flex align-items-center gap-2 text-nowrap">
+                                            {if $CanChangeCredits}
+                                                {* Step, Min and Max are the limits of the credit_count column,
+                                                   DECIMAL(7,2). Required, because an empty value is saved as 0. *}
+                                                {control type="PopoverEditControl"
+                                                    FieldId="userCredits_{$id}"
+                                                    Label={translate key='Credits'}
+                                                    FieldType='number'
+                                                    Step='0.01'
+                                                    Min=-99999.99
+                                                    Max=99999.99
+                                                    Required=true
+                                                    FieldValue=$user->CurrentCreditCount
+                                                    EmptyText='-'
+                                                    PrimaryKey=$id
+                                                    ParameterName=FormKeys::CREDITS
+                                                    SubmitUrl=$smarty.server.SCRIPT_NAME|cat:'?action='|cat:ManageUsersActions::ChangeCredits
+                                                    CssClass='fw-bold'
+                                                    }
+                                            {else}
+                                                <span class="fw-bold">{$user->CurrentCreditCount}</span>
+                                            {/if}
+                                            <div class="vr" aria-hidden="true"></div>
+                                            <a href="credit_log.php?{QueryStringKeys::USER_ID}={$id}"
+                                                title="{translate key=CreditHistory}" class="link-primary">
+                                                <span class="no-color">{translate key=CreditHistory}</span>
+                                                <i class="bi bi-list-task"></i>
+                                            </a>
+                                        </div>
                                     </td>
                                 {/if}
                                 {if $PerUserColors}
@@ -186,7 +195,7 @@
                                     </td>
                                 {/if}
 
-                                <td width="100">
+                                <td class="text-nowrap">
                                     <div class="btn-group btn-group-sm">
                                         {if $CanEditUsers}
                                             <button type="button" class="btn btn-primary update edit">
@@ -729,8 +738,9 @@
     </div>
 
     {csrf_token}
-    {include file="javascript-includes.tpl" DataTable=true}
-    {datatable tableId=$tableId}
+    {include file="javascript-includes.tpl" DataTable=true Responsive=true}
+    {datatable tableId=$tableId responsive=true}
+    {jsfile src="datatable-responsive.js"}
     {datatablefilter tableId=$tableIdFilter}
     {jsfile src="ajax-helpers.js"}
     {jsfile src="autocomplete.js"}

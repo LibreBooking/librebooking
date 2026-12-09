@@ -71,7 +71,7 @@ function UserManagement(opts) {
 
   UserManagement.prototype.init = function () {
     elements.userList.on('click', '.update', function (e) {
-      setActiveUserElement($(this));
+      setActiveUserElement(this);
       e.preventDefault();
     });
 
@@ -365,8 +365,7 @@ function UserManagement(opts) {
   };
 
   function setActiveUserElement(activeElement) {
-    var id = activeElement.closest('tr').attr('data-userId');
-    setActiveUserId(id);
+    setActiveUserId(dataTableRowOf(activeElement).dataset.userid);
   }
 
   function setActiveUserId(id) {
@@ -386,10 +385,8 @@ function UserManagement(opts) {
 
     function changeStatusResultCallback(resultStatusText) {
       user.isActive = !user.isActive;
-      elements.userList
-        .find('[data-userId="' + user.id + '"]')
-        .find('.changeStatus')
-        .text(resultStatusText);
+      // The link may be in the Responsive child row, outside the user's row
+      statusButtonElement[0].textContent = resultStatusText;
     }
 
     if (user.isActive) {
