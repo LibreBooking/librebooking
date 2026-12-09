@@ -755,6 +755,15 @@ after it. A schema version is recorded only when its scripts have completed.
 Correct the problem and run the upgrade again: it continues from the schema
 version that is recorded in the database.
 
+If the 4.1 upgrade fails with a "Duplicate entry" error for
+``payment_configuration``, that table was not changed. Back up the table,
+remove the duplicate rows as follows, and run the upgrade again:
+
+- If the table has a ``credit_count`` column, keep one row for each credit
+  count. Leave a row alone when no other row has its credit count.
+- If the table has no ``credit_count`` column, keep a single row. The upgrade
+  gives every row a credit count of 1.
+
 Automatical Database Upgrade
 ''''''''''''''''''''''''''''
 

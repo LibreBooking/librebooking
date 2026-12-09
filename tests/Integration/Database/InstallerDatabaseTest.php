@@ -28,6 +28,11 @@ class InstallerDatabaseTest extends DatabaseTestCase
     private const FIRST_UPGRADE = '2.9';
     private const SECOND_UPGRADE = '3.0';
     private const UPGRADE_WITHIN_A_FRESH_INSTALL = '2.5';
+    private const UPGRADE_BEFORE_THE_PAYMENT_REPAIR = '4.0';
+    private const PAYMENT_REPAIR_UPGRADE = '4.1';
+    private const OLD_PAYMENT_KEY = '`payment_configuration_id` TINYINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY';
+    private const PAYMENT_COLUMNS = '`credit_cost` DECIMAL(7, 2) UNSIGNED NOT NULL, `credit_currency` VARCHAR(10) NOT NULL';
+    private const CREDIT_COUNT_WITHOUT_ITS_KEY = '`credit_count` INT UNSIGNED NOT NULL DEFAULT 1 CHECK (`credit_count` > 0)';
     private const NOT_SQL = 'THIS IS NOT SQL;';
     private const BOOKED_2_8_2_SCRIPTS = __DIR__ . '/fixtures/booked-2.8.2';
     private const FIXTURE_ATTRIBUTE_LABEL = 'Kept by the upgrade';
@@ -507,19 +512,147 @@ class InstallerDatabaseTest extends DatabaseTestCase
             $database,
             self::FIXTURE_ATTRIBUTE_LABEL
         ));
-        $paymentSetting = "SELECT `credit_cost`, `credit_currency` FROM $database.`payment_configuration`";
-        $paymentBefore = $this->rows(sql: $paymentSetting);
-        $this->assertCount(1, $paymentBefore);
 
         $results = $this->installer()->Upgrade();
 
         $this->assertAllSuccessful(results: $results);
         $this->assertInstalledAtNewestVersion();
-        $this->assertSame($paymentBefore, $this->rows(sql: $paymentSetting));
+        $this->assertSame(
+            [['credit_cost' => '12.50', 'credit_currency' => 'EUR', 'credit_count' => '1']],
+            $this->rows(sql: "SELECT * FROM $database.`payment_configuration`"),
+            'The payment setting must survive, with the count the payment code expects for a single setting'
+        );
         $this->assertSame(
             self::FIXTURE_ATTRIBUTE_LABEL,
             $this->scalar(sql: "SELECT `display_label` FROM $database.`custom_attributes`")
         );
+
+        $upgradedSchema = $this->tableDefinitions(databaseName: $this->installDbName);
+        $this->installIntoTheInstallDatabase();
+        $this->assertSame(
+            $this->tableDefinitions(databaseName: $this->installDbName),
+            $upgradedSchema,
+            'The upgraded database must have the tables of a fresh installation'
+        );
+    }
+
+    /**
+     * The shapes `payment_configuration` can have at schema 4.0. The changed
+     * 2.8 script made its change in three statements, and the installer of
+     * the time recorded the version even when one of them failed.
+     *
+     * @return array<string, array{string[]}>
+     */
+    public static function paymentTablesToRepair(): array
+    {
+        return [
+            'as Booked Scheduler created it' => [[self::OLD_PAYMENT_KEY, self::PAYMENT_COLUMNS]],
+            'the credit count without its key' => [[self::PAYMENT_COLUMNS, self::CREDIT_COUNT_WITHOUT_ITS_KEY]],
+            'neither the old key nor the credit count' => [[self::PAYMENT_COLUMNS]],
+            'both the old key and the credit count' => [
+                [self::OLD_PAYMENT_KEY, self::PAYMENT_COLUMNS, self::CREDIT_COUNT_WITHOUT_ITS_KEY],
+            ],
+        ];
+    }
+
+    /**
+     * @param string[] $columns
+     */
+    #[DataProvider('paymentTablesToRepair')]
+    public function testThePaymentRepairGivesTheTableItsCreditCountKey(array $columns): void
+    {
+        $table = $this->createPaymentTableBeforeTheRepair(columns: $columns);
+        $this->execute(sql: "INSERT INTO $table (`credit_cost`, `credit_currency`) VALUES (12.5, 'EUR')");
+
+        $results = $this->installer()->Upgrade();
+
+        $this->assertAllSuccessful(results: $results);
+        $this->assertSame(
+            ['credit_cost' => '', 'credit_currency' => '', 'credit_count' => 'PRI'],
+            $this->paymentConfigurationColumns()
+        );
+        $this->assertSame(
+            [['credit_cost' => '12.50', 'credit_currency' => 'EUR', 'credit_count' => '1']],
+            $this->rows(sql: "SELECT * FROM $table")
+        );
+        $this->assertSame((float)self::PAYMENT_REPAIR_UPGRADE, $this->newestRecordedVersion());
+    }
+
+    /**
+     * A table that has the credit count without its key may hold a price for
+     * each of several counts. Those rows do not stop the repair.
+     */
+    public function testThePaymentRepairKeepsThePricesOfDifferentCreditCounts(): void
+    {
+        $table = $this->createPaymentTableBeforeTheRepair(
+            columns: [self::PAYMENT_COLUMNS, self::CREDIT_COUNT_WITHOUT_ITS_KEY],
+        );
+        $this->execute(
+            sql: "INSERT INTO $table (`credit_cost`, `credit_currency`, `credit_count`) VALUES (12.5, 'EUR', 1), (50, 'EUR', 5)"
+        );
+
+        $results = $this->installer()->Upgrade();
+
+        $this->assertAllSuccessful(results: $results);
+        $this->assertSame('PRI', $this->paymentConfigurationColumns()['credit_count']);
+        $this->assertSame(
+            [
+                ['credit_cost' => '12.50', 'credit_currency' => 'EUR', 'credit_count' => '1'],
+                ['credit_cost' => '50.00', 'credit_currency' => 'EUR', 'credit_count' => '5'],
+            ],
+            $this->rows(sql: "SELECT * FROM $table ORDER BY `credit_count`")
+        );
+        $this->assertSame((float)self::PAYMENT_REPAIR_UPGRADE, $this->newestRecordedVersion());
+    }
+
+    /**
+     * Every row has or gets the same credit count, so the key cannot be made.
+     * The old table held a single setting. A table that has the credit count
+     * without its key gets a row with the same count each time a price is saved.
+     *
+     * @param string[] $columns
+     */
+    #[DataProvider('paymentTablesToRepair')]
+    public function testThePaymentRepairFailsAndChangesNothingWhenSeveralSettingsExist(array $columns): void
+    {
+        $table = $this->createPaymentTableBeforeTheRepair(columns: $columns);
+        $this->execute(sql: "INSERT INTO $table (`credit_cost`, `credit_currency`) VALUES (12.5, 'EUR'), (5, 'GBP')");
+        $definition = $this->tableDefinitions(databaseName: $this->installDbName);
+        $settings = $this->rows(sql: "SELECT * FROM $table ORDER BY `credit_cost`");
+
+        $results = $this->installer()->Upgrade();
+
+        $this->assertStoppedAtTheFailedScript(results: $results, script: self::PAYMENT_REPAIR_UPGRADE . '/schema.sql');
+        $this->assertStringContainsString('Duplicate entry', $this->textOfFailedScript(results: $results));
+        $this->assertSame($definition, $this->tableDefinitions(databaseName: $this->installDbName));
+        $this->assertSame($settings, $this->rows(sql: "SELECT * FROM $table ORDER BY `credit_cost`"));
+        $this->assertSame((float)self::UPGRADE_BEFORE_THE_PAYMENT_REPAIR, $this->newestRecordedVersion());
+    }
+
+    /**
+     * Leaves the install database at the schema version before the repair,
+     * holding only the version table and an empty `payment_configuration`
+     * with the given columns. The repair touches no other table.
+     *
+     * @param string[] $columns
+     * @return string the quoted name of the payment table
+     */
+    private function createPaymentTableBeforeTheRepair(array $columns): string
+    {
+        $this->createEmptyInstallDatabase();
+        $this->configureInstaller(databaseName: $this->installDbName);
+        $database = '`' . $this->installDbName . '`';
+        $this->execute(
+            sql: "CREATE TABLE $database.`dbversion` (`version_number` DOUBLE UNSIGNED NOT NULL DEFAULT 0,"
+                . ' `version_date` TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP)'
+        );
+        $this->execute(
+            sql: "INSERT INTO $database.`dbversion` (`version_number`) VALUES (" . self::UPGRADE_BEFORE_THE_PAYMENT_REPAIR . ')'
+        );
+        $table = $database . '.`payment_configuration`';
+        $this->execute(sql: "CREATE TABLE $table (" . implode(separator: ', ', array: $columns) . ')');
+
+        return $table;
     }
 
     /**
@@ -547,12 +680,23 @@ class InstallerDatabaseTest extends DatabaseTestCase
 
         $this->assertAllSuccessful(results: $results);
         $this->assertSame(SchemaVersion::MINIMUM_UPGRADABLE, $this->newestRecordedVersion());
-        $paymentColumns = array_column(
-            array: $this->rows(sql: 'SHOW COLUMNS FROM `' . $this->installDbName . '`.`payment_configuration`'),
-            column_key: 'Field',
+        $this->assertSame(
+            ['payment_configuration_id' => 'PRI', 'credit_cost' => '', 'credit_currency' => ''],
+            $this->paymentConfigurationColumns(),
+            'The fixture must have the table as Booked had it'
         );
-        $this->assertContains('payment_configuration_id', $paymentColumns, 'The fixture must have the table as Booked had it');
-        $this->assertNotContains('credit_count', $paymentColumns, 'The fixture must have the table as Booked had it');
+    }
+
+    /**
+     * @return array<string, string> the key each column is part of, by column name
+     */
+    private function paymentConfigurationColumns(): array
+    {
+        return array_column(
+            array: $this->rows(sql: 'SHOW COLUMNS FROM `' . $this->installDbName . '`.`payment_configuration`'),
+            column_key: 'Key',
+            index_key: 'Field',
+        );
     }
 
     /**
