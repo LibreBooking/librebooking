@@ -9,7 +9,7 @@ if (file_exists(ROOT_DIR . 'vendor/autoload.php')) {
 }
 
 try {
-    @session_start();
+    ServiceLocator::GetServer()->EnsureSessionStarted();
 
     $builder = new Gregwar\Captcha\CaptchaBuilder();
     $builder->build(280, 100);

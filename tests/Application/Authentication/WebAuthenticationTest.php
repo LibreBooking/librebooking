@@ -55,6 +55,49 @@ class WebAuthenticationTest extends TestBase
         $this->assertEquals($user, $this->fakeServer->GetUserSession());
     }
 
+    public function testSuccessfulLoginRenewsTheSessionId()
+    {
+        $this->fakeAuth->_Session = new FakeUserSession();
+
+        $this->webAuth->Login($this->username, $this->loginContext);
+
+        $this->assertSame(1, $this->fakeServer->_SessionIdRenewals);
+    }
+
+    public function testLoginIsRefusedWhenTheSessionIdCannotBeRenewed()
+    {
+        $this->fakeServer->_SessionIdRenewalFails = true;
+        $before = $this->fakeServer->GetUserSession();
+        $this->fakeAuth->_Session = new FakeUserSession();
+
+        $this->webAuth->Login($this->username, $this->loginContext);
+
+        $this->assertSame($before, $this->fakeServer->GetUserSession());
+    }
+
+    public function testLoginDoesNotRenewTheSessionIdWhenTheSessionIsNotSignedIn()
+    {
+        $this->fakeAuth->_Session = new NullUserSession();
+
+        $this->webAuth->Login($this->username, $this->loginContext);
+
+        $this->assertSame(0, $this->fakeServer->_SessionIdRenewals);
+    }
+
+    public function testLoginDoesNotRenewTheSessionIdWhenSsoAlreadyRenewedIt()
+    {
+        $this->fakeServer->MarkSessionIdRenewedBySso();
+        $this->fakeAuth->_Session = new FakeUserSession();
+
+        $this->webAuth->Login($this->username, $this->loginContext);
+
+        $this->assertSame(0, $this->fakeServer->_SessionIdRenewals);
+
+        $this->webAuth->Login($this->username, $this->loginContext);
+
+        $this->assertSame(1, $this->fakeServer->_SessionIdRenewals);
+    }
+
     public function testLoginClearsStashedImpersonatorSession()
     {
         $this->fakeAuth->_Session = new FakeUserSession();

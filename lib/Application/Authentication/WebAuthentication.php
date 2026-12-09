@@ -99,6 +99,19 @@ class WebAuthentication implements IWebAuthentication
         $userSession = $this->authentication->Login($username, $loginContext);
         // A fresh login must not inherit a stashed admin session from an earlier impersonation.
         $this->server->SetSession(name: SessionKeys::IMPERSONATOR_SESSION, value: null);
+
+        // A session id known before sign-in must not stay valid after it. Not
+        // when CAS renamed the session at ticket validation (see CAS::Login()).
+        // Read in any case, so the flag is cleared. The flag can go once CAS no
+        // longer renames the session for single sign-out (a phpCAS single
+        // sign-out callback instead, or the CAS plugin removed).
+        $renewedBySso = $this->server->TakeSessionIdRenewedBySso();
+        if (!$renewedBySso && $userSession->IsLoggedIn() && !$this->server->RegenerateSessionId()) {
+            // Fail closed: do not sign in under the old id. No session id in the log.
+            Log::Error('Could not renew the session id on sign-in, sign-in refused');
+            return;
+        }
+
         $this->server->SetUserSession($userSession);
     }
 

@@ -1,9 +1,10 @@
 <?php
 
-session_start();
 define('ROOT_DIR', '../');
 
 require_once(ROOT_DIR . 'lib/Common/namespace.php');
+
+ServiceLocator::GetServer()->EnsureSessionStarted();
 
 //Checks if the user was authenticated by facebook and redirects to external authentication page
 //Need to ask facebook token directly in the redirect_uri (?) -> Can't redirect to external auth page and then ask (???)
