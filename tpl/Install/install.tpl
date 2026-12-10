@@ -23,7 +23,7 @@
 							<div>{translate key=SetInstallPassword}</div>
 
 							<div>
-								{translate key=InstallPasswordInstructions args="$ConfigPath,$ConfigSetting,$SuggestedInstallPassword"}
+								{translate key=InstallPasswordInstructions args="<code>`$ConfigPath`</code>,<code>`$ConfigSetting`</code>,<code>`$SuggestedInstallPassword`</code>"}
 							</div>
 						</div>
 					{/if}
@@ -52,7 +52,7 @@
 					{if $ShowPasswordPrompt}
 						<div class="form-group">
 							<div>{translate key=ProvideInstallPassword}</div>
-							<div>{translate key=InstallPasswordLocation args="$ConfigPath,$ConfigSetting"}</div>
+							<div>{translate key=InstallPasswordLocation args="<code>`$ConfigPath`</code>,<code>`$ConfigSetting`</code>"}</div>
 							<div>{textbox type="password" name="INSTALL_PASSWORD" size="20"}</div>
 							<div>
 								<button type="submit" name="" class="btn btn-primary mt-2"
@@ -64,11 +64,11 @@
 
 					{if $ShowDatabasePrompt}
 						<div class="list-group-numbered">
-							<li class="list-group-item mb-3">{translate key=VerifyInstallSettings args=$ConfigPath}
+							<li class="list-group-item mb-3">{translate key=VerifyInstallSettings args="<code>`$ConfigPath`</code>"}
 								<div class="ms-3">
-									<div><span class="fw-bold">{translate key=DatabaseName}:</span> {$dbname}</div>
-									<div><span class="fw-bold">{translate key=DatabaseUser}:</span> {$dbuser}</div>
-									<div><span class="fw-bold">{translate key=DatabaseHost}:</span> {$dbhost}</div>
+									<div><span class="fw-bold">{translate key=DatabaseName}:</span> <code>{$dbname|escape}</code></div>
+									<div><span class="fw-bold">{translate key=DatabaseUser}:</span> <code>{$dbuser|escape}</code></div>
+									<div><span class="fw-bold">{translate key=DatabaseHost}:</span> <code>{$dbhost|escape}</code></div>
 								</div>
 							</li>
 							<li class="list-group-item">{translate key=DatabaseCredentials}
@@ -96,14 +96,14 @@
 											<input class="form-check-input border-secondary" type="checkbox" id="create_database"
 												name="create_database" />
 											<label class="form-check-label" for="create_database">{translate key=CreateDatabase}
-												({$dbname})</label>
+												(<code>{$dbname|escape}</code>)</label>
 										</div>
 										<div class="form-check">
 											<input class="form-check-input border-secondary" type="checkbox" id="create_user"
 												name="create_user" />
 											<label class="form-check-label" for="create_user">
 												{translate key=CreateDatabaseUser}
-												({$dbuser})</label>
+												(<code>{$dbuser|escape}</code>)</label>
 										</div>
 										<div class="form-check">
 											<input class="form-check-input border-secondary" type="checkbox" id="create_sample_data"
@@ -173,7 +173,7 @@
 								{translate key=InstallationSuccess}
 								<br />
 								<a href="{$Path}{Pages::REGISTRATION}" class="link-primary">{translate key=Register}</a>
-								{translate key=RegisterAdminUser args="$ConfigPath"}
+								{translate key=RegisterAdminUser args="<code>`$ConfigPath`</code>"}
 								<br />
 								<br />
 								<a href="{$Path}{Pages::LOGIN}" class="link-primary">{translate key=Login}</a>

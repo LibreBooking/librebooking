@@ -841,7 +841,7 @@ class en_us extends Language
         $strings['InstallOptionsWarning'] = 'The following options will probably not work in a hosted environment. If you are installing in a hosted environment, use the MySQL wizard tools to complete these steps.';
         $strings['CreateDatabase'] = 'Create the database';
         $strings['CreateDatabaseUser'] = 'Create the database user';
-        $strings['PopulateExampleData'] = 'Import sample data. Creates admin account: admin/password and user account: user/password';
+        $strings['PopulateExampleData'] = 'Import sample data. Creates admin account: <code>admin</code>/<code>password</code> and user account: <code>user</code>/<code>password</code>';
         $strings['PopulateLargeExampleData'] = 'Also import large sample data. Adds more users, resources, groups, and reservations for realistic testing';
         $strings['DataWipeWarning'] = 'Warning: This will delete any existing data';
         $strings['RunInstallation'] = 'Run Installation';
@@ -857,7 +857,7 @@ class en_us extends Language
         $strings['InstallationSuccess'] = 'Installation completed successfully!';
         $strings['SampleDataIncomplete'] = 'LibreBooking is installed, but the sample data did not load completely. Some sample records, including the sample accounts, may exist. You can use the installation as it is, or drop the database and install again to get all of the sample data.';
         $strings['RegisterAdminUser'] = 'Register your admin user. This is required if you did not import the sample data. Ensure that $conf[\'settings\'][\'allow.self.registration\'] = \'true\' in your %s file.';
-        $strings['LoginWithSampleAccounts'] = 'If you imported the sample data, you can log in with admin/password for admin user or user/password for basic user.';
+        $strings['LoginWithSampleAccounts'] = 'If you imported the sample data, you can log in with <code>admin</code>/<code>password</code> for admin user or <code>user</code>/<code>password</code> for basic user.';
         $strings['DatabaseUpgraded'] = 'The database is now at schema version %s.';
         $strings['InstallUpgradeConfig'] = 'It is recommended to upgrade your config file';
         $strings['InstallationFailure'] = 'There were problems with the installation.  Please correct them and retry the installation.';

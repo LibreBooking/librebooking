@@ -823,7 +823,7 @@ class de_de extends en_gb
         $strings['InstallOptionsWarning'] = 'Die folgenden Optionen werden wahrscheinlich nicht in einer gehosteten Umgebung funktionieren. Wenn Sie in einer gehosteten Umgebung installieren, verwenden Sie MySQL-Assistenz Werkzeuge, um diese Schritte abzuschließen.';
         $strings['CreateDatabase'] = 'Erstelle eine Datenbank';
         $strings['CreateDatabaseUser'] = 'Erstelle einen Datenbank Benutzer';
-        $strings['PopulateExampleData'] = 'Importieren Sie Beispiel-Daten. Es wird ein Admin-Benutzerkonto: admin/password und ein normales Benutzerkonto: user/passwort erstellt.';
+        $strings['PopulateExampleData'] = 'Importieren Sie Beispiel-Daten. Es wird ein Admin-Benutzerkonto: <code>admin</code>/<code>password</code> und ein normales Benutzerkonto: <code>user</code>/<code>password</code> erstellt.';
         $strings['DataWipeWarning'] = 'Achtung: Es werden alle existierenden Daten gelöscht.';
         $strings['RunInstallation'] = 'Installation starten';
         $strings['SchemaVersions'] = 'LibreBooking %s benötigt die Datenbankschema-Version <b>%s</b>. Diese Datenbank hat die Schemaversion <b>%s</b>.';
@@ -838,7 +838,7 @@ class de_de extends en_gb
         $strings['InstallationSuccess'] = 'Installation erfolgreich abgeschlossen!';
         $strings['SampleDataIncomplete'] = 'LibreBooking ist installiert, aber die Beispiel-Daten wurden nicht vollständig geladen. Einige Beispiel-Datensätze, darunter die Beispiel-Benutzerkonten, sind möglicherweise vorhanden. Sie können die Installation so verwenden oder die Datenbank löschen und erneut installieren, um alle Beispiel-Daten zu erhalten.';
         $strings['RegisterAdminUser'] = 'Registrieren Sie Ihren Admin-Benutzer. Dies ist erforderlich, wenn Sie die Beispiel-Daten nicht importiert haben. Stellen Sie sicher, dass $conf[\'settings\'][\'allow.self.registration\'] = \'true\' in Ihrer %s-Datei ist.';
-        $strings['LoginWithSampleAccounts'] = 'Wenn Sie die Beispiel-Daten importiert haben, können Sie sich mit admin/password als Admin Benutzer oder mit user/password als Benutzer anmelden.';
+        $strings['LoginWithSampleAccounts'] = 'Wenn Sie die Beispiel-Daten importiert haben, können Sie sich mit <code>admin</code>/<code>password</code> als Admin Benutzer oder mit <code>user</code>/<code>password</code> als Benutzer anmelden.';
         $strings['DatabaseUpgraded'] = 'Die Datenbank hat jetzt die Schemaversion %s.';
         $strings['InstallUpgradeConfig'] = 'Es wird empfohlen, dass Sie Ihre Konfigurationsdatei aktualisieren.';
         $strings['InstallationFailure'] = 'Es gab Probleme mit der Installation. Bitte korrigieren Sie sie und wiederholen Sie die Installation.';
