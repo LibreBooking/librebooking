@@ -11,6 +11,7 @@ class Installer
     private const LOCK_ACQUIRED = 1;
     private const HOST_PORT_SEPARATOR = ':';
     private const HOST_SPEC_PARTS = 2;
+    private const ALREADY_RUNNING = 'Another installation or upgrade is already running for this database. Nothing was changed.';
 
     private string $user;
 
@@ -71,7 +72,7 @@ class Installer
                 return [
                     $this->Failure(
                         taskName: "Starting the installation of $database_name",
-                        message: 'Another installation is already running for this database. Nothing was changed.',
+                        message: self::ALREADY_RUNNING,
                     ),
                 ];
             }
@@ -179,21 +180,38 @@ class Installer
             return $results;
         }
 
-        try {
-            $requiredResults = $this->ApplyUpgradesAndInitialData(
-                link: $link,
-                hostname: $hostname,
-                databaseName: $database_name,
-                initialData: $populate_data,
-            );
-        } catch (Throwable $exception) {
-            // However these steps end, an unfinished installation must not
-            // keep a recorded schema version.
-            $this->ForgetRecordedVersions(link: $link, databaseName: $database_name);
-            throw $exception;
+        // In a transaction, and its last statement records the schema version
+        // of the baseline: no version is recorded unless all of it was loaded.
+        $dataResult = $this->ExecuteScript(
+            hostname: $hostname,
+            database_name: $database_name,
+            db_user: $this->user,
+            db_password: $this->password,
+            script: $populate_data,
+            inTransaction: true,
+        );
+        $results[] = $dataResult;
+        $sampleDataRequested = $should_create_sample_data || $should_create_large_sample_data;
+        if (!$dataResult->WasSuccessful()) {
+            // A commit that the server did not confirm may have been kept.
+            $baselineRecorded = $this->ReadSchemaVersionOn(link: $link, databaseName: $database_name)->version !== null;
+            $results[] = $baselineRecorded
+                ? $this->InstallationStoppedAtARecordedVersion(
+                    databaseName: $database_name,
+                    reason: 'The installation stopped after the initial data: its script reported a failure, but the data was kept.',
+                    sampleDataRequested: $sampleDataRequested,
+                )
+                : $this->InstallationStopped(databaseName: $database_name, cause: 'the initial data could not be loaded');
+            return $results;
         }
-        $results = array_merge($results, $requiredResults);
-        if (!$this->AllSuccessful(results: $requiredResults)) {
+
+        $upgradeResults = $this->UpgradeTheBaseline(
+            link: $link,
+            databaseName: $database_name,
+            sampleDataRequested: $sampleDataRequested,
+        );
+        $results = array_merge($results, $upgradeResults);
+        if (!$this->AllSuccessful(results: $upgradeResults)) {
             return $results;
         }
 
@@ -224,52 +242,61 @@ class Installer
     }
 
     /**
-     * The steps of a fresh installation that follow the creation of the
-     * tables and that the application cannot run without. The upgrade
-     * scripts record schema versions before the initial data is loaded, so
-     * a failure here removes them again.
+     * Applies every upgrade to the baseline that a fresh installation has
+     * just created. The initial data recorded the schema version of the
+     * baseline and each upgrade records its own, so the newest version is
+     * the last thing an installation writes. One that stops here is a
+     * database at an older schema version, which the upgrade completes.
      *
      * @return InstallationResult[] ends with the reason when a step failed
      */
-    private function ApplyUpgradesAndInitialData(
-        mysqli $link,
-        string $hostname,
-        string $databaseName,
-        MySqlScript $initialData,
-    ): array {
+    private function UpgradeTheBaseline(mysqli $link, string $databaseName, bool $sampleDataRequested): array
+    {
         // Read on the installer's own connection: the credentials in
         // config.php must never decide which upgrade scripts run.
-        $currentVersion = mysqli_select_db(mysql: $link, database: $databaseName)
-            ? $this->ReadFreshInstallVersion(link: $link)
-            : false;
-        $results = $this->ApplyUpgrades(currentVersion: $currentVersion);
-        if (!$this->AllSuccessful(results: $results)) {
-            $results[] = $this->InstallationStoppedAfterTablesExist(
-                link: $link,
-                databaseName: $databaseName,
-                cause: 'an upgrade script failed',
-            );
-            return $results;
+        $baselineVersion = $this->ReadSchemaVersionOn(link: $link, databaseName: $databaseName)->upgradableVersion();
+        if ($baselineVersion === null) {
+            return [
+                $this->InstallationStoppedAtARecordedVersion(
+                    databaseName: $databaseName,
+                    reason: 'The installation stopped because the schema version that the initial data records could not be read. '
+                        . 'No upgrade script was run.',
+                    sampleDataRequested: $sampleDataRequested,
+                ),
+            ];
         }
 
-        $dataResult = $this->ExecuteScript(
-            hostname: $hostname,
-            database_name: $databaseName,
-            db_user: $this->user,
-            db_password: $this->password,
-            script: $initialData,
-            inTransaction: true,
-        );
-        $results[] = $dataResult;
-        if (!$dataResult->WasSuccessful()) {
-            $results[] = $this->InstallationStoppedAfterTablesExist(
-                link: $link,
+        $results = $this->ApplyUpgrades(currentVersion: $baselineVersion);
+        if (!$this->AllSuccessful(results: $results)) {
+            $results[] = $this->InstallationStoppedAtARecordedVersion(
                 databaseName: $databaseName,
-                cause: 'the initial data could not be loaded',
+                reason: 'The installation stopped at the upgrade script that failed, and nothing was run after it.',
+                sampleDataRequested: $sampleDataRequested,
             );
         }
 
         return $results;
+    }
+
+    /**
+     * The explanation for an installation that stopped after the initial
+     * data recorded the schema version of the baseline. The database was
+     * empty before this installation, so there are two ways to go on:
+     * finishing it with the upgrade, or starting again.
+     */
+    private function InstallationStoppedAtARecordedVersion(
+        string $databaseName,
+        string $reason,
+        bool $sampleDataRequested,
+    ): InstallationResult {
+        return $this->Failure(
+            taskName: "Installing into database $databaseName",
+            message: $reason
+                . ' The tables and the initial data are in place, at the schema version that is recorded in the database.'
+                . ' Either correct the problem and run the upgrade, which finishes the installation,'
+                . " or remove the tables in database $databaseName and run the installation again."
+                . ($sampleDataRequested ? ' The sample data was not loaded.' : ''),
+        );
     }
 
     /**
@@ -308,50 +335,6 @@ class Installer
             message: "The installation stopped because $cause. "
                 . "Correct the problem, remove the tables that were created in database $databaseName, and run the installation again.",
         );
-    }
-
-    /**
-     * Stops an installation whose upgrade scripts may already have recorded
-     * schema versions. Those are removed: with a version recorded, the
-     * upgrade would accept the unfinished database, find nothing to apply
-     * and report success.
-     */
-    private function InstallationStoppedAfterTablesExist(mysqli $link, string $databaseName, string $cause): InstallationResult
-    {
-        $result = $this->InstallationStopped(databaseName: $databaseName, cause: $cause);
-        if (!$this->ForgetRecordedVersions(link: $link, databaseName: $databaseName)) {
-            $result->SetFailure(
-                message: $result->sqlErrorText
-                    . ' Do not run the upgrade on this database: a schema version is still recorded for it.',
-            );
-        }
-
-        return $result;
-    }
-
-    /**
-     * Only for a fresh installation, where every recorded version was
-     * written by this run.
-     *
-     * @return bool false when recorded versions may remain
-     */
-    private function ForgetRecordedVersions(mysqli $link, string $databaseName): bool
-    {
-        $escapedName = mysqli_real_escape_string(mysql: $link, string: $databaseName);
-        $versionTableCount = $this->FetchCount(
-            link: $link,
-            sql: "SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA = '$escapedName' AND TABLE_NAME = 'dbversion'",
-        );
-        if ($versionTableCount === 0) {
-            return true;
-        }
-        if ($versionTableCount === null) {
-            return false;
-        }
-
-        $quotedName = '`' . str_replace(search: '`', replace: '``', subject: $databaseName) . '`';
-
-        return @mysqli_query(mysql: $link, query: "DELETE FROM $quotedName.`dbversion`") === true;
     }
 
     /**
@@ -417,14 +400,41 @@ class Installer
             return $this->Failure(
                 taskName: $taskName,
                 message: "Database $databaseName already contains tables, so nothing was changed. "
-                    . 'A new installation needs an empty database. To update an existing installation, run the upgrade instead. '
-                    . 'If the tables are left over from an installation that failed, remove them and run the installation again.',
+                    . 'A new installation needs an empty database. '
+                    . $this->AdviceForExistingTables(
+                        installedSchema: $this->ReadSchemaVersionOn(link: $link, databaseName: $databaseName),
+                    ),
             );
         }
 
         $result = new InstallationResult(taskName: $taskName);
         $result->SetResult(sqlErrorCode: 0, sqlErrorText: null, sqlStmt: null);
         return $result;
+    }
+
+    /**
+     * What to do with a database that already has tables. A recorded schema
+     * version does not tell an installation that just stopped in an upgrade
+     * script from one that has been in use, so the upgrade comes first and
+     * removing the tables is only for the first of the two.
+     */
+    private function AdviceForExistingTables(SchemaVersionReading $installedSchema): string
+    {
+        $runTheUpgrade = 'To update an existing installation, run the upgrade instead.';
+
+        if ($installedSchema->version !== null) {
+            return 'This one records schema version ' . SchemaVersion::label(version: $installedSchema->version) . '. '
+                . 'To update it, or to finish an installation that stopped in an upgrade script, run the upgrade instead. '
+                . 'Remove its tables only if they are left over from an installation that just failed and hold nothing you need.';
+        }
+
+        return match ($installedSchema->state) {
+            SchemaVersionState::VersionTableMissing,
+            SchemaVersionState::VersionTableEmpty => 'This one records no schema version. '
+                . 'If the tables are left over from an installation that failed, remove them and run the installation again. '
+                . $runTheUpgrade,
+            default => $runTheUpgrade,
+        };
     }
 
     private function VerifyApplicationAccount(
@@ -545,6 +555,62 @@ class Installer
      */
     public function Upgrade()
     {
+        $databaseName = (string)Configuration::Instance()->GetKey(ConfigKeys::DATABASE_NAME);
+
+        // A fresh installation records the schema version of its baseline
+        // before it applies the upgrades, so an upgrade could otherwise start
+        // on a database that an installation is still working on.
+        return $this->WhileHoldingTheLock(
+            databaseName: $databaseName,
+            run: fn (): array => $this->UpgradeLocked(databaseName: $databaseName),
+        );
+    }
+
+    /**
+     * Runs the given steps while this installer holds the lock of the
+     * database, so that no other installation or upgrade works on it at the
+     * same time. Nothing runs when the lock cannot be taken.
+     *
+     * @param callable(): InstallationResult[] $run
+     * @return InstallationResult[]
+     */
+    protected function WhileHoldingTheLock(string $databaseName, callable $run): array
+    {
+        $hostname = (string)Configuration::Instance()->GetKey(ConfigKeys::DATABASE_HOSTSPEC);
+
+        // The lock belongs to this connection, so it stays open for the whole run.
+        $link = $this->Connect(hostSpec: $hostname, user: $this->user, password: $this->password);
+        if ($link === null) {
+            return [
+                $this->UpgradeRefusal(installedSchema: SchemaVersionReading::without(state: SchemaVersionState::Unreadable)),
+            ];
+        }
+
+        try {
+            if (!$this->AcquireLock(link: $link, databaseName: $databaseName)) {
+                return [
+                    $this->Failure(
+                        taskName: "Starting the upgrade of $databaseName",
+                        message: self::ALREADY_RUNNING,
+                    ),
+                ];
+            }
+
+            try {
+                return $run();
+            } finally {
+                $this->ReleaseLock(link: $link, databaseName: $databaseName);
+            }
+        } finally {
+            mysqli_close(mysql: $link);
+        }
+    }
+
+    /**
+     * @return InstallationResult[]
+     */
+    private function UpgradeLocked(string $databaseName): array
+    {
         $installedSchema = $this->ReadSchemaVersionWithCredentials(
             user: $this->user,
             password: $this->password,
@@ -556,7 +622,6 @@ class Installer
 
         $results = $this->ApplyUpgrades(currentVersion: $currentVersion);
         if (!$this->AllSuccessful(results: $results)) {
-            $databaseName = (string)Configuration::Instance()->GetKey(ConfigKeys::DATABASE_NAME);
             $results[] = $this->Failure(
                 taskName: "Upgrading database $databaseName",
                 message: 'The upgrade stopped at the script that failed, and nothing was run after it. '
@@ -676,7 +741,7 @@ class Installer
      *
      * @return array|InstallationResult[]
      */
-    private function ApplyUpgrades(float|string|false $currentVersion)
+    private function ApplyUpgrades(float $currentVersion)
     {
         $results = [];
 
@@ -707,7 +772,7 @@ class Installer
      *
      * @param string $upgradeDir
      * @param string $versionNumber
-     * @param float|string|false $currentVersion
+     * @param float $currentVersion
      * @return array|InstallationResult[]
      */
     private function ExecuteUpgrade($upgradeDir, $versionNumber, $currentVersion)
@@ -717,7 +782,7 @@ class Installer
             return [new InstallationResultSkipped($versionNumber)];
         }
 
-        if (floatval($versionNumber) <= floatval($currentVersion)) {
+        if (floatval($versionNumber) <= $currentVersion) {
             return [];
         }
 
@@ -875,35 +940,6 @@ class Installer
     protected function CommitTransaction(mysqli $link): bool
     {
         return @mysqli_commit(mysql: $link);
-    }
-
-    /**
-     * Tells a fresh installation which upgrades its new tables still need,
-     * on a connection that has the database selected. The guessed values
-     * stand for the two states the create script leaves behind: no dbversion
-     * table in a source checkout, an empty one in a release package. Only a
-     * fresh installation may rely on them.
-     */
-    private function ReadFreshInstallVersion(mysqli $link): float|string|false
-    {
-        $select_table_result = mysqli_query($link, 'select * from layouts');
-
-        if (!$select_table_result) {
-            return false;
-        }
-
-        $getVersion = 'SELECT * FROM `dbversion` order by version_number desc limit 0,1';
-        $result = mysqli_query($link, $getVersion);
-
-        if (!$result) {
-            return 2.0;
-        }
-
-        if ($row = mysqli_fetch_assoc($result)) {
-            return $row['version_number'];
-        }
-
-        return 2.8; //returns the current db version being installed
     }
 
     public function ClearCachedTemplates()

@@ -15,10 +15,11 @@ namespace LibreBooking\Database;
 final class SchemaVersion
 {
     /**
-     * The oldest schema version the installer upgrades from. It is the
-     * schema of Booked Scheduler 2.8.2 and later, and what every LibreBooking
-     * release uses or builds on. An older database is upgraded with
-     * LibreBooking 8.0 first.
+     * The oldest schema version the installer upgrades from, and the one a
+     * new installation starts from (database_schema/create-schema.sql). It
+     * is the schema of Booked Scheduler 2.8.2 and later, and what every
+     * LibreBooking release uses or builds on. An older database is upgraded
+     * with LibreBooking 8.0 first.
      */
     public const float MINIMUM_UPGRADABLE = 2.8;
 

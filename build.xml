@@ -8,10 +8,6 @@
     <property name="zipdirectory" value="${build.dir}/zip" />
     <property name="bundle_directory" value="${build.dir}/bundle" />
 
-    <property name="sql.file.create.schema" value="database_schema/create-schema.sql" />
-    <property name="sql.file.data" value="database_schema/create-data.sql" />
-    <property name="sql.file.full" value="database_schema/full-install.sql" />
-
     <target name="custom.tasks">
         <!-- <copy todir="${phing.tasks.dir}">
             <fileset dir="phing-tasks">
@@ -81,17 +77,12 @@
         <copy tofile="${stagingdir}/lib/external/phpqrcode/qrconfig.php" file="./lib/external/phpqrcode/qrconfig.php" />
 
         <phingcall target="combine.db.files"></phingcall>
-
-        <append destFile="${stagingdir}/${sql.file.full}">
-            <filelist dir="${stagingdir}/database_schema" files="create-schema.sql,create-data.sql" />
-        </append>
     </target>
 
+    <!-- writes full-install.sql and the upgrade.sql of each version, for manual imports -->
     <target name="combine.db.files" depends="custom.tasks">
-        <exec passthru="true" escape="false" command="php ${application.startdir}/phing-tasks/CombineDbFilesTask.php
-        ${stagingdir}/database_schema
-        ${stagingdir}/${sql.file.create.schema}
-        ${stagingdir}/${sql.file.data}" />
+        <exec passthru="true" escape="false" checkreturn="true" command="php ${application.startdir}/phing-tasks/CombineDbFilesTask.php
+        ${stagingdir}/database_schema" />
     </target>
 
     <target name="package" description="packages all required files" depends="stage.files">

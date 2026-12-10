@@ -16,10 +16,14 @@ else
     exit 1
 fi
 
-# Create base schema
+# Create the baseline: the tables and the initial data of schema version 2.8
 echo "Create the base schema"
 mysql -u root "${DB_NAME}" --abort-source-on-error \
     -e "SOURCE ${SCHEMA_DIR}/create-schema.sql"
+
+echo "Loading initial data"
+mysql -u root "${DB_NAME}" --abort-source-on-error \
+    -e "SOURCE ${SCHEMA_DIR}/create-data.sql"
 
 # Apply all upgrade scripts in version order
 while IFS= read -r -d '' v; do
@@ -31,11 +35,6 @@ while IFS= read -r -d '' v; do
         fi
     done
 done < <(find "${SCHEMA_DIR}/upgrades/" -mindepth 1 -maxdepth 1 -type d -printf '%f\0' | sort -zV)
-
-# Load initial data
-echo "Loading initial data"
-mysql -u root "${DB_NAME}" --abort-source-on-error \
-    -e "SOURCE ${SCHEMA_DIR}/create-data.sql"
 
 # Ask about sample data
 read -rp "Load sample data? (2 users, 2 resources) [y/N] " answer
