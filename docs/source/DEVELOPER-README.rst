@@ -63,17 +63,10 @@ User interface
 Tools
 -----
 
-| you can easily install these useful php tools needed for development
-  with `phive <https://github.com/phar-io/phive#getting-phive>`__ and
-  `composer <https://getcomposer.org/download/>`__
-| For phive to work properly you also need to install
-  `gnupgp <https://www.gnupg.org/download/index.html#binary>`__
-
-Run ``composer install-tools`` in the root of the project to install
-Phive-managed tools into the ``/tools`` directory.
-
-Run ``composer install`` to install Composer-managed tools into
-``/vendor/bin`` (for example ``php-cs-fixer``).
+The PHP tools needed for development are installed with
+`composer <https://getcomposer.org/download/>`__. Run ``composer install``
+in the root of the project to install them into ``/vendor/bin`` (for
+example ``php-cs-fixer``).
 
 Psalm
 ~~~~~
@@ -88,26 +81,12 @@ includes. It omits effects such as variables assigned by an included file
 in the caller's scope. Taint analysis, dead-code detection, purity
 suggestions, and bundled library plugins and stubs are disabled.
 
-`Phing <https://www.phing.info/#docs>`__
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-``composer build`` Builds / Packages a distributable relase inside
-``/build`` configured via ``/build.xml``.
-
 `PHPUnit <https://docs.phpunit.de/en/13.3/writing-tests-for-phpunit.html>`__
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 All classes should have good unit test coverage. The level of coverage
 is up to the developer and should be done when the code is sufficiently
 complex. Tests must all succeed for a final release.
-
-`PHPDocumentor <https://docs.phpdoc.org/guide/getting-started/generating-documentation.html>`__
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-Generates automatic documentation based on code comments. You can
-customize the output by copying ``/phpdoc.dist.xml`` to ``/phpdoc.xml``
-which now takes precedence and isn’t tracked with git. The documentation
-will be generated in ``/.phpdoc/build``.
 
 `PHP-CS-Fixer <https://github.com/FriendsOfPhp/PHP-CS-Fixer#usage>`__
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
@@ -158,7 +137,7 @@ Application Structure
            /WebService                 Objects for creating and invoking web services (the API)
 
        /Pages                      Page binding and work flow logic
-       /phing-tasks                Custom build tasks that hook into phing
+       /phing-tasks                Script that applies the upgrades to the test database
        /plugins                    Contains subdirectories for each type of plugin
        /Presenters                 Application logic, page population
        /tests                      All unit tests

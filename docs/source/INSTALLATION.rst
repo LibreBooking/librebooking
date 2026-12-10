@@ -246,8 +246,6 @@ Manual Database Setup
 | - ``create-data.sql`` - Inserts the initial application data
 | - ``database_schema/upgrades/*/schema.sql`` - Database schema upgrades
 | - ``database_schema/upgrades/*/data.sql`` - Database data upgrades
-| - ``full-install.sql`` - The four entries above in one file (release
-|   package only)
 | - ``sample-data-utf8.sql`` - Sample data for testing (optional)
 | - ``sample-data-large-utf8.sql`` - Larger sample dataset with 150 resources,
 |   20 users, 9 groups, etc. (optional, requires ``sample-data-utf8.sql`` first)
@@ -266,9 +264,6 @@ Manual Database Setup
    5. ``sample-data-large-utf8.sql`` (optional) - Larger sample dataset;
       must be loaded after ``sample-data-utf8.sql``
 
-   In a release package (ZIP), ``full-install.sql`` holds steps 1 to 3 in one
-   file.
-
 .. _importing-sql-files:
 
 .. warning::
@@ -278,13 +273,13 @@ Manual Database Setup
 
    .. code-block:: bash
 
-      mysql -u USER -p DATABASE < database_schema/full-install.sql
+      mysql -u USER -p DATABASE < database_schema/create-schema.sql
 
    -  Do not use ``--force``.
    -  Do not use ``source`` in an interactive session, unless the client was
       started with ``--abort-source-on-error``.
-   -  When you import the files of an upgrade one by one, do not import its
-      ``data.sql`` when its ``schema.sql`` reported an error.
+   -  Do not import the ``data.sql`` of an upgrade when its ``schema.sql``
+      reported an error.
 
    The data script of an upgrade records its schema version. An import that
    carries on after an error records a version for changes that were not made.
@@ -456,66 +451,6 @@ Available options:
 
 You are done. Try to load the application at (eg.
 http://yourhostname/librebooking/Web/).
-
-Building from Source
----------------------
-
-If you want to build LibreBooking from source code, the project includes a
-Phing build configuration.
-
-Prerequisites
-~~~~~~~~~~~~~
-
--  PHP
--  `Phing <https://www.phing.info/>`__ build tool
--  Composer for PHP dependencies
-
-Build Process
-~~~~~~~~~~~~~
-
-The build process is configured in ``build.xml``. It only packages the
-application; it does not set up or upgrade a database. To set up a fresh
-database see `Manual Database Setup`_, and to upgrade an existing one see
-`Upgrading`_.
-
-**Package Creation:**
-
-.. code-block:: bash
-
-   # Create a distribution package
-   phing package
-
-The packaging process will:
-
--  Create a clean staging directory
--  Copy application files while excluding development artifacts
--  Combine database schema files
--  Create a distribution ZIP file
--  Generate a build bundle in ``build/bundle/``
-
-**Files Excluded from Package:**
-
-The build process automatically excludes development files:
-
--  Configuration files (``config.php``, ``*.config.php``)
--  User uploads and temporary files
--  Development tools and IDE files
--  Testing files and documentation
--  Version control files
--  Build artifacts
-
-**Database File Combination:**
-
-The build process adds one-file imports for setting up or upgrading the
-database by hand:
-
--  ``database_schema/full-install.sql`` - ``create-schema.sql``,
-   ``create-data.sql`` and every upgrade
--  ``database_schema/upgrades/*/upgrade.sql`` - The ``schema.sql`` and
-   ``data.sql`` of one upgrade
-
-The scripts that the web installer runs are the same in a package and in a
-source checkout.
 
 Docker Installation (Recommended)
 ----------------------------------
@@ -840,18 +775,11 @@ is described under `Database`_ above.
 
 Import the scripts for every version higher than that one, in ascending
 version order (we recommend `adminer <https://www.adminer.org/>`__ for this).
-Which files to import depends on how you obtained LibreBooking:
-
--  **Release package (ZIP):** each version subdirectory contains a combined
-   ``upgrade.sql``. Import that file.
--  **Source checkout (git):** there is no ``upgrade.sql``. Import
-   ``schema.sql`` first and then ``data.sql`` from each version subdirectory.
+From each version subdirectory, import ``schema.sql`` first and then
+``data.sql``.
 
 For example, if your database is at version 2.8 and the scripts go up to 3.0,
-a release package needs
-``librebooking/database_schema/upgrades/2.9/upgrade.sql`` and then
-``librebooking/database_schema/upgrades/3.0/upgrade.sql``. From a source
-checkout, import ``upgrades/2.9/schema.sql``, ``upgrades/2.9/data.sql``,
+import ``upgrades/2.9/schema.sql``, ``upgrades/2.9/data.sql``,
 ``upgrades/3.0/schema.sql`` and ``upgrades/3.0/data.sql``, in that order.
 
 .. warning::

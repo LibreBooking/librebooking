@@ -36,9 +36,6 @@ class InstallerDatabaseTest extends DatabaseTestCase
     private const BOOKED_2_8_2_SCRIPTS = __DIR__ . '/fixtures/booked-2.8.2';
     private const BOOKED_2_8_2_VERSIONS = [2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8];
     private const FIXTURE_ATTRIBUTE_LABEL = 'Kept by the upgrade';
-    private const DATABASE_CLIENTS = ['mariadb', 'mysql'];
-    private const FULL_INSTALL_FILE = 'full-install.sql';
-    private const UPGRADE_FILE = 'upgrade.sql';
     private const PARTIAL_TABLE = 'partly_installed';
     private const STAGING_SUFFIX_BYTES = 8;
     private const STAGING_DIRECTORY_MODE = 0777;
@@ -185,31 +182,19 @@ class InstallerDatabaseTest extends DatabaseTestCase
         $this->assertFalse($this->installDatabaseExists());
     }
 
-    public function testFreshInstallFromAPackagedCopyMatchesASourceCheckout(): void
+    public function testFreshInstallIntoAnExistingEmptyDatabaseWithoutTheCreateOption(): void
     {
         $this->createEmptyInstallDatabase();
         $this->configureInstaller(databaseName: $this->installDbName);
+
         $results = $this->installer()->InstallFresh(
             should_create_db: false,
             should_create_user: false,
             should_create_sample_data: false,
         );
+
         $this->assertAllSuccessful(results: $results);
         $this->assertInstalledAtNewestVersion();
-        $sourceSchema = $this->tableDefinitions(databaseName: $this->installDbName);
-        $sourceRows = $this->tableRowCounts(databaseName: $this->installDbName);
-
-        $this->createEmptyInstallDatabase();
-        $results = $this->installer(schemaDir: $this->stagePackagedSchema())->InstallFresh(
-            should_create_db: false,
-            should_create_user: false,
-            should_create_sample_data: false,
-        );
-        $this->assertAllSuccessful(results: $results);
-        $this->assertInstalledAtNewestVersion();
-
-        $this->assertSame($sourceSchema, $this->tableDefinitions(databaseName: $this->installDbName));
-        $this->assertSame($sourceRows, $this->tableRowCounts(databaseName: $this->installDbName));
     }
 
     public function testFreshInstallStopsBeforeCreatingTablesWhenTheApplicationAccountCannotConnect(): void
@@ -414,12 +399,11 @@ class InstallerDatabaseTest extends DatabaseTestCase
      * An installation that stops in an upgrade script is a database at an
      * older schema version, and the upgrade finishes it.
      */
-    #[DataProvider('installLayouts')]
-    public function testFreshInstallStopsAtAFailedUpgradeScriptAndTheUpgradeFinishesIt(bool $packaged): void
+    public function testFreshInstallStopsAtAFailedUpgradeScriptAndTheUpgradeFinishesIt(): void
     {
         $this->dropInstallDatabase();
         $this->configureInstaller(databaseName: $this->installDbName);
-        $schemaDir = $packaged ? $this->stagePackagedSchema() : $this->stageSchemaCopy();
+        $schemaDir = $this->stageSchemaCopy();
         $failingScript = '/upgrades/' . self::SECOND_UPGRADE . '/schema.sql';
         file_put_contents(filename: $schemaDir . $failingScript, data: self::NOT_SQL);
 
@@ -460,12 +444,11 @@ class InstallerDatabaseTest extends DatabaseTestCase
     /**
      * The initial data records the schema version with its last statement.
      */
-    #[DataProvider('installLayouts')]
-    public function testFreshInstallStopsAndKeepsNoInitialDataWhenItCannotBeLoaded(bool $packaged): void
+    public function testFreshInstallStopsAndKeepsNoInitialDataWhenItCannotBeLoaded(): void
     {
         $this->dropInstallDatabase();
         $this->configureInstaller(databaseName: $this->installDbName);
-        $schemaDir = $packaged ? $this->stagePackagedSchema() : $this->stageSchemaCopy();
+        $schemaDir = $this->stageSchemaCopy();
         file_put_contents(filename: $schemaDir . '/create-data.sql', data: "\n" . self::NOT_SQL, flags: FILE_APPEND);
 
         $results = $this->installer(schemaDir: $schemaDir)->InstallFresh(
@@ -481,12 +464,11 @@ class InstallerDatabaseTest extends DatabaseTestCase
         $this->assertNoVersionIsRecordedAndTheUpgradeIsRefused();
     }
 
-    #[DataProvider('installLayouts')]
-    public function testFreshInstallStopsWhenTheInitialDataScriptIsMissing(bool $packaged): void
+    public function testFreshInstallStopsWhenTheInitialDataScriptIsMissing(): void
     {
         $this->dropInstallDatabase();
         $this->configureInstaller(databaseName: $this->installDbName);
-        $schemaDir = $packaged ? $this->stagePackagedSchema() : $this->stageSchemaCopy();
+        $schemaDir = $this->stageSchemaCopy();
         unlink(filename: $schemaDir . '/create-data.sql');
 
         $results = $this->installer(schemaDir: $schemaDir)->InstallFresh(
@@ -532,96 +514,6 @@ class InstallerDatabaseTest extends DatabaseTestCase
         $this->assertInstalledAtNewestVersion();
     }
 
-    /**
-     * A release package holds the baseline and every upgrade in one file,
-     * for people who set up the database by hand.
-     */
-    public function testTheFullInstallFileOfAPackageCreatesWhatTheInstallerCreates(): void
-    {
-        $this->installIntoTheInstallDatabase();
-        $installedSchema = $this->tableDefinitions(databaseName: $this->installDbName);
-        $installedRows = $this->tableRowCounts(databaseName: $this->installDbName);
-
-        $this->createEmptyInstallDatabase();
-        $import = $this->importWithTheDatabaseClient(file: $this->stagePackagedSchema() . '/' . self::FULL_INSTALL_FILE);
-
-        $this->assertSame(0, $import['exitCode'], $import['output']);
-        $this->assertInstalledAtNewestVersion();
-        $this->assertSame($installedSchema, $this->tableDefinitions(databaseName: $this->installDbName));
-        $this->assertSame($installedRows, $this->tableRowCounts(databaseName: $this->installDbName));
-    }
-
-    /**
-     * The one-file upgrade of a package holds the schema script and then the
-     * data script that records the version. Imported the documented way, the
-     * client stops at the first error and never reaches the data script.
-     */
-    public function testAOneFileUpgradeImportThatFailsRecordsNoVersion(): void
-    {
-        $this->installAtTheMinimumVersion();
-        $schemaDir = $this->stageSchemaCopy();
-        $upgradeDir = $schemaDir . '/upgrades/' . self::FIRST_UPGRADE;
-        file_put_contents(
-            filename: $upgradeDir . '/schema.sql',
-            data: self::NOT_SQL . "\n" . file_get_contents(filename: $upgradeDir . '/schema.sql'),
-        );
-        $this->packageSchema(schemaDir: $schemaDir);
-
-        $import = $this->importWithTheDatabaseClient(file: $upgradeDir . '/' . self::UPGRADE_FILE);
-
-        $this->assertNotSame(0, $import['exitCode'], 'The client must report the failed statement');
-        $this->assertSame(SchemaVersion::MINIMUM_UPGRADABLE, $this->newestRecordedVersion());
-    }
-
-    /**
-     * Imports a file into the install database the way the installation
-     * guide says: client DATABASE < file.
-     *
-     * @return array{exitCode: int, output: string}
-     */
-    private function importWithTheDatabaseClient(string $file): array
-    {
-        $client = $this->databaseClient();
-        if ($client === null) {
-            $this->markTestSkipped('Neither the mariadb nor the mysql client was found.');
-        }
-
-        $pipes = [];
-        $process = proc_open(
-            command: [
-                $client,
-                '--host=' . $this->dbHost,
-                '--port=' . $this->dbPort,
-                '--user=' . $this->dbUser,
-                $this->installDbName,
-            ],
-            descriptor_spec: [0 => ['file', $file, 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
-            pipes: $pipes,
-            // In the environment, so that the password is not in the process list.
-            env_vars: array_merge(getenv(), ['MYSQL_PWD' => $this->dbPassword]),
-        );
-        $this->assertIsResource($process, 'Failed to start the database client');
-        $output = stream_get_contents(stream: $pipes[1]) . stream_get_contents(stream: $pipes[2]);
-        fclose(stream: $pipes[1]);
-        fclose(stream: $pipes[2]);
-
-        return ['exitCode' => proc_close(process: $process), 'output' => $output];
-    }
-
-    private function databaseClient(): ?string
-    {
-        $directories = explode(separator: PATH_SEPARATOR, string: (string)getenv(name: 'PATH'));
-        foreach (self::DATABASE_CLIENTS as $client) {
-            foreach ($directories as $directory) {
-                if (is_executable(filename: $directory . '/' . $client)) {
-                    return $directory . '/' . $client;
-                }
-            }
-        }
-
-        return null;
-    }
-
     private function assertNoVersionIsRecordedAndTheUpgradeIsRefused(): void
     {
         $this->assertSame(
@@ -630,17 +522,6 @@ class InstallerDatabaseTest extends DatabaseTestCase
             'An unfinished installation must not record a schema version'
         );
         $this->assertUpgradeRefused(installer: $this->installer(), reason: 'cannot be determined');
-    }
-
-    /**
-     * @return array<string, array{bool}>
-     */
-    public static function installLayouts(): array
-    {
-        return [
-            'source checkout' => [false],
-            'release package' => [true],
-        ];
     }
 
     public function testFreshInstallSucceedsWhenOnlyTheSampleDataFails(): void
@@ -1044,40 +925,12 @@ class InstallerDatabaseTest extends DatabaseTestCase
     }
 
     /**
-     * Builds the database_schema directory of a release ZIP: the same files,
-     * with the one-file imports that the packaging task adds.
-     */
-    private function stagePackagedSchema(): string
-    {
-        $staged = $this->stageSchemaCopy();
-        $this->packageSchema(schemaDir: $staged);
-
-        return $staged;
-    }
-
-    private function packageSchema(string $schemaDir): void
-    {
-        $pipes = [];
-        $process = proc_open(
-            command: [PHP_BINARY, ROOT_DIR . 'phing-tasks/CombineDbFilesTask.php', $schemaDir],
-            descriptor_spec: [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
-            pipes: $pipes,
-        );
-        $this->assertIsResource($process, 'Failed to start the packaging task');
-        $output = stream_get_contents(stream: $pipes[1]) . stream_get_contents(stream: $pipes[2]);
-        fclose(stream: $pipes[1]);
-        fclose(stream: $pipes[2]);
-        $this->assertSame(0, proc_close(process: $process), "Packaging task failed:\n" . $output);
-        $this->assertFileExists($schemaDir . '/' . self::FULL_INSTALL_FILE);
-    }
-
-    /**
      * A private copy of the SQL scripts that a test may change.
      */
     private function stageSchemaCopy(): string
     {
         $suffix = bin2hex(string: random_bytes(length: self::STAGING_SUFFIX_BYTES));
-        $staged = sys_get_temp_dir() . '/lb-packaged-schema-' . $suffix;
+        $staged = sys_get_temp_dir() . '/lb-staged-schema-' . $suffix;
         $this->stagedSchemaDir = $staged;
         $source = ROOT_DIR . 'database_schema';
 

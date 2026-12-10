@@ -1,8 +1,6 @@
 /vendor/*
 /node_modules/
 
-/build/*
-/tools/*
 /var/*
 
 # Customized Configuration Files
@@ -46,10 +44,6 @@ lang/*/*-custom.tpl
 
 # /.php-cs-fixer.dist.php is tracked
 .php-cs-fixer.php
-
-/.phpdoc
-# /phpdoc.dist.xml is tracked
-/phpdoc.xml
 
 # Editor Cache Files
 .idea

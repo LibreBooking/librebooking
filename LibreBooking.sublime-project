@@ -5,7 +5,6 @@
             "folder_exclude_patterns":
             [
                 ".git",
-                ".phpdoc",
                 "tpl_c"
             ],
             "name": "LibreBooking",

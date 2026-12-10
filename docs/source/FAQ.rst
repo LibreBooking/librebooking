@@ -221,8 +221,7 @@ For a fresh manual install, use this order:
 7. ``sample-data-large-utf8.sql`` if you want a larger demo dataset (must be
    loaded after ``sample-data-utf8.sql``)
 
-A release package (ZIP) also contains ``full-install.sql``, which holds steps
-3 to 5 in one file. From the command line, import a file with
+From the command line, import a file with
 ``mysql -u USER -p DATABASE < file.sql``, which stops at the first error. Do
 not use ``--force``, and do not use ``source`` in an interactive session
 unless the client was started with ``--abort-source-on-error``.
