@@ -137,6 +137,10 @@ class ManageBlackoutsService implements IManageBlackoutsService
      */
     private function GetConflictingReservations($blackoutSeries, $reservationConflictResolution)
     {
+        if ($reservationConflictResolution instanceof ReservationConflictBookAround) {
+            return $this->BookAroundReservations(series: $blackoutSeries, resolution: $reservationConflictResolution);
+        }
+
         $conflictingReservations = [];
 
         while ($blackout = $blackoutSeries->NextBlackout()) {
@@ -152,6 +156,31 @@ class ManageBlackoutsService implements IManageBlackoutsService
         }
 
         return $conflictingReservations;
+    }
+
+    /** @return ReservationItemView[] */
+    private function BookAroundReservations(BlackoutSeries $series, ReservationConflictBookAround $resolution): array
+    {
+        $unresolved = [];
+        // Only check the original intervals. Splitting an interval adds gaps
+        // which have already been checked against the same reservations.
+        foreach ($series->AllBlackouts() as $blackout) {
+            $reservations = $this->reservationViewRepository->GetReservations(
+                startDate: $blackout->StartDate(),
+                endDate: $blackout->EndDate(),
+                resourceIds: $series->ResourceIds()
+            );
+            $conflicts = array_filter(
+                array: $reservations,
+                callback: static fn (ReservationItemView $reservation) =>
+                    $series->ContainsResource($reservation->ResourceId) && $blackout->Date()->Overlaps($reservation->Date)
+            );
+            if (!$resolution->HandleAll(reservations: $conflicts, blackout: $blackout)) {
+                array_push($unresolved, ...$conflicts);
+            }
+        }
+
+        return $unresolved;
     }
 
     /**
