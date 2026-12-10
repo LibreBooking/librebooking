@@ -443,7 +443,7 @@
                         {if isset($LoggedIn) && $LoggedIn}
                             <li class="nav-item" id="navSignOut"><a class="nav-link link-primary"
                                     href="{$Path}logout.php">{translate key="SignOut"}</a></li>
-                        {else}
+                        {elseif empty($HideLoginLink)}
                             <li class="nav-item" id="navLogIn"><a class="nav-link  link-primary"
                                     href="{$Path}index.php">{translate key="LogIn"}</a></li>
                         {/if}

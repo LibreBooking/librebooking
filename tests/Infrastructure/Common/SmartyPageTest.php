@@ -158,6 +158,36 @@ class SmartyPageTest extends TestBase
         $this->assertStringContainsString('ScriptUrlNotConfigured', $output);
     }
 
+    public function testLoginPageHidesTheHeaderLoginLink(): void
+    {
+        $page = new SmartyPage();
+        $page->assign(tpl_var: 'Languages', value: []);
+
+        $output = $page->fetch('login.tpl');
+
+        $this->assertStringContainsString('id="login"', $output);
+        $this->assertStringNotContainsString('id="navLogIn"', $output);
+    }
+
+    public function testGlobalHeaderShowsTheLoginLinkToGuests(): void
+    {
+        $page = new SmartyPage();
+
+        $this->assertStringContainsString('id="navLogIn"', $page->fetch('globalheader.tpl'));
+    }
+
+    public function testGlobalHeaderShowsTheSignOutLinkToSignedInUsers(): void
+    {
+        $page = new SmartyPage();
+        $page->assign(tpl_var: 'LoggedIn', value: true);
+        $page->assign(tpl_var: 'AvailableLanguages', value: []);
+
+        $output = $page->fetch('globalheader.tpl');
+
+        $this->assertStringContainsString('id="navSignOut"', $output);
+        $this->assertStringNotContainsString('id="navLogIn"', $output);
+    }
+
     public function testGlobalHeaderDoesNotDisplayWarningWhenScriptUrlIsConfigured(): void
     {
         $page = new SmartyPage();
