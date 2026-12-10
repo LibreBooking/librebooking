@@ -55,7 +55,7 @@
 							<div>{translate key=InstallPasswordLocation args="$ConfigPath,$ConfigSetting"}</div>
 							<div>{textbox type="password" name="INSTALL_PASSWORD" size="20"}</div>
 							<div>
-								<button type="submit" name="" class="btn btn-outline-secondary mt-2"
+								<button type="submit" name="" class="btn btn-primary mt-2"
 									value="submit">{translate key=Next}<i
 										class="bi bi-arrow-right-circle-fill ms-1"></i></button>
 							</div>
@@ -86,26 +86,26 @@
 										class="fst-italic">{translate key=InstallOptionsWarning}</span>
 									<div class="ms-3">
 										<div class="form-check">
-											<input class="form-check-input" type="checkbox" id="create_database"
+											<input class="form-check-input border-secondary" type="checkbox" id="create_database"
 												name="create_database" />
 											<label class="form-check-label" for="create_database">{translate key=CreateDatabase}
 												({$dbname})</label>
 										</div>
 										<div class="form-check">
-											<input class="form-check-input" type="checkbox" id="create_user"
+											<input class="form-check-input border-secondary" type="checkbox" id="create_user"
 												name="create_user" />
 											<label class="form-check-label" for="create_user">
 												{translate key=CreateDatabaseUser}
 												({$dbuser})</label>
 										</div>
 										<div class="form-check">
-											<input class="form-check-input" type="checkbox" id="create_sample_data"
+											<input class="form-check-input border-secondary" type="checkbox" id="create_sample_data"
 												name="create_sample_data" />
 											<label class="form-check-label" for="create_sample_data">
 												{translate key=PopulateExampleData}</label>
 										</div>
 										<div class="form-check ms-4">
-											<input class="form-check-input" type="checkbox" id="create_large_sample_data"
+											<input class="form-check-input border-secondary" type="checkbox" id="create_large_sample_data"
 												name="create_large_sample_data" />
 											<label class="form-check-label" for="create_large_sample_data">
 												{translate key=PopulateLargeExampleData}</label>
@@ -113,9 +113,9 @@
 									</div>
 								</li>
 								<div>
-									<button type="submit" name="run_install" class="btn btn-outline-secondary"
+									<button type="submit" name="run_install" class="btn btn-primary"
 										value="submit">{translate key=RunInstallation}<i
-											class="bi bi-arrow-right-circle-fill ms-1"></i>
+											class="bi bi-arrow-right-circle-fill ms-1"></i></button>
 								</div>
 							{/if}
 							{if $ShowUpgradeOptions}
@@ -124,9 +124,9 @@
 										{translate key=SchemaVersions args="$Version,$TargetVersion,$CurrentVersion"}
 									</span>
 									<div class="my-3">
-										<button type="submit" name="run_upgrade" class="btn btn-outline-secondary"
+										<button type="submit" name="run_upgrade" class="btn btn-primary"
 											value="submit">{translate key=RunUpgrade}<i
-												class="bi bi-arrow-right-circle-fill ms-1"></i>
+												class="bi bi-arrow-right-circle-fill ms-1"></i></button>
 									</div>
 								</li>
 							{/if}
