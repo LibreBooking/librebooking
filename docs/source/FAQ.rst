@@ -179,9 +179,9 @@ Your IdP must also return the attributes LibreBooking needs. In practice,
 missing email claims can prevent auto-provisioning from succeeding.
 
 If you want new external-auth users to be created automatically on first
-login, enable ``registration.allow.self``. Otherwise new users
-can be redirected back with a self-registration-disabled error instead of
-being signed in.
+login, enable ``registration.allow.self.registration``. Otherwise new
+users can be redirected back with a self-registration-disabled error
+instead of being signed in.
 
 See :doc:`Oauth2-Configuration` and :doc:`ADVANCED-CONFIGURATION`.
 

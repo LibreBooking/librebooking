@@ -268,20 +268,24 @@ Password Policy
 .. code-block:: php
 
    'password' => [
-       'minimum.letters' => 6,
+       'minimum.length' => 6,
        'minimum.numbers' => 0,
        'upper.and.lower' => false,
+       'minimum.specialchar' => 0,
        'disable.reset' => false,
    ],
 
-**password.minimum.letters**
-  Minimum number of letters required in passwords.
+**password.minimum.length**
+  Minimum number of characters required in passwords.
 
 **password.minimum.numbers**
   Minimum number of numbers required in passwords.
 
 **password.upper.and.lower**
   Require both upper and lower case letters in passwords.
+
+**password.minimum.specialchar**
+  Minimum number of special characters required in passwords.
 
 **password.disable.reset**
   Disable the password reset feature.
