@@ -807,7 +807,7 @@ class es extends en_gb
         $strings['InstallOptionsWarning'] = 'Las siguientes opciones probablemente no funcionen en un entorno alojado. Si estás instalando en un entorno alojado, usa las herramientas de asistencia de MySQL para completar estos pasos.';
         $strings['CreateDatabase'] = 'Crear la base de datos';
         $strings['CreateDatabaseUser'] = 'Crear el usuario de la base de datos';
-        $strings['PopulateExampleData'] = 'Importar datos de ejemplo. Crea la cuenta de administrador: admin/password y la cuenta de usuario: user/password';
+        $strings['PopulateExampleData'] = 'Importar datos de ejemplo. Crea la cuenta de administrador: <code>admin</code>/<code>password</code> y la cuenta de usuario: <code>user</code>/<code>password</code>';
         $strings['DataWipeWarning'] = 'Aviso: esto borrará los datos existentes';
         $strings['RunInstallation'] = 'Ejecutar la instalación';
         $strings['SchemaVersions'] = 'LibreBooking %s necesita la versión <b>%s</b> del esquema de la base de datos. Esta base de datos está en la versión <b>%s</b> del esquema.';
@@ -822,7 +822,7 @@ class es extends en_gb
         $strings['InstallationSuccess'] = '¡La instalación se ha completado correctamente!';
         $strings['SampleDataIncomplete'] = 'LibreBooking está instalado, pero los datos de ejemplo no se cargaron por completo. Es posible que existan algunos datos de ejemplo, incluidas las cuentas de ejemplo. Puedes usar la instalación tal como está, o eliminar la base de datos e instalar de nuevo para obtener todos los datos de ejemplo.';
         $strings['RegisterAdminUser'] = 'Registra tu usuario administrador. Esto es necesario si no importaste los datos de ejemplo. Asegúrate de que $conf[\'settings\'][\'allow.self.registration\'] = \'true\' en el archivo %s.';
-        $strings['LoginWithSampleAccounts'] = 'Si importaste los datos de ejemplo, puedes iniciar sesión con admin/password para usuario administrador o user/password para usuario básico.';
+        $strings['LoginWithSampleAccounts'] = 'Si importaste los datos de ejemplo, puedes iniciar sesión con <code>admin</code>/<code>password</code> para usuario administrador o <code>user</code>/<code>password</code> para usuario básico.';
         $strings['DatabaseUpgraded'] = 'La base de datos está ahora en la versión %s del esquema.';
         $strings['InstallUpgradeConfig'] = 'Se recomienda actualizar el archivo de configuración';
         $strings['InstallationFailure'] = 'Hubo problemas con la instalación. Por favor, corrígelos y reintenta la instalación.';
