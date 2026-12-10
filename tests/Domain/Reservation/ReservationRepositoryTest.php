@@ -809,13 +809,13 @@ class ReservationRepositoryTest extends TestBase
         $allowParticipation = true;
 
         $dateRange = DateRange::Create('2010-01-10 05:30:00', '2010-01-10 08:30:00', 'UTC');
-        $existingInstance1 = new TestReservation('123', $dateRange->AddDays(1));
-        $existingInstance2 = new TestReservation('223', $dateRange->AddDays(2));
+        $existingInstance1 = new TestReservation(referenceNumber: '123', reservationDate: $dateRange->AddDays(1), reservationId: 101);
+        $existingInstance2 = new TestReservation(referenceNumber: '223', reservationDate: $dateRange->AddDays(2), reservationId: 102);
         $newInstance1 = new TestReservation('323', $dateRange->AddDays(3));
         $newInstance2 = new TestReservation('423', $dateRange->AddDays(4));
-        $removedInstance1 = new TestReservation('523', $dateRange->AddDays(5));
-        $removedInstance2 = new TestReservation('623', $dateRange->AddDays(6));
-        $currentInstance = new TestReservation('999', $dateRange);
+        $removedInstance1 = new TestReservation(referenceNumber: '523', reservationDate: $dateRange->AddDays(5), reservationId: 103);
+        $removedInstance2 = new TestReservation(referenceNumber: '623', reservationDate: $dateRange->AddDays(6), reservationId: 104);
+        $currentInstance = new TestReservation(referenceNumber: '999', reservationDate: $dateRange, reservationId: 100);
 
         $builder = new ExistingReservationSeriesBuilder();
         $builder->WithEvent(new InstanceAddedEvent($newInstance1, $builder->series));
@@ -830,6 +830,7 @@ class ReservationRepositoryTest extends TestBase
 
         $existingReservation = $builder->BuildTestVersion();
         $existingReservation->WithOwner($userId);
+        $existingReservation->ApplyChangesTo(SeriesUpdateScope::FutureInstances);
         $updatedBy = new FakeUserSession();
         $existingReservation->Update($userId, new FakeBookableResource($resourceId), $title, $description, $updatedBy);
         $existingReservation->AllowParticipation($allowParticipation);
@@ -839,6 +840,15 @@ class ReservationRepositoryTest extends TestBase
         $this->db->_ExpectedInsertIds[] = $newSeriesId;
         $this->db->_ExpectedInsertIds[] = $newInstanceId1;
         $this->db->_ExpectedInsertIds[] = $newInstanceId2;
+        $this->db->_ExpectedAffectedRows = 1;
+        $originalInstances = [$currentInstance, $existingInstance1, $existingInstance2, $removedInstance1, $removedInstance2];
+        $this->db->SetRow(
+            readerCount: 1,
+            rows: array_map(
+                callback: fn (Reservation $instance) => $this->lockedInstanceRow(series: $existingReservation, instance: $instance),
+                array: $originalInstances
+            )
+        );
 
         $this->repository->Update($existingReservation);
 
@@ -866,10 +876,16 @@ class ReservationRepositoryTest extends TestBase
         $insertReservationUser1 = $this->GetAddUserCommand($newInstanceId1, $userId, ReservationUserLevel::OWNER);
         $insertReservationUser2 = $this->GetAddUserCommand($newInstanceId2, $userId, ReservationUserLevel::OWNER);
 
-        $removeReservationCommand1 = new RemoveReservationCommand($removedInstance1->ReferenceNumber());
-        $removeReservationCommand2 = new RemoveReservationCommand($removedInstance2->ReferenceNumber());
+        $removeReservationCommand1 = new RemoveReservationByIdCommand($removedInstance1->ReservationId());
+        $removeReservationCommand2 = new RemoveReservationByIdCommand($removedInstance2->ReservationId());
 
-        $this->assertEquals($addNewSeriesCommand, $this->db->_Commands[0]);
+        $lockCommand = new LockReservationInstancesCommand(array_map(
+            callback: static fn (Reservation $instance) => $instance->ReservationId(),
+            array: $originalInstances
+        ));
+        $this->assertEquals(new LockCreditOwnersCommand([$userId]), $this->db->_Commands[0]);
+        $this->assertEquals($lockCommand, $this->db->_Commands[1]);
+        $this->assertEquals($addNewSeriesCommand, $this->db->_Commands[2]);
 
         $commands = $this->db->GetCommandsOfType('UpdateReservationCommand');
         $this->assertEquals(3, count($commands));

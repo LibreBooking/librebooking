@@ -192,6 +192,59 @@ class ReservationCreditDatabaseTest extends DatabaseTestCase
         $this->assertBalance(owner: $this->owner, balance: 8.0, adjustments: 2);
     }
 
+    /** @return array<string, array{string, string}> */
+    public static function crossScopeSaves(): array
+    {
+        return [
+            'future instances then all instances' => [SeriesUpdateScope::FutureInstances, SeriesUpdateScope::FullSeries],
+            'all instances then future instances' => [SeriesUpdateScope::FullSeries, SeriesUpdateScope::FutureInstances],
+        ];
+    }
+
+    #[DataProvider('crossScopeSaves')]
+    public function testStaleEditsAcrossScopesCannotRefundTheSameBooking(string $firstScope, string $staleScope): void
+    {
+        [$first, $second, $third] = $this->bookWeekly();
+        $other = $this->createUser();
+        $this->book(owner: $other, duration: $this->slot(day: self::THIRD, hour: 17), repeat: new RepeatNone());
+        $stale = $this->edit(reference: $second, scope: $staleScope, hour: 17);
+        $edit = $this->edit(reference: $second, scope: $firstScope, hour: 17);
+        $retry = $this->skipConflicts();
+
+        $this->assertTrue($this->handler->Handle(reservationSeries: $edit, view: $retry));
+        $this->assertBalance(owner: $this->owner, balance: 8.0, adjustments: 2);
+        $this->assertStaleEditRejected(edit: $stale, retry: $retry);
+        $this->assertSlot(reference: $first, slot: $this->slot(day: self::FIRST, hour: $firstScope === SeriesUpdateScope::FullSeries ? 17 : 16));
+        $this->assertSlot(reference: $second, slot: $this->slot(day: self::SECOND, hour: 17));
+        $this->assertNull($this->reservations->LoadByReferenceNumber($third));
+    }
+
+    /** @return array<string, array{string, string, float, int}> */
+    public static function movedConflictDates(): array
+    {
+        return [
+            'paid future booked slot moved into the past' => ['2099-03-08', self::FIRST, 8.0, 2],
+            'ended booked slot moved into the future' => ['2099-03-10', self::THIRD, 7.0, 1],
+        ];
+    }
+
+    #[DataProvider('movedConflictDates')]
+    public function testSkippedBookingUsesItsSavedEndDateForRefundEligibility(string $now, string $proposedDay, float $balance, int $adjustments): void
+    {
+        [$first, $second, $third] = $this->bookWeekly();
+        $other = $this->createUser();
+        $this->book(owner: $other, duration: $this->slot(day: $proposedDay, hour: 17), repeat: new RepeatNone());
+        Date::_SetNow(Date::Parse(dateString: $now, timezone: self::TIMEZONE));
+        $this->owner->IsAdmin = true;
+
+        $edit = $this->edit(reference: $second, scope: SeriesUpdateScope::FutureInstances, hour: 17, day: $proposedDay);
+        $this->assertTrue($this->handler->Handle(reservationSeries: $edit, view: $this->skipConflicts()));
+        $this->assertNull($this->reservations->LoadByReferenceNumber($second));
+        $this->assertNotNull($this->reservations->LoadByReferenceNumber($first));
+        $this->assertNotNull($this->reservations->LoadByReferenceNumber($third));
+        $this->assertBalance(owner: $this->owner, balance: $balance, adjustments: $adjustments);
+    }
+
     /** @return array<string, array{string}> */
     public static function cancellationScopes(): array
     {
@@ -345,17 +398,18 @@ class ReservationCreditDatabaseTest extends DatabaseTestCase
         $this->assertBalance(owner: $this->owner, balance: $wholeSeries ? 10.0 : 8.0, adjustments: 2);
     }
 
-    /** @return array<string, array{string}> */
+    /** @return array<string, array{string, string}> */
     public static function ledgerFailures(): array
     {
         return [
-            'failed charge for the moved booking' => ['ReservationCreatedLog'],
-            'failed refund for the removed booking' => ['ReservationUpdatedLog'],
+            'failed future-instances charge' => [SeriesUpdateScope::FutureInstances, 'ReservationCreatedLog'],
+            'failed future-instances refund' => [SeriesUpdateScope::FutureInstances, 'ReservationUpdatedLog'],
+            'failed all-instances adjustment' => [SeriesUpdateScope::FullSeries, 'ReservationUpdatedLog'],
         ];
     }
 
     #[DataProvider('ledgerFailures')]
-    public function testLedgerFailureLeavesTheSeriesReadyForRetry(string $failedCreditNote): void
+    public function testLedgerFailureLeavesTheSeriesReadyForRetry(string $scope, string $failedCreditNote): void
     {
         [$first, $second, $third] = $this->bookWeekly();
         $other = $this->createUser();
@@ -364,7 +418,7 @@ class ReservationCreditDatabaseTest extends DatabaseTestCase
         $retry = $this->skipConflicts();
         $fileSystem = new FakeFileSystem();
         ServiceLocator::SetFileSystem($fileSystem);
-        $edit = $this->edit(reference: $second, scope: SeriesUpdateScope::FutureInstances, hour: 17);
+        $edit = $this->edit(reference: $second, scope: $scope, hour: 17);
         $attachment = ReservationAttachment::Create(
             fileName: 'review.txt',
             fileType: 'text/plain',
@@ -390,13 +444,68 @@ class ReservationCreditDatabaseTest extends DatabaseTestCase
         $this->assertBalance(owner: $this->owner, balance: 7.0, adjustments: 1);
         $this->assertNull($fileSystem->_AddedFileName);
 
-        $retryEdit = $this->edit(reference: $second, scope: SeriesUpdateScope::FutureInstances, hour: 17);
+        $retryEdit = $this->edit(reference: $second, scope: $scope, hour: 17);
         $retryEdit->AddAttachment($attachment);
         $this->assertTrue($this->handler->Handle(reservationSeries: $retryEdit, view: $retry));
         $this->assertNull($this->reservations->LoadByReferenceNumber($third));
         $this->assertSlot(reference: $second, slot: $this->slot(day: self::SECOND, hour: 17), credits: 2);
-        $this->assertBalance(owner: $this->owner, balance: 7.0, adjustments: 3);
+        if ($scope === SeriesUpdateScope::FullSeries) {
+            $this->assertBalance(owner: $this->owner, balance: 6.0, adjustments: 2);
+        } else {
+            $this->assertBalance(owner: $this->owner, balance: 7.0, adjustments: 3);
+        }
         $this->assertSame('test', $fileSystem->_AddedFileContents);
+    }
+
+    public function testAllInstancesRemovalFailureRollsBackTheCreditRefund(): void
+    {
+        [$first, $second, $third] = $this->bookWeekly();
+        $other = $this->createUser();
+        $this->book(owner: $other, duration: $this->slot(day: self::THIRD, hour: 17), repeat: new RepeatNone());
+        $edit = $this->edit(reference: $second, scope: SeriesUpdateScope::FullSeries, hour: 17);
+        $retry = $this->skipConflicts();
+
+        $failingDatabase = new class ($this->database->Connection) extends Database {
+            public bool $wroteCreditAdjustment = false;
+
+            public function Execute(ISqlCommand $command)
+            {
+                parent::Execute($command);
+                if ($command instanceof AdjustUserCreditsCommand) {
+                    $this->wroteCreditAdjustment = true;
+                }
+            }
+
+            public function ExecuteAffectedRows(ISqlCommand $command): int
+            {
+                $affected = parent::ExecuteAffectedRows($command);
+                if ($command instanceof RemoveReservationByIdCommand && $affected === 1) {
+                    throw new RuntimeException('Injected failure after removing an occurrence.');
+                }
+                return $affected;
+            }
+        };
+        ServiceLocator::SetDatabase($failingDatabase);
+        $error = null;
+        try {
+            $this->handler->Handle(reservationSeries: $edit, view: $retry);
+        } catch (RuntimeException $exception) {
+            $error = $exception->getMessage();
+        } finally {
+            ServiceLocator::SetDatabase($this->database);
+        }
+
+        $this->assertTrue($failingDatabase->wroteCreditAdjustment);
+        $this->assertSame('Injected failure after removing an occurrence.', $error);
+        $this->assertSlot(reference: $first, slot: $this->slot(day: self::FIRST, hour: 16));
+        $this->assertSlot(reference: $second, slot: $this->slot(day: self::SECOND, hour: 16));
+        $this->assertSlot(reference: $third, slot: $this->slot(day: self::THIRD, hour: 16));
+        $this->assertBalance(owner: $this->owner, balance: 7.0, adjustments: 1);
+
+        $freshEdit = $this->edit(reference: $second, scope: SeriesUpdateScope::FullSeries, hour: 17);
+        $this->assertTrue($this->handler->Handle(reservationSeries: $freshEdit, view: $retry));
+        $this->assertNull($this->reservations->LoadByReferenceNumber($third));
+        $this->assertBalance(owner: $this->owner, balance: 8.0, adjustments: 2);
     }
 
     /** @return array<string, array{string, bool}> */
@@ -406,6 +515,7 @@ class ReservationCreditDatabaseTest extends DatabaseTestCase
             'cancel one booking' => [SeriesUpdateScope::ThisInstance, true],
             'cancel the whole series' => [SeriesUpdateScope::FullSeries, true],
             'skip a future conflict' => [SeriesUpdateScope::FutureInstances, false],
+            'skip a conflict with all instances' => [SeriesUpdateScope::FullSeries, false],
         ];
     }
 
