@@ -50,12 +50,16 @@ class InstallPresenter
         $this->CheckIfScriptUrlMayBeWrong();
 
         if ($this->securityGuard->IsAuthenticated()) {
-            if ($this->page->RunningInstall()) {
+            $runningInstall = $this->page->RunningInstall();
+            $runningUpgrade = $this->page->RunningUpgrade();
+
+            if (($runningInstall || $runningUpgrade) && !$this->HasInstallUser()) {
+                // Show the form again instead of failing to connect without a user.
+                $this->page->ShowDatabaseUserRequired();
+            } elseif ($runningInstall) {
                 $this->RunInstall();
                 return;
-            }
-
-            if ($this->page->RunningUpgrade()) {
+            } elseif ($runningUpgrade) {
                 $this->RunUpgrade();
                 return;
             }
@@ -71,6 +75,11 @@ class InstallPresenter
         $this->CheckForInstallPasswordProvided();
         $this->CheckForAuthentication();
         $this->CheckForUpgrade();
+    }
+
+    private function HasInstallUser(): bool
+    {
+        return trim((string)$this->page->GetInstallUser()) !== '';
     }
 
     public function CheckForInstallPasswordInConfig()

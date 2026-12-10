@@ -62,7 +62,10 @@ class SmartyTextbox
 
     private function GetPostedValue()
     {
-        return ServiceLocator::GetServer()->GetForm($this->name);
+        $value = ServiceLocator::GetServer()->GetForm($this->name);
+
+        // A field posted as an array has no value to show again
+        return is_string($value) ? $value : '';
     }
 
     private function GetTemplateValue()

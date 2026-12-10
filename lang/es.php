@@ -803,6 +803,7 @@ class es extends en_gb
         $strings['DatabaseHost'] = 'Servidor de la base de datos';
         $strings['DatabaseCredentials'] = 'Debes proporcionar credenciales de un usuario de MySQL que tenga privilegios para crear bases de datos. Si no sabes cuál, contacta con el administrador de bases de datos. En muchos casos, «root» funcionará.';
         $strings['MySQLUser'] = 'Usuario de MySQL';
+        $strings['InstallDatabaseUserRequired'] = 'Introduce el usuario de MySQL. No se ha modificado nada.';
         $strings['InstallOptionsWarning'] = 'Las siguientes opciones probablemente no funcionen en un entorno alojado. Si estás instalando en un entorno alojado, usa las herramientas de asistencia de MySQL para completar estos pasos.';
         $strings['CreateDatabase'] = 'Crear la base de datos';
         $strings['CreateDatabaseUser'] = 'Crear el usuario de la base de datos';

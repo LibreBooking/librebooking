@@ -41,6 +41,17 @@ class InstallPageTest extends TestBase
         $this->assertSame('', $page->GetInstallPassword());
     }
 
+    public function testReturnsEmptyStringsWhenDatabaseUserAndPasswordAreArrays(): void
+    {
+        $_POST[FormKeys::INSTALL_DB_USER] = ['not-a-string'];
+        $_POST[FormKeys::INSTALL_DB_PASSWORD] = ['not-a-string'];
+
+        $page = $this->createPageWithoutConstructor();
+
+        $this->assertSame('', $page->GetInstallUser());
+        $this->assertSame('', $page->GetInstallUserPassword());
+    }
+
     /**
      * @return array<string, array{0:string}>
      */
