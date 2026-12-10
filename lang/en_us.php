@@ -837,6 +837,7 @@ class en_us extends Language
         $strings['DatabaseHost'] = 'Database Host';
         $strings['DatabaseCredentials'] = 'You must provide credentials of a MySQL user who has privileges to create databases. If you do not know, contact your database admin. In many cases, root will work.';
         $strings['MySQLUser'] = 'MySQL User';
+        $strings['InstallDatabaseUserRequired'] = 'Enter the MySQL user. Nothing has been changed.';
         $strings['InstallOptionsWarning'] = 'The following options will probably not work in a hosted environment. If you are installing in a hosted environment, use the MySQL wizard tools to complete these steps.';
         $strings['CreateDatabase'] = 'Create the database';
         $strings['CreateDatabaseUser'] = 'Create the database user';

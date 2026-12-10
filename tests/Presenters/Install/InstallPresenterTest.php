@@ -14,6 +14,7 @@ class InstallPresenterTest extends TestBase
 {
     private const VERSION_BELOW_MINIMUM = 2.7;
     private const VERSION_NEWER_THAN_REQUIRED = SchemaVersion::REQUIRED + 1.0;
+    private const INSTALL_USER = 'root';
     private const RECORDED_PAGE_METHODS = [
         'SetInstallPasswordMissing',
         'SetShowPasswordPrompt',
@@ -182,9 +183,78 @@ class InstallPresenterTest extends TestBase
 
         $page = $this->createMock(IInstallPage::class);
         $page->method('RunningUpgrade')->willReturn(true);
+        $page->method('GetInstallUser')->willReturn(self::INSTALL_USER);
         $page->expects($this->once())
             ->method('SetUpgradeResults')
             ->with($results, SchemaVersion::label(version: SchemaVersion::REQUIRED));
+
+        $guard = $this->createStub(InstallSecurityGuard::class);
+        $guard->method('IsAuthenticated')->willReturn(true);
+
+        $presenter = new InstallPresenter(
+            page: $page,
+            securityGuard: $guard,
+            installerFactory: $this->factoryFor(installer: $installer),
+        );
+        $presenter->PageLoad();
+    }
+
+    #[DataProvider('submissionsWithoutADatabaseUser')]
+    public function testASubmissionWithoutADatabaseUserRunsNothingAndShowsTheFormAgain(
+        string $submitted,
+        ?string $user,
+    ): void {
+        $installer = $this->createMock(Installer::class);
+        $installer->expects($this->never())->method('InstallFresh');
+        $installer->expects($this->never())->method('Upgrade');
+        $installer->method('ReadSchemaVersionWithConfiguredCredentials')
+            ->willReturn(SchemaVersionReading::without(state: SchemaVersionState::NoTables));
+
+        $page = $this->createMock(IInstallPage::class);
+        $page->method($submitted)->willReturn(true);
+        $page->method('GetInstallUser')->willReturn($user);
+        $page->expects($this->once())->method('ShowDatabaseUserRequired');
+        $page->expects($this->once())->method('SetShowDatabasePrompt')->with(true);
+        $page->expects($this->never())->method('SetInstallResults');
+        $page->expects($this->never())->method('SetUpgradeResults');
+
+        $guard = $this->createStub(InstallSecurityGuard::class);
+        $guard->method('IsAuthenticated')->willReturn(true);
+
+        $presenter = new InstallPresenter(
+            page: $page,
+            securityGuard: $guard,
+            installerFactory: $this->factoryFor(installer: $installer),
+        );
+        $presenter->PageLoad();
+    }
+
+    /**
+     * @return array<string, array{string, string|null}>
+     */
+    public static function submissionsWithoutADatabaseUser(): array
+    {
+        return [
+            'install, no user' => ['RunningInstall', null],
+            'install, empty user' => ['RunningInstall', ''],
+            'install, blank user' => ['RunningInstall', '  '],
+            'upgrade, empty user' => ['RunningUpgrade', ''],
+        ];
+    }
+
+    public function testAnInstallSubmissionWithADatabaseUserRunsTheInstallation(): void
+    {
+        $results = [new InstallationResult(taskName: 'install')];
+        $installer = $this->createMock(Installer::class);
+        $installer->expects($this->once())->method('InstallFresh')->willReturn($results);
+
+        $page = $this->createMock(IInstallPage::class);
+        $page->method('RunningInstall')->willReturn(true);
+        $page->method('GetInstallUser')->willReturn(self::INSTALL_USER);
+        $page->method('GetShouldCreateDatabase')->willReturn(false);
+        $page->method('GetShouldCreateUser')->willReturn(false);
+        $page->expects($this->never())->method('ShowDatabaseUserRequired');
+        $page->expects($this->once())->method('SetInstallResults')->with($results);
 
         $guard = $this->createStub(InstallSecurityGuard::class);
         $guard->method('IsAuthenticated')->willReturn(true);

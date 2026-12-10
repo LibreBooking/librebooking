@@ -803,6 +803,7 @@ class fr_fr extends en_gb
         $strings['DatabaseHost'] = 'Nom d\'hôte de la base';
         $strings['DatabaseCredentials'] = 'Veuillez fournir l\'identifiant d\'un utilisateur MySQL qui a les privilèges pour créer des bases de données. Si vous n\'en connaissez pas, veuillez contacter votre administrateur de bases de données. Dans la plupart des cas, le compte \'root\' devrait fonctionner.';
         $strings['MySQLUser'] = 'Nom d\'utilisateur MySQL';
+        $strings['InstallDatabaseUserRequired'] = 'Saisissez le nom d\'utilisateur MySQL. Rien n\'a été modifié.';
         $strings['InstallOptionsWarning'] = 'Les options suivantes ne fonctionnent probablement pas dans un environnement hébergé. Dans ce cas, veuillez utiliser l\'assistant MySQL pour effectuer ces étapes.';
         $strings['CreateDatabase'] = 'Créer la base de données';
         $strings['CreateDatabaseUser'] = 'Créer le compte utilisateur de la base';

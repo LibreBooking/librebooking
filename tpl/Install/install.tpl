@@ -72,9 +72,16 @@
 								</div>
 							</li>
 							<li class="list-group-item">{translate key=DatabaseCredentials}
+								{if $ShowDatabaseUserRequired}
+									<div class="alert alert-danger ms-3" id="databaseUserRequired">
+										{translate key=InstallDatabaseUserRequired}
+									</div>
+								{/if}
 								<div class="form-group ms-3">
-									<label class="fw-bold" for="dbUser">{translate key=MySQLUser}</label>
-									{textbox name="INSTALL_DB_USER" size="20" id=dbUser}
+									<label class="fw-bold" for="dbUser">{translate key=MySQLUser}<i
+											class="bi bi-asterisk text-danger align-top"
+											style="font-size: 0.5rem;"></i></label>
+									{textbox name="INSTALL_DB_USER" size="20" id=dbUser required=true placeholderkey="Required"}
 								</div>
 								<div class="form-group ms-3 mb-3">
 									<label class="fw-bold" for="dbPassword">{translate key=Password}</label>

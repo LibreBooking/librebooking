@@ -819,6 +819,7 @@ class de_de extends en_gb
         $strings['DatabaseHost'] = 'Datenbank Host';
         $strings['DatabaseCredentials'] = 'Sie müssen Anmeldeinformationen eines MySQL-Benutzers angeben, der Rechte zur Erstellung von Datenbanken hat. Wenn Sie keinen haben, wenden Sie sich an Ihren Datenbank-Administrator. In vielen Fällen wird root funktionieren.';
         $strings['MySQLUser'] = 'MySQL-Benutzer';
+        $strings['InstallDatabaseUserRequired'] = 'Geben Sie den MySQL-Benutzer ein. Es wurde nichts geändert.';
         $strings['InstallOptionsWarning'] = 'Die folgenden Optionen werden wahrscheinlich nicht in einer gehosteten Umgebung funktionieren. Wenn Sie in einer gehosteten Umgebung installieren, verwenden Sie MySQL-Assistenz Werkzeuge, um diese Schritte abzuschließen.';
         $strings['CreateDatabase'] = 'Erstelle eine Datenbank';
         $strings['CreateDatabaseUser'] = 'Erstelle einen Datenbank Benutzer';

@@ -99,6 +99,22 @@ class InstallTemplateTest extends TestBase
         $this->assertCount(0, $xpath->query(expression: '//*[@id="sampleDataIncomplete"]'));
     }
 
+    public function testOnlyTheDatabaseUserIsRequired(): void
+    {
+        $xpath = $this->render(variables: ['ShowDatabasePrompt' => true, 'ShowInstallOptions' => true]);
+
+        $this->assertCount(1, $xpath->query(expression: '//input[@required]'));
+        $this->assertCount(1, $xpath->query(expression: '//input[@id="dbUser"][@required]'));
+        $this->assertCount(0, $xpath->query(expression: '//*[@id="databaseUserRequired"]'));
+    }
+
+    public function testASubmissionWithoutADatabaseUserShowsItsMessage(): void
+    {
+        $xpath = $this->render(variables: ['ShowDatabasePrompt' => true, 'ShowDatabaseUserRequired' => true]);
+
+        $this->assertSame('InstallDatabaseUserRequired', $this->textOf(xpath: $xpath, id: 'databaseUserRequired'));
+    }
+
     private function assertNothingToSubmit(DOMXPath $xpath): void
     {
         $this->assertCount(0, $xpath->query(expression: '//input'));

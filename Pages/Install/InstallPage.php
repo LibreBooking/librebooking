@@ -122,6 +122,11 @@ interface IInstallPage
     public function ShowSchemaVersionUnknown(): void;
 
     /**
+     * An installation or upgrade was submitted without a database user.
+     */
+    public function ShowDatabaseUserRequired(): void;
+
+    /**
      * @param string $currentScriptUrl
      * @param string $suggestedScriptUrl
      */
@@ -216,14 +221,18 @@ class InstallPage extends Page implements IInstallPage
         return !empty($run_upgrade);
     }
 
-    public function GetInstallUser()
+    public function GetInstallUser(): string
     {
-        return $this->GetForm(FormKeys::INSTALL_DB_USER);
+        $user = $this->GetForm(FormKeys::INSTALL_DB_USER);
+
+        return is_string($user) ? $user : '';
     }
 
-    public function GetInstallUserPassword()
+    public function GetInstallUserPassword(): string
     {
-        return strval($this->GetRawForm(FormKeys::INSTALL_DB_PASSWORD));
+        $password = $this->GetRawForm(FormKeys::INSTALL_DB_PASSWORD);
+
+        return is_string($password) ? $password : '';
     }
 
     public function GetShouldCreateDatabase()
@@ -345,5 +354,10 @@ class InstallPage extends Page implements IInstallPage
     public function ShowSchemaVersionUnknown(): void
     {
         $this->Set(var: 'ShowSchemaVersionUnknown', value: true);
+    }
+
+    public function ShowDatabaseUserRequired(): void
+    {
+        $this->Set(var: 'ShowDatabaseUserRequired', value: true);
     }
 }

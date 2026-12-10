@@ -49,6 +49,23 @@ class SmartyControlTest extends TestBase
         $this->assertEquals($expectedHtml, $textbox->Html());
     }
 
+    public function testSmartyTextboxIgnoresAnArrayPostback()
+    {
+        $this->_server->SetForm(name: $this->_expectedName, value: ['posted as an array']);
+
+        $textbox = new SmartyTextbox(
+            formKey: $this->_formKey,
+            type: null,
+            id: $this->_id,
+            smartyVariable: $this->_templateVar,
+            attributes: $this->_attributes,
+            required: false,
+            smarty: $this->_smarty,
+        );
+
+        $this->assertEquals($this->BuildExpectedSmartyTextbox(), $textbox->Html());
+    }
+
     public function testSmartyTextboxForPassword()
     {
         $textbox = new SmartyPasswordbox($this->_formKey, null, $this->_id, $this->_templateVar, $this->_attributes, false, $this->_smarty);
