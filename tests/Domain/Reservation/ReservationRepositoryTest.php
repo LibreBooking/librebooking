@@ -920,46 +920,73 @@ class ReservationRepositoryTest extends TestBase
     {
         $deletedBy = new FakeUserSession(100);
         $seriesId = 981;
-        $eventSeries = new ExistingReservationSeries();
-        $eventSeries->WithId($seriesId);
+        $instanceId = 101;
 
+        $start = Date::Now();
+        $instance = new TestReservation(
+            reservationDate: new DateRange(begin: $start, end: $start->AddHours(1)),
+            reservationId: $instanceId
+        );
+        $instance->WithCreditsConsumed(10);
         $builder = new ExistingReservationSeriesBuilder();
+        $builder->WithCurrentInstance($instance);
         $series = $builder->BuildTestVersion();
-        $series->TestSetCreditsConsumed(10);
         $series->WithId($seriesId);
         $series->Delete($deletedBy);
-        $series->WithUnusedCreditBalance(10);
+        $this->db->SetRow(readerCount: 1, rows: [$this->lockedInstanceRow(series: $series, instance: $series->CurrentInstance())]);
 
         $this->repository->Delete($series);
 
+        $lockCommand = new LockReservationInstancesCommand(reservationIds: [$instanceId], wholeSeriesId: $seriesId);
         $deleteSeriesCommand = new DeleteSeriesCommand($series->SeriesId(), Date::Now(), $deletedBy->UserId);
         $adjustCreditsCommand = new AdjustUserCreditsCommand($series->UserId(), -10, 'ReservationDeletedLog' . $series->CurrentInstance()->ReferenceNumber());
 
-        $this->assertEquals(2, count($this->db->_Commands));
-        $this->assertTrue(in_array($deleteSeriesCommand, $this->db->_Commands));
-        $this->assertTrue(in_array($adjustCreditsCommand, $this->db->_Commands));
+        $this->assertEquals(
+            [new LockCreditOwnersCommand([(int)$series->UserId()]), $lockCommand, $deleteSeriesCommand, $adjustCreditsCommand],
+            $this->db->_Commands
+        );
     }
 
     public function testDeleteInstances()
     {
         $seriesId = 981;
-        $instance1 = new TestReservation('ref1');
-        $instance2 = new TestReservation('ref2');
+        $instance1 = new TestReservation(referenceNumber: 'ref1', reservationId: 101);
+        $instance2 = new TestReservation(referenceNumber: 'ref2', reservationId: 102);
 
         $builder = new ExistingReservationSeriesBuilder();
         $builder->WithEvent(new InstanceRemovedEvent($instance1, $builder->series));
         $builder->WithEvent(new InstanceRemovedEvent($instance2, $builder->series));
         $series = $builder->BuildTestVersion();
         $series->WithId($seriesId);
+        $this->db->SetRow(readerCount: 1, rows: [
+            $this->lockedInstanceRow(series: $series, instance: $instance1),
+            $this->lockedInstanceRow(series: $series, instance: $instance2),
+        ]);
 
         $this->repository->Delete($series);
 
+        $lockCommand = new LockReservationInstancesCommand([$instance1->ReservationId(), $instance2->ReservationId()]);
         $deleteInstance1 = new RemoveReservationCommand($instance1->ReferenceNumber());
         $deleteInstance2 = new RemoveReservationCommand($instance2->ReferenceNumber());
 
-        $this->assertEquals(2, count($this->db->_Commands));
+        $this->assertCount(4, $this->db->_Commands);
+        $this->assertEquals(new LockCreditOwnersCommand([(int)$series->UserId()]), $this->db->_Commands[0]);
+        $this->assertEquals($lockCommand, $this->db->_Commands[1]);
         $this->assertTrue(in_array($deleteInstance1, $this->db->_Commands));
         $this->assertTrue(in_array($deleteInstance2, $this->db->_Commands));
+    }
+
+    /** @return array<string, mixed> */
+    private function lockedInstanceRow(ExistingReservationSeries $series, Reservation $instance): array
+    {
+        return [
+            ColumnNames::RESERVATION_INSTANCE_ID => $instance->ReservationId(),
+            ColumnNames::RESERVATION_SERIES_ID => $series->SeriesId(),
+            ColumnNames::RESERVATION_OWNER => $series->OriginalUserId(),
+            ColumnNames::RESERVATION_STATUS => ReservationStatus::Created,
+            ColumnNames::CREDIT_COUNT => $instance->GetStoredCreditsConsumed(),
+            ColumnNames::RESERVATION_END => $instance->EndDate()->ToDatabase(),
+        ];
     }
 
     public function testChangesParticipantsForAllInstances()
