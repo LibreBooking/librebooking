@@ -812,7 +812,7 @@ class es extends en_gb
         $strings['SchemaVersions'] = 'LibreBooking %s necesita la versión <b>%s</b> del esquema de la base de datos. Esta base de datos está en la versión <b>%s</b> del esquema.';
         $strings['RunUpgrade'] = 'Ejecutar actualización';
         $strings['SchemaTooOldToUpgrade'] = 'Esta base de datos es demasiado antigua para actualizarla con esta versión, que solo permite actualizar desde la versión %s del esquema de la base de datos o una posterior. Actualiza primero la base de datos con LibreBooking 8.0 y luego vuelve a esta página.';
-        $strings['SchemaVersionUnknown'] = 'La base de datos contiene tablas, pero no se puede determinar la versión de su esquema, por lo que no se ofrece ninguna actualización.';
+        $strings['SchemaVersionUnknown'] = 'La base de datos contiene tablas, pero no se puede determinar la versión de su esquema, por lo que no se ofrece ninguna actualización. El instalador no puede saber de cuál de estos dos casos se trata. Si las tablas son restos de una instalación nueva que falló, elimínalas y vuelve a esta página para instalar de nuevo. Si se trata de una instalación existente, conserva la base de datos y no la actualices con una versión anterior. Comprueba primero sus tablas, después restaura la tabla dbversion desde una copia de seguridad o vuelve a introducir sus filas, y vuelve a esta página. La guía de instalación describe ambos casos.';
         $strings['Executing'] = 'Ejecutando';
         $strings['StatementFailed'] = 'Error. Detalles:';
         $strings['SQLStatement'] = 'Sentencia SQL:';

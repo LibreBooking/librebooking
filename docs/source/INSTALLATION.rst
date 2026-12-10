@@ -220,6 +220,11 @@ which of the two it is:
    problem and run the upgrade, which finishes the installation, or remove
    the tables and run the installation again.
 
+If you leave the tables of the first case in place, the install page says
+that the schema version cannot be determined and offers nothing, because it
+cannot tell them from an installation that lost its version history (see
+`Database`_ under "Upgrading").
+
 The sample data is the exception: when only the sample data fails to load,
 LibreBooking is installed and usable, and the installer says that the sample
 data is incomplete.
@@ -726,13 +731,21 @@ empty. What to do depends on which of the two it is:
    database is known to have stopped part-way, restore it from a backup
    before you start: LibreBooking 8.0 can record a half-applied upgrade to
    schema 2.2 as complete.
--  **The** ``dbversion`` **table is missing or empty.** Do not run an upgrade
-   with any release, including LibreBooking 8.0. Without the table an older
-   release treats the database as schema 2.0 and runs every upgrade script
-   again, and some of those scripts drop and recreate tables. Restore the
-   ``dbversion`` table from a backup. If there is no backup, work out the
-   schema version by comparing the tables with the upgrade scripts before
-   you enter it by hand.
+-  **The** ``dbversion`` **table is missing or empty.** The installer cannot
+   tell which of two cases this is, so it changes nothing and leaves the
+   choice to you:
+
+   -  *A new installation that failed* while it created the tables or loaded
+      the initial data. Remove the tables and run the installation again.
+   -  *An existing installation that lost its version history.* Keep the
+      database. Do not run an upgrade with any release, including
+      LibreBooking 8.0: without the table an older release treats the
+      database as schema 2.0 and runs every upgrade script again, and some of
+      those scripts drop and recreate tables. Restore the ``dbversion`` table
+      from a backup. If there is no backup, work out the schema version by
+      comparing the tables with the upgrade scripts before you enter it by
+      hand. The rows only record which upgrades were run: entering them does
+      not repair a database whose tables are incomplete.
 
 The automatic upgrade stops at the first script that fails and runs nothing
 after it. A schema version is recorded only when its scripts have completed.

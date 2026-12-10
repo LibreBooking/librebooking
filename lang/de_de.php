@@ -828,7 +828,7 @@ class de_de extends en_gb
         $strings['SchemaVersions'] = 'LibreBooking %s benötigt die Datenbankschema-Version <b>%s</b>. Diese Datenbank hat die Schemaversion <b>%s</b>.';
         $strings['RunUpgrade'] = 'Upgrade starten';
         $strings['SchemaTooOldToUpgrade'] = 'Diese Datenbank ist zu alt für ein Upgrade mit dieser Version, die ein Upgrade erst ab der Datenbankschema-Version %s unterstützt. Führen Sie zuerst das Upgrade der Datenbank mit LibreBooking 8.0 durch und kehren Sie dann zu dieser Seite zurück.';
-        $strings['SchemaVersionUnknown'] = 'Die Datenbank enthält Tabellen, aber ihre Schemaversion kann nicht ermittelt werden. Daher wird kein Upgrade angeboten.';
+        $strings['SchemaVersionUnknown'] = 'Die Datenbank enthält Tabellen, aber ihre Schemaversion kann nicht ermittelt werden. Daher wird kein Upgrade angeboten. Das Installationsprogramm kann nicht erkennen, welcher von zwei Fällen vorliegt. Wenn die Tabellen von einer neuen Installation stammen, die fehlgeschlagen ist, entfernen Sie sie und kehren Sie zu dieser Seite zurück, um erneut zu installieren. Wenn es sich um eine bestehende Installation handelt, behalten Sie die Datenbank und führen Sie kein Upgrade mit einer älteren Version durch. Prüfen Sie zuerst die Tabellen, stellen Sie dann die Tabelle dbversion aus einer Sicherung wieder her oder tragen Sie ihre Zeilen erneut ein, und kehren Sie zu dieser Seite zurück. Die Installationsanleitung beschreibt beide Fälle.';
         $strings['Executing'] = 'Ausführung';
         $strings['StatementFailed'] = 'Fehler. Details:';
         $strings['SQLStatement'] = 'SQL Statement:';

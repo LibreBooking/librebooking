@@ -85,6 +85,34 @@ class InstallerTest extends TestBase
     }
 
     /**
+     * Tables without a recorded version are a failed installation or an
+     * installation that lost its version history. The refusal names both and
+     * tells nobody to remove the tables of the second.
+     */
+    #[DataProvider('schemasWithoutARecordedVersion')]
+    public function testUpgradeRefusalExplainsBothCausesOfAMissingVersion(SchemaVersionReading $installedSchema): void
+    {
+        $results = $this->installer(installedSchema: $installedSchema)->Upgrade();
+
+        $refusal = (string)$results[0]->sqlErrorText;
+        $this->assertStringContainsString('left over from a new installation that failed, remove them', $refusal);
+        $this->assertStringContainsString('existing installation, keep the database', $refusal);
+        $this->assertStringContainsString('do not upgrade it with an older release', $refusal);
+        $this->assertStringContainsString('Check its tables first', $refusal);
+    }
+
+    /**
+     * @return array<string, array{SchemaVersionReading}>
+     */
+    public static function schemasWithoutARecordedVersion(): array
+    {
+        return [
+            'version table missing' => [SchemaVersionReading::without(state: SchemaVersionState::VersionTableMissing)],
+            'version table empty' => [SchemaVersionReading::without(state: SchemaVersionState::VersionTableEmpty)],
+        ];
+    }
+
+    /**
      * @return array<string, array{SchemaVersionReading}>
      */
     public static function schemasThatCannotBeUpgraded(): array

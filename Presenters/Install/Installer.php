@@ -13,6 +13,16 @@ class Installer
     private const HOST_SPEC_PARTS = 2;
     private const ALREADY_RUNNING = 'Another installation or upgrade is already running for this database. Nothing was changed.';
 
+    /**
+     * A database with tables and no recorded schema version is either an
+     * installation that failed or one whose version history was lost. The
+     * installer cannot tell which, so the administrator decides.
+     */
+    private const WITHOUT_A_RECORDED_VERSION = 'The installer cannot tell which of two cases this is. '
+        . 'If the tables are left over from a new installation that failed, remove them and run the installation again. '
+        . 'If this is an existing installation, keep the database and do not upgrade it with an older release. '
+        . 'Check its tables first, then restore the dbversion table from a backup or enter its rows again, and run the upgrade.';
+
     private string $user;
 
     private string $password;
@@ -200,6 +210,7 @@ class Installer
                     databaseName: $database_name,
                     reason: 'The installation stopped after the initial data: its script reported a failure, but the data was kept.',
                     sampleDataRequested: $sampleDataRequested,
+                    problemToCorrect: false,
                 )
                 : $this->InstallationStopped(databaseName: $database_name, cause: 'the initial data could not be loaded');
             return $results;
@@ -254,15 +265,20 @@ class Installer
     {
         // Read on the installer's own connection: the credentials in
         // config.php must never decide which upgrade scripts run.
-        $baselineVersion = $this->ReadSchemaVersionOn(link: $link, databaseName: $databaseName)->upgradableVersion();
+        $baseline = $this->ReadSchemaVersionOn(link: $link, databaseName: $databaseName);
+        $baselineVersion = $baseline->upgradableVersion();
         if ($baselineVersion === null) {
             return [
-                $this->InstallationStoppedAtARecordedVersion(
-                    databaseName: $databaseName,
-                    reason: 'The installation stopped because the schema version that the initial data records could not be read. '
-                        . 'No upgrade script was run.',
-                    sampleDataRequested: $sampleDataRequested,
-                ),
+                $baseline->state === SchemaVersionState::Unreadable
+                    ? $this->InstallationStoppedAtAnUnreadVersion(
+                        databaseName: $databaseName,
+                        sampleDataRequested: $sampleDataRequested,
+                    )
+                    // The upgrade refuses this database, so it is not offered as a way to go on.
+                    : $this->InstallationStopped(
+                        databaseName: $databaseName,
+                        cause: 'the initial data did not record a schema version that this release upgrades from',
+                    ),
             ];
         }
 
@@ -272,6 +288,7 @@ class Installer
                 databaseName: $databaseName,
                 reason: 'The installation stopped at the upgrade script that failed, and nothing was run after it.',
                 sampleDataRequested: $sampleDataRequested,
+                problemToCorrect: true,
             );
         }
 
@@ -279,21 +296,44 @@ class Installer
     }
 
     /**
+     * The explanation for an installation that loaded the initial data and
+     * then could not read the schema version it records. The upgrade reads
+     * the version itself and refuses a database without one, so this makes
+     * no claim about what is recorded.
+     */
+    private function InstallationStoppedAtAnUnreadVersion(string $databaseName, bool $sampleDataRequested): InstallationResult
+    {
+        return $this->Failure(
+            taskName: "Installing into database $databaseName",
+            message: 'The installation stopped because the schema version that the initial data records could not be read. '
+                . 'No upgrade script was run. The tables and the initial data are in place.'
+                . ' Either run the upgrade, which finishes the installation when it can read the schema version,'
+                . " or remove the tables in database $databaseName and run the installation again."
+                . ($sampleDataRequested ? ' The sample data was not loaded.' : ''),
+        );
+    }
+
+    /**
      * The explanation for an installation that stopped after the initial
      * data recorded the schema version of the baseline. The database was
      * empty before this installation, so there are two ways to go on:
      * finishing it with the upgrade, or starting again.
+     *
+     * @param bool $problemToCorrect whether a script failed for a reason that
+     *     the upgrade would meet again
      */
     private function InstallationStoppedAtARecordedVersion(
         string $databaseName,
         string $reason,
         bool $sampleDataRequested,
+        bool $problemToCorrect,
     ): InstallationResult {
         return $this->Failure(
             taskName: "Installing into database $databaseName",
             message: $reason
                 . ' The tables and the initial data are in place, at the schema version that is recorded in the database.'
-                . ' Either correct the problem and run the upgrade, which finishes the installation,'
+                . ($problemToCorrect ? ' Either correct the problem and run the upgrade,' : ' Either run the upgrade,')
+                . ' which finishes the installation,'
                 . " or remove the tables in database $databaseName and run the installation again."
                 . ($sampleDataRequested ? ' The sample data was not loaded.' : ''),
         );
@@ -430,9 +470,7 @@ class Installer
 
         return match ($installedSchema->state) {
             SchemaVersionState::VersionTableMissing,
-            SchemaVersionState::VersionTableEmpty => 'This one records no schema version. '
-                . 'If the tables are left over from an installation that failed, remove them and run the installation again. '
-                . $runTheUpgrade,
+            SchemaVersionState::VersionTableEmpty => 'This one records no schema version. ' . self::WITHOUT_A_RECORDED_VERSION,
             default => $runTheUpgrade,
         };
     }
@@ -722,7 +760,7 @@ class Installer
                 . 'Run the installation instead.',
             SchemaVersionState::VersionTableMissing,
             SchemaVersionState::VersionTableEmpty => "The schema version of database $databaseName cannot be determined, "
-                . 'because its dbversion table is missing or empty.',
+                . 'because its dbversion table is missing or empty. ' . self::WITHOUT_A_RECORDED_VERSION,
             SchemaVersionState::Recorded => "Database $databaseName is at schema version {$installedSchema->version}. "
                 . "This release upgrades from schema version $minimum or later. "
                 . 'Upgrade the database with LibreBooking 8.0 first.',
