@@ -37,7 +37,6 @@ const deniedByDirectory = [
   'lang/',
   'lib/preflight.php',
   'Pages/',
-  'phing-tasks/',
   'plugins/',
   'Presenters/',
   'scripts/',

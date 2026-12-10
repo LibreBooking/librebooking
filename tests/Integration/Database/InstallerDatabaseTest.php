@@ -6,6 +6,7 @@ use LibreBooking\Database\SchemaVersion;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 require_once(__DIR__ . '/DatabaseTestCase.php');
+require_once(__DIR__ . '/InstallerThatRunsSingleScripts.php');
 require_once(ROOT_DIR . 'Presenters/Install/Installer.php');
 require_once(ROOT_DIR . 'Presenters/Install/MySqlScript.php');
 require_once(ROOT_DIR . 'Presenters/Install/InstallationResult.php');
@@ -322,12 +323,17 @@ class InstallerDatabaseTest extends DatabaseTestCase
     {
         $this->installAtTheMinimumVersion();
         $schema = $this->tableDefinitions(databaseName: $this->installDbName);
+        $rows = $this->tableRowCounts(databaseName: $this->installDbName);
 
         $results = $this->installer()->Upgrade();
 
         $this->assertAllSuccessful(results: $results);
         $this->assertInstalledAtNewestVersion();
         $this->assertSame($schema, $this->tableDefinitions(databaseName: $this->installDbName));
+        // The version rows are checked above; they are the only rows an upgrade that is applied again may add.
+        $rowsAfter = $this->tableRowCounts(databaseName: $this->installDbName);
+        unset($rows['dbversion'], $rowsAfter['dbversion']);
+        $this->assertSame($rows, $rowsAfter);
     }
 
     public function testUpgradeStopsAtAFailedSchemaScript(): void
@@ -1101,29 +1107,6 @@ class InstallerDatabaseTest extends DatabaseTestCase
             }
         }
         rmdir(directory: $dir);
-    }
-}
-
-/**
- * Runs one script the way the installer runs it, for scripts that the
- * installer itself no longer runs.
- */
-class InstallerThatRunsSingleScripts extends Installer
-{
-    public function __construct(private readonly string $scriptUser, private readonly string $scriptPassword)
-    {
-        parent::__construct(user: $scriptUser, password: $scriptPassword);
-    }
-
-    public function RunScript(string $hostSpec, string $databaseName, string $path): InstallationResult
-    {
-        return $this->ExecuteScript(
-            hostname: $hostSpec,
-            database_name: $databaseName,
-            db_user: $this->scriptUser,
-            db_password: $this->scriptPassword,
-            script: new MySqlScript(path: $path),
-        );
     }
 }
 

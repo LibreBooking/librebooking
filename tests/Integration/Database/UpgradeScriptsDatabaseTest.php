@@ -3,68 +3,61 @@
 declare(strict_types=1);
 
 require_once(__DIR__ . '/DatabaseTestCase.php');
+require_once(__DIR__ . '/InstallerThatRunsSingleScripts.php');
 
 /**
- * Upgrades from 2.9 onward are written to be safe to apply again (see commit
- * "make 2.9+ upgrades idempotent"); earlier upgrades are not. This re-applies
- * those upgrades to an already upgraded database using the unchanged
- * phing-tasks/UpgradeDbTask.php, which always runs every upgrade directory it
- * finds, by pointing it at a temporary copy containing only those directories.
+ * Every statement of an upgrade is written so that it is safe to run again:
+ * after a failure the installer applies the whole version again. This runs
+ * each upgrade script once more on the test database, which records every
+ * version already.
+ *
+ * The installer skips a version that is recorded, so the scripts are run one
+ * by one, the way the installer runs a script. That an upgrade is applied
+ * again when its version is not recorded is tested in InstallerDatabaseTest.
  */
 class UpgradeScriptsDatabaseTest extends DatabaseTestCase
 {
-    private const FIRST_REPEATABLE_UPGRADE = 2.9;
-    private const UPGRADE_FILES = ['schema.sql', 'data.sql'];
+    private const SCHEMA_SCRIPT = 'schema.sql';
+    private const DATA_SCRIPT = 'data.sql';
 
-    private ?string $tempSchemaDir = null;
-
-    public function tearDown(): void
-    {
-        if ($this->tempSchemaDir !== null) {
-            $this->removeDirectory($this->tempSchemaDir);
-        }
-
-        parent::tearDown();
-    }
-
-    public function testRepeatableUpgradesCanBeAppliedAgain(): void
+    public function testEveryUpgradeScriptCanBeRunAgain(): void
     {
         $this->requireLoadedSchema();
         $versionsBefore = $this->versionRowCounts();
         $tableRowsBefore = $this->tableRowCounts();
+        $tablesBefore = $this->tableDefinitions();
 
-        $output = $this->runUpgradeTask($this->copyRepeatableUpgrades());
+        $upgradeDirs = glob(pattern: ROOT_DIR . 'database_schema/upgrades/*', flags: GLOB_ONLYDIR);
+        $this->assertNotEmpty($upgradeDirs, 'Expected at least one upgrade');
+        usort(
+            array: $upgradeDirs,
+            callback: static fn (string $one, string $other): int => (float)basename(path: $one) <=> (float)basename(path: $other),
+        );
 
-        $this->assertStringNotContainsString('Failed on statement', $output);
+        $installer = new InstallerThatRunsSingleScripts(scriptUser: $this->dbUser, scriptPassword: $this->dbPassword);
+        foreach ($upgradeDirs as $upgradeDir) {
+            // The installer runs a data script in a transaction.
+            foreach ([self::SCHEMA_SCRIPT => false, self::DATA_SCRIPT => true] as $script => $inTransaction) {
+                $result = $installer->RunScript(
+                    hostSpec: $this->dbHost . ':' . $this->dbPort,
+                    databaseName: $this->dbName,
+                    path: $upgradeDir . '/' . $script,
+                    inTransaction: $inTransaction,
+                );
+
+                $this->assertTrue(
+                    $result->WasSuccessful(),
+                    $result->taskName . ': ' . $result->sqlErrorText . "\n" . $result->sqlText
+                );
+            }
+        }
+
         // dbversion has no unique constraint, so a missing "WHERE NOT EXISTS" guard
         // would add a duplicate row rather than fail; compare every version's count.
         $this->assertSame($versionsBefore, $this->versionRowCounts());
-        // Re-applying an upgrade must not insert any data again, in any table.
+        // Running an upgrade again must not insert any data again, in any table.
         $this->assertSame($tableRowsBefore, $this->tableRowCounts());
-    }
-
-    private function copyRepeatableUpgrades(): string
-    {
-        $this->tempSchemaDir = sys_get_temp_dir() . '/lb-upgrades-' . bin2hex(random_bytes(8));
-        $copied = 0;
-
-        foreach (glob(ROOT_DIR . 'database_schema/upgrades/*', GLOB_ONLYDIR) as $upgradeDir) {
-            $version = basename($upgradeDir);
-            if ((float)$version < self::FIRST_REPEATABLE_UPGRADE) {
-                continue;
-            }
-
-            $targetDir = $this->tempSchemaDir . '/upgrades/' . $version;
-            mkdir($targetDir, 0777, true);
-            foreach (self::UPGRADE_FILES as $file) {
-                copy($upgradeDir . '/' . $file, $targetDir . '/' . $file);
-            }
-            $copied++;
-        }
-
-        $this->assertGreaterThan(0, $copied, 'Expected at least one repeatable upgrade');
-
-        return $this->tempSchemaDir;
+        $this->assertSame($tablesBefore, $this->tableDefinitions());
     }
 
     /**
@@ -85,12 +78,11 @@ class UpgradeScriptsDatabaseTest extends DatabaseTestCase
     }
 
     /**
-     * @return array<string, int> row count per table
+     * @return string[] the names of all tables, sorted
      */
-    private function tableRowCounts(): array
+    private function tableNames(): array
     {
-        $database = $this->realDatabase();
-        $reader = $database->Query(new AdHocCommand('SHOW TABLES'));
+        $reader = $this->realDatabase()->Query(new AdHocCommand('SHOW TABLES'));
 
         $tables = [];
         while ($row = $reader->GetRow()) {
@@ -98,8 +90,18 @@ class UpgradeScriptsDatabaseTest extends DatabaseTestCase
         }
         sort($tables);
 
+        return $tables;
+    }
+
+    /**
+     * @return array<string, int> row count per table
+     */
+    private function tableRowCounts(): array
+    {
+        $database = $this->realDatabase();
+
         $counts = [];
-        foreach ($tables as $table) {
+        foreach ($this->tableNames() as $table) {
             $countRow = $database->Query(new AdHocCommand('SELECT COUNT(*) AS `row_count` FROM `' . $table . '`'))->GetRow();
             $counts[$table] = (int)$countRow['row_count'];
         }
@@ -107,45 +109,24 @@ class UpgradeScriptsDatabaseTest extends DatabaseTestCase
         return $counts;
     }
 
-    private function runUpgradeTask(string $schemaDir): string
+    /**
+     * @return array<string, string> the CREATE TABLE statement per table
+     */
+    private function tableDefinitions(): array
     {
-        $command = [
-            PHP_BINARY,
-            ROOT_DIR . 'phing-tasks/UpgradeDbTask.php',
-            $this->dbUser,
-            $this->dbPassword,
-            $this->dbHost,
-            $this->dbName,
-            $schemaDir,
-        ];
-        $pipes = [];
-        $process = proc_open($command, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
-        $this->assertIsResource($process, 'Failed to start the upgrade task');
+        $database = $this->realDatabase();
 
-        $stdout = stream_get_contents($pipes[1]);
-        $stderr = stream_get_contents($pipes[2]);
-        fclose($pipes[1]);
-        fclose($pipes[2]);
-        $exitCode = proc_close($process);
-
-        $this->assertSame(0, $exitCode, "Upgrade task failed:\n" . $stdout . $stderr);
-
-        return $stdout . $stderr;
-    }
-
-    private function removeDirectory(string $dir): void
-    {
-        if (!is_dir($dir)) {
-            return;
+        $definitions = [];
+        foreach ($this->tableNames() as $table) {
+            $row = $database->Query(new AdHocCommand('SHOW CREATE TABLE `' . $table . '`'))->GetRow();
+            // An insert that is rolled back still moves the counter on.
+            $definitions[$table] = (string)preg_replace(
+                pattern: '/ AUTO_INCREMENT=\d+/',
+                replacement: '',
+                subject: (string)$row['Create Table'],
+            );
         }
 
-        $items = new RecursiveIteratorIterator(
-            new RecursiveDirectoryIterator($dir, FilesystemIterator::SKIP_DOTS),
-            RecursiveIteratorIterator::CHILD_FIRST
-        );
-        foreach ($items as $item) {
-            $item->isDir() ? rmdir($item->getPathname()) : unlink($item->getPathname());
-        }
-        rmdir($dir);
+        return $definitions;
     }
 }

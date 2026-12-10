@@ -47,12 +47,6 @@ if [[ ! "${db_name}" =~ ^[A-Za-z0-9_]+$ ]]; then
     exit 1
 fi
 
-if [[ "${db_port}" != "3306" ]]; then
-    # phing-tasks/UpgradeDbTask.php only accepts a host, so it always uses the default port.
-    echo "ERROR: LB_TEST_DB_PORT must be 3306; the upgrade task cannot use another port." >&2
-    exit 1
-fi
-
 if command -v mariadb >/dev/null 2>&1; then
     mysql_client=mariadb
 elif command -v mysql >/dev/null 2>&1; then
@@ -71,6 +65,14 @@ db() {
     "${mysql_client}" --host="${db_host}" --port="${db_port}" --user="${db_user}" "$@"
 }
 
+# Listed before the database is dropped, and not in the process substitution
+# of a loop: a failure in there would not stop the script.
+upgrade_versions="$(find "${schema_dir}/upgrades/" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort -V)"
+if [[ -z "${upgrade_versions}" ]]; then
+    echo "ERROR: no upgrade was found in ${schema_dir}/upgrades/." >&2
+    exit 1
+fi
+
 echo "Recreating database ${db_name} on ${db_host}:${db_port}"
 db --execute="DROP DATABASE IF EXISTS \`${db_name}\`; CREATE DATABASE \`${db_name}\`;"
 
@@ -80,16 +82,14 @@ db "${db_name}" <"${schema_dir}/create-schema.sql"
 echo "Loading base data"
 db "${db_name}" <"${schema_dir}/create-data.sql"
 
-echo "Applying upgrades"
-upgrade_output="$(php "${root_dir}/phing-tasks/UpgradeDbTask.php" "${db_user}" "${db_password}" "${db_host}" "${db_name}" "${schema_dir}")"
-echo "${upgrade_output}"
-# A failing statement normally makes mysqli throw, so the task exits non-zero and
-# "set -e" stops here. If mysqli error reporting is turned off, the task instead
-# prints "Failed on statement" and exits 0, so check its output too.
-if grep -q '^Failed on statement' <<<"${upgrade_output}"; then
-    echo "ERROR: a database upgrade statement failed." >&2
-    exit 1
-fi
+# In ascending version order, the schema of each version before its data. The
+# client stops at the first statement that fails, and "set -e" stops the script.
+while IFS= read -r version; do
+    for file in schema.sql data.sql; do
+        echo "Applying upgrades/${version}/${file}"
+        db "${db_name}" <"${schema_dir}/upgrades/${version}/${file}"
+    done
+done <<<"${upgrade_versions}"
 
 echo "Loading sample data"
 db "${db_name}" <"${LB_TEST_SAMPLE_DATA:-${schema_dir}/sample-data-utf8.sql}"
