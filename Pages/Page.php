@@ -12,12 +12,15 @@ require_once(ROOT_DIR . 'lib/Application/Admin/ImageUploadDirectory.php');
 
 use Detection\MobileDetect;
 use LibreBooking\Common\Templating\TemplateRenderer;
+use LibreBooking\Common\ThemedFavicon;
 
 abstract class Page implements IPage
 {
     private static ?string $displayVersion = null;
 
     private const DEFAULT_LOGO = 'img/librebooking.svg';
+
+    private const DEFAULT_FAVICON = 'favicon.svg';
 
     /**
      * Stylesheet for each css.font choice, relative to Web/. 'none' loads no
@@ -140,7 +143,8 @@ abstract class Page implements IPage
         $this->smarty->assign('checkinAdminOnly', Configuration::Instance()->GetKey(ConfigKeys::RESERVATION_CHECKIN_ADMIN_ONLY, new BooleanConverter()));
         $this->smarty->assign('checkoutAdminOnly', Configuration::Instance()->GetKey(ConfigKeys::RESERVATION_CHECKOUT_ADMIN_ONLY, new BooleanConverter()));
 
-        $this->smarty->assign('cssTheme', (Configuration::Instance()->GetKey(ConfigKeys::CSS_THEME) ?? 'default'));
+        $cssTheme = Configuration::Instance()->GetKey(ConfigKeys::CSS_THEME) ?? 'default';
+        $this->smarty->assign('cssTheme', $cssTheme);
 
         $imageUploadDirectory = new ImageUploadDirectory();
         $uploadUrl = Configuration::Instance()->GetKey(ConfigKeys::UPLOAD_IMAGE_URL);
@@ -177,14 +181,21 @@ abstract class Page implements IPage
             ['dir' => $imageUploadDirectory->GetDirectory(), 'url' => $uploadUrl],
             ['dir' => ROOT_DIR . 'Web', 'url' => ''],
         ];
-        $this->smarty->assign(
-            'FaviconUrl',
-            self::findCustomFile(
-                baseName: 'custom-favicon',
-                extensions: ['png', 'gif', 'jpg', 'ico'],
-                locations: $faviconLocations,
-            ) ?? 'favicon.svg'
+        $faviconUrl = self::findCustomFile(
+            baseName: 'custom-favicon',
+            extensions: ['png', 'gif', 'jpg', 'ico'],
+            locations: $faviconLocations,
         );
+        // Only the shipped favicon follows the theme. Custom favicons are used as uploaded.
+        $faviconIsShipped = $faviconUrl === null;
+        if ($faviconIsShipped) {
+            $faviconUrl = ThemedFavicon::urlFor(
+                theme: (string) $cssTheme,
+                webDir: ROOT_DIR . 'Web',
+            ) ?? self::DEFAULT_FAVICON;
+        }
+        $this->smarty->assign(tpl_var: 'FaviconUrl', value: $faviconUrl);
+        $this->smarty->assign(tpl_var: 'FaviconIsShipped', value: $faviconIsShipped);
 
         $homeUrl = Configuration::Instance()->GetKey(ConfigKeys::HOME_URL);
         if (empty($homeUrl)) {

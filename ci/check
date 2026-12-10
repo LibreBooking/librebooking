@@ -148,6 +148,7 @@ run_check phpunit ./vendor/bin/phpunit --no-progress
 run_check autoload composer dump-autoload --optimize --strict-psr --dry-run
 run_check config-dist composer config-dist:check
 run_check env-example composer env-example:check
+run_check favicons composer favicons:check
 run_check twig-cs-fixer ./vendor/bin/twig-cs-fixer lint tpl lang
 
 if [[ -d node_modules ]]; then

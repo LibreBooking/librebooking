@@ -10,10 +10,11 @@
         <meta http-equiv="REFRESH"
             content="{$SessionTimeoutSeconds};URL={$Path}logout.php?{QueryStringKeys::REDIRECT}={$smarty.server.REQUEST_URI|urlencode}" />
     {/if}
-    {if $FaviconUrl == 'favicon.svg'}
+    {if !empty($FaviconIsShipped)}
         {* PNG for browsers without SVG favicons; its `sizes` attribute keeps Chrome on the SVG *}
         <link rel="icon" href="{$Path}favicon.png" sizes="62x75" type="image/png" />
-        <link rel="icon" href="{$Path}{$FaviconUrl}" type="image/svg+xml" />
+        {* The version makes browsers load the icon again when a release changes it *}
+        <link rel="icon" href="{$Path}{$FaviconUrl}?v={$Version}" type="image/svg+xml" />
     {else}
         <link rel="icon" href="{$Path}{$FaviconUrl}" />
     {/if}

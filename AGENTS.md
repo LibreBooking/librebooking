@@ -32,6 +32,7 @@ While working on one area, the narrower commands below give faster feedback.
 | Smarty template | Run the feature's render or page tests. See [the availability results template test](tests/Pages/SearchAvailabilityResultsTemplateTest.php) for a render test example. |
 | JavaScript or CSS | `npm run lint:frontend`. For JavaScript behavior, also run `npm run test:js`. |
 | Configuration definitions | Regenerate the artifacts listed under [Configuration Changes](#configuration-changes), then run `composer config-dist:check` and `composer env-example:check`. |
+| Theme color in `Web/css/librebooking.css`, or `Web/favicon.svg` | `composer favicons:generate` to rewrite `Web/img/favicons/`, then `composer favicons:check`. |
 | Database queries or schema | `composer test:integration:db` against a [configured test database](#test-database-setup). The HTTP smoke suite is CI-only because it overwrites `config/config.php`. |
 
 Use `./ci/ci-phplint` for PHP syntax and `git diff --check` for whitespace.

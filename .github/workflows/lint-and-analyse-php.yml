@@ -171,6 +171,22 @@ jobs:
             exit 1
           fi
 
+      - name: Check the theme favicons are up-to-date
+        if: matrix.php-version == '8.4'
+        run: |
+          if ! composer favicons:check; then
+            echo ""
+            echo "=========================================="
+            echo "  Web/img/favicons/ is out of date."
+            echo "  To regenerate it locally, run:"
+            echo ""
+            echo "    composer favicons:generate"
+            echo ""
+            echo "  Then commit the changes."
+            echo "=========================================="
+            exit 1
+          fi
+
       - name: Cache php-cs-fixer
         if: matrix.php-version == '8.4'
         uses: actions/cache@v6.1.0

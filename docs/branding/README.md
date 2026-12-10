@@ -54,9 +54,15 @@ own copies:
 - `Web/img/librebooking.svg` - the default logo, with CSS classes added so
   that it follows the theme color.
 - `Web/favicon.svg`, `Web/favicon.png` and `Web/favicon.ico` - the default
-  favicon.
+  favicon. The shapes in the SVG have the same CSS classes as the logo.
+- `Web/img/favicons/` - one copy of `Web/favicon.svg` for each theme, the
+  default theme included, in the theme color. These files are generated; do
+  not edit them. The application links `Web/favicon.svg` itself only when
+  the configured theme has no copy.
 
-When the artwork changes, update those copies as well.
+When the artwork changes, update those copies as well. After changing
+`Web/favicon.svg` or a theme color in `Web/css/librebooking.css`, run
+`composer favicons:generate` and commit the result.
 
 ## Regenerating the PNG Files
 
