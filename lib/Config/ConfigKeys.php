@@ -1138,7 +1138,8 @@ class ConfigKeys extends AbstractConfigKeys
         'label' => 'ICS Subscription Key',
         'description' => 'Key required for ICS calendar subscriptions',
         'config_file_comment' => 'Subscription key secret used for ICS calendar feeds',
-        'section' => 'ics'
+        'section' => 'ics',
+        'is_private' => true
     ];
     public const ICS_FUTURE_DAYS = [
         'key' => 'ics.future.days',
@@ -1505,7 +1506,8 @@ class ConfigKeys extends AbstractConfigKeys
         'default' => '',
         'label' => 'Google Client Secret',
         'description' => 'Client secret for Google OAuth login',
-        'section' => 'authentication'
+        'section' => 'authentication',
+        'is_private' => true
     ];
     public const AUTHENTICATION_GOOGLE_REDIRECT_URI = [
         'key' => 'authentication.google.redirect.uri',
