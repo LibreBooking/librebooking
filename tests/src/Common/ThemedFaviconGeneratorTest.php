@@ -15,7 +15,7 @@ class ThemedFaviconGeneratorTest extends TestCase
           --reserved: #4995e2;
         }
 
-        [data-bs-theme='default'] {
+        [data-bs-theme='teal'] {
           --primary: #2b6b6b;
           --text-color-btn: #ffffff;
         }
@@ -31,7 +31,7 @@ class ThemedFaviconGeneratorTest extends TestCase
 
     private const SVG = "<svg xmlns=\"http://www.w3.org/2000/svg\"><path class=\"lb-dark\" fill=\"#2B6B6B\" d=\"M0 0\"/></svg>\n";
 
-    private const DEFAULT = 'Web/img/favicons/default.svg';
+    private const TEAL = 'Web/img/favicons/teal.svg';
 
     private const DARK_RED = 'Web/img/favicons/dark_red.svg';
 
@@ -71,7 +71,7 @@ class ThemedFaviconGeneratorTest extends TestCase
     public function testThemeColorsReadsThePrimaryColorOfEachTheme(): void
     {
         $this->assertSame(
-            ['default' => '#2b6b6b', 'dark_red' => '#6b2d3a', 'orange' => '#B05E2A'],
+            ['teal' => '#2b6b6b', 'dark_red' => '#6b2d3a', 'orange' => '#B05E2A'],
             ThemedFaviconGenerator::themeColors(css: self::CSS),
         );
     }
@@ -120,12 +120,12 @@ class ThemedFaviconGeneratorTest extends TestCase
         ThemedFaviconGenerator::recolor(svg: 'not an image', color: '#6b2d3a');
     }
 
-    public function testFilesHasOneFaviconForEachThemeIncludingTheDefault(): void
+    public function testFilesHasOneFaviconForEachTheme(): void
     {
         $files = ThemedFaviconGenerator::files(rootDir: $this->rootDir);
 
-        $this->assertSame([self::DEFAULT, self::DARK_RED, self::ORANGE], array_keys($files));
-        $this->assertStringContainsString('fill: #2b6b6b;', $files[self::DEFAULT]);
+        $this->assertSame([self::TEAL, self::DARK_RED, self::ORANGE], array_keys($files));
+        $this->assertStringContainsString('fill: #2b6b6b;', $files[self::TEAL]);
         $this->assertStringContainsString('fill: #6b2d3a;', $files[self::DARK_RED]);
         $this->assertStringContainsString('fill: #B05E2A;', $files[self::ORANGE]);
     }
@@ -142,7 +142,7 @@ class ThemedFaviconGeneratorTest extends TestCase
     public function testCheckReportsMissingFavicons(): void
     {
         $this->assertSame(
-            [self::DEFAULT . ' is missing.', self::DARK_RED . ' is missing.', self::ORANGE . ' is missing.'],
+            [self::TEAL . ' is missing.', self::DARK_RED . ' is missing.', self::ORANGE . ' is missing.'],
             ThemedFaviconGenerator::check(rootDir: $this->rootDir),
         );
     }
@@ -151,7 +151,7 @@ class ThemedFaviconGeneratorTest extends TestCase
     {
         $written = ThemedFaviconGenerator::write(rootDir: $this->rootDir);
 
-        $this->assertSame([self::DEFAULT, self::DARK_RED, self::ORANGE], $written);
+        $this->assertSame([self::TEAL, self::DARK_RED, self::ORANGE], $written);
         $this->assertSame([], ThemedFaviconGenerator::check(rootDir: $this->rootDir));
     }
 

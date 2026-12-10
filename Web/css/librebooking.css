@@ -12,7 +12,7 @@
   --label-text-on-dark: #ffffff;
 }
 
-[data-bs-theme='default'] {
+[data-bs-theme='teal'] {
   --primary: #2b6b6b;
   --primary-hover: color-mix(in oklab, var(--primary) 80%, black);
   --primary-disabled: color-mix(in oklab, var(--primary) 40%, white);

@@ -178,13 +178,14 @@ Recent configuration highlights:
 - Change the color theme and interface font in `config.php`:
 
   ```php
-  'css.theme' => 'default',
+  'css.theme' => 'teal',
   'css.font' => 'inter',
   ```
 
-- Theme options: `default`, `dimgray`, `dark_red`, `dark_green`,
+- Theme options: `teal` (default), `dimgray`, `dark_red`, `dark_green`,
   `french_blue`, `cake_blue`, `orange`. The default logo follows the
-  selected theme color.
+  selected theme color. The value `default` is still accepted and selects
+  the default theme.
 - Font options: `inter` (default), `montserrat`, `nunito`,
   `merriweather`, `atkinson-hyperlegible`, or `none` for the Bootstrap
   default. Fonts are bundled and served locally.
