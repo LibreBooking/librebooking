@@ -18,7 +18,7 @@
         "phpstan/phpstan": "^2.3",
         "phpstan/phpstan-phpunit": "^2.1",
         "vincentlanglet/twig-cs-fixer": "^4.2",
-        "psalm/phar": "^7.24"
+        "psalm/phar": "^7.25"
     },
     "require": {
         "php": ">=8.4",
