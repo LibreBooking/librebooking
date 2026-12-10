@@ -155,9 +155,10 @@ class ManageConfigurationPage extends ActionPage implements IManageConfiguration
         $submittedSettings = [];
         foreach ($settings as $setting) {
             $setting = trim($setting);
-            if (!empty($setting)) {
-                //				Log::Debug("%s=%s", $setting, $this->GetForm($setting));
-                $submittedSettings[] = ConfigSetting::ParseForm($setting, stripslashes($this->GetRawForm($setting)));
+            // A disabled field is not posted; leaving it out keeps the stored value.
+            $value = $this->GetRawForm($setting);
+            if (!empty($setting) && is_string($value)) {
+                $submittedSettings[] = ConfigSetting::ParseForm(key: $setting, value: stripslashes($value));
             }
         }
 
