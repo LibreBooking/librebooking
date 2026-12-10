@@ -632,7 +632,9 @@ adding new Moment.js usage or ad hoc date parsing.
 
 ### Database Changes
 
-1. Never modify `/database_schema/create-schema.sql` directly
+1. The baseline is frozen at schema version 2.8. Never modify
+   `/database_schema/create-schema.sql` or `/database_schema/create-data.sql`;
+   every change is a new upgrade version
 2. Create upgrade scripts in `/database_schema/upgrades/`
 3. Follow naming convention: one directory per schema version, `X.Y/`,
    containing `schema.sql` and `data.sql`

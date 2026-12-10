@@ -214,11 +214,18 @@ For a fresh manual install, use this order:
 1. ``create-db.sql`` if you need LibreBooking to create the database
 2. ``create-user.sql`` if you want to create a dedicated database user
 3. ``create-schema.sql``
-4. All scripts in ``database_schema/upgrades/`` in version order
-5. ``create-data.sql``
+4. ``create-data.sql``
+5. All scripts in ``database_schema/upgrades/`` in version order, for each
+   version ``schema.sql`` first and then ``data.sql``
 6. ``sample-data-utf8.sql`` if you want demo data
 7. ``sample-data-large-utf8.sql`` if you want a larger demo dataset (must be
    loaded after ``sample-data-utf8.sql``)
+
+A release package (ZIP) also contains ``full-install.sql``, which holds steps
+3 to 5 in one file. From the command line, import a file with
+``mysql -u USER -p DATABASE < file.sql``, which stops at the first error. Do
+not use ``--force``, and do not use ``source`` in an interactive session
+unless the client was started with ``--abort-source-on-error``.
 
 Alternatively, the helper script ``database_schema/setup-database.sh`` automates
 these steps and optionally loads sample data.

@@ -1,465 +1,726 @@
+-- The tables of schema version 2.8, the oldest schema this release installs
+-- and upgrades from. This file is frozen: every later change to the schema is
+-- a new directory under upgrades/.
+
 SET foreign_key_checks = 0;
 
---
--- Table structure for table `announcements`
---
-
-DROP TABLE IF EXISTS `announcements`;
-CREATE TABLE `announcements` (
- `announcementid` mediumint(8) unsigned NOT NULL auto_increment,
- `announcement_text` text NOT NULL,
- `priority` mediumint(8),
- `start_date` datetime,
- `end_date` datetime,
- PRIMARY KEY (`announcementid`)
+CREATE TABLE `accessories` (
+  `accessory_id` smallint(5) unsigned NOT NULL AUTO_INCREMENT,
+  `accessory_name` varchar(85) NOT NULL,
+  `accessory_quantity` smallint(5) unsigned DEFAULT NULL,
+  `legacyid` char(16) DEFAULT NULL,
+  PRIMARY KEY (`accessory_id`)
 ) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
 
---
--- Table structure for table `layouts`
---
-
-DROP TABLE IF EXISTS `layouts`;
-CREATE TABLE `layouts` (
- `layout_id` mediumint(8) unsigned NOT NULL auto_increment,
- `timezone` varchar(50) NOT NULL,
- PRIMARY KEY (`layout_id`)
-) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
-
---
--- Table structure for table `time_blocks`
---
-
-DROP TABLE IF EXISTS `time_blocks`;
-CREATE TABLE `time_blocks` (
- `block_id` mediumint(8) unsigned NOT NULL auto_increment,
- `label` varchar(85),
- `end_label` varchar(85),
- `availability_code` tinyint(2) unsigned NOT NULL,
- `layout_id` mediumint(8) unsigned NOT NULL,
- `start_time` time NOT NULL,
- `end_time` time NOT NULL,
- PRIMARY KEY (`block_id`),
- INDEX (`layout_id`),
- FOREIGN KEY (`layout_id`) 
-	REFERENCES `layouts`(`layout_id`)
-	ON UPDATE CASCADE ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
-
---
--- Table structure for table `schedules`
---
-
-DROP TABLE IF EXISTS `schedules`;
-CREATE TABLE `schedules` (
- `schedule_id` smallint(5) unsigned NOT NULL auto_increment,
- `name` varchar(85) NOT NULL,
- `isdefault` tinyint(1) unsigned NOT NULL,
- `weekdaystart` tinyint(2) unsigned NOT NULL,
- `daysvisible` tinyint(2) unsigned NOT NULL default '7',
- `layout_id` mediumint(8) unsigned NOT NULL,
- `legacyid` char(16),
- PRIMARY KEY (`schedule_id`),
- INDEX (`layout_id`),
- FOREIGN KEY (`layout_id`)
-	REFERENCES `layouts`(`layout_id`)
-	ON UPDATE CASCADE ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
-
-
---
--- Table structure for table `groups`
---
-
-DROP TABLE IF EXISTS `groups`;
-CREATE TABLE `groups` (
- `group_id` smallint(5) unsigned NOT NULL auto_increment,
- `name` varchar(85) NOT NULL,
- `admin_group_id` smallint(5) unsigned,
- `legacyid` char(16),
- PRIMARY KEY (`group_id`),
- FOREIGN KEY (`admin_group_id`)
-	REFERENCES `groups`(`group_id`)
-) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
-
-
---
--- Table structure for table `roles`
---
-
-DROP TABLE IF EXISTS `roles`;
-CREATE TABLE `roles` (
- `role_id` tinyint(2) unsigned NOT NULL,
- `name` varchar(85),
- `role_level` tinyint(2) unsigned,
- PRIMARY KEY (`role_id`)
-) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
-
---
--- Table structure for table `user_roles`
---
-
-DROP TABLE IF EXISTS `group_roles`;
-CREATE TABLE `group_roles` (
- `group_id` smallint(8) unsigned NOT NULL,
- `role_id` tinyint(2) unsigned NOT NULL,
- PRIMARY KEY (`group_id`, `role_id`),
- INDEX (`group_id`),
- INDEX (`role_id`),
- FOREIGN KEY (`group_id`)
-	REFERENCES `groups`(`group_id`)
-	ON UPDATE CASCADE ON DELETE CASCADE,
- FOREIGN KEY (`role_id`)
-	REFERENCES `roles`(`role_id`)
-	ON UPDATE CASCADE ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
-
---
--- Table structure for table `user_statuses`
---
-
-DROP TABLE IF EXISTS `user_statuses`;
-CREATE TABLE `user_statuses` (
- `status_id` tinyint(2) unsigned NOT NULL,
- `description` varchar(85),
- PRIMARY KEY (`status_id`)
-) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
-
---
--- Table structure for table `users`
---
-
-DROP TABLE IF EXISTS `users`;
-CREATE TABLE `users` (
- `user_id` mediumint(8) unsigned NOT NULL auto_increment,
- `fname` varchar(85),
- `lname` varchar(85),
- `username` varchar(85),
- `email` varchar(85) NOT NULL,
- `password` varchar(85) NOT NULL,
- `salt` varchar(85) NOT NULL,
- `organization` varchar(85),
- `position` varchar(85),
- `phone` varchar(85),
- `timezone` varchar(85) NOT NULL,
- `language` VARCHAR(10) NOT NULL,
- `homepageid` tinyint(2) unsigned NOT NULL default '1',
- `date_created` datetime NOT NULL,
- `last_modified` timestamp,
- `lastlogin` datetime,
- `status_id` tinyint(2) unsigned NOT NULL,
- `legacyid` char(16),
- `legacypassword` varchar(32),
- PRIMARY KEY (`user_id`),
- INDEX (`status_id`),
- FOREIGN KEY (`status_id`) 
-	REFERENCES `user_statuses`(`status_id`)
-	ON UPDATE CASCADE ON DELETE RESTRICT
-) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
-
---
--- Table structure for table `user_groups`
---
-
-DROP TABLE IF EXISTS `user_groups`;
-CREATE TABLE `user_groups` (
- `user_id` mediumint(8) unsigned NOT NULL,
- `group_id` smallint(5) unsigned NOT NULL,
- PRIMARY KEY (`group_id`, `user_id`),
- INDEX (`user_id`),
- INDEX (`group_id`),
- FOREIGN KEY (`user_id`) 
-	REFERENCES users(`user_id`)
-	ON UPDATE CASCADE ON DELETE CASCADE,
- FOREIGN KEY (`group_id`) 
-	REFERENCES `groups`(`group_id`)
-	ON UPDATE CASCADE ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
-
-
---
--- Table structure for table `resources`
---
-
-DROP TABLE IF EXISTS `resources`;
-CREATE TABLE `resources` (
- `resource_id` smallint(5) unsigned NOT NULL auto_increment,
- `name` varchar(85) NOT NULL,
- `location` varchar(85),
- `contact_info` varchar(85),
- `description` text,
- `notes` text,
- `isactive` tinyint(1) unsigned NOT NULL default '1',
- `min_duration` int,
- `min_increment` int,
- `max_duration` int,
- `unit_cost` dec(7,2),
- `autoassign` tinyint(1) unsigned NOT NULL default '1',
- `requires_approval` tinyint(1) unsigned NOT NULL,
- `allow_multiday_reservations` tinyint(1) unsigned NOT NULL default '1',
- `max_participants` mediumint(8) unsigned,
- `min_notice_time` int,
- `max_notice_time` int,
- `image_name` varchar(50),
- `schedule_id` smallint(5) unsigned NOT NULL,
- `legacyid` char(16),
- PRIMARY KEY (`resource_id`),
- INDEX (`schedule_id`),
- FOREIGN KEY (`schedule_id`)
-	REFERENCES `schedules`(`schedule_id`)
-	ON UPDATE CASCADE ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
-
---
--- Table structure for table `user_resource_permissions`
---
-
-DROP TABLE IF EXISTS `user_resource_permissions`;
-CREATE TABLE `user_resource_permissions` (
- `user_id` mediumint(8) unsigned NOT NULL,
- `resource_id` smallint(5) unsigned NOT NULL,
- `permission_id` tinyint(2) unsigned NOT NULL default '1',
- PRIMARY KEY (`user_id`, `resource_id`),
- INDEX (`user_id`),
- INDEX (`resource_id`),
- FOREIGN KEY (`user_id`) 
-	REFERENCES users(`user_id`)
-	ON UPDATE CASCADE ON DELETE CASCADE,
- FOREIGN KEY (`resource_id`) 
-	REFERENCES `resources`(`resource_id`)
-	ON UPDATE CASCADE ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
-
---
--- Table structure for table `group_resource_permissions`
---
-
-DROP TABLE IF EXISTS `group_resource_permissions`;
-CREATE TABLE `group_resource_permissions` (
- `group_id` smallint(5) unsigned NOT NULL,
- `resource_id` smallint(5) unsigned NOT NULL,
- PRIMARY KEY (`group_id`, `resource_id`),
- INDEX (`group_id`),
- INDEX (`resource_id`),
- FOREIGN KEY (`group_id`) 
-	REFERENCES `groups`(`group_id`) 
-	ON UPDATE CASCADE ON DELETE CASCADE,
- FOREIGN KEY (`resource_id`) 
-	REFERENCES `resources`(`resource_id`) 
-	ON UPDATE CASCADE ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
-
---
--- Table structure for table `reservation_types`
---
-
-DROP TABLE IF EXISTS `reservation_types`;
-CREATE TABLE `reservation_types` (
- `type_id` tinyint(2) unsigned NOT NULL,
- `label` varchar(85) NOT NULL,
- PRIMARY KEY (`type_id`)
-) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
-
---
--- Table structure for table `reservation_statuses`
---
-
-DROP TABLE IF EXISTS `reservation_statuses`;
-CREATE TABLE `reservation_statuses` (
- `status_id` tinyint(2) unsigned NOT NULL,
- `label` varchar(85) NOT NULL,
- PRIMARY KEY (`status_id`)
-) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
-
---
--- Table structure for table `reservation_series`
---
-DROP TABLE IF EXISTS `reservation_series`;
-CREATE TABLE  `reservation_series` (
-  `series_id` int unsigned NOT NULL auto_increment,
+CREATE TABLE `account_activation` (
+  `account_activation_id` mediumint(8) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` mediumint(8) unsigned NOT NULL,
+  `activation_code` varchar(30) NOT NULL,
   `date_created` datetime NOT NULL,
-  `last_modified` datetime,
+  PRIMARY KEY (`account_activation_id`),
+  UNIQUE KEY `activation_code_2` (`activation_code`),
+  KEY `activation_code` (`activation_code`),
+  KEY `user_id` (`user_id`),
+  CONSTRAINT `account_activation_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
+
+CREATE TABLE `announcement_groups` (
+  `announcementid` mediumint(8) unsigned NOT NULL,
+  `group_id` smallint(5) unsigned NOT NULL,
+  PRIMARY KEY (`announcementid`,`group_id`),
+  KEY `group_id` (`group_id`),
+  CONSTRAINT `announcement_groups_ibfk_1` FOREIGN KEY (`announcementid`) REFERENCES `announcements` (`announcementid`) ON DELETE CASCADE,
+  CONSTRAINT `announcement_groups_ibfk_2` FOREIGN KEY (`group_id`) REFERENCES `groups` (`group_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
+
+CREATE TABLE `announcement_resources` (
+  `announcementid` mediumint(8) unsigned NOT NULL,
+  `resource_id` smallint(5) unsigned NOT NULL,
+  PRIMARY KEY (`announcementid`,`resource_id`),
+  KEY `resource_id` (`resource_id`),
+  CONSTRAINT `announcement_resources_ibfk_1` FOREIGN KEY (`announcementid`) REFERENCES `announcements` (`announcementid`) ON DELETE CASCADE,
+  CONSTRAINT `announcement_resources_ibfk_2` FOREIGN KEY (`resource_id`) REFERENCES `resources` (`resource_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
+
+CREATE TABLE `announcements` (
+  `announcementid` mediumint(8) unsigned NOT NULL AUTO_INCREMENT,
+  `announcement_text` text NOT NULL,
+  `priority` mediumint(8) DEFAULT NULL,
+  `start_date` datetime DEFAULT NULL,
+  `end_date` datetime DEFAULT NULL,
+  `display_page` tinyint(1) unsigned NOT NULL DEFAULT 1,
+  PRIMARY KEY (`announcementid`),
+  KEY `start_date` (`start_date`),
+  KEY `end_date` (`end_date`),
+  KEY `display_page` (`display_page`)
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
+
+CREATE TABLE `blackout_instances` (
+  `blackout_instance_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `start_date` datetime NOT NULL,
+  `end_date` datetime NOT NULL,
+  `blackout_series_id` int(10) unsigned NOT NULL,
+  PRIMARY KEY (`blackout_instance_id`),
+  KEY `start_date` (`start_date`),
+  KEY `end_date` (`end_date`),
+  KEY `blackout_series_id` (`blackout_series_id`),
+  CONSTRAINT `blackout_instances_ibfk_1` FOREIGN KEY (`blackout_series_id`) REFERENCES `blackout_series` (`blackout_series_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
+
+CREATE TABLE `blackout_series` (
+  `blackout_series_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `date_created` datetime NOT NULL,
+  `last_modified` datetime DEFAULT NULL,
   `title` varchar(85) NOT NULL,
-  `description` text,
-  `allow_participation` tinyint(1) unsigned NOT NULL,
-  `allow_anon_participation` tinyint(1) unsigned NOT NULL,
-  `type_id` tinyint(2) unsigned NOT NULL,
-  `status_id` tinyint(2) unsigned NOT NULL,
-  `repeat_type` varchar(10) default NULL,
-  `repeat_options` varchar(255) default NULL,
+  `description` text DEFAULT NULL,
   `owner_id` mediumint(8) unsigned NOT NULL,
-  `legacyid` char(16),
-  PRIMARY KEY  (`series_id`),
-  KEY `type_id` (`type_id`),
-  KEY `status_id` (`status_id`),
-  CONSTRAINT `reservations_type` FOREIGN KEY (`type_id`) REFERENCES `reservation_types` (`type_id`) ON UPDATE CASCADE,
-  CONSTRAINT `reservations_status` FOREIGN KEY (`status_id`) REFERENCES `reservation_statuses` (`status_id`) ON UPDATE CASCADE,
-  CONSTRAINT `reservations_owner` FOREIGN KEY (`owner_id`) REFERENCES `users` (`user_id`)  ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8;
+  `legacyid` char(16) DEFAULT NULL,
+  `repeat_type` varchar(10) DEFAULT NULL,
+  `repeat_options` varchar(255) DEFAULT NULL,
+  PRIMARY KEY (`blackout_series_id`)
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
 
---
--- Table structure for table `reservation_instances`
---
+CREATE TABLE `blackout_series_resources` (
+  `blackout_series_id` int(10) unsigned NOT NULL,
+  `resource_id` smallint(5) unsigned NOT NULL,
+  PRIMARY KEY (`blackout_series_id`,`resource_id`),
+  KEY `resource_id` (`resource_id`),
+  CONSTRAINT `blackout_series_resources_ibfk_1` FOREIGN KEY (`blackout_series_id`) REFERENCES `blackout_series` (`blackout_series_id`) ON DELETE CASCADE,
+  CONSTRAINT `blackout_series_resources_ibfk_2` FOREIGN KEY (`resource_id`) REFERENCES `resources` (`resource_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
 
-DROP TABLE IF EXISTS `reservation_instances`;
-CREATE TABLE  `reservation_instances` (
-  `reservation_instance_id` int unsigned NOT NULL auto_increment,
+CREATE TABLE `credit_log` (
+  `credit_log_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` mediumint(8) unsigned NOT NULL,
+  `original_credit_count` decimal(7,2) DEFAULT NULL,
+  `credit_count` decimal(7,2) DEFAULT NULL,
+  `credit_note` varchar(1000) DEFAULT NULL,
+  `date_created` datetime NOT NULL,
+  PRIMARY KEY (`credit_log_id`)
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
+
+CREATE TABLE `custom_attribute_entities` (
+  `custom_attribute_id` mediumint(8) unsigned NOT NULL,
+  `entity_id` mediumint(8) unsigned NOT NULL,
+  PRIMARY KEY (`custom_attribute_id`,`entity_id`),
+  CONSTRAINT `custom_attribute_entities_ibfk_1` FOREIGN KEY (`custom_attribute_id`) REFERENCES `custom_attributes` (`custom_attribute_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
+
+CREATE TABLE `custom_attribute_values` (
+  `custom_attribute_value_id` int(8) unsigned NOT NULL AUTO_INCREMENT,
+  `custom_attribute_id` mediumint(8) unsigned NOT NULL,
+  `attribute_value` text NOT NULL,
+  `entity_id` mediumint(8) unsigned NOT NULL,
+  `attribute_category` tinyint(2) unsigned NOT NULL,
+  PRIMARY KEY (`custom_attribute_value_id`),
+  KEY `custom_attribute_id` (`custom_attribute_id`),
+  KEY `entity_id` (`entity_id`),
+  KEY `attribute_category` (`attribute_category`)
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
+
+CREATE TABLE `custom_attributes` (
+  `custom_attribute_id` mediumint(8) unsigned NOT NULL AUTO_INCREMENT,
+  `display_label` varchar(50) NOT NULL,
+  `display_type` tinyint(2) unsigned NOT NULL,
+  `attribute_category` tinyint(2) unsigned NOT NULL,
+  `validation_regex` varchar(50) DEFAULT NULL,
+  `is_required` tinyint(1) unsigned NOT NULL,
+  `possible_values` text DEFAULT NULL,
+  `sort_order` tinyint(2) unsigned DEFAULT NULL,
+  `admin_only` tinyint(1) unsigned DEFAULT NULL,
+  `secondary_category` tinyint(2) unsigned DEFAULT NULL,
+  `secondary_entity_ids` varchar(2000) DEFAULT NULL,
+  `is_private` tinyint(1) unsigned DEFAULT NULL,
+  PRIMARY KEY (`custom_attribute_id`),
+  KEY `attribute_category` (`attribute_category`),
+  KEY `display_label` (`display_label`)
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
+
+CREATE TABLE `custom_time_blocks` (
+  `custom_time_block_id` smallint(5) unsigned NOT NULL AUTO_INCREMENT,
+  `start_time` datetime NOT NULL,
+  `end_time` datetime NOT NULL,
+  `layout_id` mediumint(8) unsigned NOT NULL,
+  PRIMARY KEY (`custom_time_block_id`),
+  KEY `layout_id` (`layout_id`),
+  CONSTRAINT `custom_time_blocks_ibfk_1` FOREIGN KEY (`layout_id`) REFERENCES `layouts` (`layout_id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
+
+CREATE TABLE `dbversion` (
+  `version_number` double unsigned NOT NULL DEFAULT 0,
+  `version_date` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
+
+CREATE TABLE `group_resource_permissions` (
+  `group_id` smallint(5) unsigned NOT NULL,
+  `resource_id` smallint(5) unsigned NOT NULL,
+  `permission_type` tinyint(3) unsigned NOT NULL DEFAULT 0,
+  PRIMARY KEY (`group_id`,`resource_id`),
+  KEY `group_id` (`group_id`),
+  KEY `resource_id` (`resource_id`),
+  KEY `group_id_2` (`group_id`),
+  KEY `resource_id_2` (`resource_id`),
+  CONSTRAINT `group_resource_permissions_ibfk_1` FOREIGN KEY (`group_id`) REFERENCES `groups` (`group_id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `group_resource_permissions_ibfk_2` FOREIGN KEY (`resource_id`) REFERENCES `resources` (`resource_id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
+
+CREATE TABLE `group_roles` (
+  `group_id` smallint(8) unsigned NOT NULL,
+  `role_id` tinyint(2) unsigned NOT NULL,
+  PRIMARY KEY (`group_id`,`role_id`),
+  KEY `group_id` (`group_id`),
+  KEY `role_id` (`role_id`),
+  CONSTRAINT `group_roles_ibfk_1` FOREIGN KEY (`group_id`) REFERENCES `groups` (`group_id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `group_roles_ibfk_2` FOREIGN KEY (`role_id`) REFERENCES `roles` (`role_id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
+
+CREATE TABLE `groups` (
+  `group_id` smallint(5) unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(85) NOT NULL,
+  `admin_group_id` smallint(5) unsigned DEFAULT NULL,
+  `legacyid` char(16) DEFAULT NULL,
+  `isdefault` tinyint(1) unsigned NOT NULL DEFAULT 0,
+  PRIMARY KEY (`group_id`),
+  KEY `admin_group_id` (`admin_group_id`),
+  KEY `isdefault` (`isdefault`),
+  CONSTRAINT `groups_ibfk_1` FOREIGN KEY (`admin_group_id`) REFERENCES `groups` (`group_id`)
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
+
+CREATE TABLE `layouts` (
+  `layout_id` mediumint(8) unsigned NOT NULL AUTO_INCREMENT,
+  `timezone` varchar(50) NOT NULL,
+  `layout_type` tinyint(3) unsigned NOT NULL DEFAULT 0,
+  PRIMARY KEY (`layout_id`)
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
+
+CREATE TABLE `payment_configuration` (
+  `credit_cost` decimal(7,2) unsigned NOT NULL,
+  `credit_currency` varchar(10) NOT NULL,
+  `credit_count` int(10) unsigned NOT NULL DEFAULT 1 CHECK (`credit_count` > 0),
+  PRIMARY KEY (`credit_count`)
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
+
+CREATE TABLE `payment_gateway_settings` (
+  `gateway_type` varchar(255) NOT NULL,
+  `setting_name` varchar(255) NOT NULL,
+  `setting_value` varchar(1000) NOT NULL,
+  PRIMARY KEY (`gateway_type`,`setting_name`)
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
+
+CREATE TABLE `payment_transaction_log` (
+  `payment_transaction_log_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` mediumint(8) unsigned NOT NULL,
+  `status` varchar(255) NOT NULL,
+  `invoice_number` varchar(50) DEFAULT NULL,
+  `transaction_id` varchar(50) NOT NULL,
+  `subtotal_amount` decimal(7,2) NOT NULL,
+  `tax_amount` decimal(7,2) NOT NULL,
+  `total_amount` decimal(7,2) NOT NULL,
+  `transaction_fee` decimal(7,2) DEFAULT NULL,
+  `currency` varchar(3) NOT NULL,
+  `transaction_href` varchar(500) DEFAULT NULL,
+  `refund_href` varchar(500) DEFAULT NULL,
+  `date_created` datetime NOT NULL,
+  `gateway_name` varchar(100) NOT NULL,
+  `gateway_date_created` varchar(25) NOT NULL,
+  `payment_response` text DEFAULT NULL,
+  PRIMARY KEY (`payment_transaction_log_id`),
+  KEY `user_id` (`user_id`),
+  KEY `invoice_number` (`invoice_number`)
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
+
+CREATE TABLE `peak_times` (
+  `peak_times_id` mediumint(8) unsigned NOT NULL AUTO_INCREMENT,
+  `schedule_id` smallint(5) unsigned NOT NULL,
+  `all_day` tinyint(1) unsigned NOT NULL,
+  `start_time` varchar(10) DEFAULT NULL,
+  `end_time` varchar(10) DEFAULT NULL,
+  `every_day` tinyint(1) unsigned NOT NULL,
+  `peak_days` varchar(13) DEFAULT NULL,
+  `all_year` tinyint(1) unsigned NOT NULL,
+  `begin_month` tinyint(1) unsigned NOT NULL,
+  `begin_day` tinyint(1) unsigned NOT NULL,
+  `end_month` tinyint(1) unsigned NOT NULL,
+  `end_day` tinyint(1) unsigned NOT NULL,
+  PRIMARY KEY (`peak_times_id`),
+  KEY `schedule_id` (`schedule_id`),
+  CONSTRAINT `peak_times_ibfk_1` FOREIGN KEY (`schedule_id`) REFERENCES `schedules` (`schedule_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
+
+CREATE TABLE `quotas` (
+  `quota_id` mediumint(8) unsigned NOT NULL AUTO_INCREMENT,
+  `quota_limit` decimal(7,2) unsigned NOT NULL,
+  `unit` varchar(25) NOT NULL,
+  `duration` varchar(25) NOT NULL,
+  `resource_id` smallint(5) unsigned DEFAULT NULL,
+  `group_id` smallint(5) unsigned DEFAULT NULL,
+  `schedule_id` smallint(5) unsigned DEFAULT NULL,
+  `enforced_days` varchar(15) DEFAULT NULL,
+  `enforced_time_start` time DEFAULT NULL,
+  `enforced_time_end` time DEFAULT NULL,
+  `scope` varchar(25) DEFAULT NULL,
+  PRIMARY KEY (`quota_id`),
+  KEY `resource_id` (`resource_id`),
+  KEY `group_id` (`group_id`),
+  KEY `schedule_id` (`schedule_id`),
+  CONSTRAINT `quotas_ibfk_1` FOREIGN KEY (`resource_id`) REFERENCES `resources` (`resource_id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `quotas_ibfk_2` FOREIGN KEY (`group_id`) REFERENCES `groups` (`group_id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `quotas_ibfk_3` FOREIGN KEY (`schedule_id`) REFERENCES `schedules` (`schedule_id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
+
+CREATE TABLE `refund_transaction_log` (
+  `refund_transaction_log_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `payment_transaction_log_id` int(10) unsigned NOT NULL,
+  `status` varchar(255) NOT NULL,
+  `transaction_id` varchar(50) DEFAULT NULL,
+  `total_refund_amount` decimal(7,2) NOT NULL,
+  `payment_refund_amount` decimal(7,2) DEFAULT NULL,
+  `fee_refund_amount` decimal(7,2) DEFAULT NULL,
+  `transaction_href` varchar(500) DEFAULT NULL,
+  `date_created` datetime NOT NULL,
+  `gateway_date_created` varchar(25) NOT NULL,
+  `refund_response` text DEFAULT NULL,
+  PRIMARY KEY (`refund_transaction_log_id`),
+  KEY `payment_transaction_log_id` (`payment_transaction_log_id`),
+  CONSTRAINT `refund_transaction_log_ibfk_1` FOREIGN KEY (`payment_transaction_log_id`) REFERENCES `payment_transaction_log` (`payment_transaction_log_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
+
+CREATE TABLE `reminders` (
+  `reminder_id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` mediumint(8) unsigned NOT NULL,
+  `address` text NOT NULL,
+  `message` text NOT NULL,
+  `sendtime` datetime NOT NULL,
+  `refnumber` text NOT NULL,
+  PRIMARY KEY (`reminder_id`),
+  KEY `reminders_user_id` (`user_id`),
+  CONSTRAINT `reminders_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
+
+CREATE TABLE `reservation_accessories` (
+  `series_id` int(10) unsigned NOT NULL,
+  `accessory_id` smallint(5) unsigned NOT NULL,
+  `quantity` smallint(5) unsigned DEFAULT NULL,
+  PRIMARY KEY (`series_id`,`accessory_id`),
+  KEY `accessory_id` (`accessory_id`),
+  KEY `series_id` (`series_id`),
+  CONSTRAINT `reservation_accessories_ibfk_1` FOREIGN KEY (`accessory_id`) REFERENCES `accessories` (`accessory_id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `reservation_accessories_ibfk_2` FOREIGN KEY (`series_id`) REFERENCES `reservation_series` (`series_id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
+
+CREATE TABLE `reservation_color_rules` (
+  `reservation_color_rule_id` mediumint(8) unsigned NOT NULL AUTO_INCREMENT,
+  `custom_attribute_id` mediumint(8) unsigned NOT NULL,
+  `attribute_type` smallint(5) unsigned DEFAULT NULL,
+  `required_value` text DEFAULT NULL,
+  `comparison_type` smallint(5) unsigned DEFAULT NULL,
+  `color` varchar(50) DEFAULT NULL,
+  PRIMARY KEY (`reservation_color_rule_id`),
+  KEY `custom_attribute_id` (`custom_attribute_id`),
+  CONSTRAINT `reservation_color_rules_ibfk_1` FOREIGN KEY (`custom_attribute_id`) REFERENCES `custom_attributes` (`custom_attribute_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
+
+CREATE TABLE `reservation_files` (
+  `file_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `series_id` int(10) unsigned NOT NULL,
+  `file_name` varchar(250) NOT NULL,
+  `file_type` varchar(75) DEFAULT NULL,
+  `file_size` varchar(45) NOT NULL,
+  `file_extension` varchar(10) NOT NULL,
+  PRIMARY KEY (`file_id`),
+  KEY `series_id` (`series_id`),
+  CONSTRAINT `reservation_files_ibfk_1` FOREIGN KEY (`series_id`) REFERENCES `reservation_series` (`series_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
+
+CREATE TABLE `reservation_guests` (
+  `reservation_instance_id` int(10) unsigned NOT NULL,
+  `email` varchar(255) NOT NULL,
+  `reservation_user_level` tinyint(2) unsigned NOT NULL,
+  PRIMARY KEY (`reservation_instance_id`,`email`),
+  KEY `reservation_guests_reservation_instance_id` (`reservation_instance_id`),
+  KEY `reservation_guests_email_address` (`email`),
+  KEY `reservation_guests_reservation_user_level` (`reservation_user_level`),
+  CONSTRAINT `reservation_guests_ibfk_1` FOREIGN KEY (`reservation_instance_id`) REFERENCES `reservation_instances` (`reservation_instance_id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
+
+CREATE TABLE `reservation_instances` (
+  `reservation_instance_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `start_date` datetime NOT NULL,
   `end_date` datetime NOT NULL,
   `reference_number` varchar(50) NOT NULL,
-  `series_id` int unsigned NOT NULL,
-  PRIMARY KEY  (`reservation_instance_id`),
+  `series_id` int(10) unsigned NOT NULL,
+  `checkin_date` datetime DEFAULT NULL,
+  `checkout_date` datetime DEFAULT NULL,
+  `previous_end_date` datetime DEFAULT NULL,
+  `credit_count` decimal(7,2) unsigned DEFAULT NULL,
+  PRIMARY KEY (`reservation_instance_id`),
   KEY `start_date` (`start_date`),
   KEY `end_date` (`end_date`),
   KEY `reference_number` (`reference_number`),
   KEY `series_id` (`series_id`),
+  KEY `checkin_date` (`checkin_date`),
   CONSTRAINT `reservations_series` FOREIGN KEY (`series_id`) REFERENCES `reservation_series` (`series_id`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8;
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
 
---
--- Table structure for table `reservation_users`
---
+CREATE TABLE `reservation_reminders` (
+  `reminder_id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `series_id` int(10) unsigned NOT NULL,
+  `minutes_prior` int(10) unsigned NOT NULL,
+  `reminder_type` tinyint(2) unsigned NOT NULL,
+  PRIMARY KEY (`reminder_id`),
+  KEY `series_id` (`series_id`),
+  KEY `reminder_type` (`reminder_type`),
+  CONSTRAINT `reservation_reminders_ibfk_1` FOREIGN KEY (`series_id`) REFERENCES `reservation_series` (`series_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
 
-DROP TABLE IF EXISTS `reservation_users`;
+CREATE TABLE `reservation_resources` (
+  `series_id` int(10) unsigned NOT NULL,
+  `resource_id` smallint(5) unsigned NOT NULL,
+  `resource_level_id` tinyint(2) unsigned NOT NULL,
+  PRIMARY KEY (`series_id`,`resource_id`),
+  KEY `resource_id` (`resource_id`),
+  KEY `series_id` (`series_id`),
+  CONSTRAINT `reservation_resources_ibfk_1` FOREIGN KEY (`resource_id`) REFERENCES `resources` (`resource_id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `reservation_resources_ibfk_2` FOREIGN KEY (`series_id`) REFERENCES `reservation_series` (`series_id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
+
+CREATE TABLE `reservation_series` (
+  `series_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `date_created` datetime NOT NULL,
+  `last_modified` datetime DEFAULT NULL,
+  `title` varchar(300) DEFAULT NULL,
+  `description` text DEFAULT NULL,
+  `allow_participation` tinyint(1) unsigned NOT NULL,
+  `allow_anon_participation` tinyint(1) unsigned NOT NULL,
+  `type_id` tinyint(2) unsigned NOT NULL,
+  `status_id` tinyint(2) unsigned NOT NULL,
+  `repeat_type` varchar(10) DEFAULT NULL,
+  `repeat_options` varchar(255) DEFAULT NULL,
+  `owner_id` mediumint(8) unsigned NOT NULL,
+  `legacyid` char(16) DEFAULT NULL,
+  `last_action_by` mediumint(8) unsigned DEFAULT NULL,
+  `terms_date_accepted` datetime DEFAULT NULL,
+  PRIMARY KEY (`series_id`),
+  KEY `type_id` (`type_id`),
+  KEY `status_id` (`status_id`),
+  KEY `reservations_owner` (`owner_id`),
+  CONSTRAINT `reservations_owner` FOREIGN KEY (`owner_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE,
+  CONSTRAINT `reservations_status` FOREIGN KEY (`status_id`) REFERENCES `reservation_statuses` (`status_id`) ON UPDATE CASCADE,
+  CONSTRAINT `reservations_type` FOREIGN KEY (`type_id`) REFERENCES `reservation_types` (`type_id`) ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
+
+CREATE TABLE `reservation_statuses` (
+  `status_id` tinyint(2) unsigned NOT NULL,
+  `label` varchar(85) NOT NULL,
+  PRIMARY KEY (`status_id`)
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
+
+CREATE TABLE `reservation_types` (
+  `type_id` tinyint(2) unsigned NOT NULL,
+  `label` varchar(85) NOT NULL,
+  PRIMARY KEY (`type_id`)
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
+
 CREATE TABLE `reservation_users` (
-  `reservation_instance_id` int unsigned NOT NULL,
+  `reservation_instance_id` int(10) unsigned NOT NULL,
   `user_id` mediumint(8) unsigned NOT NULL,
   `reservation_user_level` tinyint(2) unsigned NOT NULL,
-  PRIMARY KEY  (`reservation_instance_id`,`user_id`),
+  PRIMARY KEY (`reservation_instance_id`,`user_id`),
   KEY `reservation_instance_id` (`reservation_instance_id`),
   KEY `user_id` (`user_id`),
   KEY `reservation_user_level` (`reservation_user_level`),
-  FOREIGN KEY (`reservation_instance_id`) REFERENCES `reservation_instances` (`reservation_instance_id`) ON DELETE CASCADE ON UPDATE CASCADE,
-  FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE ON UPDATE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8;
-
-
---
--- Table structure for table `reservation_resources`
---
-
-DROP TABLE IF EXISTS `reservation_resources`;
-CREATE TABLE `reservation_resources` (
- `series_id` int unsigned NOT NULL,
- `resource_id` smallint(5) unsigned NOT NULL,
- `resource_level_id` tinyint(2) unsigned NOT NULL,
- PRIMARY KEY (`series_id`, `resource_id`),
- INDEX (`resource_id`),
- INDEX (`series_id`),
- FOREIGN KEY (`resource_id`) 
-	REFERENCES resources(`resource_id`)
-	ON UPDATE CASCADE ON DELETE CASCADE,
- FOREIGN KEY (`series_id`) 
-	REFERENCES `reservation_series`(`series_id`)
-	ON UPDATE CASCADE ON DELETE CASCADE
+  CONSTRAINT `reservation_users_ibfk_1` FOREIGN KEY (`reservation_instance_id`) REFERENCES `reservation_instances` (`reservation_instance_id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `reservation_users_ibfk_2` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
 
---
--- Table structure for table `blackout_series`
---
-DROP TABLE IF EXISTS `blackout_series`;
-CREATE TABLE  `blackout_series` (
-  `blackout_series_id` int unsigned NOT NULL auto_increment,
+CREATE TABLE `reservation_waitlist_requests` (
+  `reservation_waitlist_request_id` mediumint(8) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` mediumint(8) unsigned NOT NULL,
+  `resource_id` smallint(5) unsigned NOT NULL,
+  `start_date` datetime DEFAULT NULL,
+  `end_date` datetime DEFAULT NULL,
+  PRIMARY KEY (`reservation_waitlist_request_id`),
+  KEY `user_id` (`user_id`),
+  KEY `resource_id` (`resource_id`),
+  CONSTRAINT `reservation_waitlist_requests_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE,
+  CONSTRAINT `reservation_waitlist_requests_ibfk_2` FOREIGN KEY (`resource_id`) REFERENCES `resources` (`resource_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
+
+CREATE TABLE `resource_accessories` (
+  `resource_accessory_id` mediumint(8) unsigned NOT NULL AUTO_INCREMENT,
+  `resource_id` smallint(5) unsigned NOT NULL,
+  `accessory_id` smallint(5) unsigned NOT NULL,
+  `minimum_quantity` smallint(6) DEFAULT NULL,
+  `maximum_quantity` smallint(6) DEFAULT NULL,
+  PRIMARY KEY (`resource_accessory_id`),
+  KEY `resource_id` (`resource_id`),
+  KEY `accessory_id` (`accessory_id`),
+  CONSTRAINT `resource_accessories_ibfk_1` FOREIGN KEY (`resource_id`) REFERENCES `resources` (`resource_id`) ON DELETE CASCADE,
+  CONSTRAINT `resource_accessories_ibfk_2` FOREIGN KEY (`accessory_id`) REFERENCES `accessories` (`accessory_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
+
+CREATE TABLE `resource_group_assignment` (
+  `resource_group_id` mediumint(8) unsigned NOT NULL,
+  `resource_id` smallint(5) unsigned NOT NULL,
+  PRIMARY KEY (`resource_group_id`,`resource_id`),
+  KEY `resource_group_assignment_resource_id` (`resource_id`),
+  KEY `resource_group_assignment_resource_group_id` (`resource_group_id`),
+  CONSTRAINT `resource_group_assignment_ibfk_1` FOREIGN KEY (`resource_group_id`) REFERENCES `resource_groups` (`resource_group_id`) ON DELETE CASCADE,
+  CONSTRAINT `resource_group_assignment_ibfk_2` FOREIGN KEY (`resource_id`) REFERENCES `resources` (`resource_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
+
+CREATE TABLE `resource_groups` (
+  `resource_group_id` mediumint(8) unsigned NOT NULL AUTO_INCREMENT,
+  `resource_group_name` varchar(75) DEFAULT NULL,
+  `parent_id` mediumint(8) unsigned DEFAULT NULL,
+  `public_id` varchar(20) DEFAULT NULL,
+  PRIMARY KEY (`resource_group_id`),
+  KEY `resource_groups_parent_id` (`parent_id`),
+  CONSTRAINT `resource_groups_ibfk_1` FOREIGN KEY (`parent_id`) REFERENCES `resource_groups` (`resource_group_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
+
+CREATE TABLE `resource_images` (
+  `resource_image_id` smallint(5) unsigned NOT NULL AUTO_INCREMENT,
+  `resource_id` smallint(5) unsigned NOT NULL,
+  `image_name` varchar(50) DEFAULT NULL,
+  PRIMARY KEY (`resource_image_id`),
+  KEY `resource_id` (`resource_id`),
+  CONSTRAINT `resource_images_ibfk_1` FOREIGN KEY (`resource_id`) REFERENCES `resources` (`resource_id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
+
+CREATE TABLE `resource_status_reasons` (
+  `resource_status_reason_id` smallint(5) unsigned NOT NULL AUTO_INCREMENT,
+  `status_id` tinyint(3) unsigned NOT NULL,
+  `description` varchar(100) DEFAULT NULL,
+  PRIMARY KEY (`resource_status_reason_id`),
+  KEY `status_id` (`status_id`)
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
+
+CREATE TABLE `resource_type_assignment` (
+  `resource_id` smallint(5) unsigned NOT NULL,
+  `resource_type_id` mediumint(8) unsigned NOT NULL,
+  PRIMARY KEY (`resource_id`,`resource_type_id`),
+  KEY `resource_type_id` (`resource_type_id`),
+  CONSTRAINT `resource_type_assignment_ibfk_1` FOREIGN KEY (`resource_id`) REFERENCES `resources` (`resource_id`) ON DELETE CASCADE,
+  CONSTRAINT `resource_type_assignment_ibfk_2` FOREIGN KEY (`resource_type_id`) REFERENCES `resource_types` (`resource_type_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
+
+CREATE TABLE `resource_types` (
+  `resource_type_id` mediumint(8) unsigned NOT NULL AUTO_INCREMENT,
+  `resource_type_name` varchar(75) DEFAULT NULL,
+  `resource_type_description` text DEFAULT NULL,
+  PRIMARY KEY (`resource_type_id`)
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
+
+CREATE TABLE `resources` (
+  `resource_id` smallint(5) unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(85) NOT NULL,
+  `location` varchar(255) DEFAULT NULL,
+  `contact_info` varchar(255) DEFAULT NULL,
+  `description` text DEFAULT NULL,
+  `notes` text DEFAULT NULL,
+  `min_duration` int(11) DEFAULT NULL,
+  `min_increment` int(11) DEFAULT NULL,
+  `max_duration` int(11) DEFAULT NULL,
+  `unit_cost` decimal(7,2) DEFAULT NULL,
+  `autoassign` tinyint(1) unsigned NOT NULL DEFAULT 1,
+  `requires_approval` tinyint(1) unsigned NOT NULL,
+  `allow_multiday_reservations` tinyint(1) unsigned NOT NULL DEFAULT 1,
+  `max_participants` mediumint(8) unsigned DEFAULT NULL,
+  `min_notice_time_add` int(11) DEFAULT NULL,
+  `max_notice_time` int(11) DEFAULT NULL,
+  `image_name` varchar(50) DEFAULT NULL,
+  `schedule_id` smallint(5) unsigned NOT NULL,
+  `legacyid` char(16) DEFAULT NULL,
+  `admin_group_id` smallint(5) unsigned DEFAULT NULL,
+  `public_id` varchar(20) DEFAULT NULL,
+  `allow_calendar_subscription` tinyint(1) NOT NULL DEFAULT 0,
+  `sort_order` smallint(5) unsigned DEFAULT NULL,
+  `resource_type_id` mediumint(8) unsigned DEFAULT NULL,
+  `status_id` tinyint(3) unsigned NOT NULL DEFAULT 1,
+  `resource_status_reason_id` smallint(5) unsigned DEFAULT NULL,
+  `buffer_time` int(10) unsigned DEFAULT NULL,
+  `enable_check_in` tinyint(1) unsigned NOT NULL DEFAULT 0,
+  `auto_release_minutes` smallint(5) unsigned DEFAULT NULL,
+  `color` varchar(10) DEFAULT NULL,
+  `allow_display` tinyint(1) unsigned NOT NULL DEFAULT 0,
+  `credit_count` decimal(7,2) unsigned DEFAULT NULL,
+  `peak_credit_count` decimal(7,2) unsigned DEFAULT NULL,
+  `min_notice_time_update` int(11) DEFAULT NULL,
+  `min_notice_time_delete` int(11) DEFAULT NULL,
+  `date_created` datetime DEFAULT NULL,
+  `last_modified` datetime DEFAULT NULL,
+  `additional_properties` text DEFAULT NULL,
+  PRIMARY KEY (`resource_id`),
+  UNIQUE KEY `public_id` (`public_id`),
+  KEY `schedule_id` (`schedule_id`),
+  KEY `admin_group_id` (`admin_group_id`),
+  KEY `resource_type_id` (`resource_type_id`),
+  KEY `resource_status_reason_id` (`resource_status_reason_id`),
+  KEY `auto_release_minutes` (`auto_release_minutes`),
+  CONSTRAINT `admin_group_id` FOREIGN KEY (`admin_group_id`) REFERENCES `groups` (`group_id`) ON DELETE SET NULL,
+  CONSTRAINT `resources_ibfk_1` FOREIGN KEY (`schedule_id`) REFERENCES `schedules` (`schedule_id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `resources_ibfk_2` FOREIGN KEY (`resource_type_id`) REFERENCES `resource_types` (`resource_type_id`) ON DELETE SET NULL,
+  CONSTRAINT `resources_ibfk_3` FOREIGN KEY (`resource_status_reason_id`) REFERENCES `resource_status_reasons` (`resource_status_reason_id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
+
+CREATE TABLE `roles` (
+  `role_id` tinyint(2) unsigned NOT NULL,
+  `name` varchar(85) DEFAULT NULL,
+  `role_level` tinyint(2) unsigned DEFAULT NULL,
+  PRIMARY KEY (`role_id`)
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
+
+CREATE TABLE `saved_reports` (
+  `saved_report_id` mediumint(8) unsigned NOT NULL AUTO_INCREMENT,
+  `report_name` varchar(50) DEFAULT NULL,
+  `user_id` mediumint(8) unsigned NOT NULL,
   `date_created` datetime NOT NULL,
-  `last_modified` datetime,
-  `title` varchar(85) NOT NULL,
-  `description` text,
-  `owner_id` mediumint(8) unsigned NOT NULL,
-  `resource_id` mediumint(8) unsigned NOT NULL,
-  `legacyid` char(16),
-  PRIMARY KEY  (`blackout_series_id`)
-) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8;
+  `report_details` varchar(500) NOT NULL,
+  PRIMARY KEY (`saved_report_id`),
+  KEY `user_id` (`user_id`),
+  CONSTRAINT `saved_reports_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
 
---
--- Table structure for table `blackout_instances`
---
+CREATE TABLE `schedules` (
+  `schedule_id` smallint(5) unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(85) NOT NULL,
+  `isdefault` tinyint(1) unsigned NOT NULL,
+  `weekdaystart` tinyint(2) unsigned NOT NULL,
+  `daysvisible` tinyint(2) unsigned NOT NULL DEFAULT 7,
+  `layout_id` mediumint(8) unsigned NOT NULL,
+  `legacyid` char(16) DEFAULT NULL,
+  `public_id` varchar(20) DEFAULT NULL,
+  `allow_calendar_subscription` tinyint(1) NOT NULL DEFAULT 0,
+  `admin_group_id` smallint(5) unsigned DEFAULT NULL,
+  `start_date` datetime DEFAULT NULL,
+  `end_date` datetime DEFAULT NULL,
+  `allow_concurrent_bookings` tinyint(1) unsigned NOT NULL DEFAULT 0,
+  `default_layout` tinyint(4) NOT NULL DEFAULT 0,
+  `total_concurrent_reservations` smallint(5) unsigned NOT NULL DEFAULT 0,
+  `max_resources_per_reservation` smallint(5) unsigned NOT NULL DEFAULT 0,
+  `additional_properties` text DEFAULT NULL,
+  PRIMARY KEY (`schedule_id`),
+  UNIQUE KEY `public_id` (`public_id`),
+  KEY `layout_id` (`layout_id`),
+  KEY `schedules_groups_admin_group_id` (`admin_group_id`),
+  CONSTRAINT `schedules_groups_admin_group_id` FOREIGN KEY (`admin_group_id`) REFERENCES `groups` (`group_id`) ON DELETE SET NULL,
+  CONSTRAINT `schedules_ibfk_1` FOREIGN KEY (`layout_id`) REFERENCES `layouts` (`layout_id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
 
-DROP TABLE IF EXISTS `blackout_instances`;
-CREATE TABLE  `blackout_instances` (
-  `blackout_instance_id` int unsigned NOT NULL auto_increment,
-  `start_date` datetime NOT NULL,
-  `end_date` datetime NOT NULL,
-  `blackout_series_id` int unsigned NOT NULL,
-  PRIMARY KEY  (`blackout_instance_id`),
-  INDEX `start_date` (`start_date`),
-  INDEX `end_date` (`end_date`),
-  INDEX `blackout_series_id` (`blackout_series_id`),
-  FOREIGN KEY (`blackout_series_id`)
-  	REFERENCES `blackout_series` (`blackout_series_id`)
-  	ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8;
+CREATE TABLE `terms_of_service` (
+  `terms_of_service_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `terms_text` text DEFAULT NULL,
+  `terms_url` varchar(255) DEFAULT NULL,
+  `terms_file` varchar(50) DEFAULT NULL,
+  `applicability` varchar(50) DEFAULT NULL,
+  `date_created` datetime NOT NULL,
+  PRIMARY KEY (`terms_of_service_id`)
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
 
---
--- Table structure for table `user_email_preferences`
---
+CREATE TABLE `time_blocks` (
+  `block_id` mediumint(8) unsigned NOT NULL AUTO_INCREMENT,
+  `label` varchar(85) DEFAULT NULL,
+  `end_label` varchar(85) DEFAULT NULL,
+  `availability_code` tinyint(2) unsigned NOT NULL,
+  `layout_id` mediumint(8) unsigned NOT NULL,
+  `start_time` time NOT NULL,
+  `end_time` time NOT NULL,
+  `day_of_week` smallint(5) unsigned DEFAULT NULL,
+  PRIMARY KEY (`block_id`),
+  KEY `layout_id` (`layout_id`),
+  CONSTRAINT `time_blocks_ibfk_1` FOREIGN KEY (`layout_id`) REFERENCES `layouts` (`layout_id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
 
-DROP TABLE IF EXISTS `user_email_preferences`;
 CREATE TABLE `user_email_preferences` (
   `user_id` mediumint(8) unsigned NOT NULL,
   `event_category` varchar(45) NOT NULL,
   `event_type` varchar(45) NOT NULL,
- PRIMARY KEY (`user_id`, `event_category`, `event_type`),
- FOREIGN KEY (`user_id`)
-	REFERENCES `users`(`user_id`)
-	ON UPDATE CASCADE ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=latin1;
+  PRIMARY KEY (`user_id`,`event_category`,`event_type`),
+  CONSTRAINT `user_email_preferences_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARACTER SET latin1;
 
-
---
--- Table structure for table `quotas`
---
-
-DROP TABLE IF EXISTS `quotas`;
-CREATE TABLE `quotas` (
- `quota_id` mediumint(8) unsigned NOT NULL auto_increment,
- `quota_limit` decimal(7,2) unsigned NOT NULL,
- `unit` varchar(25) NOT NULL,
- `duration` varchar(25) NOT NULL,
- `resource_id` smallint(5) unsigned,
- `group_id` smallint(5) unsigned,
- `schedule_id` smallint(5) unsigned,
- PRIMARY KEY (`quota_id`),
- FOREIGN KEY (`resource_id`)
-	REFERENCES `resources`(`resource_id`)
-	ON UPDATE CASCADE ON DELETE CASCADE,
- FOREIGN KEY (`group_id`)
-	REFERENCES `groups`(`group_id`)
-	ON UPDATE CASCADE ON DELETE CASCADE,
- FOREIGN KEY (`schedule_id`)
-	REFERENCES `schedules`(`schedule_id`)
-	ON UPDATE CASCADE ON DELETE CASCADE
+CREATE TABLE `user_groups` (
+  `user_id` mediumint(8) unsigned NOT NULL,
+  `group_id` smallint(5) unsigned NOT NULL,
+  PRIMARY KEY (`group_id`,`user_id`),
+  KEY `user_id` (`user_id`),
+  KEY `group_id` (`group_id`),
+  CONSTRAINT `user_groups_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `user_groups_ibfk_2` FOREIGN KEY (`group_id`) REFERENCES `groups` (`group_id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
 
---
--- Table structure for table `accessories`
---
-
-DROP TABLE IF EXISTS `accessories`;
-CREATE TABLE `accessories` (
- `accessory_id` smallint(5) unsigned NOT NULL auto_increment,
- `accessory_name` varchar(85) NOT NULL,
- `accessory_quantity` tinyint(2) unsigned,
- `legacyid` char(16),
- PRIMARY KEY (`accessory_id`)
+CREATE TABLE `user_preferences` (
+  `user_preferences_id` int(10) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` mediumint(8) unsigned NOT NULL,
+  `name` varchar(100) NOT NULL,
+  `value` text DEFAULT NULL,
+  PRIMARY KEY (`user_preferences_id`),
+  KEY `user_id` (`user_id`),
+  CONSTRAINT `user_preferences_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
 
---
--- Table structure for table `accessories`
---
+CREATE TABLE `user_resource_permissions` (
+  `user_id` mediumint(8) unsigned NOT NULL,
+  `resource_id` smallint(5) unsigned NOT NULL,
+  `permission_id` tinyint(2) unsigned NOT NULL DEFAULT 1,
+  `permission_type` tinyint(3) unsigned NOT NULL DEFAULT 0,
+  PRIMARY KEY (`user_id`,`resource_id`),
+  KEY `user_id` (`user_id`),
+  KEY `resource_id` (`resource_id`),
+  KEY `user_id_2` (`user_id`),
+  KEY `resource_id_2` (`resource_id`),
+  CONSTRAINT `user_resource_permissions_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `user_resource_permissions_ibfk_2` FOREIGN KEY (`resource_id`) REFERENCES `resources` (`resource_id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
 
-DROP TABLE IF EXISTS `reservation_accessories`;
-CREATE TABLE `reservation_accessories` (
- `series_id` int unsigned NOT NULL,
- `accessory_id` smallint(5) unsigned NOT NULL,
- `quantity` tinyint(2) unsigned NOT NULL,
- PRIMARY KEY (`series_id`, `accessory_id`),
- INDEX (`accessory_id`),
- INDEX (`series_id`),
- FOREIGN KEY (`accessory_id`)
-	REFERENCES accessories(`accessory_id`)
-	ON UPDATE CASCADE ON DELETE CASCADE,
- FOREIGN KEY (`series_id`)
-	REFERENCES `reservation_series`(`series_id`)
-	ON UPDATE CASCADE ON DELETE CASCADE
+CREATE TABLE `user_session` (
+  `user_session_id` mediumint(8) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` mediumint(8) unsigned NOT NULL,
+  `last_modified` datetime NOT NULL,
+  `session_token` varchar(50) NOT NULL,
+  `user_session_value` text NOT NULL,
+  PRIMARY KEY (`user_session_id`),
+  KEY `user_session_user_id` (`user_id`),
+  KEY `user_session_session_token` (`session_token`),
+  CONSTRAINT `user_session_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
+
+CREATE TABLE `user_statuses` (
+  `status_id` tinyint(2) unsigned NOT NULL,
+  `description` varchar(85) DEFAULT NULL,
+  PRIMARY KEY (`status_id`)
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
+
+CREATE TABLE `users` (
+  `user_id` mediumint(8) unsigned NOT NULL AUTO_INCREMENT,
+  `fname` varchar(85) DEFAULT NULL,
+  `lname` varchar(85) DEFAULT NULL,
+  `username` varchar(85) DEFAULT NULL,
+  `email` varchar(85) NOT NULL,
+  `password` varchar(85) NOT NULL,
+  `salt` varchar(85) NOT NULL,
+  `organization` varchar(85) DEFAULT NULL,
+  `position` varchar(85) DEFAULT NULL,
+  `phone` varchar(85) DEFAULT NULL,
+  `timezone` varchar(85) NOT NULL,
+  `language` varchar(10) NOT NULL,
+  `homepageid` tinyint(2) unsigned NOT NULL DEFAULT 1,
+  `date_created` datetime NOT NULL,
+  `last_modified` timestamp,
+  `lastlogin` datetime DEFAULT NULL,
+  `status_id` tinyint(2) unsigned NOT NULL,
+  `legacyid` char(16) DEFAULT NULL,
+  `legacypassword` varchar(32) DEFAULT NULL,
+  `public_id` varchar(20) DEFAULT NULL,
+  `allow_calendar_subscription` tinyint(1) NOT NULL DEFAULT 0,
+  `default_schedule_id` smallint(5) unsigned DEFAULT NULL,
+  `credit_count` decimal(7,2) DEFAULT 0.00,
+  `terms_date_accepted` datetime DEFAULT NULL,
+  PRIMARY KEY (`user_id`),
+  UNIQUE KEY `public_id` (`public_id`),
+  KEY `status_id` (`status_id`),
+  CONSTRAINT `users_ibfk_1` FOREIGN KEY (`status_id`) REFERENCES `user_statuses` (`status_id`) ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARACTER SET utf8;
 
 SET foreign_key_checks = 1;

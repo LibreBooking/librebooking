@@ -128,6 +128,20 @@ class InstallerTest extends TestBase
         $this->assertSame([InstallerWithFakeDatabase::ENTERED_USER], $installer->versionReadAs);
     }
 
+    public function testUpgradeReadsTheVersionAndRunsTheScriptsWhileHoldingTheLock(): void
+    {
+        $installer = $this->installer(installedSchema: SchemaVersionReading::recorded(version: SchemaVersion::MINIMUM_UPGRADABLE));
+
+        $installer->Upgrade();
+
+        $versionReadAndEveryScript = 1 + count(value: $installer->executedScripts);
+        $this->assertNotEmpty($installer->executedScripts);
+        $this->assertSame(
+            array_fill(start_index: 0, count: $versionReadAndEveryScript, value: true),
+            $installer->lockHeldAtEachStep
+        );
+    }
+
     public function testThePageReadsTheVersionWithTheConfiguredCredentials(): void
     {
         $this->fakeConfig->SetKey(configDef: ConfigKeys::DATABASE_USER, value: 'configured-user');
@@ -229,14 +243,32 @@ class InstallerWithFakeDatabase extends Installer
      */
     public array $failingScripts = [];
 
+    /**
+     * @var bool[] whether the lock was held, for every version read and executed script, in order
+     */
+    public array $lockHeldAtEachStep = [];
+
+    private bool $lockHeld = false;
+
     public function __construct(private readonly SchemaVersionReading $installedSchema, string $schemaDir)
     {
         parent::__construct(user: self::ENTERED_USER, password: self::ENTERED_SECRET, schemaDir: $schemaDir);
     }
 
+    protected function WhileHoldingTheLock(string $databaseName, callable $run): array
+    {
+        $this->lockHeld = true;
+        try {
+            return $run();
+        } finally {
+            $this->lockHeld = false;
+        }
+    }
+
     protected function ReadSchemaVersionWithCredentials(string $user, string $password): SchemaVersionReading
     {
         $this->versionReadAs[] = $user;
+        $this->lockHeldAtEachStep[] = $this->lockHeld;
 
         return $this->installedSchema;
     }
@@ -252,6 +284,7 @@ class InstallerWithFakeDatabase extends Installer
         $path = $script->Name();
         $name = basename(path: dirname(path: $path)) . '/' . basename(path: $path);
         $this->executedScripts[] = $name;
+        $this->lockHeldAtEachStep[] = $this->lockHeld;
         if ($inTransaction) {
             $this->scriptsRunInATransaction[] = $name;
         }

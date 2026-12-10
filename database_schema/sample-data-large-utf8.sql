@@ -3,10 +3,11 @@
 -- =============================================================================
 -- This file adds a larger dataset on top of the existing sample-data-utf8.sql.
 -- Load order:
---   1. create-schema.sql + upgrades
+--   1. create-schema.sql
 --   2. create-data.sql
---   3. sample-data-utf8.sql
---   4. sample-data-large-utf8.sql (this file)
+--   3. upgrades
+--   4. sample-data-utf8.sql
+--   5. sample-data-large-utf8.sql (this file)
 --
 -- This file is purely ADDITIVE — no deletes, no truncates.
 -- IDs are chosen to avoid conflicts with existing sample data.

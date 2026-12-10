@@ -1,9 +1,23 @@
 <?php
 
-//require_once "phing/Task.php";
-
+/**
+ * Writes the one-file SQL imports of a release package, for people who set
+ * up or upgrade the database by hand:
+ *
+ * - full-install.sql: the baseline schema and data, followed by every upgrade
+ * - upgrades/<version>/upgrade.sql: the schema and data script of one upgrade
+ *
+ * The scripts the web installer reads are left as they are, so that it works
+ * the same way from a package and from a source checkout.
+ */
 class CombineDbFilesTask
 {
+    private const BASELINE_FILES = ['create-schema.sql', 'create-data.sql'];
+    private const UPGRADE_FILES = ['schema.sql', 'data.sql'];
+    private const FULL_INSTALL_FILE = 'full-install.sql';
+    private const UPGRADE_FILE = 'upgrade.sql';
+    private const SEPARATOR = "\n\n";
+
     private $schemaDir = null;
 
     public function setSchemadir($schemadir)
@@ -11,113 +25,70 @@ class CombineDbFilesTask
         $this->schemaDir = $schemadir;
     }
 
-    private $schemaFile = null;
-
-    public function setSchemafile($schemaFile)
-    {
-        $this->schemaFile = $schemaFile;
-    }
-
-    private $dataFile = null;
-
-    public function setDatafile($dataFile)
-    {
-        $this->dataFile = $dataFile;
-    }
-
-    /**
-     * The init method: Do init steps.
-     */
-    public function init()
-    {
-        // nothing to do here
-    }
-
     /**
      * The main entry point method.
      */
     public function main()
     {
+        $fullInstall = [];
+        foreach (self::BASELINE_FILES as $file) {
+            $fullInstall[] = $this->GetFullSql("{$this->schemaDir}/$file");
+        }
+
+        foreach ($this->UpgradeVersions() as $version) {
+            print("Combining database files for version $version\n");
+
+            $upgrade = [];
+            foreach (self::UPGRADE_FILES as $file) {
+                $upgrade[] = $this->GetFullSql("{$this->schemaDir}/upgrades/$version/$file");
+            }
+            $combined = implode(separator: self::SEPARATOR, array: $upgrade);
+
+            $this->Write(path: "{$this->schemaDir}/upgrades/$version/" . self::UPGRADE_FILE, sql: $combined);
+            $fullInstall[] = "-- UPGRADE TO VERSION $version" . self::SEPARATOR . $combined;
+        }
+
+        $this->Write(
+            path: "{$this->schemaDir}/" . self::FULL_INSTALL_FILE,
+            sql: implode(separator: self::SEPARATOR, array: $fullInstall),
+        );
+    }
+
+    /**
+     * @return string[] the upgrade directory names, oldest first
+     */
+    private function UpgradeVersions()
+    {
         $upgradeDir = "{$this->schemaDir}/upgrades";
 
         print("Searching $upgradeDir for upgrade directories\n");
 
-        $upgrades = scandir($upgradeDir);
-
-        usort($upgrades, [$this, 'SortDirectories']);
-
-        foreach ($upgrades as $upgrade) {
-            if ($upgrade === '.' || $upgrade === '..' || str_starts_with($upgrade, '.')) {
-                continue;
+        $versions = [];
+        foreach (scandir($upgradeDir) as $entry) {
+            if (!str_starts_with($entry, '.') && is_dir("$upgradeDir/$entry")) {
+                $versions[] = $entry;
             }
-
-            $this->Combine($upgradeDir, $upgrade);
         }
-    }
+        usort($versions, [$this, 'SortDirectories']);
 
-    private function Combine($upgradeDir, $versionNumber)
-    {
-        $fullUpgradeDir = "$upgradeDir/$versionNumber";
-        if (!is_dir($fullUpgradeDir)) {
-            return;
-        }
-
-        print("Combining database files for version $versionNumber\n");
-
-        $this->CombineMainFiles($fullUpgradeDir, $versionNumber);
-        $this->CombineUpgradeFiles($fullUpgradeDir, $versionNumber);
-
-        print("Finished combining database files for version $versionNumber\n");
-    }
-
-    private function CombineMainFiles($upgradeDir, $versionNumber)
-    {
-        $versionInfo = "\r\n\r\n-- UPGRADE TO VERSION $versionNumber\r\n\r\n";
-
-        // schema
-        $schemaHandle = fopen($this->schemaFile, 'a');
-        $upgradeSchema = $this->GetSchemaFileContents($upgradeDir);
-        $newContents = "$versionInfo\r\n\r\n$upgradeSchema";
-
-        fwrite($schemaHandle, $newContents);
-        fclose($schemaHandle);
-
-        // data
-        $dataHandle = fopen($this->dataFile, 'a');
-        $upgradeData = $this->GetDataFileContents($upgradeDir);
-        $newContents = "$versionInfo\r\n\r\n$upgradeData";
-
-        fwrite($dataHandle, $newContents);
-        fclose($dataHandle);
-    }
-
-    private function CombineUpgradeFiles($upgradeDir, $versionNumber)
-    {
-        $upgradeHandle = fopen("$upgradeDir/upgrade.sql", 'w+');
-
-        $upgradeSchema = $this->GetSchemaFileContents($upgradeDir);
-        $upgradeData = $this->GetDataFileContents($upgradeDir);
-
-        fwrite($upgradeHandle, "\r\n\r\n$upgradeSchema\r\n\r\n$upgradeData");
-        fclose($upgradeHandle);
+        return $versions;
     }
 
     private function GetFullSql($file)
     {
-        $f = fopen($file, 'r');
-        $sql = fread($f, filesize($file));
-        fclose($f);
-        return $sql;
+        $sql = file_get_contents($file);
+        if ($sql === false) {
+            throw new RuntimeException("Cannot read $file");
+        }
+
+        return rtrim($sql);
     }
 
-    private function GetSchemaFileContents($upgradeDir)
+    private function Write(string $path, string $sql): void
     {
-        return $this->GetFullSql("$upgradeDir/schema.sql");
-    }
-
-    private function GetDataFileContents($upgradeDir)
-    {
-        return $this->GetFullSql("$upgradeDir/data.sql");
+        if (file_put_contents(filename: $path, data: $sql . "\n") === false) {
+            throw new RuntimeException("Cannot write $path");
+        }
     }
 
     private function SortDirectories($dir1, $dir2)
@@ -129,19 +100,15 @@ class CombineDbFilesTask
 }
 
 if (PHP_SAPI === 'cli' && isset($argv, $argc)) {
-    if ($argc < 4 || in_array('--help', $argv) || in_array('-h', $argv)) {
-        echo "Usage: php {$argv[0]} <schema_dir> <schema_file> <data_file>\n";
+    if ($argc < 2 || in_array('--help', $argv) || in_array('-h', $argv)) {
+        echo "Usage: php {$argv[0]} <schema_dir>\n";
         echo "\n";
         echo "Arguments:\n";
-        echo "  schema_dir   - Directory containing database schema upgrades\n";
-        echo "  schema_file  - Output file path for combined schema SQL\n";
-        echo "  data_file    - Output file path for combined data SQL\n";
-        exit($argc < 4 ? 1 : 0);
+        echo "  schema_dir   - The database_schema directory of the staged release\n";
+        exit($argc < 2 ? 1 : 0);
     }
 
     $task = new CombineDbFilesTask();
     $task->setSchemadir($argv[1]);
-    $task->setSchemafile($argv[2]);
-    $task->setDatafile($argv[3]);
     $task->main();
 }

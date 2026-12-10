@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# (Re)create the integration test database: schema, upgrades, base data and
+# (Re)create the integration test database: schema, base data, upgrades and
 # sample data. Used by the Integration Tests workflow and for local runs.
 #
 # DESTRUCTIVE: drops and recreates the database named by LB_TEST_DB_NAME. To
@@ -77,6 +77,9 @@ db --execute="DROP DATABASE IF EXISTS \`${db_name}\`; CREATE DATABASE \`${db_nam
 echo "Loading schema"
 db "${db_name}" <"${schema_dir}/create-schema.sql"
 
+echo "Loading base data"
+db "${db_name}" <"${schema_dir}/create-data.sql"
+
 echo "Applying upgrades"
 upgrade_output="$(php "${root_dir}/phing-tasks/UpgradeDbTask.php" "${db_user}" "${db_password}" "${db_host}" "${db_name}" "${schema_dir}")"
 echo "${upgrade_output}"
@@ -87,9 +90,6 @@ if grep -q '^Failed on statement' <<<"${upgrade_output}"; then
     echo "ERROR: a database upgrade statement failed." >&2
     exit 1
 fi
-
-echo "Loading base data"
-db "${db_name}" <"${schema_dir}/create-data.sql"
 
 echo "Loading sample data"
 db "${db_name}" <"${LB_TEST_SAMPLE_DATA:-${schema_dir}/sample-data-utf8.sql}"

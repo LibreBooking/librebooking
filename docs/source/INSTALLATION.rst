@@ -207,12 +207,22 @@ the LibreBooking database. If that existing password differs from the one
 in ``config.php``, the installer stops before it creates any tables. Correct
 one of the two and run the installation again.
 
-The installation stops at the first script that fails and runs nothing after
-it. It records no schema version for the unfinished database, so the upgrade
-is not offered for it. Correct the problem, remove the tables that were
-created, and run the installation again. The sample data is the exception: when only the sample
-data fails to load, LibreBooking is installed and usable, and the installer
-says that the sample data is incomplete.
+The installer creates the tables, loads the initial data and then applies the
+database upgrades. It stops at the first script that fails and runs nothing
+after it. What to do next depends on where it stopped, and the installer says
+which of the two it is:
+
+-  **While creating the tables or loading the initial data.** No schema
+   version is recorded, so the upgrade is not offered. Correct the problem,
+   remove the tables that were created, and run the installation again.
+-  **In an upgrade script.** The tables and the initial data are in place and
+   the database records the schema version it reached. Either correct the
+   problem and run the upgrade, which finishes the installation, or remove
+   the tables and run the installation again.
+
+The sample data is the exception: when only the sample data fails to load,
+LibreBooking is installed and usable, and the installer says that the sample
+data is incomplete.
 
 .. note::
    Some may see directory permission issues displayed on the page.
@@ -232,10 +242,12 @@ Manual Database Setup
 | The following SQL files are available:
 | - ``create-db.sql`` - Creates the database
 | - ``create-user.sql`` - Creates the database user (optional)
-| - ``create-schema.sql`` - Creates base table structure
+| - ``create-schema.sql`` - Creates the base table structure
+| - ``create-data.sql`` - Inserts the initial application data
 | - ``database_schema/upgrades/*/schema.sql`` - Database schema upgrades
 | - ``database_schema/upgrades/*/data.sql`` - Database data upgrades
-| - ``create-data.sql`` - Inserts initial application data
+| - ``full-install.sql`` - The four entries above in one file (release
+|   package only)
 | - ``sample-data-utf8.sql`` - Sample data for testing (optional)
 | - ``sample-data-large-utf8.sql`` - Larger sample dataset with 150 resources,
 |   20 users, 9 groups, etc. (optional, requires ``sample-data-utf8.sql`` first)
@@ -247,15 +259,35 @@ Manual Database Setup
    The automated installer (Web/install) follows this sequence:
 
    1. ``create-schema.sql`` - Base table structure
-   2. All upgrade scripts in ``database_schema/upgrades/`` (in version order)
-   3. ``create-data.sql`` - Initial data (depends on upgraded schema)
+   2. ``create-data.sql`` - Initial data
+   3. All upgrade scripts in ``database_schema/upgrades/``, in version order;
+      for each version ``schema.sql`` first and then ``data.sql``
    4. ``sample-data-utf8.sql`` (optional) - Sample data for testing
    5. ``sample-data-large-utf8.sql`` (optional) - Larger sample dataset;
       must be loaded after ``sample-data-utf8.sql``
 
-   **Warning:** Simply running create-schema.sql followed by create-data.sql will fail
-   because create-data.sql expects the fully upgraded schema including all modifications
-   from the upgrade scripts.
+   In a release package (ZIP), ``full-install.sql`` holds steps 1 to 3 in one
+   file.
+
+.. _importing-sql-files:
+
+.. warning::
+   **Importing from the command line**
+
+   Import a file like this, so that the import stops at the first error:
+
+   .. code-block:: bash
+
+      mysql -u USER -p DATABASE < database_schema/full-install.sql
+
+   -  Do not use ``--force``.
+   -  Do not use ``source`` in an interactive session, unless the client was
+      started with ``--abort-source-on-error``.
+   -  When you import the files of an upgrade one by one, do not import its
+      ``data.sql`` when its ``schema.sql`` reported an error.
+
+   The data script of an upgrade records its schema version. An import that
+   carries on after an error records a version for changes that were not made.
 
 | Import the SQL files in the following order (we recommend
   `phpMyAdmin <https://www.phpmyadmin.net/>`__):
@@ -290,18 +322,18 @@ file.
 | Click the SQL tab at the top of the page.
 | Import ``/database_schema/create-schema.sql`` to librebooking (or
   whatever database name was used in the creation process)
-| Import all upgrade scripts from ``/database_schema/upgrades/`` in version order.
-  For each version directory (2.1, 2.2, 2.3, etc.), import first the ``schema.sql``
-  then the ``data.sql`` file if they exist.
 | Import ``/database_schema/create-data.sql`` to librebooking (or
   whatever database name was used in the creation process)
+| Import all upgrade scripts from ``/database_schema/upgrades/`` in version order.
+  For each version directory (2.9, 3.0, 4.0, etc.), import first the ``schema.sql``
+  then the ``data.sql`` file.
 
 | If you have database creation privileges in MySQL
 | Open ``/database_schema/create-db.sql`` to create the database
 | Import ``/database_schema/create-schema.sql`` to create the table structure
-| Import all upgrade scripts from ``/database_schema/upgrades/`` in version order.
-  For each version directory, import ``schema.sql`` then ``data.sql`` if they exist.
 | Import ``/database_schema/create-data.sql`` to populate initial data
+| Import all upgrade scripts from ``/database_schema/upgrades/`` in version order.
+  For each version directory, import ``schema.sql`` then ``data.sql``.
 | Optionally - import ``/database_schema/sample-data-utf8.sql`` to add
   sample application data (this will create 2 test users: admin/password
   and user/password for testing your installation).
@@ -474,12 +506,16 @@ The build process automatically excludes development files:
 
 **Database File Combination:**
 
-The build process creates optimized database installation files by combining:
+The build process adds one-file imports for setting up or upgrading the
+database by hand:
 
--  ``create-schema.sql`` - Table structure
--  ``create-data.sql`` - Initial data
+-  ``database_schema/full-install.sql`` - ``create-schema.sql``,
+   ``create-data.sql`` and every upgrade
+-  ``database_schema/upgrades/*/upgrade.sql`` - The ``schema.sql`` and
+   ``data.sql`` of one upgrade
 
-This creates consolidated installation files for easier deployment.
+The scripts that the web installer runs are the same in a package and in a
+source checkout.
 
 Docker Installation (Recommended)
 ----------------------------------
@@ -820,8 +856,8 @@ checkout, import ``upgrades/2.9/schema.sql``, ``upgrades/2.9/data.sql``,
 
 .. warning::
    Back up your database first, and only import versions that have not been
-   applied yet. The scripts for version 2.8 and older are not safe to run
-   twice, and some of them drop and recreate tables.
+   applied yet. From the command line, import each file as described under
+   :ref:`Importing from the command line <importing-sql-files>`.
 
 Migrating from version 1.2
 ~~~~~~~~~~~~~~~~~~~~~~~~~~

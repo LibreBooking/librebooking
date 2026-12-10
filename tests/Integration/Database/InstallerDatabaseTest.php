@@ -27,7 +27,6 @@ class InstallerDatabaseTest extends DatabaseTestCase
     private const VERSION_BELOW_MINIMUM = '2.7';
     private const FIRST_UPGRADE = '2.9';
     private const SECOND_UPGRADE = '3.0';
-    private const UPGRADE_WITHIN_A_FRESH_INSTALL = '2.5';
     private const UPGRADE_BEFORE_THE_PAYMENT_REPAIR = '4.0';
     private const PAYMENT_REPAIR_UPGRADE = '4.1';
     private const OLD_PAYMENT_KEY = '`payment_configuration_id` TINYINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY';
@@ -35,7 +34,11 @@ class InstallerDatabaseTest extends DatabaseTestCase
     private const CREDIT_COUNT_WITHOUT_ITS_KEY = '`credit_count` INT UNSIGNED NOT NULL DEFAULT 1 CHECK (`credit_count` > 0)';
     private const NOT_SQL = 'THIS IS NOT SQL;';
     private const BOOKED_2_8_2_SCRIPTS = __DIR__ . '/fixtures/booked-2.8.2';
+    private const BOOKED_2_8_2_VERSIONS = [2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8];
     private const FIXTURE_ATTRIBUTE_LABEL = 'Kept by the upgrade';
+    private const DATABASE_CLIENTS = ['mariadb', 'mysql'];
+    private const FULL_INSTALL_FILE = 'full-install.sql';
+    private const UPGRADE_FILE = 'upgrade.sql';
     private const PARTIAL_TABLE = 'partly_installed';
     private const STAGING_SUFFIX_BYTES = 8;
     private const STAGING_DIRECTORY_MODE = 0777;
@@ -252,6 +255,29 @@ class InstallerDatabaseTest extends DatabaseTestCase
             $this->tableNames(databaseName: $this->installDbName),
             'No upgrade or data script may run after the failure'
         );
+        $this->assertInstallingAgainAdvises(
+            advice: 'remove them and run the installation again',
+            notAdvice: 'Remove its tables only if',
+        );
+    }
+
+    /**
+     * Submits the installation again, as reloading the result page does, and
+     * checks what the refusal tells the administrator to do with the tables.
+     */
+    private function assertInstallingAgainAdvises(string $advice, string $notAdvice): void
+    {
+        $results = $this->installer()->InstallFresh(
+            should_create_db: true,
+            should_create_user: false,
+            should_create_sample_data: false,
+        );
+
+        $this->assertCount(1, $results, 'Nothing may run after the refusal');
+        $refusal = (string)$results[0]->sqlErrorText;
+        $this->assertStringContainsString('already contains tables', $refusal);
+        $this->assertStringContainsString($advice, $refusal);
+        $this->assertStringNotContainsString($notAdvice, $refusal);
     }
 
     public function testUpgradeIsRefusedAndChangesNothingWithoutAnUpgradableVersion(): void
@@ -272,6 +298,30 @@ class InstallerDatabaseTest extends DatabaseTestCase
 
         $this->execute(sql: "DROP TABLE $versionTable");
         $this->assertUpgradeRefused(installer: $this->installer(), reason: 'cannot be determined');
+    }
+
+    /**
+     * A fresh installation records the schema version of its baseline before
+     * it applies the upgrades, so an upgrade must wait for it to finish.
+     */
+    public function testUpgradeIsRefusedWhileAnotherInstallerRunHoldsTheLock(): void
+    {
+        $this->installAtTheMinimumVersion();
+
+        // A lock is re-entrant on its own connection, so the competing run needs its own.
+        $lockName = Installer::LockName(databaseName: $this->installDbName);
+        $this->assertSame('1', $this->scalar(sql: "SELECT GET_LOCK('$lockName', 0)"));
+
+        try {
+            $results = $this->installer()->Upgrade();
+        } finally {
+            $this->scalar(sql: "SELECT RELEASE_LOCK('$lockName')");
+        }
+
+        $this->assertCount(1, $results, 'Nothing may run without the lock');
+        $this->assertFalse($results[0]->WasSuccessful());
+        $this->assertStringContainsString('already running', (string)$results[0]->sqlErrorText);
+        $this->assertSame(SchemaVersion::MINIMUM_UPGRADABLE, $this->newestRecordedVersion());
     }
 
     public function testUpgradeIsRefusedForADatabaseWithoutTables(): void
@@ -360,15 +410,18 @@ class InstallerDatabaseTest extends DatabaseTestCase
         $this->assertSame(SchemaVersion::MINIMUM_UPGRADABLE, $this->newestRecordedVersion());
     }
 
-    public function testFreshInstallStopsAtAFailedUpgradeScript(): void
+    /**
+     * An installation that stops in an upgrade script is a database at an
+     * older schema version, and the upgrade finishes it.
+     */
+    #[DataProvider('installLayouts')]
+    public function testFreshInstallStopsAtAFailedUpgradeScriptAndTheUpgradeFinishesIt(bool $packaged): void
     {
         $this->dropInstallDatabase();
         $this->configureInstaller(databaseName: $this->installDbName);
-        $schemaDir = $this->stageSchemaCopy();
-        file_put_contents(
-            filename: $schemaDir . '/upgrades/' . self::UPGRADE_WITHIN_A_FRESH_INSTALL . '/schema.sql',
-            data: self::NOT_SQL,
-        );
+        $schemaDir = $packaged ? $this->stagePackagedSchema() : $this->stageSchemaCopy();
+        $failingScript = '/upgrades/' . self::SECOND_UPGRADE . '/schema.sql';
+        file_put_contents(filename: $schemaDir . $failingScript, data: self::NOT_SQL);
 
         $results = $this->installer(schemaDir: $schemaDir)->InstallFresh(
             should_create_db: true,
@@ -376,15 +429,36 @@ class InstallerDatabaseTest extends DatabaseTestCase
             should_create_sample_data: true,
         );
 
-        $this->assertInstallationStopped(results: $results, cause: 'an upgrade script failed');
+        $this->assertInstallationStopped(results: $results, cause: 'run the upgrade');
+        $this->assertStringContainsString('sample data was not loaded', (string)end(array: $results)->sqlErrorText);
+        $this->assertStringContainsString(
+            'or remove the tables in database ' . $this->installDbName . ' and run the installation again',
+            (string)end(array: $results)->sqlErrorText,
+            'Starting again is the other way to go on'
+        );
+        $this->assertSame(
+            (float)self::FIRST_UPGRADE,
+            $this->newestRecordedVersion(),
+            'The last version that was applied completely must be recorded'
+        );
         $rows = $this->tableRowCounts(databaseName: $this->installDbName);
-        $this->assertSame(0, $rows['user_statuses'], 'The initial data must not be loaded');
+        $this->assertGreaterThan(0, $rows['user_statuses'], 'The initial data must be loaded before the upgrades');
         $this->assertSame(0, $rows['users'], 'The sample data must not be loaded');
-        $this->assertUpgradeRefused(installer: $this->installer(), reason: 'cannot be determined');
+
+        $this->assertInstallingAgainAdvises(
+            advice: 'Remove its tables only if they are left over from an installation that just failed',
+            notAdvice: 'remove them and run the installation again',
+        );
+
+        copy(from: ROOT_DIR . 'database_schema' . $failingScript, to: $schemaDir . $failingScript);
+        $results = $this->installer(schemaDir: $schemaDir)->Upgrade();
+
+        $this->assertAllSuccessful(results: $results);
+        $this->assertInstalledAtNewestVersion();
     }
 
     /**
-     * Both layouts record schema versions before the initial data is loaded.
+     * The initial data records the schema version with its last statement.
      */
     #[DataProvider('installLayouts')]
     public function testFreshInstallStopsAndKeepsNoInitialDataWhenItCannotBeLoaded(bool $packaged): void
@@ -429,24 +503,123 @@ class InstallerDatabaseTest extends DatabaseTestCase
         $this->assertNoVersionIsRecordedAndTheUpgradeIsRefused();
     }
 
-    public function testFreshInstallRecordsNoVersionWhenItEndsWithAnException(): void
+    /**
+     * The server can keep the initial data and the connection can fail
+     * before its answer arrives. The data script is then reported as failed
+     * although the database records the schema version of the baseline.
+     */
+    public function testFreshInstallOffersTheUpgradeWhenTheInitialDataWasKeptWithoutConfirmation(): void
     {
         $this->dropInstallDatabase();
         $this->configureInstaller(databaseName: $this->installDbName);
-        $installer = new InstallerThatFailsUnexpectedly(user: $this->dbUser, password: $this->dbPassword);
+        $installer = new InstallerWhoseCommitIsNotConfirmed(user: $this->dbUser, password: $this->dbPassword);
 
-        try {
-            $installer->InstallFresh(
-                should_create_db: true,
-                should_create_user: false,
-                should_create_sample_data: false,
-            );
-            $this->fail('The exception must reach the caller');
-        } catch (RuntimeException $exception) {
-            $this->assertSame(InstallerThatFailsUnexpectedly::MESSAGE, $exception->getMessage());
+        $results = $installer->InstallFresh(
+            should_create_db: true,
+            should_create_user: false,
+            should_create_sample_data: false,
+        );
+
+        $this->assertInstallationStopped(results: $results, cause: 'the data was kept');
+        $explanation = (string)end(array: $results)->sqlErrorText;
+        $this->assertStringContainsString('run the upgrade, which finishes the installation', $explanation);
+        $this->assertStringContainsString('and run the installation again', $explanation);
+        $this->assertSame(SchemaVersion::MINIMUM_UPGRADABLE, $this->newestRecordedVersion());
+
+        $results = $this->installer()->Upgrade();
+
+        $this->assertAllSuccessful(results: $results);
+        $this->assertInstalledAtNewestVersion();
+    }
+
+    /**
+     * A release package holds the baseline and every upgrade in one file,
+     * for people who set up the database by hand.
+     */
+    public function testTheFullInstallFileOfAPackageCreatesWhatTheInstallerCreates(): void
+    {
+        $this->installIntoTheInstallDatabase();
+        $installedSchema = $this->tableDefinitions(databaseName: $this->installDbName);
+        $installedRows = $this->tableRowCounts(databaseName: $this->installDbName);
+
+        $this->createEmptyInstallDatabase();
+        $import = $this->importWithTheDatabaseClient(file: $this->stagePackagedSchema() . '/' . self::FULL_INSTALL_FILE);
+
+        $this->assertSame(0, $import['exitCode'], $import['output']);
+        $this->assertInstalledAtNewestVersion();
+        $this->assertSame($installedSchema, $this->tableDefinitions(databaseName: $this->installDbName));
+        $this->assertSame($installedRows, $this->tableRowCounts(databaseName: $this->installDbName));
+    }
+
+    /**
+     * The one-file upgrade of a package holds the schema script and then the
+     * data script that records the version. Imported the documented way, the
+     * client stops at the first error and never reaches the data script.
+     */
+    public function testAOneFileUpgradeImportThatFailsRecordsNoVersion(): void
+    {
+        $this->installAtTheMinimumVersion();
+        $schemaDir = $this->stageSchemaCopy();
+        $upgradeDir = $schemaDir . '/upgrades/' . self::FIRST_UPGRADE;
+        file_put_contents(
+            filename: $upgradeDir . '/schema.sql',
+            data: self::NOT_SQL . "\n" . file_get_contents(filename: $upgradeDir . '/schema.sql'),
+        );
+        $this->packageSchema(schemaDir: $schemaDir);
+
+        $import = $this->importWithTheDatabaseClient(file: $upgradeDir . '/' . self::UPGRADE_FILE);
+
+        $this->assertNotSame(0, $import['exitCode'], 'The client must report the failed statement');
+        $this->assertSame(SchemaVersion::MINIMUM_UPGRADABLE, $this->newestRecordedVersion());
+    }
+
+    /**
+     * Imports a file into the install database the way the installation
+     * guide says: client DATABASE < file.
+     *
+     * @return array{exitCode: int, output: string}
+     */
+    private function importWithTheDatabaseClient(string $file): array
+    {
+        $client = $this->databaseClient();
+        if ($client === null) {
+            $this->markTestSkipped('Neither the mariadb nor the mysql client was found.');
         }
 
-        $this->assertNoVersionIsRecordedAndTheUpgradeIsRefused();
+        $pipes = [];
+        $process = proc_open(
+            command: [
+                $client,
+                '--host=' . $this->dbHost,
+                '--port=' . $this->dbPort,
+                '--user=' . $this->dbUser,
+                $this->installDbName,
+            ],
+            descriptor_spec: [0 => ['file', $file, 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
+            pipes: $pipes,
+            // In the environment, so that the password is not in the process list.
+            env_vars: array_merge(getenv(), ['MYSQL_PWD' => $this->dbPassword]),
+        );
+        $this->assertIsResource($process, 'Failed to start the database client');
+        $output = stream_get_contents(stream: $pipes[1]) . stream_get_contents(stream: $pipes[2]);
+        fclose(stream: $pipes[1]);
+        fclose(stream: $pipes[2]);
+
+        return ['exitCode' => proc_close(process: $process), 'output' => $output];
+    }
+
+    private function databaseClient(): ?string
+    {
+        $directories = explode(separator: PATH_SEPARATOR, string: (string)getenv(name: 'PATH'));
+        foreach (self::DATABASE_CLIENTS as $client) {
+            foreach ($directories as $directory) {
+                if (is_executable(filename: $directory . '/' . $client)) {
+                    return $directory . '/' . $client;
+                }
+            }
+        }
+
+        return null;
     }
 
     private function assertNoVersionIsRecordedAndTheUpgradeIsRefused(): void
@@ -496,10 +669,10 @@ class InstallerDatabaseTest extends DatabaseTestCase
     }
 
     /**
-     * Upgrades a database as Booked Scheduler 2.8.2 created it. The scripts
-     * up to 2.8 are unchanged since that release, apart from whitespace and
-     * the 2.8 schema script, which was edited in November 2022. The fixture
-     * holds that script as tag 2.8.2 has it.
+     * Upgrades a database as Booked Scheduler 2.8.2 created it. The fixture
+     * holds the scripts of that release. They are the ones LibreBooking had
+     * until schema 2.8 became the baseline, except for the 2.8 schema script,
+     * which was edited in November 2022 and is as tag 2.8.2 has it.
      */
     public function testUpgradesADatabaseCreatedByBookedScheduler282(): void
     {
@@ -516,7 +689,7 @@ class InstallerDatabaseTest extends DatabaseTestCase
         $results = $this->installer()->Upgrade();
 
         $this->assertAllSuccessful(results: $results);
-        $this->assertInstalledAtNewestVersion();
+        $this->assertInstalledAtNewestVersion(baselineVersions: self::BOOKED_2_8_2_VERSIONS);
         $this->assertSame(
             [['credit_cost' => '12.50', 'credit_currency' => 'EUR', 'credit_count' => '1']],
             $this->rows(sql: "SELECT * FROM $database.`payment_configuration`"),
@@ -657,26 +830,32 @@ class InstallerDatabaseTest extends DatabaseTestCase
 
     /**
      * Leaves the install database at schema 2.8 with the tables Booked
-     * Scheduler 2.8.2 had.
+     * Scheduler 2.8.2 had. The fixture holds the scripts of that release,
+     * which ran in this order: the tables of schema 2.0, each upgrade up to
+     * 2.8, and the initial data.
      */
     private function installBookedScheduler282(): void
     {
-        $this->dropInstallDatabase();
+        $this->createEmptyInstallDatabase();
         $this->configureInstaller(databaseName: $this->installDbName);
-        $schemaDir = $this->stageSchemaCopy();
-        foreach (glob(pattern: $schemaDir . '/upgrades/*', flags: GLOB_ONLYDIR) as $upgradeDir) {
-            if ((float)basename(path: $upgradeDir) > SchemaVersion::MINIMUM_UPGRADABLE) {
-                $this->removeDirectory(dir: $upgradeDir);
+
+        $scripts = ['create-schema.sql'];
+        foreach (self::BOOKED_2_8_2_VERSIONS as $version) {
+            foreach (self::UPGRADE_FILES as $file) {
+                $scripts[] = 'upgrades/' . $version . '/' . $file;
             }
         }
-        $historicalScript = '/upgrades/' . SchemaVersion::MINIMUM_UPGRADABLE . '/schema.sql';
-        copy(from: self::BOOKED_2_8_2_SCRIPTS . $historicalScript, to: $schemaDir . $historicalScript);
+        $scripts[] = 'create-data.sql';
 
-        $results = $this->installer(schemaDir: $schemaDir)->InstallFresh(
-            should_create_db: true,
-            should_create_user: false,
-            should_create_sample_data: false,
-        );
+        $installer = new InstallerThatRunsSingleScripts(scriptUser: $this->dbUser, scriptPassword: $this->dbPassword);
+        $results = [];
+        foreach ($scripts as $script) {
+            $results[] = $installer->RunScript(
+                hostSpec: $this->dbHost . ':' . $this->dbPort,
+                databaseName: $this->installDbName,
+                path: self::BOOKED_2_8_2_SCRIPTS . '/' . $script,
+            );
+        }
 
         $this->assertAllSuccessful(results: $results);
         $this->assertSame(SchemaVersion::MINIMUM_UPGRADABLE, $this->newestRecordedVersion());
@@ -837,7 +1016,11 @@ class InstallerDatabaseTest extends DatabaseTestCase
         }
     }
 
-    private function assertInstalledAtNewestVersion(): void
+    /**
+     * @param float[] $baselineVersions the versions recorded before the first
+     *     upgrade: one for a new installation, which starts at the baseline
+     */
+    private function assertInstalledAtNewestVersion(array $baselineVersions = [SchemaVersion::MINIMUM_UPGRADABLE]): void
     {
         $versions = $this->rows(
             sql: 'SELECT `version_number`, COUNT(*) AS `row_count` FROM `' . $this->installDbName
@@ -851,32 +1034,32 @@ class InstallerDatabaseTest extends DatabaseTestCase
             $recorded[] = (float)$version['version_number'];
         }
 
-        $expected = [];
+        $expected = $baselineVersions;
         foreach (glob(pattern: ROOT_DIR . 'database_schema/upgrades/*', flags: GLOB_ONLYDIR) as $upgradeDir) {
             $expected[] = (float)basename(path: $upgradeDir);
         }
         sort(array: $expected);
 
-        $this->assertSame($expected, $recorded, 'Every upgrade must be recorded');
+        $this->assertSame($expected, $recorded, 'The baseline and every upgrade must be recorded');
     }
 
     /**
      * Builds the database_schema directory of a release ZIP: the same files,
-     * with every upgrade appended to the create scripts by the packaging task.
+     * with the one-file imports that the packaging task adds.
      */
     private function stagePackagedSchema(): string
     {
         $staged = $this->stageSchemaCopy();
+        $this->packageSchema(schemaDir: $staged);
 
+        return $staged;
+    }
+
+    private function packageSchema(string $schemaDir): void
+    {
         $pipes = [];
         $process = proc_open(
-            command: [
-                PHP_BINARY,
-                ROOT_DIR . 'phing-tasks/CombineDbFilesTask.php',
-                $staged,
-                $staged . '/create-schema.sql',
-                $staged . '/create-data.sql',
-            ],
+            command: [PHP_BINARY, ROOT_DIR . 'phing-tasks/CombineDbFilesTask.php', $schemaDir],
             descriptor_spec: [1 => ['pipe', 'w'], 2 => ['pipe', 'w']],
             pipes: $pipes,
         );
@@ -885,8 +1068,7 @@ class InstallerDatabaseTest extends DatabaseTestCase
         fclose(stream: $pipes[1]);
         fclose(stream: $pipes[2]);
         $this->assertSame(0, proc_close(process: $process), "Packaging task failed:\n" . $output);
-
-        return $staged;
+        $this->assertFileExists($schemaDir . '/' . self::FULL_INSTALL_FILE);
     }
 
     /**
@@ -1033,34 +1215,39 @@ class InstallerDatabaseTest extends DatabaseTestCase
 }
 
 /**
- * An installer that throws when it reaches the initial data, after the
- * upgrade scripts have recorded their versions.
+ * Runs one script the way the installer runs it, for scripts that the
+ * installer itself no longer runs.
  */
-class InstallerThatFailsUnexpectedly extends Installer
+class InstallerThatRunsSingleScripts extends Installer
 {
-    public const MESSAGE = 'The installer was made to fail.';
-    private const INITIAL_DATA_SCRIPT = 'create-data.sql';
+    public function __construct(private readonly string $scriptUser, private readonly string $scriptPassword)
+    {
+        parent::__construct(user: $scriptUser, password: $scriptPassword);
+    }
 
-    protected function ExecuteScript(
-        string $hostname,
-        string $database_name,
-        string $db_user,
-        string $db_password,
-        MySqlScript $script,
-        bool $inTransaction = false,
-    ): InstallationResult {
-        if (basename(path: $script->Name()) === self::INITIAL_DATA_SCRIPT) {
-            throw new RuntimeException(message: self::MESSAGE);
-        }
-
-        return parent::ExecuteScript(
-            hostname: $hostname,
-            database_name: $database_name,
-            db_user: $db_user,
-            db_password: $db_password,
-            script: $script,
-            inTransaction: $inTransaction,
+    public function RunScript(string $hostSpec, string $databaseName, string $path): InstallationResult
+    {
+        return $this->ExecuteScript(
+            hostname: $hostSpec,
+            database_name: $databaseName,
+            db_user: $this->scriptUser,
+            db_password: $this->scriptPassword,
+            script: new MySqlScript(path: $path),
         );
+    }
+}
+
+/**
+ * An installer that does not learn that its commits were kept, as when the
+ * connection fails before the answer of the server arrives.
+ */
+class InstallerWhoseCommitIsNotConfirmed extends Installer
+{
+    protected function CommitTransaction(mysqli $link): bool
+    {
+        parent::CommitTransaction(link: $link);
+
+        return false;
     }
 }
 
