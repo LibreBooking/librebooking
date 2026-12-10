@@ -847,7 +847,7 @@ class en_us extends Language
         $strings['SchemaVersions'] = 'LibreBooking %s needs database schema version <b>%s</b>. This database is at schema version <b>%s</b>.';
         $strings['RunUpgrade'] = 'Run Upgrade';
         $strings['SchemaTooOldToUpgrade'] = 'This database is too old to upgrade with this release, which upgrades from database schema version %s or later. Upgrade the database with LibreBooking 8.0 first, then return to this page.';
-        $strings['SchemaVersionUnknown'] = 'The database contains tables, but its schema version cannot be determined, so no upgrade is offered.';
+        $strings['SchemaVersionUnknown'] = 'The database contains tables, but its schema version cannot be determined, so no upgrade is offered. The installer cannot tell which of two cases this is. If the tables are left over from a new installation that failed, remove them and return to this page to install again. If this is an existing installation, keep the database and do not upgrade it with an older release. Check its tables first, then restore the dbversion table from a backup or enter its rows again, and return to this page. The installation guide describes both cases.';
         $strings['Executing'] = 'Executing';
         $strings['StatementFailed'] = 'Failed. Details:';
         $strings['SQLStatement'] = 'SQL Statement:';

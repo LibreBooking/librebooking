@@ -139,7 +139,10 @@ class InstallPresenter
         $results = $install->Upgrade();
         $install->ClearCachedTemplates();
 
-        $this->page->SetUpgradeResults($results, SchemaVersion::label(SchemaVersion::REQUIRED));
+        $this->page->SetUpgradeResults(
+            results: $results,
+            currentVersion: SchemaVersion::label(SchemaVersion::REQUIRED),
+        );
     }
 
     /**

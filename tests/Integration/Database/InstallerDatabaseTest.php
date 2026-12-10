@@ -277,6 +277,7 @@ class InstallerDatabaseTest extends DatabaseTestCase
 
         $this->execute(sql: "DELETE FROM $versionTable");
         $this->assertUpgradeRefused(installer: $this->installer(), reason: 'cannot be determined');
+        $this->assertUpgradeRefused(installer: $this->installer(), reason: 'existing installation, keep the database');
 
         $this->execute(sql: sprintf('INSERT INTO %s (`version_number`) VALUES (%s)', $versionTable, self::VERSION_BELOW_MINIMUM));
         $this->assertUpgradeRefused(installer: $this->installer(), reason: 'schema version ' . self::VERSION_BELOW_MINIMUM);
@@ -413,7 +414,7 @@ class InstallerDatabaseTest extends DatabaseTestCase
             should_create_sample_data: true,
         );
 
-        $this->assertInstallationStopped(results: $results, cause: 'run the upgrade');
+        $this->assertInstallationStopped(results: $results, cause: 'Either correct the problem and run the upgrade');
         $this->assertStringContainsString('sample data was not loaded', (string)end(array: $results)->sqlErrorText);
         $this->assertStringContainsString(
             'or remove the tables in database ' . $this->installDbName . ' and run the installation again',
@@ -464,6 +465,42 @@ class InstallerDatabaseTest extends DatabaseTestCase
         $this->assertNoVersionIsRecordedAndTheUpgradeIsRefused();
     }
 
+    /**
+     * The upgrade refuses a database without a recorded version, so the
+     * installation must not offer it as a way to go on.
+     */
+    public function testFreshInstallStopsWithoutOfferingTheUpgradeWhenTheInitialDataRecordsNoVersion(): void
+    {
+        $this->dropInstallDatabase();
+        $this->configureInstaller(databaseName: $this->installDbName);
+        $schemaDir = $this->stageSchemaCopy();
+        $dataScript = $schemaDir . '/create-data.sql';
+        $withoutTheVersion = preg_replace(
+            pattern: '/^insert into `dbversion`.*$/mi',
+            replacement: '',
+            subject: (string)file_get_contents(filename: $dataScript),
+            count: $removed,
+        );
+        $this->assertSame(1, $removed, 'The initial data script must record its schema version');
+        file_put_contents(filename: $dataScript, data: $withoutTheVersion);
+
+        $results = $this->installer(schemaDir: $schemaDir)->InstallFresh(
+            should_create_db: true,
+            should_create_user: false,
+            should_create_sample_data: true,
+        );
+
+        $failed = $this->failedResults(results: $results);
+        $this->assertCount(1, $failed, 'Every script succeeded; only the explanation is a failure');
+        $this->assertSame($failed[0], end(array: $results), 'Nothing may run after the installation stopped');
+        $explanation = (string)$failed[0]->sqlErrorText;
+        $this->assertStringContainsString('did not record a schema version', $explanation);
+        $this->assertStringContainsString('remove the tables', $explanation);
+        $this->assertStringNotContainsString('run the upgrade', $explanation);
+        $this->assertSame(0, $this->tableRowCounts(databaseName: $this->installDbName)['users'], 'The sample data must not be loaded');
+        $this->assertNoVersionIsRecordedAndTheUpgradeIsRefused();
+    }
+
     public function testFreshInstallStopsWhenTheInitialDataScriptIsMissing(): void
     {
         $this->dropInstallDatabase();
@@ -504,7 +541,7 @@ class InstallerDatabaseTest extends DatabaseTestCase
 
         $this->assertInstallationStopped(results: $results, cause: 'the data was kept');
         $explanation = (string)end(array: $results)->sqlErrorText;
-        $this->assertStringContainsString('run the upgrade, which finishes the installation', $explanation);
+        $this->assertStringContainsString('Either run the upgrade, which finishes the installation', $explanation);
         $this->assertStringContainsString('and run the installation again', $explanation);
         $this->assertSame(SchemaVersion::MINIMUM_UPGRADABLE, $this->newestRecordedVersion());
 
