@@ -251,31 +251,6 @@ Frontend JavaScript unit tests use the built-in `node:test` runner and live in
 `tests/Web/*.cjs`. Run them with `npm run test:js`; they need no npm
 dependencies.
 
-### Documentation
-
-Generate API documentation with PHPDocumentor:
-
-```bash
-# Install phive tools first
-composer install-tools
-
-# Generate docs (output: .phpdoc/build/)
-./tools/phpdoc
-```
-
-Configuration: `phpdoc.dist.xml`
-
-### Building Releases
-
-Build a distributable release package:
-
-```bash
-composer build
-# Uses Phing, output: build/librebooking.zip
-```
-
-Configuration: `build.xml`
-
 ## Coding Standards and Conventions
 
 ### PHP Code Style
@@ -370,8 +345,8 @@ everything under `src/` must be strictly PSR-4 compliant.
    `tests/Web/MicrosoftAuthEntryPointTest.php` for the pattern).
 
 `src/` is already covered by php-cs-fixer, PHPStan (`phpstan.neon` and
-`phpstan_next.neon` list it in `paths`), release packaging, and phplint, so no
-per-PR tooling changes are needed when adding files there.
+`phpstan_next.neon` list it in `paths`) and phplint, so no per-PR tooling
+changes are needed when adding files there.
 
 ### Naming Conventions
 
@@ -386,7 +361,7 @@ per-PR tooling changes are needed when adding files there.
 - Uses MySQL/MariaDB
 - Entity Relationship Diagram: `docs/source/ERD.svg`
 - Schema management via the web installer (`Web/install/`) or manual SQL
-  scripts; Phing only packages releases
+  scripts
 - Migration scripts in `/database_schema/upgrades/`
 
 ## Git Workflow
@@ -782,7 +757,7 @@ chmod 755 tpl_c tpl uploads
 ### Test Database Setup
 
 `tests/Integration/setup-test-database.sh` drops and recreates the test
-database (schema, upgrades, base data and sample data). CI uses the same
+database (schema, base data, upgrades and sample data). CI uses the same
 script. It only accepts database names ending in `_test`.
 
 To run the database tests locally:
@@ -932,12 +907,8 @@ composer phpunit                    # Run tests
 composer test                       # Run tests + lint
 ./ci/ci-phplint                     # PHP syntax check
 
-# Building
-composer build                      # Package release (Phing)
-
 # Documentation
 tox -e docs                         # Build Sphinx docs
-./tools/phpdoc                      # Generate API docs
 
 # Database
 ./database_schema/setup-database.sh # Create a fresh database (erases existing)

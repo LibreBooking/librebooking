@@ -47,8 +47,6 @@
         "guzzlehttp/guzzle": "^7.0"
     },
     "scripts": {
-        "install-tools": "phive install --trust-gpg-keys",
-        "build": "./tools/phing",
         "phpcsfixer:fix": "./vendor/bin/php-cs-fixer fix -v",
         "phpcsfixer:lint": "./vendor/bin/php-cs-fixer fix -vv --dry-run",
         "twigcsfixer:fix": "./vendor/bin/twig-cs-fixer fix tpl lang",

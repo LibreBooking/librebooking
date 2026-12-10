@@ -11,7 +11,7 @@ try {
 // https://symfony.com/doc/current/components/finder.html
 $finder = new PhpCsFixer\Finder();
 
-$finder->exclude(['.git', '.phpdoc', 'build', 'node_modules', 'tools', 'tpl_c', 'var', 'vendor'])
+$finder->exclude(['.git', 'node_modules', 'tpl_c', 'var', 'vendor'])
     ->notPath(['lib/external'])
     ->in(__DIR__);
 
