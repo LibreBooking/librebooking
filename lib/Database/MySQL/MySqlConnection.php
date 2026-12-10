@@ -107,6 +107,7 @@ class MySqlConnection implements IDbConnection
                     mysqli_free_result($r);
                 }
             } while (mysqli_next_result($this->_db));
+            $this->_handleError(mysqli_errno($this->_db) === 0);
         } else {
             $result = mysqli_query($this->_db, $mysqlCommand->GetQuery());
         }
