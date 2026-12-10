@@ -34,6 +34,11 @@ class FakeDatabase extends Database
         $this->reader[$readerCount] = $reader;
     }
 
+    public function Transaction(callable $action): void
+    {
+        $action();
+    }
+
     public function Query(ISqlCommand $command)
     {
         $this->_LastCommand = $command;

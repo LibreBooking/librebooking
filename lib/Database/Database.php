@@ -2,6 +2,8 @@
 
 class Database
 {
+    private bool $inTransaction = false;
+
     /**
      * @var IDbConnection
      */
@@ -10,6 +12,32 @@ class Database
     public function __construct(IDbConnection $dbConnection)
     {
         $this->Connection = $dbConnection;
+    }
+
+    public function Transaction(callable $action): void
+    {
+        if ($this->inTransaction) {
+            throw new LogicException('A database transaction is already active.');
+        }
+
+        $this->Connection->Connect();
+        $this->inTransaction = true;
+        try {
+            $this->Connection->Execute(new AdHocCommand('START TRANSACTION'));
+            $action();
+            $this->Connection->Execute(new AdHocCommand('COMMIT'));
+        } finally {
+            $this->inTransaction = false;
+            // Disconnecting also rolls back an uncommitted transaction after an error.
+            $this->Connection->Disconnect();
+        }
+    }
+
+    private function DisconnectAfterCommand(): void
+    {
+        if (!$this->inTransaction) {
+            $this->Connection->Disconnect();
+        }
     }
 
     /**
@@ -25,7 +53,7 @@ class Database
         //Log::Debug('Database::Query %s', $command->GetQuery());
 
         $reader = $this->Connection->Query($command);
-        $this->Connection->Disconnect();
+        $this->DisconnectAfterCommand();
 
         return $reader;
     }
@@ -43,7 +71,7 @@ class Database
         //Log::Debug('Database::LimitQuery %s', $command->GetQuery());
 
         $reader = $this->Connection->LimitQuery($command, $limit, $offset);
-        $this->Connection->Disconnect();
+        $this->DisconnectAfterCommand();
 
         return $reader;
     }
@@ -60,8 +88,11 @@ class Database
 
         //Log::Debug('Database::Execute %s', $command->GetQuery());
 
-        $this->Connection->Execute($command);
-        $this->Connection->Disconnect();
+        try {
+            $this->Connection->Execute($command);
+        } finally {
+            $this->DisconnectAfterCommand();
+        }
     }
 
     /**
@@ -79,7 +110,7 @@ class Database
         try {
             return $this->Connection->ExecuteAffectedRows($command);
         } finally {
-            $this->Connection->Disconnect();
+            $this->DisconnectAfterCommand();
         }
     }
 
@@ -97,7 +128,7 @@ class Database
 
         $this->Connection->Execute($command);
         $insertedId = $this->Connection->GetLastInsertId();
-        $this->Connection->Disconnect();
+        $this->DisconnectAfterCommand();
 
         return $insertedId;
     }

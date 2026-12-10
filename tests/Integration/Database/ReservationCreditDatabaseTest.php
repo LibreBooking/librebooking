@@ -1,0 +1,420 @@
+<?php
+
+declare(strict_types=1);
+
+use PHPUnit\Framework\Attributes\DataProvider;
+
+require_once(__DIR__ . '/DatabaseTestCase.php');
+require_once(ROOT_DIR . 'lib/Application/Reservation/ReservationHandler.php');
+require_once(ROOT_DIR . 'Pages/Ajax/IReservationSaveResultsView.php');
+
+class ReservationCreditDatabaseTest extends DatabaseTestCase
+{
+    private const string TIMEZONE = 'UTC';
+    private const int SCHEDULE_ID = 1;
+    private const string FIRST = '2099-03-02';
+    private const string SECOND = '2099-03-09';
+    private const string THIRD = '2099-03-16';
+
+    private Database $database;
+    private ReservationRepository $reservations;
+    private BookableResource $resource;
+    private UserSession $owner;
+    private IScheduleLayout $layout;
+    private ReservationHandler $handler;
+    /** @var int[] */
+    private array $userIds = [];
+    private ?int $blackoutId = null;
+    private ?int $resourceId = null;
+
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->requireLoadedSchema();
+        $this->database = $this->realDatabase();
+        ServiceLocator::SetDatabase($this->database);
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::CREDITS_ENABLED, value: true);
+        $this->reservations = new ReservationRepository();
+
+        $this->resource = BookableResource::CreateNew(resourceName: 'Credit test resource', scheduleId: self::SCHEDULE_ID);
+        $this->resourceId = (new ResourceRepository())->Add($this->resource);
+        $this->resource->SetCreditsPerSlot(1);
+        $this->owner = $this->createUser();
+
+        $this->layout = $this->createStub(IScheduleLayout::class);
+        $this->layout->method('Timezone')->willReturn(self::TIMEZONE);
+        $this->layout->method('GetSlotCount')->willReturn(new SlotCount(offPeak: 1, peak: 0));
+        $schedules = $this->createStub(IScheduleRepository::class);
+        $schedules->method('GetLayout')->willReturn($this->layout);
+
+        $conflicts = new ReservationConflictIdentifier(new ResourceAvailability(new ReservationViewRepository()));
+        $this->handler = new ReservationHandler(
+            persistenceService: new UpdateReservationPersistenceService($this->reservations),
+            validationService: new ReservationValidationRuleProcessor([
+                new ExistingResourceAvailabilityRule(conflictIdentifier: $conflicts, timezone: self::TIMEZONE),
+                new CreditsRule(userRepository: new UserRepository(), user: $this->owner),
+            ]),
+            notificationService: $this->createStub(IReservationNotificationService::class),
+            retryOptions: new ReservationRetryOptions(conflictIdentifier: $conflicts, scheduleRepository: $schedules)
+        );
+    }
+
+    public function tearDown(): void
+    {
+        if ($this->blackoutId !== null) {
+            $this->database->Execute(new AdHocCommand('DELETE FROM blackout_series WHERE blackout_series_id = ' . $this->blackoutId));
+        }
+        foreach ($this->userIds as $userId) {
+            $this->database->Execute(new AdHocCommand('DELETE FROM credit_log WHERE user_id = ' . $userId));
+            $this->database->Execute(new AdHocCommand('DELETE FROM users WHERE user_id = ' . $userId));
+        }
+        if ($this->resourceId !== null) {
+            $this->database->Execute(new AdHocCommand('DELETE FROM resources WHERE resource_id = ' . $this->resourceId));
+        }
+        ServiceLocator::SetDatabase(new FakeDatabase());
+        parent::tearDown();
+    }
+
+    /** @return array<string, array{string, ?string}> */
+    public static function updateCases(): array
+    {
+        return [
+            'future instances, blackout' => [SeriesUpdateScope::FutureInstances, 'blackout'],
+            'all instances, blackout' => [SeriesUpdateScope::FullSeries, 'blackout'],
+            'future instances, another booking' => [SeriesUpdateScope::FutureInstances, 'booking'],
+            'all instances, another booking' => [SeriesUpdateScope::FullSeries, 'booking'],
+            'ordinary future update' => [SeriesUpdateScope::FutureInstances, null],
+            'ordinary full update' => [SeriesUpdateScope::FullSeries, null],
+        ];
+    }
+
+    #[DataProvider('updateCases')]
+    public function testCreditBalanceAfterEditingWeeklyReservations(string $scope, ?string $conflict): void
+    {
+        $owner = $this->owner;
+        [$first, $second, $third] = $this->bookWeekly();
+        $this->assertBalance(owner: $owner, balance: 7.0, adjustments: 1);
+
+        $other = null;
+        $otherReference = null;
+        if ($conflict !== null) {
+            $other = $this->createUser();
+            $blockedSlot = $this->slot(day: self::THIRD, hour: 17);
+            if ($conflict === 'blackout') {
+                $blackout = BlackoutSeries::Create(userId: $other->UserId, title: 'Test closure', blackoutDate: $blockedSlot);
+                $blackout->AddResourceId($this->resourceId);
+                $this->blackoutId = (new BlackoutRepository())->Add($blackout);
+            } else {
+                $otherReference = $this->book(owner: $other, duration: $blockedSlot, repeat: new RepeatNone())->CurrentInstance()->ReferenceNumber();
+            }
+
+            $view = $this->createMock(IReservationSaveResultsView::class);
+            $view->expects($this->once())->method('SetCanBeRetried')->with(true);
+            $this->assertFalse($this->handler->Handle(reservationSeries: $this->edit(reference: $second, scope: $scope, hour: 17), view: $view));
+            $this->assertSlot(reference: $first, slot: $this->slot(day: self::FIRST, hour: 16));
+            $this->assertSlot(reference: $second, slot: $this->slot(day: self::SECOND, hour: 16));
+            $this->assertSlot(reference: $third, slot: $this->slot(day: self::THIRD, hour: 16));
+            $this->assertBalance(owner: $owner, balance: 7.0, adjustments: 1);
+        }
+
+        $retry = $this->createStub(IReservationSaveResultsView::class);
+        $retry->method('GetRetryParameters')->willReturn($conflict === null
+            ? []
+            : [new ReservationRetryParameter(name: ReservationRetryParameter::$SKIP_CONFLICTS, value: true)]);
+        // Load a second copy before saving to exercise a retry with stale instances.
+        $staleEdit = $conflict !== null && $scope === SeriesUpdateScope::FutureInstances
+            ? $this->edit(reference: $second, scope: $scope, hour: 17)
+            : null;
+        $this->assertTrue($this->handler->Handle(reservationSeries: $this->edit(reference: $second, scope: $scope, hour: 17), view: $retry));
+        $this->assertSlot(reference: $first, slot: $this->slot(day: self::FIRST, hour: $scope === SeriesUpdateScope::FutureInstances ? 16 : 17));
+        $this->assertSlot(reference: $second, slot: $this->slot(day: self::SECOND, hour: 17));
+        if ($conflict === null) {
+            $this->assertSlot(reference: $third, slot: $this->slot(day: self::THIRD, hour: 17));
+            $this->assertBalance(owner: $owner, balance: 7.0, adjustments: 1);
+        } else {
+            $this->assertNull($this->reservations->LoadByReferenceNumber($third));
+            $this->assertBalance(owner: $owner, balance: 8.0, adjustments: 2);
+            if ($otherReference !== null) {
+                $this->assertSlot(reference: $otherReference, slot: $blockedSlot);
+                $this->assertBalance(owner: $other, balance: 9.0, adjustments: 1);
+            }
+        }
+
+        if ($staleEdit !== null) {
+            $this->assertStaleEditRejected(edit: $staleEdit, retry: $retry);
+        }
+
+        $followUp = $this->edit(reference: $second, scope: $scope, hour: 18);
+        $view = $this->createStub(IReservationSaveResultsView::class);
+        $view->method('GetRetryParameters')->willReturn([]);
+        $this->assertTrue($this->handler->Handle(reservationSeries: $followUp, view: $view));
+        $this->assertBalance(owner: $owner, balance: $conflict === null ? 7.0 : 8.0, adjustments: $conflict === null ? 1 : 2);
+
+        $remaining = $this->reservations->LoadByReferenceNumber($second);
+        $remaining->ApplyChangesTo($scope);
+        $remaining->Delete($owner);
+        $this->reservations->Delete($remaining);
+        $this->assertNull($this->reservations->LoadByReferenceNumber($second));
+        $this->assertBalance(owner: $owner, balance: $scope === SeriesUpdateScope::FutureInstances ? 9.0 : 10.0, adjustments: $conflict === null ? 2 : 3);
+    }
+
+    public function testSkippingTheSelectedOccurrenceRefundsItOnce(): void
+    {
+        [$first, $second, $third] = $this->bookWeekly();
+        $other = $this->createUser();
+        $this->book(owner: $other, duration: $this->slot(day: self::SECOND, hour: 17), repeat: new RepeatNone());
+        $edit = $this->edit(reference: $second, scope: SeriesUpdateScope::FutureInstances, hour: 17);
+        $stale = $this->edit(reference: $second, scope: SeriesUpdateScope::FutureInstances, hour: 17);
+        $retry = $this->skipConflicts();
+
+        $this->assertTrue($this->handler->Handle(reservationSeries: $edit, view: $retry));
+        $this->assertSlot(reference: $first, slot: $this->slot(day: self::FIRST, hour: 16));
+        $this->assertNull($this->reservations->LoadByReferenceNumber($second));
+        $this->assertSlot(reference: $third, slot: $this->slot(day: self::THIRD, hour: 17));
+        $this->assertBalance(owner: $this->owner, balance: 8.0, adjustments: 2);
+
+        $this->assertStaleEditRejected(edit: $stale, retry: $retry);
+    }
+
+    /** @return array<string, array{string}> */
+    public static function ledgerFailures(): array
+    {
+        return [
+            'failed charge for the moved booking' => ['ReservationCreatedLog'],
+            'failed refund for the removed booking' => ['ReservationUpdatedLog'],
+        ];
+    }
+
+    #[DataProvider('ledgerFailures')]
+    public function testLedgerFailureLeavesTheSeriesReadyForRetry(string $failedCreditNote): void
+    {
+        [$first, $second, $third] = $this->bookWeekly();
+        $other = $this->createUser();
+        $this->book(owner: $other, duration: $this->slot(day: self::THIRD, hour: 17), repeat: new RepeatNone());
+        $this->resource->SetCreditsPerSlot(2);
+        $retry = $this->skipConflicts();
+        $fileSystem = new FakeFileSystem();
+        ServiceLocator::SetFileSystem($fileSystem);
+        $edit = $this->edit(reference: $second, scope: SeriesUpdateScope::FutureInstances, hour: 17);
+        $attachment = ReservationAttachment::Create(
+            fileName: 'review.txt',
+            fileType: 'text/plain',
+            fileSize: 4,
+            fileContent: 'test',
+            fileExtension: 'txt',
+            seriesId: $edit->SeriesId()
+        );
+        $edit->AddAttachment($attachment);
+        $invalidNote = new class ($failedCreditNote) extends FakeResources {
+            public function __construct(private readonly string $failedCreditNote)
+            {
+                parent::__construct();
+            }
+
+            /**
+             * @param string|null $key
+             * @param array<array-key, mixed>|string $args
+             */
+            public function GetString($key, $args = []): string
+            {
+                return $key === $this->failedCreditNote ? str_repeat(string: 'x', times: 1001) : parent::GetString(key: $key, args: $args);
+            }
+        };
+        Resources::SetInstance($invalidNote);
+        try {
+            $this->handler->Handle(reservationSeries: $edit, view: $retry);
+            $this->fail('Expected the oversized credit note to fail');
+        } catch (Exception $exception) {
+            $this->assertStringContainsString('credit_note', $exception->getMessage());
+        } finally {
+            Resources::SetInstance($this->fakeResources);
+        }
+
+        $this->assertSlot(reference: $first, slot: $this->slot(day: self::FIRST, hour: 16));
+        $this->assertSlot(reference: $second, slot: $this->slot(day: self::SECOND, hour: 16));
+        $this->assertSlot(reference: $third, slot: $this->slot(day: self::THIRD, hour: 16));
+        $this->assertBalance(owner: $this->owner, balance: 7.0, adjustments: 1);
+        $this->assertNull($fileSystem->_AddedFileName);
+
+        $retryEdit = $this->edit(reference: $second, scope: SeriesUpdateScope::FutureInstances, hour: 17);
+        $retryEdit->AddAttachment($attachment);
+        $this->assertTrue($this->handler->Handle(reservationSeries: $retryEdit, view: $retry));
+        $this->assertNull($this->reservations->LoadByReferenceNumber($third));
+        $this->assertSlot(reference: $second, slot: $this->slot(day: self::SECOND, hour: 17), credits: 2);
+        $this->assertBalance(owner: $this->owner, balance: 7.0, adjustments: 3);
+        $this->assertSame('test', $fileSystem->_AddedFileContents);
+    }
+
+    /** @return array<string, array{string, bool}> */
+    public static function transactionalRefunds(): array
+    {
+        return [
+            'skip a future conflict' => [SeriesUpdateScope::FutureInstances, false],
+        ];
+    }
+
+    #[DataProvider('transactionalRefunds')]
+    public function testCreditOwnerIsLockedBeforeReservationRows(string $scope, bool $cancel): void
+    {
+        [, $second, $third] = $this->bookWeekly();
+        if (!$cancel) {
+            $other = $this->createUser();
+            $this->book(owner: $other, duration: $this->slot(day: self::THIRD, hour: 17), repeat: new RepeatNone());
+        }
+
+        $database = new class (
+            connection: $this->database->Connection,
+            observer: $this->realDatabase(),
+            ownerId: (int)$this->owner->UserId
+        ) extends Database {
+            public ?int $unlockedOwnerRows = null;
+
+            public function __construct(IDbConnection $connection, private readonly Database $observer, private readonly int $ownerId)
+            {
+                parent::__construct($connection);
+            }
+
+            public function Query(ISqlCommand $command)
+            {
+                if ($command instanceof LockReservationInstancesCommand) {
+                    $this->observer->Transaction(function (): void {
+                        $reader = $this->observer->Query(new AdHocCommand(
+                            "SELECT user_id FROM users WHERE user_id = {$this->ownerId} FOR UPDATE SKIP LOCKED"
+                        ));
+                        $this->unlockedOwnerRows = $reader->NumRows();
+                        $reader->Free();
+                    });
+                }
+                return parent::Query($command);
+            }
+        };
+
+        ServiceLocator::SetDatabase($database);
+        try {
+            if ($cancel) {
+                $series = $this->reservations->LoadByReferenceNumber($third);
+                $series->ApplyChangesTo($scope);
+                $series->Delete($this->owner);
+                $this->reservations->Delete($series);
+            } else {
+                $series = $this->edit(reference: $second, scope: $scope, hour: 17);
+                $this->assertTrue($this->handler->Handle(reservationSeries: $series, view: $this->skipConflicts()));
+            }
+        } finally {
+            ServiceLocator::SetDatabase($this->database);
+        }
+
+        $this->assertSame(0, $database->unlockedOwnerRows, 'The other connection must skip the locked credit owner');
+        $this->assertNull($this->reservations->LoadByReferenceNumber($third));
+        $this->assertBalance(
+            owner: $this->owner,
+            balance: $cancel && $scope === SeriesUpdateScope::FullSeries ? 10.0 : 8.0,
+            adjustments: 2
+        );
+    }
+
+    /** @return list<string> */
+    private function bookWeekly(): array
+    {
+        $repeat = new RepeatWeekly(
+            interval: 1,
+            terminationDate: Date::Parse(dateString: self::THIRD, timezone: self::TIMEZONE)->AddDays(1),
+            daysOfWeek: []
+        );
+        $series = $this->book(owner: $this->owner, duration: $this->slot(day: self::FIRST, hour: 16), repeat: $repeat);
+        return array_map(
+            callback: static fn (Reservation $instance) => $instance->ReferenceNumber(),
+            array: array_values($series->SortedInstances())
+        );
+    }
+
+    private function skipConflicts(): IReservationSaveResultsView
+    {
+        $view = $this->createStub(IReservationSaveResultsView::class);
+        $view->method('GetRetryParameters')->willReturn([new ReservationRetryParameter(name: ReservationRetryParameter::$SKIP_CONFLICTS, value: true)]);
+        return $view;
+    }
+
+    private function assertStaleEditRejected(ExistingReservationSeries $edit, IReservationSaveResultsView $retry): void
+    {
+        $error = null;
+        try {
+            $this->handler->Handle(reservationSeries: $edit, view: $retry);
+        } catch (RuntimeException $exception) {
+            $error = $exception->getMessage();
+        }
+        $this->assertBalance(owner: $this->owner, balance: 8.0, adjustments: 2);
+        $this->assertNotNull($error, 'Expected the stale series edit to be rejected');
+        $this->assertStringContainsString('Reservation series changed', $error);
+    }
+
+    private function createUser(): UserSession
+    {
+        $id = $this->database->ExecuteInsert(new AdHocCommand(
+            "INSERT INTO users (email, password, salt, timezone, language, date_created, status_id, credit_count)
+             VALUES ('credit-test@example.invalid', '', '', 'UTC', 'en_us', NOW(), 1, 10)"
+        ));
+        $this->userIds[] = $id;
+        $session = new UserSession($id);
+        $session->Timezone = self::TIMEZONE;
+        return $session;
+    }
+
+    private function book(UserSession $owner, DateRange $duration, IRepeatOptions $repeat): ReservationSeries
+    {
+        $series = ReservationSeries::Create(
+            userId: $owner->UserId,
+            resource: $this->resource,
+            title: 'Credit test reservation',
+            description: '',
+            reservationDate: $duration,
+            repeatOptions: $repeat,
+            bookedBy: $owner
+        );
+        $series->CalculateCredits($this->layout);
+        $this->reservations->Add($series);
+        return $series;
+    }
+
+    private function edit(string $reference, string $scope, int $hour): ExistingReservationSeries
+    {
+        $series = $this->reservations->LoadByReferenceNumber($reference);
+        $series->ApplyChangesTo($scope);
+        $series->Update(
+            userId: $this->owner->UserId,
+            resource: $this->resource,
+            title: $series->Title(),
+            description: $series->Description(),
+            updatedBy: $this->owner
+        );
+        $series->UpdateDuration($this->slot(day: self::SECOND, hour: $hour));
+        $series->CalculateCredits($this->layout);
+        return $series;
+    }
+
+    private function slot(string $day, int $hour): DateRange
+    {
+        return DateRange::Create(beginString: "$day $hour:00", endString: "$day " . ($hour + 1) . ':00', timezoneString: self::TIMEZONE);
+    }
+
+    private function assertSlot(string $reference, DateRange $slot, int $credits = 1): void
+    {
+        $instance = $this->reservations->LoadByReferenceNumber($reference)?->CurrentInstance();
+        $this->assertNotNull($instance);
+        $this->assertTrue($slot->Equals($instance->Duration()));
+        $this->assertEquals($credits, $instance->GetCreditsConsumed());
+    }
+
+    private function assertBalance(UserSession $owner, float $balance, int $adjustments): void
+    {
+        $userId = (int)$owner->UserId;
+        $user = $this->database->Query(new AdHocCommand('SELECT credit_count FROM users WHERE user_id = ' . $userId))->GetRow();
+        $log = $this->database->Query(new AdHocCommand(
+            'SELECT COUNT(*) AS adjustments, SUM(credit_count - original_credit_count) AS change_total
+             FROM credit_log WHERE user_id = ' . $userId
+        ))->GetRow();
+        $this->assertSame($balance, (float)$user['credit_count']);
+        $this->assertSame($adjustments, (int)$log['adjustments']);
+        $this->assertSame($balance - 10, (float)$log['change_total']);
+    }
+}

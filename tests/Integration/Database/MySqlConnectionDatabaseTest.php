@@ -85,6 +85,29 @@ class MySqlConnectionDatabaseTest extends DatabaseTestCase
         $this->assertSame(2, $this->rowCount(), 'The database should still be usable after a failed statement');
     }
 
+    public function testExecuteReportsALaterStatementFailureAndRollsBack(): void
+    {
+        $command = new class ('START TRANSACTION; DELETE FROM `' . self::TABLE . '`;
+            DELETE FROM `no_such_table_for_integration_test`; COMMIT') extends AdHocCommand {
+            public function IsMultiQuery()
+            {
+                return true;
+            }
+        };
+        $reportMode = (new mysqli_driver())->report_mode;
+        mysqli_report(MYSQLI_REPORT_OFF);
+        try {
+            $this->database->Execute($command);
+            $this->fail('Expected an exception from the later statement');
+        } catch (Exception $exception) {
+            $this->assertStringContainsString('no_such_table_for_integration_test', $exception->getMessage());
+        } finally {
+            mysqli_report($reportMode);
+        }
+
+        $this->assertSame(2, $this->rowCount());
+    }
+
     /**
      * @param array<string, int|string> $parameters
      */
