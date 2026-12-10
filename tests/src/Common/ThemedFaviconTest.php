@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace LibreBooking\Tests\Common;
 
 use ConfigKeys;
+use LibreBooking\Common\CssTheme;
 use LibreBooking\Common\ThemedFavicon;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
@@ -50,7 +51,7 @@ class ThemedFaviconTest extends TestCase
     }
 
     /**
-     * Every css.theme choice, the default included.
+     * Every css.theme choice that names a theme.
      *
      * @return array<string, array{string}>
      */
@@ -58,9 +59,16 @@ class ThemedFaviconTest extends TestCase
     {
         $themes = [];
         foreach (array_keys(ConfigKeys::CSS_THEME['choices']) as $theme) {
-            $themes[$theme] = [$theme];
+            if ($theme !== CssTheme::DEFAULT_ALIAS) {
+                $themes[$theme] = [$theme];
+            }
         }
 
         return $themes;
+    }
+
+    public function testDefaultAliasHasNoFaviconOfItsOwn(): void
+    {
+        $this->assertNull(ThemedFavicon::urlFor(theme: CssTheme::DEFAULT_ALIAS, webDir: self::WEB_DIR));
     }
 }

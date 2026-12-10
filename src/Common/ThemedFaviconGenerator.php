@@ -10,8 +10,7 @@ use RuntimeException;
  * Writes one copy of the default favicon for each theme, in the theme's color.
  *
  * The colors are the --primary values of the themes in the stylesheet, so
- * that file stays the only place where they are defined. The default theme
- * gets a copy as well, so its favicon follows the stylesheet too. Run it with
+ * that file stays the only place where they are defined. Run it with
  * `composer favicons:generate` after changing a theme color or the favicon.
  */
 final class ThemedFaviconGenerator

@@ -12,6 +12,7 @@ require_once(ROOT_DIR . 'lib/Application/Admin/ImageUploadDirectory.php');
 
 use Detection\MobileDetect;
 use LibreBooking\Common\Templating\TemplateRenderer;
+use LibreBooking\Common\CssTheme;
 use LibreBooking\Common\ThemedFavicon;
 
 abstract class Page implements IPage
@@ -143,8 +144,11 @@ abstract class Page implements IPage
         $this->smarty->assign('checkinAdminOnly', Configuration::Instance()->GetKey(ConfigKeys::RESERVATION_CHECKIN_ADMIN_ONLY, new BooleanConverter()));
         $this->smarty->assign('checkoutAdminOnly', Configuration::Instance()->GetKey(ConfigKeys::RESERVATION_CHECKOUT_ADMIN_ONLY, new BooleanConverter()));
 
-        $cssTheme = Configuration::Instance()->GetKey(ConfigKeys::CSS_THEME) ?? 'default';
-        $this->smarty->assign('cssTheme', $cssTheme);
+        $cssTheme = CssTheme::resolve(
+            theme: (string) Configuration::Instance()->GetKey(ConfigKeys::CSS_THEME),
+            defaultTheme: ConfigKeys::CSS_THEME['default'],
+        );
+        $this->smarty->assign(tpl_var: 'cssTheme', value: $cssTheme);
 
         $imageUploadDirectory = new ImageUploadDirectory();
         $uploadUrl = Configuration::Instance()->GetKey(ConfigKeys::UPLOAD_IMAGE_URL);
@@ -190,7 +194,7 @@ abstract class Page implements IPage
         $faviconIsShipped = $faviconUrl === null;
         if ($faviconIsShipped) {
             $faviconUrl = ThemedFavicon::urlFor(
-                theme: (string) $cssTheme,
+                theme: $cssTheme,
                 webDir: ROOT_DIR . 'Web',
             ) ?? self::DEFAULT_FAVICON;
         }

@@ -105,8 +105,9 @@ return [
         'css.extension.file' => '',
 
         # Name of the CSS theme to use
-        # Options: default, dimgray, dark_red, dark_green, french_blue, cake_blue, orange
-        'css.theme' => 'default',
+        # Options: teal (default), dimgray, dark_red, dark_green, french_blue, cake_blue, orange
+        # The value default is still accepted and selects the default theme
+        'css.theme' => 'teal',
 
         # Font used for the application interface (none uses the Bootstrap default)
         # Options: inter, montserrat, nunito, merriweather, atkinson-hyperlegible, none

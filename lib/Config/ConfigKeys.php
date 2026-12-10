@@ -209,19 +209,22 @@ class ConfigKeys extends AbstractConfigKeys
     public const CSS_THEME = [
         'key' => 'css.theme',
         'type' => 'string',
-        'default' => 'default',
+        'default' => 'teal',
         'choices' => [
-            'default' => 'Default',
+            'teal' => 'Teal (default)',
             'dimgray' => 'Dim Gray',
             'dark_red' => 'Dark Red',
             'dark_green' => 'Dark Green',
             'french_blue' => 'French Blue',
             'cake_blue' => 'Cake Blue',
-            'orange' => 'Orange'
+            'orange' => 'Orange',
+            // Kept for configurations written before the themes all had a name.
+            // CssTheme::resolve() turns it into the theme named by 'default' above.
+            'default' => 'Follow the default theme',
         ],
         'label' => 'CSS Theme',
-        'description' => 'Theme to use for the application. Options: default, dimgray, dark_red, dark_green, french_blue, cake_blue, orange',
-        'config_file_comment' => "Name of the CSS theme to use\nOptions: default, dimgray, dark_red, dark_green, french_blue, cake_blue, orange",
+        'description' => 'Theme to use for the application. Options: teal (default), dimgray, dark_red, dark_green, french_blue, cake_blue, orange. The value default is still accepted and selects the default theme',
+        'config_file_comment' => "Name of the CSS theme to use\nOptions: teal (default), dimgray, dark_red, dark_green, french_blue, cake_blue, orange\nThe value default is still accepted and selects the default theme",
     ];
 
     public const CSS_FONT = [
