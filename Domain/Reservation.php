@@ -710,9 +710,14 @@ class Reservation
     public function GetCreditsConsumed()
     {
         if ($this->EndDate()->GreaterThan(Date::Now())) {
-            return empty($this->creditsConsumed) ? 0 : $this->creditsConsumed;
+            return $this->GetStoredCreditsConsumed();
         }
         return 0;
+    }
+
+    public function GetStoredCreditsConsumed()
+    {
+        return $this->creditsConsumed ?? 0;
     }
 }
 

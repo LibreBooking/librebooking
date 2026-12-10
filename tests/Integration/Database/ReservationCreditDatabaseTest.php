@@ -176,6 +176,175 @@ class ReservationCreditDatabaseTest extends DatabaseTestCase
         $this->assertStaleEditRejected(edit: $stale, retry: $retry);
     }
 
+    public function testEditingFromAnEndedOccurrenceCanRefundALaterConflict(): void
+    {
+        [$first, $second, $third] = $this->bookWeekly();
+        $other = $this->createUser();
+        $this->book(owner: $other, duration: $this->slot(day: self::THIRD, hour: 17), repeat: new RepeatNone());
+        Date::_SetNow(Date::Parse(dateString: '2099-03-03', timezone: self::TIMEZONE));
+        $this->owner->IsAdmin = true;
+
+        $edit = $this->edit(reference: $first, scope: SeriesUpdateScope::FutureInstances, hour: 17, day: self::FIRST);
+        $this->assertTrue($this->handler->Handle(reservationSeries: $edit, view: $this->skipConflicts()));
+        $this->assertSlot(reference: $first, slot: $this->slot(day: self::FIRST, hour: 17), credits: 0);
+        $this->assertSlot(reference: $second, slot: $this->slot(day: self::SECOND, hour: 17));
+        $this->assertNull($this->reservations->LoadByReferenceNumber($third));
+        $this->assertBalance(owner: $this->owner, balance: 8.0, adjustments: 2);
+    }
+
+    /** @return array<string, array{string}> */
+    public static function cancellationScopes(): array
+    {
+        return [
+            'single occurrence' => [SeriesUpdateScope::ThisInstance],
+            'whole series' => [SeriesUpdateScope::FullSeries],
+        ];
+    }
+
+    #[DataProvider('cancellationScopes')]
+    public function testCancellationRefundUsesTheTimeAfterAcquiringTheOwnerLock(string $scope): void
+    {
+        [$first, $second, $third] = $this->bookWeekly();
+        $this->owner->IsAdmin = true;
+        $end = $this->slot(day: self::SECOND, hour: 16)->GetEnd();
+        Date::_SetNow(Date::Parse(dateString: self::SECOND . ' 16:59:59', timezone: self::TIMEZONE));
+        $cancellation = $this->reservations->LoadByReferenceNumber($second);
+        $cancellation->ApplyChangesTo($scope);
+        $cancellation->Delete($this->owner);
+
+        $database = new class (connection: $this->database->Connection, end: $end) extends Database {
+            public function __construct(IDbConnection $connection, private readonly Date $end)
+            {
+                parent::__construct($connection);
+            }
+
+            public function Query(ISqlCommand $command)
+            {
+                $reader = parent::Query($command);
+                if ($command instanceof LockCreditOwnersCommand) {
+                    // Simulate the booking ending while the cancellation waits for this lock.
+                    Date::_SetNow($this->end);
+                }
+                return $reader;
+            }
+        };
+        ServiceLocator::SetDatabase($database);
+        try {
+            $this->reservations->Delete($cancellation);
+        } finally {
+            ServiceLocator::SetDatabase($this->database);
+        }
+
+        $this->assertNull($this->reservations->LoadByReferenceNumber($second));
+        if ($scope === SeriesUpdateScope::FullSeries) {
+            $this->assertNull($this->reservations->LoadByReferenceNumber($first));
+            $this->assertNull($this->reservations->LoadByReferenceNumber($third));
+            $this->assertBalance(owner: $this->owner, balance: 8.0, adjustments: 2);
+        } else {
+            $this->assertSlot(reference: $first, slot: $this->slot(day: self::FIRST, hour: 16), credits: 0);
+            $this->assertSlot(reference: $third, slot: $this->slot(day: self::THIRD, hour: 16));
+            $this->assertBalance(owner: $this->owner, balance: 7.0, adjustments: 1);
+        }
+    }
+
+    #[DataProvider('cancellationScopes')]
+    public function testStaleCancellationDoesNotRefundASkippedOccurrenceAgain(string $scope): void
+    {
+        [$first, $second, $third] = $this->bookWeekly();
+        $other = $this->createUser();
+        $this->book(owner: $other, duration: $this->slot(day: self::THIRD, hour: 17), repeat: new RepeatNone());
+        $cancellation = $this->reservations->LoadByReferenceNumber($third);
+        $cancellation->ApplyChangesTo($scope);
+        $cancellation->Delete($this->owner);
+
+        $edit = $this->edit(reference: $second, scope: SeriesUpdateScope::FutureInstances, hour: 17);
+        $this->assertTrue($this->handler->Handle(reservationSeries: $edit, view: $this->skipConflicts()));
+
+        $error = null;
+        try {
+            $this->reservations->Delete($cancellation);
+        } catch (RuntimeException $exception) {
+            $error = $exception->getMessage();
+        }
+        $this->assertBalance(owner: $this->owner, balance: 8.0, adjustments: 2);
+        $this->assertNotNull($error, 'Expected the stale cancellation to be rejected');
+        $this->assertStringContainsString('Reservation series changed', $error);
+        $this->assertSlot(reference: $first, slot: $this->slot(day: self::FIRST, hour: 16));
+        $this->assertSlot(reference: $second, slot: $this->slot(day: self::SECOND, hour: 17));
+        $this->assertNull($this->reservations->LoadByReferenceNumber($third));
+    }
+
+    #[DataProvider('cancellationScopes')]
+    public function testStaleEditDoesNotRefundACancelledOccurrenceAgain(string $scope): void
+    {
+        [$first, $second, $third] = $this->bookWeekly();
+        $other = $this->createUser();
+        $this->book(owner: $other, duration: $this->slot(day: self::THIRD, hour: 17), repeat: new RepeatNone());
+        $edit = $this->edit(reference: $second, scope: SeriesUpdateScope::FutureInstances, hour: 17);
+        $cancellation = $this->reservations->LoadByReferenceNumber($third);
+        $cancellation->ApplyChangesTo($scope);
+        $cancellation->Delete($this->owner);
+        $this->reservations->Delete($cancellation);
+
+        $wholeSeries = $scope === SeriesUpdateScope::FullSeries;
+        $this->assertStaleEditRejected(edit: $edit, retry: $this->skipConflicts(), balance: $wholeSeries ? 10.0 : 8.0);
+        $this->assertNull($this->reservations->LoadByReferenceNumber($third));
+        if ($wholeSeries) {
+            $this->assertNull($this->reservations->LoadByReferenceNumber($first));
+            $this->assertNull($this->reservations->LoadByReferenceNumber($second));
+        } else {
+            $this->assertSlot(reference: $first, slot: $this->slot(day: self::FIRST, hour: 16));
+            $this->assertSlot(reference: $second, slot: $this->slot(day: self::SECOND, hour: 16));
+        }
+    }
+
+    #[DataProvider('cancellationScopes')]
+    public function testRefundFailureRollsBackCancellationAndAllowsRetry(string $scope): void
+    {
+        [$first, $second, $third] = $this->bookWeekly();
+        $cancellation = $this->reservations->LoadByReferenceNumber($third);
+        $cancellation->ApplyChangesTo($scope);
+        $cancellation->Delete($this->owner);
+
+        $this->useOversizedCreditNote('ReservationDeletedLog');
+        $error = null;
+        try {
+            $this->reservations->Delete($cancellation);
+        } catch (Exception $exception) {
+            $error = $exception->getMessage();
+        } finally {
+            Resources::SetInstance($this->fakeResources);
+        }
+
+        $this->assertNotNull($error, 'Expected the oversized credit note to fail');
+        $this->assertStringContainsString('credit_note', $error);
+        $this->assertSlot(reference: $first, slot: $this->slot(day: self::FIRST, hour: 16));
+        $this->assertSlot(reference: $second, slot: $this->slot(day: self::SECOND, hour: 16));
+        $this->assertSlot(reference: $third, slot: $this->slot(day: self::THIRD, hour: 16));
+        $this->assertBalance(owner: $this->owner, balance: 7.0, adjustments: 1);
+
+        $this->reservations->Delete($cancellation);
+        $this->assertNull($this->reservations->LoadByReferenceNumber($third));
+        $wholeSeries = $scope === SeriesUpdateScope::FullSeries;
+        if ($wholeSeries) {
+            $this->assertNull($this->reservations->LoadByReferenceNumber($first));
+            $this->assertNull($this->reservations->LoadByReferenceNumber($second));
+        } else {
+            $this->assertSlot(reference: $first, slot: $this->slot(day: self::FIRST, hour: 16));
+            $this->assertSlot(reference: $second, slot: $this->slot(day: self::SECOND, hour: 16));
+        }
+
+        $error = null;
+        try {
+            $this->reservations->Delete($cancellation);
+        } catch (RuntimeException $exception) {
+            $error = $exception->getMessage();
+        }
+        $this->assertNotNull($error, 'Expected the repeated cancellation to be rejected');
+        $this->assertStringContainsString('Reservation series changed', $error);
+        $this->assertBalance(owner: $this->owner, balance: $wholeSeries ? 10.0 : 8.0, adjustments: 2);
+    }
+
     /** @return array<string, array{string}> */
     public static function ledgerFailures(): array
     {
@@ -205,22 +374,7 @@ class ReservationCreditDatabaseTest extends DatabaseTestCase
             seriesId: $edit->SeriesId()
         );
         $edit->AddAttachment($attachment);
-        $invalidNote = new class ($failedCreditNote) extends FakeResources {
-            public function __construct(private readonly string $failedCreditNote)
-            {
-                parent::__construct();
-            }
-
-            /**
-             * @param string|null $key
-             * @param array<array-key, mixed>|string $args
-             */
-            public function GetString($key, $args = []): string
-            {
-                return $key === $this->failedCreditNote ? str_repeat(string: 'x', times: 1001) : parent::GetString(key: $key, args: $args);
-            }
-        };
-        Resources::SetInstance($invalidNote);
+        $this->useOversizedCreditNote($failedCreditNote);
         try {
             $this->handler->Handle(reservationSeries: $edit, view: $retry);
             $this->fail('Expected the oversized credit note to fail');
@@ -249,6 +403,8 @@ class ReservationCreditDatabaseTest extends DatabaseTestCase
     public static function transactionalRefunds(): array
     {
         return [
+            'cancel one booking' => [SeriesUpdateScope::ThisInstance, true],
+            'cancel the whole series' => [SeriesUpdateScope::FullSeries, true],
             'skip a future conflict' => [SeriesUpdateScope::FutureInstances, false],
         ];
     }
@@ -313,6 +469,25 @@ class ReservationCreditDatabaseTest extends DatabaseTestCase
         );
     }
 
+    private function useOversizedCreditNote(string $failedCreditNote): void
+    {
+        Resources::SetInstance(new class ($failedCreditNote) extends FakeResources {
+            public function __construct(private readonly string $failedCreditNote)
+            {
+                parent::__construct();
+            }
+
+            /**
+             * @param string|null $key
+             * @param array<array-key, mixed>|string $args
+             */
+            public function GetString($key, $args = []): string
+            {
+                return $key === $this->failedCreditNote ? str_repeat(string: 'x', times: 1001) : parent::GetString(key: $key, args: $args);
+            }
+        });
+    }
+
     /** @return list<string> */
     private function bookWeekly(): array
     {
@@ -335,7 +510,7 @@ class ReservationCreditDatabaseTest extends DatabaseTestCase
         return $view;
     }
 
-    private function assertStaleEditRejected(ExistingReservationSeries $edit, IReservationSaveResultsView $retry): void
+    private function assertStaleEditRejected(ExistingReservationSeries $edit, IReservationSaveResultsView $retry, float $balance = 8.0): void
     {
         $error = null;
         try {
@@ -343,7 +518,7 @@ class ReservationCreditDatabaseTest extends DatabaseTestCase
         } catch (RuntimeException $exception) {
             $error = $exception->getMessage();
         }
-        $this->assertBalance(owner: $this->owner, balance: 8.0, adjustments: 2);
+        $this->assertBalance(owner: $this->owner, balance: $balance, adjustments: 2);
         $this->assertNotNull($error, 'Expected the stale series edit to be rejected');
         $this->assertStringContainsString('Reservation series changed', $error);
     }
@@ -376,7 +551,7 @@ class ReservationCreditDatabaseTest extends DatabaseTestCase
         return $series;
     }
 
-    private function edit(string $reference, string $scope, int $hour): ExistingReservationSeries
+    private function edit(string $reference, string $scope, int $hour, string $day = self::SECOND): ExistingReservationSeries
     {
         $series = $this->reservations->LoadByReferenceNumber($reference);
         $series->ApplyChangesTo($scope);
@@ -387,7 +562,7 @@ class ReservationCreditDatabaseTest extends DatabaseTestCase
             description: $series->Description(),
             updatedBy: $this->owner
         );
-        $series->UpdateDuration($this->slot(day: self::SECOND, hour: $hour));
+        $series->UpdateDuration($this->slot(day: $day, hour: $hour));
         $series->CalculateCredits($this->layout);
         return $series;
     }

@@ -2435,10 +2435,11 @@ class RemoveReservationAttachmentCommand extends SqlCommand
 class LockReservationInstancesCommand extends SqlCommand
 {
     /** @param int[] $reservationIds */
-    public function __construct(array $reservationIds)
+    public function __construct(array $reservationIds, ?int $wholeSeriesId = null)
     {
         parent::__construct(Queries::LOCK_RESERVATION_INSTANCES);
         $this->AddParameter(new Parameter(name: ParameterNames::RESERVATION_INSTANCE_ID, value: $reservationIds));
+        $this->AddParameter(new Parameter(name: ParameterNames::SERIES_ID, value: $wholeSeriesId));
     }
 }
 
