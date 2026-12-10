@@ -29,7 +29,6 @@
         <directory name="lib"/>
         <directory name="plugins"/>
         <directory name="src"/>
-        <directory name="phing-tasks"/>
         <directory name="scripts"/>
         <directory name="tests"/>
         <file name=".php-cs-fixer.dist.php"/>

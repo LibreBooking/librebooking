@@ -137,7 +137,6 @@ Application Structure
            /WebService                 Objects for creating and invoking web services (the API)
 
        /Pages                      Page binding and work flow logic
-       /phing-tasks                Script that applies the upgrades to the test database
        /plugins                    Contains subdirectories for each type of plugin
        /Presenters                 Application logic, page population
        /tests                      All unit tests

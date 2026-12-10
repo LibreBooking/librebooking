@@ -614,9 +614,7 @@ adding new Moment.js usage or ad hoc date parsing.
 3. Follow naming convention: one directory per schema version, `X.Y/`,
    containing `schema.sql` and `data.sql`
 4. Apply upgrades to an existing database with the web installer
-   (`Web/install/`). There is no command-line upgrade; never run
-   `phing-tasks/UpgradeDbTask.php` against an installed database, because it
-   replays every upgrade script
+   (`Web/install/`). There is no command-line upgrade
 5. Put statements that change the schema in `schema.sql` only. The installer
    runs `data.sql` in a transaction, and a statement such as `ALTER TABLE`
    commits it. Record the version as the last statement of `data.sql`
@@ -786,7 +784,7 @@ To run the database tests locally:
 
 Optional variables: `LB_TEST_DB_HOST` (default `127.0.0.1`),
 `LB_TEST_DB_NAME` (default `librebooking_test`), `LB_TEST_DB_PORT`
-(default and only supported value `3306`) and `LB_TEST_INSTALL_DB_NAME`
+(default `3306`) and `LB_TEST_INSTALL_DB_NAME`
 (default `librebooking_install_test`; must also end in `_test`).
 
 ### Coverage
