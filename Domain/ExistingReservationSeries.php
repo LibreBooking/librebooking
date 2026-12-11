@@ -212,31 +212,62 @@ class ExistingReservationSeries extends ReservationSeries
         $this->attachmentIds[$fileId] = $extension;
     }
 
-    public function RemoveInstance(Reservation $reservation)
+    public function RemoveInstance(Reservation $reservation, bool $skippedConflict = false)
     {
         // todo: should this check to see if the instance is already marked for removal?
-        $toRemove = $reservation;
-
-        foreach ($this->_Instances() as $instance) {
-            if ($instance->ReferenceNumber() == $reservation->ReferenceNumber() ||
-                    ($instance->StartDate()->Equals($reservation->StartDate()) && $instance->EndDate()->Equals($reservation->EndDate()))) {
-                $toRemove = $instance;
-                break;
+        // A moved occurrence can now occupy the same slot as an earlier sibling.
+        $toRemove = $this->instances[$reservation->ReferenceNumber()] ?? null;
+        if ($toRemove === null) {
+            foreach ($this->_Instances() as $instance) {
+                // A recurrence change can replace this reference with an unsaved occurrence.
+                if ($instance->IsNew() && $instance->StartDate()->Equals($reservation->StartDate()) && $instance->EndDate()->Equals($reservation->EndDate())) {
+                    $toRemove = $instance;
+                    break;
+                }
             }
         }
-        $removed = parent::RemoveInstance($toRemove);
+        $toRemove ??= $reservation;
+        parent::RemoveInstance($toRemove);
 
-        //		if ($removed) {
-        $this->AddEvent(new InstanceRemovedEvent($toRemove, $this));
-        $this->_deleteRequestIds[] = $toRemove->ReservationId();
+        $this->AddEvent(new InstanceRemovedEvent(reservationInstance: $toRemove, series: $this, skippedConflict: $skippedConflict));
+        if (!$toRemove->IsNew()) {
+            $this->_deleteRequestIds[] = $toRemove->ReservationId();
+        }
         $this->RemoveEvent(new InstanceAddedEvent($toRemove, $this));
-        //        }
         return true;
     }
 
     public function RequiresNewSeries()
     {
         return $this->seriesUpdateStrategy->RequiresNewSeries();
+    }
+
+    public function SelectSavedOccurrence(): bool
+    {
+        $selected = $this->CurrentInstance();
+        if (!$this->IsMarkedForDelete($selected->ReservationId())) {
+            return true;
+        }
+        foreach ($this->SortedInstances() as $instance) {
+            if (!$this->IsMarkedForDelete($instance->ReservationId())) {
+                unset($this->instances[$selected->ReferenceNumber()]);
+                $this->SetCurrentInstance($instance);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public function CancellationNotice(Reservation $instance, ?UserSession $cancelledBy): self
+    {
+        $notice = clone $this;
+        $notice->instances = [$instance->ReferenceNumber() => $instance];
+        $notice->SetCurrentInstance($instance);
+        $notice->ApplyChangesTo(SeriesUpdateScope::ThisInstance);
+        $notice->WithRepeatOptions(new RepeatNone());
+        $notice->_bookedBy = $cancelledBy;
+        $notice->RemoveInstance($instance);
+        return $notice;
     }
 
     /**
@@ -310,7 +341,7 @@ class ExistingReservationSeries extends ReservationSeries
      */
     public function ApplyChangesTo($seriesUpdateScope)
     {
-        $this->seriesUpdateStrategy = SeriesUpdateScope::CreateStrategy($seriesUpdateScope);
+        $this->seriesUpdateStrategy = SeriesUpdateScope::CreateStrategy(seriesUpdateScope: $seriesUpdateScope, series: $this);
     }
 
     /**
@@ -432,6 +463,10 @@ class ExistingReservationSeries extends ReservationSeries
 
     protected function AddNewInstance(DateRange $reservationDate): Reservation|null
     {
+        if ($this->SeriesUpdateScope() === SeriesUpdateScope::FutureInstances
+            && $reservationDate->GetBegin()->LessThan($this->CurrentInstance()->StartDate())) {
+            return null;
+        }
         if (!$this->InstanceStartsOnDate($reservationDate)) {
             Log::Debug('Adding instance for series %s on %s', $this->SeriesId(), $reservationDate);
 

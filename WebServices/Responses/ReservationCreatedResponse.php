@@ -19,6 +19,10 @@ class ReservationUpdatedResponse extends RestResponse
 {
     public function __construct(IRestServer $server, public $referenceNumber, public $isPendingApproval)
     {
+        if ($referenceNumber === null) {
+            $this->message = 'All selected occurrences conflicted and were removed';
+            return;
+        }
         $this->message = 'The reservation was updated';
         $this->AddService($server, WebServices::GetReservation, [WebServiceParams::ReferenceNumber => $this->referenceNumber]);
     }

@@ -1190,6 +1190,25 @@ class ExistingReservationTest extends TestBase
         $this->assertEquals(6, count($instances));
     }
 
+    public function testRepeatedRemovalOfAMovedInstanceDoesNotRemoveTheEarlierBooking(): void
+    {
+        $slot = DateRange::Create(beginString: '2099-03-02 16:00', endString: '2099-03-02 17:00', timezoneString: 'UTC');
+        $earlier = new TestReservation(referenceNumber: 'earlier', reservationDate: $slot, reservationId: 1);
+        $current = new TestReservation(referenceNumber: 'current', reservationDate: $slot->AddDays(7), reservationId: 2);
+        $moved = new TestReservation(referenceNumber: 'moved', reservationDate: $slot, reservationId: 3);
+        $series = new ExistingReservationSeries();
+        $series->WithCurrentInstance($current);
+        $series->WithInstance($earlier);
+        $series->WithInstance($moved);
+
+        $series->RemoveInstance($moved);
+        $series->RemoveInstance($moved);
+
+        $this->assertFalse($series->IsMarkedForDelete($earlier->ReservationId()));
+        $this->assertSame($earlier, $series->GetInstance($earlier->ReferenceNumber()));
+        $this->assertTrue($series->IsMarkedForDelete($moved->ReservationId()));
+    }
+
     public function testChangingRepeatOfAPastEvent()
     {
         $admin = $this->fakeUser;

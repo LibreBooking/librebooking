@@ -35,6 +35,7 @@ class ReservationMovePresenter
         IUpdateReservationPersistenceService $persistenceService,
         IReservationHandler $handler,
         IResourceRepository $resourceRepository,
+        private IScheduleRepository $scheduleRepository,
         UserSession $userSession
     ) {
         $this->page = $page;
@@ -59,6 +60,20 @@ class ReservationMovePresenter
         $newDuration = new DateRange($newStart, $currentDuration->GetEnd()->ApplyDifference($difference));
         $existingSeries->UpdateDuration($newDuration);
         $this->AdjustResource($existingSeries);
+        if (Configuration::Instance()->GetKey(configDef: ConfigKeys::CREDITS_ENABLED, converter: new BooleanConverter())) {
+            $scheduleId = $existingSeries->ScheduleId();
+            $schedule = $this->scheduleRepository->LoadById($scheduleId);
+            if ($schedule === null) {
+                $this->page->SetSaveSuccessfulMessage(false);
+                $this->page->SetErrors([Resources::GetInstance()->GetString('InvalidReservationData')]);
+                return;
+            }
+            $layout = $this->scheduleRepository->GetLayout(
+                scheduleId: $scheduleId,
+                layoutFactory: new ScheduleLayoutFactory($schedule->GetTimezone())
+            );
+            $existingSeries->CalculateCredits($layout);
+        }
 
         $this->handler->Handle($existingSeries, $this->page);
     }

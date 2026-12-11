@@ -56,6 +56,7 @@ class ReservationMovePage extends Page implements IReservationMovePage
             persistenceService: $persistenceService,
             handler: $handler,
             resourceRepository: new ResourceRepository(),
+            scheduleRepository: new ScheduleRepository(),
             userSession: $userSession
         );
     }

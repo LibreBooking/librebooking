@@ -1011,6 +1011,9 @@ class Queries
          WHERE i.`reservation_instance_id` IN (@reservationid) OR i.`series_id` = @seriesid
          ORDER BY i.`reservation_instance_id` FOR UPDATE';
 
+    public const LOCK_RESERVATION_RESOURCES =
+        'SELECT `resource_id`, `resource_level_id` FROM `reservation_resources` WHERE `series_id` = @seriesid FOR UPDATE';
+
     public const REMOVE_RESERVATION_ACCESSORY =
         'DELETE FROM `reservation_accessories` WHERE `accessory_id` = @accessoryid AND `series_id` = @seriesid';
 
@@ -1127,6 +1130,9 @@ class Queries
 		WHERE
 			`series_id` = @currentSeriesId AND
 			`start_date` >= (SELECT `start_date` FROM `reservation_instances` WHERE `reference_number` = @referenceNumber)';
+
+    public const CLEAR_FUTURE_RESERVATION_CREDITS =
+        'UPDATE `reservation_instances` SET `credit_count` = 0 WHERE `series_id` = @seriesid AND `end_date` > @endDate';
 
     public const UPDATE_RESERVATION_INSTANCE =
         'UPDATE `reservation_instances`

@@ -53,9 +53,7 @@ class ReservationRepositoryTest extends TestBase
         Date::_SetNow($dateCreatedUtc);
 
         $attachmentId = 499;
-        $this->db->_ExpectedInsertIds[0] = $seriesId;
-        $this->db->_ExpectedInsertIds[1] = $attachmentId;
-        $this->db->_ExpectedInsertIds[2] = $reservationId;
+        $this->db->_ExpectedInsertIds = [$seriesId, $reservationId, $attachmentId];
 
         $userSession = new FakeUserSession();
 
@@ -641,6 +639,7 @@ class ReservationRepositoryTest extends TestBase
 
     public function testWhenCreditsConsumedIncreases()
     {
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::CREDITS_ENABLED, value: true);
         Date::_SetNow(new Date('2018-01-20 3:00', 'UTC'));
         $layout = new FakeScheduleLayout();
         $layout->_SlotCount = new SlotCount(2, 2);
@@ -664,11 +663,13 @@ class ReservationRepositoryTest extends TestBase
         $builder->WithCurrentInstance($instance);
         $builder->WithPrimaryResource($resource);
         $existingReservation = $builder->Build();
+        $existingReservation->WithOwner($userId);
 
         $existingReservation->CalculateCredits($layout);
         $existingReservation->Update($userId, $existingReservation->Resource(), $title, $description, new FakeUserSession());
 
         $this->db->SetRow(readerCount: 1, rows: [$this->lockedInstanceRow(series: $existingReservation, instance: $instance)]);
+        $this->setLockedResourceAssignments($existingReservation);
 
         $this->repository->Update($existingReservation);
 
@@ -681,6 +682,7 @@ class ReservationRepositoryTest extends TestBase
 
     public function testWhenCreditsConsumedDecreases()
     {
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::CREDITS_ENABLED, value: true);
         Date::_SetNow(new Date('2018-01-20 3:00', 'UTC'));
         $layout = new FakeScheduleLayout();
         $layout->_SlotCount = new SlotCount(2, 2);
@@ -704,11 +706,13 @@ class ReservationRepositoryTest extends TestBase
         $builder->WithCurrentInstance($instance);
         $builder->WithPrimaryResource($resource);
         $existingReservation = $builder->Build();
+        $existingReservation->WithOwner($userId);
 
         $existingReservation->CalculateCredits($layout);
         $existingReservation->Update($userId, $existingReservation->Resource(), $title, $description, new FakeUserSession());
 
         $this->db->SetRow(readerCount: 1, rows: [$this->lockedInstanceRow(series: $existingReservation, instance: $instance)]);
+        $this->setLockedResourceAssignments($existingReservation);
 
         $this->repository->Update($existingReservation);
 
@@ -717,6 +721,18 @@ class ReservationRepositoryTest extends TestBase
             $this->db->GetCommandsOfType('AdjustUserCreditsCommand'),
             'was taking 14, required 12'
         );
+    }
+
+    private function setLockedResourceAssignments(ExistingReservationSeries $series): void
+    {
+        $rows = [];
+        foreach ($series->OriginalResources() as $position => $resource) {
+            $rows[] = [
+                ColumnNames::RESOURCE_ID => $resource->GetId(),
+                ColumnNames::RESOURCE_LEVEL_ID => $position === 0 ? ResourceLevel::Primary : ResourceLevel::Additional,
+            ];
+        }
+        $this->db->SetRow(readerCount: 2, rows: $rows);
     }
 
     public function testDoesNotDeductCreditsForPastInstances()
@@ -876,6 +892,8 @@ class ReservationRepositoryTest extends TestBase
                 array: $originalInstances
             )
         );
+        $originalSeriesId = $existingReservation->SeriesId();
+        $this->setLockedResourceAssignments($existingReservation);
 
         $this->repository->Update($existingReservation);
 
@@ -912,7 +930,8 @@ class ReservationRepositoryTest extends TestBase
         ));
         $this->assertEquals(new LockCreditOwnersCommand([$userId]), $this->db->_Commands[0]);
         $this->assertEquals($lockCommand, $this->db->_Commands[1]);
-        $this->assertEquals($addNewSeriesCommand, $this->db->_Commands[2]);
+        $this->assertEquals(new LockReservationResourcesCommand($originalSeriesId), $this->db->_Commands[2]);
+        $this->assertEquals($addNewSeriesCommand, $this->db->_Commands[3]);
 
         $commands = $this->db->GetCommandsOfType('UpdateReservationCommand');
         $this->assertEquals(3, count($commands));

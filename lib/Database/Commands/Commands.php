@@ -2443,6 +2443,15 @@ class LockReservationInstancesCommand extends SqlCommand
     }
 }
 
+class LockReservationResourcesCommand extends SqlCommand
+{
+    public function __construct(int $seriesId)
+    {
+        parent::__construct(Queries::LOCK_RESERVATION_RESOURCES);
+        $this->AddParameter(new Parameter(name: ParameterNames::SERIES_ID, value: $seriesId));
+    }
+}
+
 class RemoveReservationCommand extends SqlCommand
 {
     public function __construct($referenceNumber)
@@ -2766,6 +2775,16 @@ class UpdateFutureReservationsCommand extends SqlCommand
         $this->AddParameter(new Parameter(ParameterNames::REFERENCE_NUMBER, $referenceNumber));
         $this->AddParameter(new Parameter(ParameterNames::SERIES_ID, $currentSeriesId));
         $this->AddParameter(new Parameter(ParameterNames::CURRENT_SERIES_ID, $currentSeriesId));
+    }
+}
+
+class ClearFutureReservationCreditsCommand extends SqlCommand
+{
+    public function __construct($seriesId, Date $after)
+    {
+        parent::__construct(Queries::CLEAR_FUTURE_RESERVATION_CREDITS);
+        $this->AddParameter(new Parameter(name: ParameterNames::SERIES_ID, value: $seriesId));
+        $this->AddParameter(new Parameter(name: ParameterNames::END_DATE, value: $after->ToDatabase()));
     }
 }
 

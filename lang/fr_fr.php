@@ -238,6 +238,7 @@ class fr_fr extends en_gb
         $strings['PreferenceNoEmail'] = 'Ne me prévenez pas';
         $strings['ReservationCreated'] = 'Votre réservation a été créée avec succès!';
         $strings['ReservationUpdated'] = 'Votre réservation a été mise à jour avec succès !';
+        $strings['ReservationUpdateAllSkipped'] = 'Toutes les occurrences sélectionnées étaient en conflit. Les réservations concernées ont été supprimées.';
         $strings['ReservationRemoved'] = 'Votre réservation a été effacée!';
         $strings['ReservationRequiresApproval'] = 'Une ou plusieurs ressources réservées nécessitent une approbation. Cette réservation est donc mise en attente jusqu\'à ce qu\'elle soit approuvée';
         $strings['YourReferenceNumber'] = 'Votre numéro de référence est le %s';
@@ -650,6 +651,7 @@ class fr_fr extends en_gb
         $strings['ReservationCreatedLog'] = 'Réservation créée. Numéro de référence %s';
         $strings['ReservationUpdatedLog'] = 'Réservation modifiée. Numéro de référence %s';
         $strings['ReservationDeletedLog'] = 'Réservation supprimée. Numéro de référence %s';
+        $strings['ReservationAttachmentChangesIncomplete'] = 'La réservation a été enregistrée, mais certaines modifications des pièces jointes n’ont pas pu être effectuées.';
         $strings['BuyMoreCredits'] = 'Acheter davantage de crédits';
         $strings['Transactions'] = 'Transactions';
         $strings['Cost'] = 'Coût';

@@ -268,6 +268,7 @@ class de_de extends en_gb
         $strings['PreferenceNoEmail'] = 'Mich nicht informieren';
         $strings['ReservationCreated'] = 'Ihre Reservierung wurde erfolgreich angelegt!';
         $strings['ReservationUpdated'] = 'Ihre Reservierung wurde erfolgreich aktualisiert!';
+        $strings['ReservationUpdateAllSkipped'] = 'Alle ausgewählten Termine hatten Konflikte. Die betroffenen Buchungen wurden entfernt.';
         $strings['ReservationRemoved'] = 'Ihre Reservierung wurde erfolgreich gelöscht';
         $strings['ReservationRequiresApproval'] = 'Eine oder mehrere der reservierten Ressourcen erfordern eine Zustimmung vor der Verwendung. Diese Reservierung wird zurückbehalten, bis sie zugelassen ist.';
         $strings['YourReferenceNumber'] = 'Ihre Referenznummer ist %s';
@@ -677,6 +678,7 @@ class de_de extends en_gb
         $strings['ReservationCreatedLog'] = 'Reservierung angelegt. Referenznummer %s';
         $strings['ReservationUpdatedLog'] = 'Reservierung aktualisiert. Referenznummer %s';
         $strings['ReservationDeletedLog'] = 'Reservierung gelöscht. Referenznummer %s';
+        $strings['ReservationAttachmentChangesIncomplete'] = 'Die Reservierung wurde gespeichert, aber einige Änderungen an den Anhängen konnten nicht abgeschlossen werden.';
         $strings['BuyMoreCredits'] = 'Mehr Punkte kaufen';
         $strings['Transactions'] = 'Transaktionen';
         $strings['Cost'] = 'Kosten';

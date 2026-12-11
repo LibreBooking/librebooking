@@ -36,9 +36,14 @@ class Database
         }
     }
 
+    public function IsInTransaction(): bool
+    {
+        return $this->Connection !== null && isset(self::$transactions[$this->Connection]);
+    }
+
     private function DisconnectAfterCommand(): void
     {
-        if (!isset(self::$transactions[$this->Connection])) {
+        if (!$this->IsInTransaction()) {
             $this->Connection->Disconnect();
         }
     }

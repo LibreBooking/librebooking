@@ -38,7 +38,7 @@ class ResourceAvailabilityRule implements IReservationValidationRule
                     $conflict->Reservation->StartDate()
                 );
 
-                $skipped = $reservationSeries->RemoveInstance($conflict->Reservation);
+                $skipped = $reservationSeries->RemoveInstance(reservation: $conflict->Reservation, skippedConflict: true);
 
                 if ($skipped) {
                     $skippedConflicts++;

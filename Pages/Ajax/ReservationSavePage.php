@@ -62,7 +62,7 @@ interface IReservationSavePage extends IReservationSaveResultsView, IRepeatOptio
     public function GetInvitees();
 
     /**
-     * @param string $referenceNumber
+     * @param string|null $referenceNumber
      */
     public function SetReferenceNumber($referenceNumber);
 
@@ -201,7 +201,7 @@ class ReservationSavePage extends SecurePage implements IReservationSavePage
 
     public function SetWarnings($warnings)
     {
-        // set warnings variable
+        $this->Set(var: 'Warnings', value: $warnings);
     }
 
     public function GetReservationAction()

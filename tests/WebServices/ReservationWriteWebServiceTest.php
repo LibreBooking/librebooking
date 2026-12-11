@@ -80,6 +80,40 @@ class ReservationWriteWebServiceTest extends TestBase
         $this->assertEquals(RestResponse::OK_CODE, $this->server->_LastResponseCode);
     }
 
+    public function testRemovalOnlyUpdateReturnsSuccessWithoutABookingLink(): void
+    {
+        $request = new ReservationRequest();
+        $request->resourceId = 1;
+        $request->startDateTime = '2099-04-05 13:00:00';
+        $request->endDateTime = '2099-04-05 14:00:00';
+        $this->server->SetRequest($request);
+        $this->server->SetQueryString(key: WebServiceQueryStringKeys::UPDATE_SCOPE, value: SeriesUpdateScope::FutureInstances);
+
+        $factory = $this->createMock(IReservationPresenterFactory::class);
+        $factory->method('Update')->willReturnCallback(function (IReservationUpdatePage $page) {
+            $presenter = $this->createMock(IReservationUpdatePresenter::class);
+            $presenter->method('BuildReservation')->willReturn(new ExistingReservationSeries());
+            $presenter->expects($this->once())->method('HandleReservation')->willReturnCallback(function () use ($page): void {
+                $page->SetSaveSuccessfulMessage(true);
+                $page->SetReferenceNumber(null);
+                $page->SetRequiresApproval(false);
+            });
+            return $presenter;
+        });
+
+        $service = new ReservationWriteWebService(
+            server: $this->server,
+            controller: new ReservationSaveController($factory)
+        );
+        $service->Update('test-reference');
+
+        $this->assertSame(RestResponse::OK_CODE, $this->server->_LastResponseCode);
+        $this->assertInstanceOf(ReservationUpdatedResponse::class, $this->server->_LastResponse);
+        $this->assertStringContainsString('conflicted and were removed', $this->server->_LastResponse->message);
+        $this->assertNull($this->server->_LastResponse->referenceNumber);
+        $this->assertSame([], $this->server->_LastResponse->links);
+    }
+
     public function testApprovesExistingReservation()
     {
         $reservationRequest = $this->GetReservationRequest();

@@ -184,11 +184,11 @@ class FakeReservationRepository implements IReservationRepository
      * Update an existing reservation
      *
      * @param ExistingReservationSeries $reservationSeries
-     * @return void
+     * @return list<ExistingReservationSeries>
      */
     public function Update(ExistingReservationSeries $reservationSeries)
     {
-        // TODO: Implement Update() method.
+        return [];
     }
 
     /**
