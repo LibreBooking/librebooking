@@ -312,10 +312,20 @@ BREAKING CHANGE: Direct web migration from phpScheduleIt 1.2 is no
 longer supported.
 ```
 
-### Pull Requests practices
+### Pull request commit history
 
-* When merging, make sure git linear history is preserved. Maintainer should
-  select a merge option (`Rebase and merge` or `Squash and merge`) based on which
-  option will fit the best to the git linear history.
-* PR topic should follow the same guidelines as the header of the Git Commit
-  Message
+Keep the commit history of each pull request linear and use one commit per
+logical change. Use separate commits for concerns that can be reviewed
+independently. Keep a behavior change and its regression tests together. Each
+commit should leave the project in a working state and follow the
+[commit message guidelines](#commit-message-guidelines). The PR title should
+follow the same guidelines as a commit message header.
+
+Before pushing a correction or a change made in response to review, fold it
+into the commit that introduced the change. Use `git commit --amend` to update
+the latest commit. To update an earlier commit, use `git rebase -i`, mark the
+commit as `edit`, amend it, and resume with `git rebase --continue`. After
+rewriting a published PR branch, push with `git push --force-with-lease`.
+
+Use **Rebase and merge** to preserve distinct commits. Use **Squash and merge**
+when the PR represents a single logical change.
