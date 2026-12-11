@@ -16,6 +16,13 @@ Working on the project
   pull requested to the ``main`` branch, where they will end up in a
   future release.
 
+Keep pull request history linear, with separate commits for changes that can
+be reviewed independently. Amend the relevant commit before pushing
+corrections or changes made in response to review. See the
+`contributor guide
+<https://github.com/LibreBooking/librebooking/blob/main/CONTRIBUTING.md#pull-request-commit-history>`__
+for the full commit workflow.
+
 Design philosophy
 -----------------
 

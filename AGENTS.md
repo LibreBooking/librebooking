@@ -468,8 +468,17 @@ Assisted-by: Claude:claude-sonnet-4-6
 ### Pull Request Guidelines
 
 1. **Target branch**: PRs should target `main`
-2. **No merge commits**: PRs must not contain merge commits (use rebase)
-3. **Linear history**: Maintainers will use "Rebase and merge" or "Squash and merge"
+2. **PR commit history**. Keep the branch linear with one commit per logical
+   change. Keep regression tests with the behavior they cover and use separate
+   commits for concerns that can be reviewed independently. Before pushing a
+   correction or addressing review feedback, amend the commit that introduced
+   the change. Use an interactive rebase to amend an earlier commit.
+   When reviewing a pull request, inspect the individual commits. If a commit
+   only corrects a change introduced earlier in the same PR, identify both
+   commits and ask the author to fold the correction into the earlier commit.
+3. **Merge method**. Use "Rebase and merge" to preserve distinct commits or
+   "Squash and merge" when the PR represents a single logical change. See
+   [Pull request commit history](CONTRIBUTING.md#pull-request-commit-history).
 4. **PR title**: Follow commit message header format
    - The back-tick rule for literal code text in commit messages also applies
      to the PR title and description
