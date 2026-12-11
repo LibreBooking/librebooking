@@ -391,6 +391,7 @@ class es extends en_gb
         $strings['Top20UsersTimeBooked'] = 'Top 20 - Tiempo reservado';
         $strings['Top20UsersReservationCount'] = 'Top 20 - Número de reservas';
         $strings['ConfigurationUpdated'] = 'Se actualizó el fichero de configuración';
+        $strings['ConfigSettingRequires'] = 'Solo se usa cuando';
         $strings['ConfigurationUiNotEnabled'] = 'No se puede acceder a esta página porque $conf[\'settings\'][\'pages\'][\'enable.configuration\'] está configurado a Falso.';
         $strings['ConfigurationFileNotWritable'] = 'El fichero de configuración no es editable. Por favor compruebe los permisos de este fichero e inténtelo de nuevo.';
         $strings['ConfigurationEnvWarning'] = 'Algunos valores de configuración están siendo anulados por sus variables de entorno o archivo <code>.env</code>. Es posible que solo pueda realizar cambios si elimina las variables de entorno correspondientes.';
@@ -851,6 +852,10 @@ class es extends en_gb
         $strings['RecurringWithoutTerminationRule'] = 'Se requiere una fecha de finalización para los bloqueos recurrentes.';
         $strings['StartIsInPast'] = 'La fecha inicial no puede ser pasada';
         $strings['EmailDisabled'] = 'El administrador ha desactivado las notificaciones por correo';
+        $strings['EmailNotConfiguredWarning'] = 'El correo electrónico está activado pero no hay ningún servidor de correo configurado, por lo que no se puede enviar ningún mensaje. Configure SMTP o desactive el correo electrónico.';
+        $strings['EmailActivationWithoutEmailWarning'] = 'El correo electrónico está desactivado, pero las cuentas nuevas deben activarse por correo. Los usuarios nuevos quedan pendientes hasta que un administrador los active. Active el correo electrónico o deje de exigir la activación por correo.';
+        $strings['PasswordResetWithoutEmailWarning'] = 'El correo electrónico está desactivado, pero se permite restablecer la contraseña, por lo que el correo de restablecimiento nunca se envía. Active el correo electrónico o desactive el restablecimiento de contraseña.';
+        $strings['EmailSettingsLink'] = 'Configuración del correo electrónico';
         $strings['ValidLayoutRequired'] = 'Se deben proporcionar intervalos de tiempo para las 24 horas del día comenzando y terminando a las 12:00 AM.';
         $strings['CustomAttributeErrors'] = 'Hay problemas con los atributos adicionales que proporcionaste:';
         $strings['CustomAttributeRequired'] = '%s es un campo requerido.';

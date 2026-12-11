@@ -391,6 +391,7 @@ class fr_fr extends en_gb
         $strings['Top20UsersTimeBooked'] = 'Top 20 des utilisateurs - Durée des réservations';
         $strings['Top20UsersReservationCount'] = 'Top 20 des utilisateurs - Nombre de réservations';
         $strings['ConfigurationUpdated'] = 'Le fichier de configuration a été mis à jour';
+        $strings['ConfigSettingRequires'] = 'Utilisé seulement si';
         $strings['ConfigurationUiNotEnabled'] = 'Cette page est inaccessible car $conf[\'settings\'][\'pages\'][\'enable.configuration\'] est égal à false ou manquant.';
         $strings['ConfigurationFileNotWritable'] = 'Le fichier de configuration n\'est pas accessible en écriture. Veuillez vérifier les permissions de ce fichier et essayez à nouveau.';
         $strings['ConfigurationEnvWarning'] = 'Certaines valeurs de configuration sont remplacées par vos variables d\'environnement ou le fichier <code>.env</code>. Il se peut que des modifications ne soient possibles que si vous supprimez les variables d\'environnement correspondantes.';
@@ -852,6 +853,10 @@ class fr_fr extends en_gb
         $strings['RecurringWithoutTerminationRule'] = 'Une date de fin est requise pour les blocages récurrents.';
         $strings['StartIsInPast'] = 'La date de départ ne peut être passée';
         $strings['EmailDisabled'] = 'L\'administrateur a désactivé les notifications par email.';
+        $strings['EmailNotConfiguredWarning'] = 'L\'envoi d\'emails est activé mais aucun serveur de messagerie n\'est configuré, aucun email ne peut donc être envoyé. Configurez SMTP ou désactivez l\'envoi d\'emails.';
+        $strings['EmailActivationWithoutEmailWarning'] = 'L\'envoi d\'emails est désactivé, mais les nouveaux comptes doivent être activés par email. Les nouveaux utilisateurs restent en attente jusqu\'à ce qu\'un administrateur les active. Activez l\'envoi d\'emails ou n\'exigez plus l\'activation par email.';
+        $strings['PasswordResetWithoutEmailWarning'] = 'L\'envoi d\'emails est désactivé, mais la réinitialisation du mot de passe est autorisée, donc l\'email de réinitialisation n\'est jamais envoyé. Activez l\'envoi d\'emails ou désactivez la réinitialisation du mot de passe.';
+        $strings['EmailSettingsLink'] = 'Paramètres des emails';
         $strings['ValidLayoutRequired'] = 'Les créneaux doivent couvrir 24 heures (de minuit à minuit).';
         $strings['CustomAttributeErrors'] = 'Il y a un problème avec l\'attribut supplémentaire que vous avez ajouté :';
         $strings['CustomAttributeRequired'] = '%s est un champ obligatoire';

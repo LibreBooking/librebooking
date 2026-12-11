@@ -152,6 +152,17 @@ class ManageConfigurationPresenter extends ActionPresenter
         $isPrivate = call_user_func([$this->configKeyClass, 'isPrivate'], $meta) ?? false;
         $hasEnv = call_user_func([$this->configKeyClass, 'hasEnv'], $meta) ?? false;
 
+        // An environment variable overrides the file, so show the value in
+        // effect. Not for private settings: the page must not carry a secret
+        // that is only in the environment.
+        if ($hasEnv && !$isPrivate) {
+            $value = call_user_func([$this->configKeyClass, 'envValue'], $meta);
+            $converter = ConfigurationFile::DefaultConverter(config: $meta);
+            if ($converter !== null) {
+                $value = $converter->Convert($value);
+            }
+        }
+
         // Use the key without section prefix for display
         $displayKey = $section ? str_replace("$section.", '', $key) : $key;
 
@@ -165,7 +176,9 @@ class ManageConfigurationPresenter extends ActionPresenter
             Description: $meta->description ?? '',
             IsPrivate: $isPrivate,
             hasEnv: $hasEnv,
-            AllowCustom: $meta->allowCustom
+            AllowCustom: $meta->allowCustom,
+            FullKey: $meta->key,
+            Requires: $this->DescribeRequirements(meta: $meta),
         );
 
         if ($section) {
@@ -280,6 +293,31 @@ class ManageConfigurationPresenter extends ActionPresenter
         }
 
         return $mergedSettings;
+    }
+
+    /**
+     * The requirements of a setting and, following the chain, those of its
+     * requirements, the closest first: SMTP username needs SMTP
+     * authentication, which needs the smtp mailer, which needs email.
+     *
+     * @return list<array{key: string, value: bool|string, label: string}>
+     */
+    private function DescribeRequirements(ConfigKey $meta): array
+    {
+        $requirements = [];
+        $pending = $meta->requires;
+        while ($pending !== []) {
+            $key = array_key_first($pending);
+            $value = array_shift($pending);
+            if (isset($requirements[$key])) {
+                continue;
+            }
+            $required = call_user_func([$this->configKeyClass, 'findByKey'], $key);
+            $requirements[$key] = ['key' => $key, 'value' => $value, 'label' => $required->label ?? $key];
+            $pending += $required->requires ?? [];
+        }
+
+        return array_values($requirements);
     }
 
     private function ShouldBeSkipped(string $key, ?ConfigKey $meta): bool
@@ -458,6 +496,14 @@ class ConfigSetting
         public bool $IsPrivate = false,
         public bool $hasEnv = false,
         public bool $AllowCustom = false,
+        /**
+         * The key as defined in the ConfigKeys class, used to match
+         * requirements. Plugin keys may share it across sections; no plugin
+         * key declares requirements.
+         */
+        public string $FullKey = '',
+        /** @var list<array{key: string, value: bool|string, label: string}> */
+        public array $Requires = [],
     ) {
         $this->Key = trim($Key);
         $this->Section = trim($Section ?? '');

@@ -633,6 +633,47 @@ class PageTest extends TestBase
         $this->assertSame('renderer', $page->ReadVar(name: 'AssignedToTheRenderer'));
     }
 
+    /**
+     * @param list<string> $expected
+     */
+    #[DataProvider('emailConfigWarningKeysProvider')]
+    public function testOnlyAdministratorsAreToldEmailIsNotWorking(bool $isAdmin, string $smtpHost, array $expected): void
+    {
+        $this->fakeServer->SetUserSession(new FakeUserSession(isAdmin: $isAdmin));
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::EMAIL_ENABLED, value: true);
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::PHPMAILER_MAILER, value: 'smtp');
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::PHPMAILER_SMTP_HOST, value: $smtpHost);
+        $page = new class () extends Page {
+            public function __construct()
+            {
+                parent::__construct();
+            }
+
+            public function PageLoad()
+            {
+            }
+
+            public function Renderer(): TemplateRenderer
+            {
+                return $this->renderer;
+            }
+        };
+
+        $this->assertSame($expected, $page->Renderer()->getTemplateVars(name: 'EmailConfigWarningKeys'));
+    }
+
+    /**
+     * @return array<string, array{bool, string, list<string>}>
+     */
+    public static function emailConfigWarningKeysProvider(): array
+    {
+        return [
+            'administrator, no mail server' => [true, '', ['EmailNotConfiguredWarning']],
+            'administrator, email working' => [true, 'smtp.example.com', []],
+            'user, no mail server' => [false, '', []],
+        ];
+    }
+
     public function testTheRendererAndThePageShareValidators(): void
     {
         $page = new class () extends Page {

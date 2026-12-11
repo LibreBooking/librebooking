@@ -423,6 +423,7 @@ class en_us extends Language
         $strings['Top20UsersTimeBooked'] = 'Top 20 Users - Time Booked';
         $strings['Top20UsersReservationCount'] = 'Top 20 Users - Reservation Count';
         $strings['ConfigurationUpdated'] = 'The configuration file was updated';
+        $strings['ConfigSettingRequires'] = 'Only used when';
         $strings['ConfigurationUiNotEnabled'] = 'This page cannot be accessed because $conf[\'settings\'][\'pages\'][\'enable.configuration\'] is set to false or missing.';
         $strings['ConfigurationFileNotWritable'] = 'The config file is not writable. Please check the permissions of this file and try again.';
         $strings['ConfigurationEnvWarning'] = 'Some configuration values are being overridden by your environment variables or <code>.env</code> file. Changes may only be possible if you remove the corresponding environment variables.';
@@ -886,6 +887,10 @@ class en_us extends Language
         $strings['RecurringWithoutTerminationRule'] = 'A termination date is required for recurring blackouts.';
         $strings['StartIsInPast'] = 'The start date and time cannot be in the past.';
         $strings['EmailDisabled'] = 'The administrator has disabled email notifications.';
+        $strings['EmailNotConfiguredWarning'] = 'Email is turned on but no mail server is configured, so no emails can be sent. Configure SMTP or turn email off.';
+        $strings['EmailActivationWithoutEmailWarning'] = 'Email is turned off, but new accounts must be activated by email. New users stay pending until an administrator activates them. Turn email on or stop requiring email activation.';
+        $strings['PasswordResetWithoutEmailWarning'] = 'Email is turned off, but password reset is allowed, so the reset email is never sent. Turn email on or disable password reset.';
+        $strings['EmailSettingsLink'] = 'Email settings';
         $strings['ValidLayoutRequired'] = 'Slots must be provided for all 24 hours of the day beginning and ending at 00:00.';
         $strings['CustomAttributeErrors'] = 'There are problems with the additional attributes you provided:';
         $strings['CustomAttributeRequired'] = '%s is a required field.';

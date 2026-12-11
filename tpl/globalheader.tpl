@@ -126,6 +126,17 @@
         </div>
     {/if}
 
+    {if !empty($EmailConfigWarningKeys)}
+        <div id="email-config-warning" class="alert alert-warning text-center m-2" role="alert">
+            {foreach from=$EmailConfigWarningKeys item=warningKey}
+                <div>{translate key=$warningKey}</div>
+            {/foreach}
+            {if $EnableConfigurationPage}
+                <a href="{$Path}admin/manage_configuration.php" class="alert-link fw-bold">{translate key="EmailSettingsLink"}</a>
+            {/if}
+        </div>
+    {/if}
+
     {if !empty($IsImpersonating)}
         <div class="alert alert-warning text-center m-2" role="alert" id="impersonation-banner">
             {$ImpersonationBannerText}

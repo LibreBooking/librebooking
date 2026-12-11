@@ -389,6 +389,7 @@ class it_it extends en_gb
         $strings['Top20UsersTimeBooked'] = 'Top 20 utenti - orario prenotazioni';
         $strings['Top20UsersReservationCount'] = 'Top 20 utenti - conteggio prenotazioni';
         $strings['ConfigurationUpdated'] = 'Il file di configurazione è stato aggiornato';
+        $strings['ConfigSettingRequires'] = 'Usato solo quando';
         $strings['ConfigurationUiNotEnabled'] = 'Questa pagina non può essere acceduta perché $conf[\'settings\'][\'pages\'][\'enable.configuration\'] è impostata a falso oppure è mancante.';
         $strings['ConfigurationFileNotWritable'] = 'Il file di configurazione non è scrivibile. Verifica i permessi del file e riprova.';
         $strings['ConfigurationUpdateHelp'] = 'Vedi la sezione Configurazione del <a target=_blank href=%s>Manuale</a> per ulteriori dettagli su queste impostazioni.';
@@ -820,6 +821,10 @@ class it_it extends en_gb
         $strings['RecurringWithoutTerminationRule'] = 'È richiesta una data di termine per i blocchi ricorrenti.';
         $strings['StartIsInPast'] = 'La data di inizio non può essere nel passato';
         $strings['EmailDisabled'] = 'L\'amministratore ha disabilitato le notifiche via email';
+        $strings['EmailNotConfiguredWarning'] = 'L\'email è attivata ma non è configurato alcun server di posta, quindi non è possibile inviare email. Configura SMTP o disattiva l\'email.';
+        $strings['EmailActivationWithoutEmailWarning'] = 'L\'email è disattivata, ma i nuovi account devono essere attivati via email. I nuovi utenti restano in attesa finché un amministratore non li attiva. Attiva l\'email o non richiedere più l\'attivazione via email.';
+        $strings['PasswordResetWithoutEmailWarning'] = 'L\'email è disattivata, ma il ripristino della password è consentito, quindi l\'email di ripristino non viene mai inviata. Attiva l\'email o disattiva il ripristino della password.';
+        $strings['EmailSettingsLink'] = 'Impostazioni email';
         $strings['ValidLayoutRequired'] = 'L\'insieme delle fasce orarie deve coprire tutte le 24 ore del giorno iniziando e finendo alle 00:00.';
         $strings['CustomAttributeErrors'] = 'C\'è un problema con gli attributi aggiuntivi:';
         $strings['CustomAttributeRequired'] = '%s è un campo obbligatorio';

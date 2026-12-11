@@ -422,6 +422,7 @@ class de_de extends en_gb
         $strings['Top20UsersTimeBooked'] = 'Top 20 Benutzer - Gebuchte Zeit';
         $strings['Top20UsersReservationCount'] = 'Top 20 Benutzer - Reservierungszähler';
         $strings['ConfigurationUpdated'] = 'Konfigurationsdatei wurde upgedated';
+        $strings['ConfigSettingRequires'] = 'Nur wirksam, wenn';
         $strings['ConfigurationUiNotEnabled'] = 'Auf diese Seite kann nicht zugegriffen werden, da $conf[\'settings\'][\'pages\'][\'enable.configuration\'] auf false gesetzt wurde oder fehlt.';
         $strings['ConfigurationFileNotWritable'] = 'Die Konfigurationsdatei ist nicht beschreibbar. Bitte überprüfen Sie die Berechtigungen dieser Datei und versuchen Sie es erneut.';
         $strings['ConfigurationEnvWarning'] = 'Einige Konfigurationswerte werden durch Ihre Umgebungsvariablen oder die <code>.env</code>-Datei überschrieben. Änderungen an dieser Stelle werden erst möglich, wenn Sie die entsprechenden Umgebungsvariablen entfernt haben.';
@@ -866,6 +867,10 @@ class de_de extends en_gb
         $strings['RecurringWithoutTerminationRule'] = 'Ein Enddatum ist für wiederkehrende Blockierungen erforderlich.';
         $strings['StartIsInPast'] = 'Der Startzeitpunkt darf nicht in der Vergangenheit liegen';
         $strings['EmailDisabled'] = 'E-Mail-Benachrichtigungen wurden vom Administrator deaktiviert';
+        $strings['EmailNotConfiguredWarning'] = 'E-Mail ist eingeschaltet, aber es ist kein Mailserver konfiguriert, daher können keine E-Mails gesendet werden. Konfigurieren Sie SMTP oder schalten Sie E-Mail aus.';
+        $strings['EmailActivationWithoutEmailWarning'] = 'E-Mail ist ausgeschaltet, aber neue Konten müssen per E-Mail aktiviert werden. Neue Benutzer bleiben ausstehend, bis ein Administrator sie aktiviert. Schalten Sie E-Mail ein oder verlangen Sie keine Aktivierung per E-Mail mehr.';
+        $strings['PasswordResetWithoutEmailWarning'] = 'E-Mail ist ausgeschaltet, aber das Zurücksetzen des Passworts ist erlaubt, daher wird die E-Mail zum Zurücksetzen nie gesendet. Schalten Sie E-Mail ein oder deaktivieren Sie das Zurücksetzen des Passworts.';
+        $strings['EmailSettingsLink'] = 'E-Mail-Einstellungen';
         $strings['ValidLayoutRequired'] = 'Zeitfenster müssen für alle 24 Stunden eines Tages vorgegeben werden, von und bis 0 Uhr.';
         $strings['CustomAttributeErrors'] = 'Es gibt Probleme mit den von Ihnen hinzugefügten Attributen:';
         $strings['CustomAttributeRequired'] = '%s ist ein Pflichtfeld';
