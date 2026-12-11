@@ -1,5 +1,7 @@
 <?php
 
+use LibreBooking\Domain\Reservation\InsufficientCreditsException;
+
 require_once(ROOT_DIR . 'lib/Config/namespace.php');
 require_once(ROOT_DIR . 'lib/Server/namespace.php');
 require_once(ROOT_DIR . 'lib/Common/namespace.php');
@@ -89,6 +91,10 @@ class ReservationHandler implements IReservationHandler
         if ($validationResult->CanBeSaved()) {
             try {
                 $this->persistenceService->Persist($reservationSeries);
+            } catch (InsufficientCreditsException $exception) {
+                $view->SetSaveSuccessfulMessage(false);
+                $view->SetErrors([$exception->getMessage()]);
+                return false;
             } catch (Exception $ex) {
                 Log::Error('Error saving reservation: %s', $ex);
                 throw($ex);

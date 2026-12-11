@@ -5,6 +5,8 @@ require_once(ROOT_DIR . 'Domain/Values/FullName.php');
 
 class Reservation
 {
+    public const int CREDIT_PRECISION = 2;
+
     /**
      * @var string
      */
@@ -687,9 +689,9 @@ class Reservation
         return $this->reservationDatesChanged || empty($this->reservationId);
     }
 
-    public function GetCreditsRequired()
+    public function GetCreditsRequired(?Date $asOf = null)
     {
-        if ($this->EndDate()->GreaterThan(Date::Now())) {
+        if ($this->EndDate()->GreaterThan($asOf ?? Date::Now())) {
             return $this->creditsRequired;
         }
         return 0;
@@ -701,15 +703,17 @@ class Reservation
     }
 
     private $creditsConsumed;
+    private ?Date $savedCreditEnd = null;
 
     public function WithCreditsConsumed($credits)
     {
         $this->creditsConsumed = $credits;
+        $this->savedCreditEnd = $credits === null ? null : $this->EndDate();
     }
 
     public function GetCreditsConsumed()
     {
-        if ($this->EndDate()->GreaterThan(Date::Now())) {
+        if (($this->savedCreditEnd ?? $this->EndDate())->GreaterThan(Date::Now())) {
             return $this->GetStoredCreditsConsumed();
         }
         return 0;

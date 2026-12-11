@@ -60,7 +60,7 @@ class Queries
         'INSERT IGNORE INTO `group_roles` (`group_id`, `role_id`) VALUES (@groupid, @roleid)';
 
     public const LOCK_CREDIT_OWNERS =
-        'SELECT `user_id` FROM `users` WHERE `user_id` IN (@userid) ORDER BY `user_id` FOR UPDATE';
+        'SELECT `user_id`, `credit_count` FROM `users` WHERE `user_id` IN (@userid) ORDER BY `user_id` FOR UPDATE';
 
     public const ADJUST_USER_CREDITS =
         'INSERT INTO `credit_log` (`user_id`, `original_credit_count`, `credit_count`, `credit_note`, `date_created`)

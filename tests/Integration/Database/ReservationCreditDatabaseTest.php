@@ -192,6 +192,204 @@ class ReservationCreditDatabaseTest extends DatabaseTestCase
         $this->assertBalance(owner: $this->owner, balance: 8.0, adjustments: 2);
     }
 
+    public function testMovingAnEndedOccurrenceChargesItWhenALaterOccurrenceIsSkipped(): void
+    {
+        [$first, $second, $third] = $this->bookWeekly();
+        $other = $this->createUser();
+        $movedSecond = '2099-03-10';
+        $movedThird = '2099-03-17';
+        $this->book(owner: $other, duration: $this->slot(day: $movedThird, hour: 17), repeat: new RepeatNone());
+        Date::_SetNow(Date::Parse(dateString: $movedSecond, timezone: self::TIMEZONE));
+        $this->owner->IsAdmin = true;
+
+        $edit = $this->edit(reference: $second, scope: SeriesUpdateScope::FutureInstances, hour: 17, day: $movedSecond);
+        $this->assertTrue($this->handler->Handle(reservationSeries: $edit, view: $this->skipConflicts()));
+
+        $this->assertSlot(reference: $first, slot: $this->slot(day: self::FIRST, hour: 16), credits: 0);
+        $this->assertSlot(reference: $second, slot: $this->slot(day: $movedSecond, hour: 17));
+        $this->assertNull($this->reservations->LoadByReferenceNumber($third));
+        $this->assertBalance(owner: $this->owner, balance: 7.0, adjustments: 3);
+    }
+
+    public function testStaleCreditReductionWithoutRemovalsCannotRefundASkippedOccurrence(): void
+    {
+        $this->resource->SetCreditsPerSlot(2);
+        [$first, $second, $third] = $this->bookWeekly();
+        $other = $this->createUser();
+        $this->book(owner: $other, duration: $this->slot(day: self::THIRD, hour: 17), repeat: new RepeatNone());
+        $this->resource->SetCreditsPerSlot(1);
+        $stale = $this->edit(reference: $first, scope: SeriesUpdateScope::FullSeries, hour: 18, day: self::FIRST);
+        $this->resource->SetCreditsPerSlot(2);
+        $edit = $this->edit(reference: $second, scope: SeriesUpdateScope::FutureInstances, hour: 17);
+        $this->assertTrue($this->handler->Handle(reservationSeries: $edit, view: $this->skipConflicts()));
+        $this->assertBalance(owner: $this->owner, balance: 6.0, adjustments: 2);
+
+        $save = $this->createStub(IReservationSaveResultsView::class);
+        $save->method('GetRetryParameters')->willReturn([]);
+        $this->assertStaleEditRejected(edit: $stale, retry: $save, balance: 6.0);
+        $this->assertSlot(reference: $first, slot: $this->slot(day: self::FIRST, hour: 16), credits: 2);
+        $this->assertSlot(reference: $second, slot: $this->slot(day: self::SECOND, hour: 17), credits: 2);
+        $this->assertNull($this->reservations->LoadByReferenceNumber($third));
+    }
+
+    public function testCreditOnlyEditPersistsTheNewRefundAmount(): void
+    {
+        $this->resource->SetCreditsPerSlot(2);
+        [$first, $second, $third] = $this->bookWeekly();
+        $this->resource->SetCreditsPerSlot(1);
+        $edit = $this->edit(reference: $second, scope: SeriesUpdateScope::FullSeries, hour: 16);
+        $this->reservations->Update($edit);
+        $this->assertBalance(owner: $this->owner, balance: 7.0, adjustments: 2);
+        $this->assertSlot(reference: $first, slot: $this->slot(day: self::FIRST, hour: 16));
+        $this->assertSlot(reference: $second, slot: $this->slot(day: self::SECOND, hour: 16));
+        $this->assertSlot(reference: $third, slot: $this->slot(day: self::THIRD, hour: 16));
+
+        $delete = $this->reservations->LoadByReferenceNumber($second);
+        $delete->ApplyChangesTo(SeriesUpdateScope::FullSeries);
+        $delete->Delete($this->owner);
+        $this->reservations->Delete($delete);
+        $this->assertBalance(owner: $this->owner, balance: 10.0, adjustments: 3);
+    }
+
+    public function testRepricingDoesNotHideAConflictWithTheRetainedBooking(): void
+    {
+        $duration = DateRange::Create(
+            beginString: self::FIRST . ' 16:00',
+            endString: '2099-03-03 17:00',
+            timezoneString: self::TIMEZONE
+        );
+        $booked = $this->book(owner: $this->owner, duration: $duration, repeat: new RepeatNone());
+        $reference = $booked->CurrentInstance()->ReferenceNumber();
+        $this->resource->SetCreditsPerSlot(2);
+        $edit = $this->reservations->LoadByReferenceNumber($reference);
+        $edit->ApplyChangesTo(SeriesUpdateScope::FullSeries);
+        $edit->Update(
+            userId: $this->owner->UserId,
+            resource: $this->resource,
+            title: $edit->Title(),
+            description: $edit->Description(),
+            updatedBy: $this->owner
+        );
+        $edit->Repeats(new RepeatDaily(interval: 1, terminationDate: $duration->GetEnd()));
+        $edit->CalculateCredits($this->layout);
+
+        $view = $this->createStub(IReservationSaveResultsView::class);
+        $view->method('GetRetryParameters')->willReturn([]);
+        $this->assertFalse($this->handler->Handle(reservationSeries: $edit, view: $view));
+        $this->assertSlot(reference: $reference, slot: $duration, credits: 2);
+        $this->assertBalance(owner: $this->owner, balance: 8.0, adjustments: 1);
+    }
+
+    public function testRepricedSeriesCanAddANewOccurrenceWithAParticipant(): void
+    {
+        $booked = $this->book(owner: $this->owner, duration: $this->slot(day: self::SECOND, hour: 16), repeat: new RepeatNone());
+        $participant = $this->createUser();
+        $reference = $booked->CurrentInstance()->ReferenceNumber();
+        $nextDay = '2099-03-10';
+        $this->resource->SetCreditsPerSlot(2);
+        $edit = $this->edit(reference: $reference, scope: SeriesUpdateScope::FullSeries, hour: 16);
+        $edit->Repeats(new RepeatDaily(interval: 1, terminationDate: Date::Parse(dateString: $nextDay, timezone: self::TIMEZONE)));
+        $edit->ChangeParticipants([$participant->UserId]);
+        $edit->CalculateCredits($this->layout);
+        [, $newInstance] = array_values($edit->SortedInstances());
+
+        $this->reservations->Update($edit);
+
+        $newReference = $newInstance->ReferenceNumber();
+        $this->assertSlot(reference: $reference, slot: $this->slot(day: self::SECOND, hour: 16), credits: 2);
+        $this->assertSlot(reference: $newReference, slot: $this->slot(day: $nextDay, hour: 16), credits: 2);
+        $saved = $this->reservations->LoadByReferenceNumber($newReference);
+        $this->assertEquals([$participant->UserId], $saved->CurrentInstance()->Participants());
+        $this->assertBalance(owner: $this->owner, balance: 6.0, adjustments: 2);
+    }
+
+    public function testCreditOnlyEditStillChargesAnOccurrenceThatStartsDuringTheLockWait(): void
+    {
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::RESERVATION_START_TIME_CONSTRAINT, value: ReservationStartTimeConstraint::FUTURE);
+        [, $second, $third] = $this->bookWeekly();
+        Date::_SetNow(Date::Parse(dateString: self::SECOND . ' 15:59:59', timezone: self::TIMEZONE));
+        $this->resource->SetCreditsPerSlot(2);
+        $edit = $this->edit(reference: $second, scope: SeriesUpdateScope::FullSeries, hour: 16);
+        $start = $this->slot(day: self::SECOND, hour: 16)->GetBegin();
+
+        ServiceLocator::SetDatabase($this->databaseAdvancingClockOnOwnerLock($start->AddMinutes(1)));
+        try {
+            $this->reservations->Update($edit);
+        } finally {
+            ServiceLocator::SetDatabase($this->database);
+        }
+
+        $this->assertSlot(reference: $second, slot: $this->slot(day: self::SECOND, hour: 16), credits: 2);
+        $this->assertSlot(reference: $third, slot: $this->slot(day: self::THIRD, hour: 16), credits: 2);
+        $this->assertBalance(owner: $this->owner, balance: 5.0, adjustments: 2);
+    }
+
+    public function testUnchangedBookingEndingDuringTheWriteKeepsItsCharge(): void
+    {
+        [, $second, $third] = $this->bookWeekly();
+        $end = $this->slot(day: self::SECOND, hour: 16)->GetEnd();
+        Date::_SetNow(Date::Parse(dateString: self::SECOND . ' 16:59:59', timezone: self::TIMEZONE));
+        $edit = $this->edit(reference: $second, scope: SeriesUpdateScope::FutureInstances, hour: 16);
+        $database = new class (connection: $this->database->Connection, end: $end) extends Database {
+            public function __construct(IDbConnection $connection, private readonly Date $end)
+            {
+                parent::__construct($connection);
+            }
+
+            public function ExecuteInsert(ISqlCommand $command)
+            {
+                $id = parent::ExecuteInsert($command);
+                if ($command instanceof AddReservationSeriesCommand) {
+                    Date::_SetNow($this->end);
+                }
+                return $id;
+            }
+        };
+        ServiceLocator::SetDatabase($database);
+        try {
+            $this->reservations->Update($edit);
+        } finally {
+            ServiceLocator::SetDatabase($this->database);
+        }
+
+        $this->assertEquals(1, $this->reservations->LoadByReferenceNumber($second)->CurrentInstance()->GetStoredCreditsConsumed());
+        $this->assertSlot(reference: $third, slot: $this->slot(day: self::THIRD, hour: 16));
+        $this->assertBalance(owner: $this->owner, balance: 7.0, adjustments: 1);
+    }
+
+    /** @return array<string, array{bool}> */
+    public static function expiryBeforeSave(): array
+    {
+        return ['before validation' => [false], 'during the lock wait' => [true]];
+    }
+
+    #[DataProvider('expiryBeforeSave')]
+    public function testCannotReuseSpentCreditsWhenMovingABooking(bool $duringLockWait): void
+    {
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::RESERVATION_START_TIME_CONSTRAINT, value: ReservationStartTimeConstraint::NONE);
+        $booked = $this->book(owner: $this->owner, duration: $this->slot(day: self::SECOND, hour: 16), repeat: new RepeatNone());
+        $reference = $booked->CurrentInstance()->ReferenceNumber();
+        $this->database->Execute(new AdjustUserCreditsCommand(userId: $this->owner->UserId, creditsToDeduct: 9, note: 'Spend remaining credits'));
+        $end = $this->slot(day: self::SECOND, hour: 16)->GetEnd();
+        $now = $duringLockWait ? Date::Parse(dateString: self::SECOND . ' 16:59:59', timezone: self::TIMEZONE) : $end;
+        Date::_SetNow($now);
+        $edit = $this->edit(reference: $reference, scope: SeriesUpdateScope::ThisInstance, hour: 16, day: self::THIRD);
+        $view = $this->createMock(IReservationSaveResultsView::class);
+        $view->expects($this->once())->method('SetErrors')->with($this->callback(
+            static fn (array $errors): bool => str_contains(haystack: $errors[0], needle: 'CreditsRule')
+        ));
+        if ($duringLockWait) {
+            ServiceLocator::SetDatabase($this->databaseAdvancingClockOnOwnerLock($end));
+        }
+        try {
+            $this->assertFalse($this->handler->Handle(reservationSeries: $edit, view: $view));
+        } finally {
+            ServiceLocator::SetDatabase($this->database);
+        }
+        $this->assertSlot(reference: $reference, slot: $this->slot(day: self::SECOND, hour: 16), credits: 0);
+        $this->assertBalance(owner: $this->owner, balance: 0.0, adjustments: 2);
+    }
+
     /** @return array<string, array{string, string}> */
     public static function crossScopeSaves(): array
     {
@@ -265,23 +463,7 @@ class ReservationCreditDatabaseTest extends DatabaseTestCase
         $cancellation->ApplyChangesTo($scope);
         $cancellation->Delete($this->owner);
 
-        $database = new class (connection: $this->database->Connection, end: $end) extends Database {
-            public function __construct(IDbConnection $connection, private readonly Date $end)
-            {
-                parent::__construct($connection);
-            }
-
-            public function Query(ISqlCommand $command)
-            {
-                $reader = parent::Query($command);
-                if ($command instanceof LockCreditOwnersCommand) {
-                    // Simulate the booking ending while the cancellation waits for this lock.
-                    Date::_SetNow($this->end);
-                }
-                return $reader;
-            }
-        };
-        ServiceLocator::SetDatabase($database);
+        ServiceLocator::SetDatabase($this->databaseAdvancingClockOnOwnerLock($end));
         try {
             $this->reservations->Delete($cancellation);
         } finally {
@@ -577,6 +759,25 @@ class ReservationCreditDatabaseTest extends DatabaseTestCase
             balance: $cancel && $scope === SeriesUpdateScope::FullSeries ? 10.0 : 8.0,
             adjustments: 2
         );
+    }
+
+    private function databaseAdvancingClockOnOwnerLock(Date $now): Database
+    {
+        return new class (connection: $this->database->Connection, now: $now) extends Database {
+            public function __construct(IDbConnection $connection, private readonly Date $now)
+            {
+                parent::__construct($connection);
+            }
+
+            public function Query(ISqlCommand $command)
+            {
+                $reader = parent::Query($command);
+                if ($command instanceof LockCreditOwnersCommand) {
+                    Date::_SetNow($this->now);
+                }
+                return $reader;
+            }
+        };
     }
 
     private function useOversizedCreditNote(string $failedCreditNote): void

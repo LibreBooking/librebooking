@@ -649,7 +649,12 @@ class ReservationRepositoryTest extends TestBase
         $resource->SetCreditsPerSlot(2);
         $resource->SetPeakCreditsPerSlot(4);
 
-        $instance = new TestReservation('ref', new DateRange(Date::Now()->AddDays(1), Date::Now()->AddDays(1)->AddHours(1)));
+        $start = Date::Now()->AddDays(1);
+        $instance = new TestReservation(
+            referenceNumber: 'ref',
+            reservationDate: new DateRange(begin: $start, end: $start->AddHours(1)),
+            reservationId: 101
+        );
         $instance->WithCreditsConsumed(10);
 
         $builder = new ExistingReservationSeriesBuilder();
@@ -660,9 +665,15 @@ class ReservationRepositoryTest extends TestBase
         $existingReservation->CalculateCredits($layout);
         $existingReservation->Update($userId, $existingReservation->Resource(), $title, $description, new FakeUserSession());
 
+        $this->db->SetRow(readerCount: 1, rows: [$this->lockedInstanceRow(series: $existingReservation, instance: $instance)]);
+
         $this->repository->Update($existingReservation);
 
-        $this->assertEquals(new AdjustUserCreditsCommand($userId, 2, 'ReservationUpdatedLog' . $existingReservation->CurrentInstance()->ReferenceNumber()), $this->db->_Commands[1], 'was taking 10, required 12');
+        $this->assertEquals(
+            [new AdjustUserCreditsCommand(userId: $userId, creditsToDeduct: 2, note: 'ReservationUpdatedLog' . $instance->ReferenceNumber())],
+            $this->db->GetCommandsOfType('AdjustUserCreditsCommand'),
+            'was taking 10, required 12'
+        );
     }
 
     public function testWhenCreditsConsumedDecreases()
@@ -678,7 +689,12 @@ class ReservationRepositoryTest extends TestBase
         $resource->SetCreditsPerSlot(2);
         $resource->SetPeakCreditsPerSlot(4);
 
-        $instance = new TestReservation('ref', new DateRange(Date::Now()->AddDays(1), Date::Now()->AddDays(1)->AddHours(1)));
+        $start = Date::Now()->AddDays(1);
+        $instance = new TestReservation(
+            referenceNumber: 'ref',
+            reservationDate: new DateRange(begin: $start, end: $start->AddHours(1)),
+            reservationId: 101
+        );
         $instance->WithCreditsConsumed(14);
 
         $builder = new ExistingReservationSeriesBuilder();
@@ -689,9 +705,15 @@ class ReservationRepositoryTest extends TestBase
         $existingReservation->CalculateCredits($layout);
         $existingReservation->Update($userId, $existingReservation->Resource(), $title, $description, new FakeUserSession());
 
+        $this->db->SetRow(readerCount: 1, rows: [$this->lockedInstanceRow(series: $existingReservation, instance: $instance)]);
+
         $this->repository->Update($existingReservation);
 
-        $this->assertEquals(new AdjustUserCreditsCommand($userId, -2, 'ReservationUpdatedLog' . $existingReservation->CurrentInstance()->ReferenceNumber()), $this->db->_Commands[1], 'was taking 10, required 12');
+        $this->assertEquals(
+            [new AdjustUserCreditsCommand(userId: $userId, creditsToDeduct: -2, note: 'ReservationUpdatedLog' . $instance->ReferenceNumber())],
+            $this->db->GetCommandsOfType('AdjustUserCreditsCommand'),
+            'was taking 14, required 12'
+        );
     }
 
     public function testDoesNotDeductCreditsForPastInstances()
@@ -813,6 +835,8 @@ class ReservationRepositoryTest extends TestBase
         $existingInstance2 = new TestReservation(referenceNumber: '223', reservationDate: $dateRange->AddDays(2), reservationId: 102);
         $newInstance1 = new TestReservation('323', $dateRange->AddDays(3));
         $newInstance2 = new TestReservation('423', $dateRange->AddDays(4));
+        $newInstance1->SetReservationId(null);
+        $newInstance2->SetReservationId(null);
         $removedInstance1 = new TestReservation(referenceNumber: '523', reservationDate: $dateRange->AddDays(5), reservationId: 103);
         $removedInstance2 = new TestReservation(referenceNumber: '623', reservationDate: $dateRange->AddDays(6), reservationId: 104);
         $currentInstance = new TestReservation(referenceNumber: '999', reservationDate: $dateRange, reservationId: 100);
