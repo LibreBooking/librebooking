@@ -91,7 +91,7 @@ class ReservationRepository implements IReservationRepository
         $database = ServiceLocator::GetDatabase();
         $originalSeriesId = $reservationSeries->SeriesId();
         try {
-            $database->Transaction(function () use ($reservationSeries, $removedInstances, $writtenInstances, $branchInstances, $wholeSeries): void {
+            $database->Transaction(function () use ($database, $reservationSeries, $removedInstances, $writtenInstances, $branchInstances, $wholeSeries): void {
                 $ownerId = (int)$reservationSeries->UserId();
                 $originalOwnerId = (int)$reservationSeries->OriginalUserId();
                 $balances = $this->LockCreditOwners([$originalOwnerId, $ownerId]);
@@ -115,16 +115,40 @@ class ReservationRepository implements IReservationRepository
                 }
                 $required = array_sum($requiredCredits);
                 $branched = $reservationSeries->RequiresNewSeries();
-                $adjustment = round(num: $required - $credited - ($branched ? 0.0 : $removedCredits), precision: Reservation::CREDIT_PRECISION);
+                $ownerChanged = $originalOwnerId !== $ownerId;
+                if ($ownerChanged) {
+                    // Transfer unchanged bookings at their stored price. For a split, only moved bookings change owner.
+                    $unchangedCredits = $wholeSeries ? array_sum($refundableCredits) - $credited - $removedCredits : 0.0;
+                    $required += $unchangedCredits;
+                    $priorOwnerRefund = round(
+                        num: $credited + $unchangedCredits + ($branched ? 0.0 : $removedCredits),
+                        precision: Reservation::CREDIT_PRECISION
+                    );
+                    $adjustment = round(num: $required, precision: Reservation::CREDIT_PRECISION);
+                } else {
+                    $priorOwnerRefund = 0.0;
+                    $adjustment = round(num: $required - $credited - ($branched ? 0.0 : $removedCredits), precision: Reservation::CREDIT_PRECISION);
+                }
                 $balance = $balances[$ownerId] ?? 0.0;
                 $netDebit = round(
-                    num: $adjustment - ($branched && $originalOwnerId === $ownerId ? $removedCredits : 0.0),
+                    num: $adjustment - ($branched && !$ownerChanged ? $removedCredits : 0.0),
                     precision: Reservation::CREDIT_PRECISION
                 );
                 if ($reservationSeries->RequiresSufficientCredits() && $netDebit > 0 && $netDebit > $balance) {
                     throw new InsufficientCreditsException(Resources::GetInstance()->GetString(
                         key: 'CreditsRule',
                         args: [$required, $balance]
+                    ));
+                }
+
+                if ($priorOwnerRefund > 0) {
+                    $database->Execute(new AdjustUserCreditsCommand(
+                        userId: $originalOwnerId,
+                        creditsToDeduct: -$priorOwnerRefund,
+                        note: Resources::GetInstance()->GetString(
+                            key: 'ReservationUpdatedLog',
+                            args: $reservationSeries->CurrentInstance()->ReferenceNumber()
+                        )
                     ));
                 }
 
@@ -1138,17 +1162,17 @@ class OwnerChangedEventCommand extends EventCommand
 
     public function Execute(Database $database)
     {
-        $oldOwnerId = $this->event->OldOwnerId();
         $newOwnerId = $this->event->NewOwnerId();
 
-        $instances = $this->event->Series()->_Instances();
+        $series = $this->event->Series();
+        $instances = $series->RequiresNewSeries() ? $series->Instances() : $series->_Instances();
 
         /** @var Reservation $instance */
         foreach ($instances as $instance) {
-            if (!$instance->IsNew()) {
+            if (!$instance->IsNew() && !$series->IsMarkedForDelete($instance->ReservationId())) {
                 $id = $instance->ReservationId();
-                $database->Execute(new RemoveReservationUsersCommand($id, ReservationUserLevel::OWNER));
-                $database->Execute(new AddReservationUserCommand($id, $newOwnerId, ReservationUserLevel::OWNER));
+                $database->Execute(new RemoveReservationUsersCommand(instanceId: $id, levelId: ReservationUserLevel::OWNER));
+                $database->Execute(new AddReservationUserCommand(instanceId: $id, userId: $newOwnerId, levelId: ReservationUserLevel::OWNER));
             }
         }
     }

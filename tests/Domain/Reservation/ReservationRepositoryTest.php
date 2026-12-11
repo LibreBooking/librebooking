@@ -661,6 +661,7 @@ class ReservationRepositoryTest extends TestBase
         $builder->WithCurrentInstance($instance);
         $builder->WithPrimaryResource($resource);
         $existingReservation = $builder->Build();
+        $existingReservation->WithOwner($userId);
 
         $existingReservation->CalculateCredits($layout);
         $existingReservation->Update($userId, $existingReservation->Resource(), $title, $description, new FakeUserSession());
@@ -701,6 +702,7 @@ class ReservationRepositoryTest extends TestBase
         $builder->WithCurrentInstance($instance);
         $builder->WithPrimaryResource($resource);
         $existingReservation = $builder->Build();
+        $existingReservation->WithOwner($userId);
 
         $existingReservation->CalculateCredits($layout);
         $existingReservation->Update($userId, $existingReservation->Resource(), $title, $description, new FakeUserSession());

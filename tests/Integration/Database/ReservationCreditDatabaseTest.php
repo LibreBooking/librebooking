@@ -75,6 +75,176 @@ class ReservationCreditDatabaseTest extends DatabaseTestCase
         parent::tearDown();
     }
 
+    /** @return array<string, array{string, float, float}> */
+    public static function transferScopes(): array
+    {
+        return [
+            'all instances' => [SeriesUpdateScope::FullSeries, 10.0, 8.0],
+            'future instances' => [SeriesUpdateScope::FutureInstances, 9.0, 9.0],
+        ];
+    }
+
+    #[DataProvider('transferScopes')]
+    public function testTransferWithASkippedOccurrenceReconcilesBothOwners(string $scope, float $oldBalance, float $newBalance): void
+    {
+        [$first, $second, $third] = $this->bookWeekly();
+        $newOwner = $this->createUser();
+        $conflictOwner = $this->createUser();
+        $this->book(owner: $conflictOwner, duration: $this->slot(day: self::THIRD, hour: 17), repeat: new RepeatNone());
+        $edit = $this->edit(reference: $second, scope: $scope, hour: 17);
+        $this->transferTo(series: $edit, owner: $newOwner);
+
+        $this->assertTrue($this->handler->Handle(reservationSeries: $edit, view: $this->skipConflicts()));
+        $this->assertNull($this->reservations->LoadByReferenceNumber($third));
+        $expectedFirstOwner = $scope === SeriesUpdateScope::FullSeries ? $newOwner : $this->owner;
+        $this->assertInstanceOwner(reference: $first, owner: $expectedFirstOwner);
+        $this->assertInstanceOwner(reference: $second, owner: $newOwner);
+        $remaining = $this->reservations->LoadByReferenceNumber($second);
+        $this->assertBalance(owner: $this->owner, balance: $oldBalance, adjustments: $scope === SeriesUpdateScope::FullSeries ? 2 : 3);
+        $this->assertBalance(owner: $newOwner, balance: $newBalance, adjustments: 1);
+        $this->assertBalance(owner: $conflictOwner, balance: 9.0, adjustments: 1);
+
+        $remaining->ApplyChangesTo(SeriesUpdateScope::FullSeries);
+        $remaining->Delete($newOwner);
+        $this->reservations->Delete($remaining);
+        $this->assertBalance(owner: $newOwner, balance: 10.0, adjustments: 2);
+        $this->assertBalance(owner: $this->owner, balance: $oldBalance, adjustments: $scope === SeriesUpdateScope::FullSeries ? 2 : 3);
+    }
+
+    public function testTransferValidationChecksTheNewOwnersFullDebit(): void
+    {
+        [, $second] = $this->bookWeekly();
+        $newOwner = $this->createUser();
+        $this->database->Execute(new AdjustUserCreditsCommand(
+            userId: $newOwner->UserId,
+            creditsToDeduct: 10,
+            note: 'Spend available credits for the new owner'
+        ));
+        $edit = $this->edit(reference: $second, scope: SeriesUpdateScope::FullSeries, hour: 16);
+        $this->transferTo(series: $edit, owner: $newOwner);
+        $this->owner->IsAdmin = false;
+        $rule = new CreditsRule(userRepository: new UserRepository(), user: $this->owner);
+
+        $this->assertFalse($rule->Validate(reservationSeries: $edit, retryParameters: [])->IsValid());
+        $this->assertFalse($edit->RequiresSufficientCredits());
+
+        $this->database->Execute(new AdjustUserCreditsCommand(
+            userId: $this->owner->UserId,
+            creditsToDeduct: 7,
+            note: 'Spend remaining credits for the original owner'
+        ));
+        $this->database->Execute(new AdjustUserCreditsCommand(
+            userId: $newOwner->UserId,
+            creditsToDeduct: -3,
+            note: 'Give the new owner enough credits for the transfer'
+        ));
+        $rule = new CreditsRule(userRepository: new UserRepository(), user: $this->owner);
+        $this->assertTrue($rule->Validate(reservationSeries: $edit, retryParameters: [])->IsValid());
+        $this->assertTrue($edit->RequiresSufficientCredits());
+
+        $this->reservations->Update($edit);
+        $this->assertBalance(owner: $this->owner, balance: 3.0, adjustments: 3);
+        $this->assertBalance(owner: $newOwner, balance: 0.0, adjustments: 3);
+    }
+
+    public function testOwnerOnlyTransferAndCancellationRefundTheAccountThatPaid(): void
+    {
+        $series = $this->book(owner: $this->owner, duration: $this->slot(day: self::FIRST, hour: 12), repeat: new RepeatNone());
+        $reference = $series->CurrentInstance()->ReferenceNumber();
+        $newOwner = $this->createUser();
+        $edit = $this->reservations->LoadByReferenceNumber($reference);
+        $edit->ApplyChangesTo(SeriesUpdateScope::FullSeries);
+        $this->transferTo(series: $edit, owner: $newOwner);
+        $this->reservations->Update($edit);
+        $this->assertBalance(owner: $this->owner, balance: 10.0, adjustments: 2);
+        $this->assertBalance(owner: $newOwner, balance: 9.0, adjustments: 1);
+
+        $remaining = $this->reservations->LoadByReferenceNumber($reference);
+        $remaining->ApplyChangesTo(SeriesUpdateScope::FullSeries);
+        $remaining->Delete($newOwner);
+        $this->reservations->Delete($remaining);
+        $this->assertBalance(owner: $newOwner, balance: 10.0, adjustments: 2);
+    }
+
+    public function testFailedTransferDebitRollsBackTheOriginalOwnersRefund(): void
+    {
+        [, $second] = $this->bookWeekly();
+        $newOwner = $this->createUser();
+        $edit = $this->edit(reference: $second, scope: SeriesUpdateScope::FutureInstances, hour: 17);
+        $this->transferTo(series: $edit, owner: $newOwner);
+        $originalSeriesId = $edit->SeriesId();
+        $database = new class ($this->database->Connection) extends Database {
+            private int $adjustments = 0;
+
+            public function Execute(ISqlCommand $command)
+            {
+                if ($command instanceof AdjustUserCreditsCommand && ++$this->adjustments === 2) {
+                    throw new RuntimeException('Injected transfer debit failure');
+                }
+                parent::Execute($command);
+            }
+        };
+        ServiceLocator::SetDatabase($database);
+        try {
+            $this->reservations->Update($edit);
+            $this->fail('Expected the second ledger write to fail.');
+        } catch (RuntimeException $exception) {
+            $this->assertSame('Injected transfer debit failure', $exception->getMessage());
+        } finally {
+            ServiceLocator::SetDatabase($this->database);
+        }
+
+        $this->assertSame($originalSeriesId, $edit->SeriesId());
+        $this->assertEquals($this->owner->UserId, $this->reservations->LoadByReferenceNumber($second)->UserId());
+        $this->assertBalance(owner: $this->owner, balance: 7.0, adjustments: 1);
+        $this->assertBalance(owner: $newOwner, balance: 10.0, adjustments: 0);
+        $this->reservations->Update($edit);
+        $this->assertEquals($newOwner->UserId, $this->reservations->LoadByReferenceNumber($second)->UserId());
+        $this->assertBalance(owner: $this->owner, balance: 9.0, adjustments: 2);
+        $this->assertBalance(owner: $newOwner, balance: 8.0, adjustments: 1);
+    }
+
+    public function testStaleTransferCannotRefundThePreviousOwnerAgain(): void
+    {
+        [$first] = $this->bookWeekly();
+        $newOwner = $this->createUser();
+        $otherOwner = $this->createUser();
+        $edit = $this->reservations->LoadByReferenceNumber($first);
+        $stale = $this->reservations->LoadByReferenceNumber($first);
+        $edit->ApplyChangesTo(SeriesUpdateScope::FullSeries);
+        $stale->ApplyChangesTo(SeriesUpdateScope::FullSeries);
+        $this->transferTo(series: $edit, owner: $newOwner);
+        $this->transferTo(series: $stale, owner: $otherOwner);
+
+        $this->reservations->Update($edit);
+        try {
+            $this->reservations->Update($stale);
+            $this->fail('Expected the stale ownership transfer to be rejected.');
+        } catch (RuntimeException $exception) {
+            $this->assertStringContainsString('Reservation series changed', $exception->getMessage());
+        }
+        $this->assertEquals($newOwner->UserId, $this->reservations->LoadByReferenceNumber($first)->UserId());
+        $this->assertBalance(owner: $this->owner, balance: 10.0, adjustments: 2);
+        $this->assertBalance(owner: $newOwner, balance: 7.0, adjustments: 1);
+        $this->assertBalance(owner: $otherOwner, balance: 10.0, adjustments: 0);
+    }
+
+    public function testFutureTransferFromFirstOccurrenceChargesTheNewOwner(): void
+    {
+        [$first, $second, $third] = $this->bookWeekly();
+        $newOwner = $this->createUser();
+        $edit = $this->reservations->LoadByReferenceNumber($first);
+        $edit->ApplyChangesTo(SeriesUpdateScope::FutureInstances);
+        $this->transferTo(series: $edit, owner: $newOwner);
+
+        $this->reservations->Update($edit);
+        foreach ([$first, $second, $third] as $reference) {
+            $this->assertEquals($newOwner->UserId, $this->reservations->LoadByReferenceNumber($reference)->UserId());
+        }
+        $this->assertBalance(owner: $this->owner, balance: 10.0, adjustments: 2);
+        $this->assertBalance(owner: $newOwner, balance: 7.0, adjustments: 1);
+    }
+
     /** @return array<string, array{string, ?string}> */
     public static function updateCases(): array
     {
@@ -878,6 +1048,19 @@ class ReservationCreditDatabaseTest extends DatabaseTestCase
         return $series;
     }
 
+    private function transferTo(ExistingReservationSeries $series, UserSession $owner): void
+    {
+        $this->owner->IsAdmin = true;
+        $series->Update(
+            userId: $owner->UserId,
+            resource: $this->resource,
+            title: $series->Title(),
+            description: $series->Description(),
+            updatedBy: $this->owner
+        );
+        $series->CalculateCredits($this->layout);
+    }
+
     private function slot(string $day, int $hour): DateRange
     {
         return DateRange::Create(beginString: "$day $hour:00", endString: "$day " . ($hour + 1) . ':00', timezoneString: self::TIMEZONE);
@@ -889,6 +1072,20 @@ class ReservationCreditDatabaseTest extends DatabaseTestCase
         $this->assertNotNull($instance);
         $this->assertTrue($slot->Equals($instance->Duration()));
         $this->assertEquals($credits, $instance->GetCreditsConsumed());
+    }
+
+    private function assertInstanceOwner(string $reference, UserSession $owner): void
+    {
+        $series = $this->reservations->LoadByReferenceNumber($reference);
+        $this->assertNotNull($series);
+        $this->assertEquals($owner->UserId, $series->UserId());
+        $instanceId = (int)$series->CurrentInstance()->ReservationId();
+        $owners = $this->database->Query(new AdHocCommand(
+            'SELECT user_id FROM reservation_users WHERE reservation_instance_id = ' . $instanceId
+            . ' AND reservation_user_level = ' . ReservationUserLevel::OWNER
+        ));
+        $this->assertSame(1, $owners->NumRows());
+        $this->assertEquals($owner->UserId, $owners->GetRow()['user_id']);
     }
 
     private function assertBalance(UserSession $owner, float $balance, int $adjustments): void
