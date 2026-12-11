@@ -12,6 +12,12 @@ class PluginManager
      */
     private static $_instance = null;
 
+    /**
+     * Authentication plugins that will be removed in a future release.
+     * Each folder has a DEPRECATED.rst with the alternatives.
+     */
+    private const DEPRECATED_AUTHENTICATION_PLUGINS = ['Apache', 'CAS', 'Drupal', 'Krb5', 'Mellon', 'MoodleAdv', 'WordPress'];
+
     private $cache = [];
 
     private function __construct()
@@ -232,6 +238,9 @@ class PluginManager
             if (!empty($plugin) && file_exists($pluginFile)) {
                 try {
                     Log::Debug('Loading plugin. Type=%s, Plugin=%s', $configKey, $plugin);
+                    if ($pluginSubDirectory === 'Authentication' && in_array($plugin, self::DEPRECATED_AUTHENTICATION_PLUGINS, true)) {
+                        Log::Error('The authentication plugin %s is deprecated and will be removed in a future release. See plugins/Authentication/%s/DEPRECATED.rst', $plugin, $plugin);
+                    }
                     require_once($pluginFile);
                     $this->Cache($configKey, new $plugin($baseImplementation));
                 } catch (Exception $ex) {

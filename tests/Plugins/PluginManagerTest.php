@@ -27,6 +27,27 @@ class PluginManagerTest extends TestBase
         $this->assertEquals('ActiveDirectory', get_class($auth));
     }
 
+    public function testLogsThatADeprecatedAuthPluginIsLoaded()
+    {
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::PLUGIN_AUTHENTICATION, value: 'Apache');
+
+        $log = $this->captureLog(function (): void {
+            PluginManager::Instance()->LoadAuthentication();
+            PluginManager::Instance()->LoadAuthentication();
+        });
+
+        $this->assertSame(1, substr_count($log, 'The authentication plugin Apache is deprecated'));
+    }
+
+    public function testDoesNotLogASupportedAuthPluginAsDeprecated()
+    {
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::PLUGIN_AUTHENTICATION, value: 'ActiveDirectory');
+
+        $log = $this->captureLog(fn () => PluginManager::Instance()->LoadAuthentication());
+
+        $this->assertStringNotContainsString('deprecated', $log);
+    }
+
     public function testLoadsDefaultIfNoPluginConfigured()
     {
         $auth = PluginManager::Instance()->LoadAuthentication();
@@ -67,5 +88,29 @@ class PluginManagerTest extends TestBase
         $plugin = PluginManager::Instance()->LoadPostRegistration();
 
         $this->assertEquals('PostRegistration', get_class($plugin));
+    }
+
+    /**
+     * Runs $action with error logging into a temporary folder and returns what was logged.
+     */
+    private function captureLog(callable $action): string
+    {
+        $folder = sys_get_temp_dir() . '/librebooking_log_' . uniqid();
+        mkdir(directory: $folder);
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::LOGGING_LEVEL, value: 'error');
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::LOGGING_FOLDER, value: $folder);
+        // Log keeps its handlers in a singleton; reset it so they pick up the folder.
+        $instance = new ReflectionProperty(class: Log::class, property: '_instance');
+        $instance->setValue(null, null);
+
+        try {
+            $action();
+            $file = $folder . '/app.log';
+            return file_exists($file) ? (string) file_get_contents($file) : '';
+        } finally {
+            $instance->setValue(null, null);
+            array_map('unlink', glob($folder . '/*') ?: []);
+            rmdir(directory: $folder);
+        }
     }
 }
