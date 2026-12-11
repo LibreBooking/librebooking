@@ -856,14 +856,47 @@ class ExistingReservationSeries extends ReservationSeries
         $this->endReminder = $reminder;
     }
 
+    public function CalculateCredits(IScheduleLayout $layout)
+    {
+        parent::CalculateCredits($layout);
+        // A price change alone needs to persist the new credit amount even when dates are unchanged.
+        if (!$this->RequiresNewSeries()) {
+            foreach ($this->Instances() as $instance) {
+                if (!$instance->IsNew() && !$this->IsMarkedForDelete($instance->ReservationId())
+                    && $instance->GetCreditsRequired() != $instance->GetCreditsConsumed()) {
+                    $this->AddEvent(new InstanceUpdatedEvent(reservationInstance: $instance, series: $this));
+                }
+            }
+        }
+    }
+
     public function GetCreditsConsumed()
     {
-        $consumed = 0;
+        $consumed = [];
         foreach ($this->Instances() as $instance) {
-            $consumed += $instance->GetCreditsConsumed();
+            $consumed[$instance->ReferenceNumber()] = $instance->GetCreditsConsumed();
         }
+        if ((int)$this->OriginalUserId() === (int)$this->UserId()) {
+            foreach ($this->GetEvents() as $event) {
+                if ($event instanceof InstanceRemovedEvent) {
+                    $instance = $event->Instance();
+                    $consumed[$instance->ReferenceNumber()] = $instance->GetCreditsConsumed();
+                }
+            }
+        }
+        return array_sum($consumed);
+    }
 
-        return $consumed;
+    private bool $checkLockedCreditBalance = false;
+
+    public function RequireSufficientCredits(): void
+    {
+        $this->checkLockedCreditBalance = true;
+    }
+
+    public function RequiresSufficientCredits(): bool
+    {
+        return $this->checkLockedCreditBalance;
     }
 
     /**

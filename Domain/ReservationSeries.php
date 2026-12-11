@@ -698,6 +698,9 @@ class ReservationSeries
         }
 
         if ($credits == 0) {
+            foreach ($this->Instances() as $instance) {
+                $instance->SetCreditsRequired(0);
+            }
             $this->creditsRequired = 0;
             return;
         }
