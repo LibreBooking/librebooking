@@ -1,0 +1,27 @@
+MoodleAdv authentication plugin: deprecated
+===========================================
+
+The MoodleAdv authentication plugin is deprecated and will be removed in a
+future release. The supported ways to sign in are the LDAP, ActiveDirectory,
+SAML and Shibboleth plugins and the OAuth2 login.
+
+What the plugin does
+--------------------
+
+It checks user names and passwords against a Moodle database.
+
+What to use instead
+-------------------
+
+Connect both Moodle and LibreBooking to the same identity provider or
+directory (LDAP, SAML or OAuth2) instead.
+
+See the authentication chapters of the documentation:
+https://librebooking.readthedocs.io/
+
+While the plugin is still shipped, LibreBooking writes an error to the log
+on each request that loads it.
+
+If you depend on this plugin and none of the alternatives works for you,
+please open an issue at https://github.com/LibreBooking/librebooking/issues
+and describe your setup.
