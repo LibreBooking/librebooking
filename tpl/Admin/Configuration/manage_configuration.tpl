@@ -40,7 +40,7 @@
                     <div class="form-group">
                         <label for="{$name}" class="fw-bold" data-bs-toggle="tooltip"
                             title="{$setting->Description}">{$setting->Label} <span
-                                class="fw-normal">({$setting->Key})</span></label>
+                                class="fw-normal">({$setting->CanonicalLookupKey|escape})</span></label>
                         {if $setting->Key == $DefaultTimezoneKey}
                             <select id="{$name}" name="{$name}" {$disabled} class="form-select form-select-sm">
                                 {html_options values=$TimezoneValues output=$TimezoneOutput selected=$setting->Value}
