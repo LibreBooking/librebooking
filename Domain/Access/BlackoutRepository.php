@@ -41,10 +41,19 @@ class BlackoutRepository implements IBlackoutRepository
     {
         $seriesId = $this->AddSeries($blackoutSeries);
         foreach ($blackoutSeries->AllBlackouts() as $blackout) {
-            ServiceLocator::GetDatabase()->ExecuteInsert(new AddBlackoutInstanceCommand($seriesId, $blackout->StartDate(), $blackout->EndDate()));
+            $this->AddInstance(seriesId: $seriesId, blackout: $blackout);
         }
 
         return $seriesId;
+    }
+
+    private function AddInstance(int $seriesId, Blackout $blackout): void
+    {
+        ServiceLocator::GetDatabase()->ExecuteInsert(new AddBlackoutInstanceCommand(
+            blackoutSeriesId: $seriesId,
+            startDate: $blackout->StartDate(),
+            endDate: $blackout->EndDate()
+        ));
     }
 
     private function AddSeries(BlackoutSeries $blackoutSeries)
@@ -133,9 +142,19 @@ class BlackoutRepository implements IBlackoutRepository
         if ($blackoutSeries->IsNew()) {
             $seriesId = $this->AddSeries($blackoutSeries);
             $db = ServiceLocator::GetDatabase();
-            $start = $blackoutSeries->CurrentBlackout()->StartDate();
-            $end = $blackoutSeries->CurrentBlackout()->EndDate();
-            $db->Execute(new UpdateBlackoutInstanceCommand($blackoutSeries->CurrentBlackoutInstanceId(), $seriesId, $start, $end));
+            $current = $blackoutSeries->CurrentBlackout();
+            $db->Execute(new UpdateBlackoutInstanceCommand(
+                instanceId: $blackoutSeries->CurrentBlackoutInstanceId(),
+                seriesId: $seriesId,
+                start: $current->StartDate(),
+                end: $current->EndDate()
+            ));
+
+            foreach ($blackoutSeries->AllBlackouts() as $blackout) {
+                if ($blackout !== $current) {
+                    $this->AddInstance(seriesId: $seriesId, blackout: $blackout);
+                }
+            }
         } else {
             $this->DeleteSeries($blackoutSeries->CurrentBlackoutInstanceId());
             $this->Add($blackoutSeries);

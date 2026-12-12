@@ -171,6 +171,86 @@ class BlackoutsServiceTest extends TestBase
         $this->assertFalse($result->WasSuccessful());
     }
 
+    public function testBookAroundQueriesReservationsOnceForALongBlackout(): void
+    {
+        $start = Date::Parse(dateString: '2099-01-01', timezone: 'UTC');
+        $end = $start->AddDays(365);
+        $resourceIds = [1, 2, 3, 4];
+        $reservations = [];
+        $expectedBlackouts = [];
+        $nextStart = $start;
+        foreach (range(start: 1, end: 24) as $week) {
+            $bookingStart = $start->AddDays(7 * $week);
+            $bookingEnd = $bookingStart->AddHours(1);
+            $resourceId = $resourceIds[($week - 1) % count($resourceIds)];
+            $reservations[] = new TestReservationItemView(id: $week, startDate: $bookingStart, endDate: $bookingEnd, resourceId: $resourceId);
+            $expectedBlackouts[] = new DateRange(begin: $nextStart, end: $bookingStart);
+            $nextStart = $bookingEnd;
+        }
+        $expectedBlackouts[] = new DateRange(begin: $nextStart, end: $end);
+
+        $queries = [];
+        $this->reservationViewRepository->expects($this->once())->method('GetBlackoutsWithin')->willReturn([]);
+        $this->reservationViewRepository->method('GetReservations')->willReturnCallback(
+            static function (Date $queryStart, Date $queryEnd, ...$filters) use ($reservations, &$queries): array {
+                $queries[] = $filters[3] ?? null;
+                $queryRange = new DateRange(begin: $queryStart, end: $queryEnd);
+                return array_filter(
+                    array: $reservations,
+                    callback: static fn (ReservationItemView $reservation) => $queryRange->Overlaps($reservation->Date)
+                );
+            }
+        );
+
+        $result = $this->service->Add(
+            blackoutDate: new DateRange(begin: $start, end: $end),
+            resourceIds: $resourceIds,
+            title: 'Maintenance',
+            reservationConflictResolution: new ReservationConflictBookAround(),
+            repeatOptions: new RepeatNone()
+        );
+
+        $this->assertTrue($result->WasSuccessful());
+        $this->assertCount(1, $queries);
+        $this->assertSame($resourceIds, $queries[0]);
+        $this->assertSame($resourceIds, $this->blackoutRepository->_Added->ResourceIds());
+        $this->assertEquals($expectedBlackouts, array_values(array_map(
+            callback: static fn (Blackout $blackout) => $blackout->Date(),
+            array: $this->blackoutRepository->_Added->AllBlackouts()
+        )));
+    }
+
+    public function testBookAroundKeepsTheFreeTimeBetweenOverlappingBookings(): void
+    {
+        $at = static fn (int $hour): Date => Date::Parse(dateString: "2099-01-01 {$hour}:00", timezone: 'UTC');
+        $this->reservationViewRepository->expects($this->once())->method('GetBlackoutsWithin')->willReturn([]);
+        $this->reservationViewRepository->method('GetReservations')->willReturn([
+            new TestReservationItemView(id: 1, startDate: $at(16), endDate: $at(18), resourceId: 1),
+            new TestReservationItemView(id: 2, startDate: $at(12), endDate: $at(14), resourceId: 2),
+            new TestReservationItemView(id: 3, startDate: $at(7), endDate: $at(9), resourceId: 1),
+            new TestReservationItemView(id: 4, startDate: $at(10), endDate: $at(12), resourceId: 2),
+            new TestReservationItemView(id: 5, startDate: $at(13), endDate: $at(15), resourceId: 1),
+            new TestReservationItemView(id: 6, startDate: $at(9), endDate: $at(10), resourceId: 3),
+        ]);
+
+        $result = $this->service->Add(
+            blackoutDate: new DateRange(begin: $at(8), end: $at(17)),
+            resourceIds: [1, 2],
+            title: 'Maintenance',
+            reservationConflictResolution: new ReservationConflictBookAround(),
+            repeatOptions: new RepeatNone()
+        );
+
+        $this->assertTrue($result->WasSuccessful());
+        $this->assertEquals(
+            [new DateRange(begin: $at(9), end: $at(10)), new DateRange(begin: $at(15), end: $at(16))],
+            array_values(array_map(
+                callback: static fn (Blackout $blackout) => $blackout->Date(),
+                array: $this->blackoutRepository->_Added->AllBlackouts()
+            ))
+        );
+    }
+
     public function testChecksAndCreatesForEachRecurringDate()
     {
         $userId = $this->fakeUser->UserId;
