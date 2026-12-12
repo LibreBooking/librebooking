@@ -4,7 +4,7 @@ require_once(ROOT_DIR . 'lib/Config/AbstractConfigKeys.php');
 
 abstract class PluginConfigKeys extends AbstractConfigKeys
 {
-    protected static function getCanonicalLookupKey(ConfigKey $config): ?string
+    public static function getCanonicalLookupKey(ConfigKey $config): ?string
     {
         $configKey = $config->key;
         $section = $config->section;

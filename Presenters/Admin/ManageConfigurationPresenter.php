@@ -175,6 +175,7 @@ class ManageConfigurationPresenter extends ActionPresenter
             IsPrivate: $isPrivate,
             hasEnv: $hasEnv,
             Requires: $this->DescribeRequirements(configKey: $configKey),
+            CanonicalLookupKey: $this->configKeyClass::getCanonicalLookupKey($configKey) ?? '',
         );
 
         if ($section) {
@@ -309,7 +310,8 @@ class ManageConfigurationPresenter extends ActionPresenter
                 continue;
             }
             $required = $this->configKeyClass::findByKey(key: $key);
-            $requirements[$key] = ['key' => $key, 'value' => $value, 'label' => $required->label ?? $key];
+            $lookupKey = $required === null ? $key : ($this->configKeyClass::getCanonicalLookupKey($required) ?? $key);
+            $requirements[$key] = ['key' => $lookupKey, 'value' => $value, 'label' => $required->label ?? $key];
             $pending += $required->requires ?? [];
         }
 
@@ -486,12 +488,6 @@ class ConfigSetting
     public string $Description;
     public bool $AllowCustom;
 
-    /**
-     * The key as defined in the ConfigKeys class, used to match requirements.
-     * Plugin keys may share it across sections; no plugin key declares requirements.
-     */
-    public string $FullKey;
-
     public function __construct(
         public string $Key,
         public ?string $Section,
@@ -501,6 +497,8 @@ class ConfigSetting
         public bool $hasEnv = false,
         /** @var list<array{key: string, value: bool|string, label: string}> */
         public array $Requires = [],
+        /** The lookup key used to match requirements, including the plugin section when applicable. */
+        public string $CanonicalLookupKey = '',
     ) {
         $this->Key = trim($Key);
         $this->Section = trim($Section ?? '');
@@ -511,7 +509,6 @@ class ConfigSetting
         $this->Label = $configKey->label ?? '';
         $this->Description = $configKey->description ?? '';
         $this->AllowCustom = $configKey->allowCustom ?? false;
-        $this->FullKey = $configKey->key ?? '';
     }
 
     public static function ParseForm($key, $value)

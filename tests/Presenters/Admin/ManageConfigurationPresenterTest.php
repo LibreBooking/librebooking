@@ -112,6 +112,32 @@ class ManageConfigurationPresenterTest extends TestBase
         );
     }
 
+    public function testUsesQualifiedPluginKeysForSettingsAndRequirements(): void
+    {
+        require_once(ROOT_DIR . 'plugins/Authentication/CAS/CASConfigKeys.php');
+        $configKeys = new class () extends CASConfigKeys {
+            public const CAS_PORT = ['requires' => ['CAS.DEBUG.ENABLED' => true]] + parent::CAS_PORT;
+        };
+        // Select the plugin definitions without creating a plugin config file.
+        (new ReflectionProperty(ManageConfigurationPresenter::class, 'configKeyClass'))->setValue(
+            objectOrValue: $this->presenter,
+            value: $configKeys::class,
+        );
+        $addSetting = new ReflectionMethod(ManageConfigurationPresenter::class, 'AddSettingFromMeta');
+        $addSetting->invoke($this->presenter, 'cas.port', 'cas', '443');
+        $addSetting->invoke($this->presenter, 'cas.debug.enabled', 'cas', true);
+
+        $port = $this->findSetting(CASConfigKeys::CAS_PORT);
+        $debug = $this->findSetting(CASConfigKeys::CAS_DEBUG_ENABLED);
+        $this->assertSame('port|cas', $port->Name);
+        $this->assertSame('cas.port', $port->CanonicalLookupKey);
+        $this->assertSame('cas.debug.enabled', $debug->CanonicalLookupKey);
+        $this->assertSame(
+            [['key' => $debug->CanonicalLookupKey, 'value' => true, 'label' => 'Enable CAS Debug']],
+            $port->Requires
+        );
+    }
+
     public function testShowsTheValueOfAnEnvironmentVariable()
     {
         putenv('LB_EMAIL_ENABLED=false');
@@ -385,7 +411,7 @@ class ManageConfigurationPresenterTest extends TestBase
         $this->assertSame($configDefinition['description'] ?? '', $setting->Description);
         $this->assertSame($configDefinition['is_private'] ?? false, $setting->IsPrivate);
         $this->assertSame($configDefinition['allow_custom'] ?? false, $setting->AllowCustom);
-        $this->assertSame($configDefinition['key'], $setting->FullKey);
+        $this->assertSame($configDefinition['key'], $setting->CanonicalLookupKey);
     }
 
     private function assertSettingMissing($key, $section = null)

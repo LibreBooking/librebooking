@@ -35,7 +35,7 @@
                 {assign value='col-sm-6' var=rowCss}
                 {assign var="name" value=$setting->Name}
                 {assign var="disabled" value=$setting->hasEnv ? 'disabled' : ''}
-                <div class="{$rowCss}" data-config-key="{$setting->FullKey|escape}"
+                <div class="{$rowCss}" data-config-key="{$setting->CanonicalLookupKey|escape}"
                     {if !empty($setting->Requires)}data-requires="{$setting->Requires|json_encode|escape}"{/if}>
                     <div class="form-group">
                         <label for="{$name}" class="fw-bold" data-bs-toggle="tooltip"

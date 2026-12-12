@@ -143,7 +143,10 @@ abstract class AbstractConfigKeys
         return is_string($value) && $value !== '' ? $value : null;
     }
 
-    protected static function getCanonicalLookupKey(ConfigKey $config): ?string
+    /**
+     * Returns the key used to look up this definition, including the plugin section when applicable.
+     */
+    public static function getCanonicalLookupKey(ConfigKey $config): ?string
     {
         return $config->key !== '' ? $config->key : null;
     }
