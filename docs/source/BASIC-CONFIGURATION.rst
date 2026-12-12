@@ -298,6 +298,7 @@ Frontend Settings
    'script.url' => 'https://example.com/librebooking/Web',
    'css.theme' => 'teal',
    'css.font' => 'inter',
+   'css.color.mode' => 'auto',
    'cache.templates' => true,
    'default.homepage' => 1,
 
@@ -332,6 +333,10 @@ Frontend Settings
   custom CSS written for ``[data-bs-theme='default']`` must use
   ``[data-bs-theme='teal']`` instead.
 
+  The theme name is exposed as the ``data-lb-theme`` attribute on ``<body>``.
+  Custom CSS (see ``css.extension.file``) that targets a theme should use
+  ``[data-lb-theme='<name>']``.
+
 **css.font**
   Font used for the application interface. Options: inter, montserrat, nunito,
   merriweather, atkinson-hyperlegible, none. The default is inter. Set it to
@@ -342,6 +347,21 @@ Frontend Settings
   scripts and unsupported characters use browser fallback fonts.
   atkinson-hyperlegible ships only regular (400) and bold (700) weights, so
   light and medium text renders as regular with that font.
+
+**css.color.mode**
+  Default light or dark color mode. Options: ``auto``, ``light``, ``dark``.
+  The default ``auto`` follows the browser/operating system preference and
+  switches automatically when that preference changes, without a page
+  reload. The equivalent environment variable is ``LB_CSS_COLOR_MODE``.
+
+  Users can override this default with the color mode menu in the
+  navigation bar (Light, Dark or Auto). Their choice is stored in the
+  browser's local storage, so it applies per browser and is not tied to the
+  user account.
+
+  The active mode is exposed as Bootstrap's ``data-bs-theme`` attribute
+  (``light`` or ``dark``) on ``<html>``, so custom CSS can target dark mode
+  with ``[data-bs-theme='dark']``.
 
 **cache.templates**
   Enable or disable template caching.

@@ -19,7 +19,7 @@ final class ThemedFaviconGenerator
 
     private const STYLESHEET = 'Web/css/librebooking.css';
 
-    private const THEME_PATTERN = "/\[data-bs-theme='([a-z0-9_]+)'\]\s*\{\s*--primary:\s*(#[0-9a-fA-F]{6})\s*;/";
+    private const THEME_PATTERN = "/\[data-lb-theme='([a-z0-9_]+)'\]\s*\{\s*--primary:\s*(#[0-9a-fA-F]{6})\s*;/";
 
     /**
      * Added at the end of the image, with %1$s for the theme color. Nothing
