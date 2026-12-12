@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 require_once(__DIR__ . '/../../../lib/Common/namespace.php');
+require_once(__DIR__ . '/../../../Controls/Control.php');
 
 use Twig\Loader\ArrayLoader;
 
@@ -125,20 +126,6 @@ class TwigRendererTest extends TestBase
         );
     }
 
-    /**
-     * Like SmartyRenderer.
-     */
-    public function testControlTemplateDoesNotSeeAssignedVariables(): void
-    {
-        $renderer = $this->rendererWithTemplates(templates: ['control.twig' => '[{{ page }}|{{ id }}]']);
-        $renderer->assign(name: 'page', value: 'schedule');
-
-        $this->assertSame(
-            '[|agree]',
-            $renderer->renderControlTemplate(templateName: 'control.twig', vars: ['id' => 'agree'])
-        );
-    }
-
     public function testTemplatesAreFoundInAnAddedDirectory(): void
     {
         $dir = $this->createTemplateDirectory(templates: ['probe.twig' => 'from {{ where }}']);
@@ -180,13 +167,6 @@ class TwigRendererTest extends TestBase
     public function testTheLibreBookingExtensionIsRegistered(): void
     {
         $this->assertTrue((new TwigRenderer())->environment()->hasExtension(LibreBookingExtension::class));
-    }
-
-    public function testFetchLocalizedIsNotImplementedYet(): void
-    {
-        $this->expectException(LogicException::class);
-
-        (new TwigRenderer())->fetchLocalized(templateName: 'ReportEmail.tpl', enforceCustomTemplate: false);
     }
 
     public function testIsValidWithoutValidators(): void
@@ -266,5 +246,136 @@ class TwigRendererTest extends TestBase
     private function uniqueName(): string
     {
         return bin2hex(random_bytes(self::UNIQUE_NAME_BYTES));
+    }
+
+    /**
+     * fetch() selects Twig when a .twig counterpart exists in the loader.
+     */
+    public function testFetchSelectsTwigWhenTwigCounterpartExists(): void
+    {
+        $renderer = new TwigRenderer();
+        $renderer->environment()->setLoader(
+            new \Twig\Loader\ArrayLoader(['Email/emailheader.twig' => 'TWIG_HEADER'])
+        );
+        $renderer->assign('Charset', 'UTF-8');
+
+        $result = $renderer->fetch('Email/emailheader.tpl');
+
+        $this->assertSame('TWIG_HEADER', $result);
+    }
+
+    /**
+     * fetchLocalized() selects the Twig engine when a real .twig file exists at
+     * the resolved localized path (lang/en_us/ReportEmail.twig, added in Phase 4b).
+     *
+     * This replaces the previously vacuous test that could not exercise the positive
+     * branch because ROOT_DIR is a compile-time constant.  Now that real on-disk
+     * .twig bodies exist, the branch fires without any mocking.
+     *
+     * The assertion: Twig-rendered output equals Smarty-rendered .tpl output after
+     * HTML normalization — proving the engine-select branch fires with a real file.
+     */
+    public function testFetchLocalizedSelectsTwigWhenTwigFileExists(): void
+    {
+        $vars = [
+            'CurrentLanguage' => 'en_us',
+            'AppTitle' => 'LibreBooking',
+            'ScriptUrl' => 'http://localhost/',
+        ];
+
+        // Twig path: fetchLocalized finds lang/en_us/ReportEmail.twig → renders via Twig
+        $twig = new TwigRenderer();
+        foreach ($vars as $k => $v) {
+            $twig->assign($k, $v);
+        }
+        $twigOut = $twig->fetchLocalized(templateName: 'ReportEmail.tpl', enforceCustomTemplate: false);
+
+        // Smarty path: fetchLocalized finds lang/en_us/ReportEmail.tpl → renders via Smarty
+        $smarty = new SmartyRenderer();
+        foreach ($vars as $k => $v) {
+            $smarty->assign($k, $v);
+        }
+        $smartyOut = $smarty->fetchLocalized(templateName: 'ReportEmail.tpl', enforceCustomTemplate: false);
+
+        // Both must be non-empty
+        $this->assertIsString($twigOut);
+        $this->assertNotEmpty($twigOut);
+
+        // Normalize and compare — proving the Twig branch fires and produces correct output
+        $normalize = static fn (string $s): string => trim(preg_replace('/\s+/', ' ', $s) ?? $s);
+        $this->assertSame(
+            $normalize($smartyOut),
+            $normalize($twigOut),
+            'fetchLocalized must select the .twig file and produce output matching the .tpl'
+        );
+    }
+
+
+    public function testRenderControlTemplateSeesPageVariables(): void
+    {
+        $renderer = new TwigRenderer();
+        $renderer->environment()->setLoader(new \Twig\Loader\ArrayLoader(['Control.twig' => '{{ Path }}|{{ own }}']));
+        $renderer->assign('Path', '/web/');
+
+        $this->assertSame('/web/|x', $renderer->renderControlTemplate('Control.tpl', ['own' => 'x']));
+    }
+
+    public function testDashboardItemRendersControlWithThePageRenderer(): void
+    {
+        $renderer = new TwigRenderer();
+        $renderer->environment()->setLoader(new \Twig\Loader\ArrayLoader([
+            'page' => '{{ dashboard_item(item) }}',
+            'Dashboard/widget.twig' => 'twig:{{ Path }}',
+        ]));
+        $renderer->assign('Path', '/web/');
+
+        // Dashboard controls are created with a Smarty renderer before the page picks its engine
+        $item = new class (new SmartyRenderer()) extends Control {
+            public function PageLoad(): void
+            {
+                $this->Display('Dashboard/widget.tpl');
+            }
+        };
+
+        $this->assertSame('twig:/web/', $renderer->render('page', ['item' => $item]));
+    }
+
+    public function testFetchLocalizedUsesTheLanguageOfTheRenderer(): void
+    {
+        $resources = Resources::GetInstance();
+        $previous = $resources->CurrentLanguage;
+        $resources->SetLanguage('de_de');
+        try {
+            $twig = new TwigRenderer(resources: $resources);
+            $smarty = new SmartyRenderer(resources: $resources);
+            foreach ([$twig, $smarty] as $renderer) {
+                $renderer->assign(name: 'AppTitle', value: 'LibreBooking');
+            }
+
+            $this->assertSame(
+                trim($smarty->fetchLocalized(templateName: 'ReportEmail.tpl', enforceCustomTemplate: false)),
+                trim($twig->fetchLocalized(templateName: 'ReportEmail.tpl', enforceCustomTemplate: false))
+            );
+        } finally {
+            $resources->SetLanguage($previous);
+        }
+    }
+
+    public function testDebugQueryParameterOnlyCountsInDebugMode(): void
+    {
+        $config = new FakeConfig();
+        $config->SetKey(ConfigKeys::CACHE_TEMPLATES, true);
+        Configuration::SetInstance($config);
+        $_GET['debug'] = '1';
+        try {
+            $config->SetKey(ConfigKeys::APP_DEBUG, false);
+            $this->assertFalse((new TwigRenderer())->environment()->isDebug());
+
+            $config->SetKey(ConfigKeys::APP_DEBUG, true);
+            $this->assertTrue((new TwigRenderer())->environment()->isDebug());
+        } finally {
+            unset($_GET['debug']);
+            Configuration::SetInstance(null);
+        }
     }
 }
