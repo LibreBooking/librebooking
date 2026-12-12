@@ -197,6 +197,16 @@ class AddGroupRoleCommand extends SqlCommand
     }
 }
 
+class LockCreditOwnersCommand extends SqlCommand
+{
+    /** @param int[] $userIds */
+    public function __construct(array $userIds)
+    {
+        parent::__construct(Queries::LOCK_CREDIT_OWNERS);
+        $this->AddParameter(new Parameter(name: ParameterNames::USER_ID, value: $userIds));
+    }
+}
+
 class AdjustUserCreditsCommand extends SqlCommand
 {
     public function __construct($userId, $creditsToDeduct, $note)
@@ -2422,6 +2432,17 @@ class RemoveReservationAttachmentCommand extends SqlCommand
     }
 }
 
+class LockReservationInstancesCommand extends SqlCommand
+{
+    /** @param int[] $reservationIds */
+    public function __construct(array $reservationIds, ?int $wholeSeriesId = null)
+    {
+        parent::__construct(Queries::LOCK_RESERVATION_INSTANCES);
+        $this->AddParameter(new Parameter(name: ParameterNames::RESERVATION_INSTANCE_ID, value: $reservationIds));
+        $this->AddParameter(new Parameter(name: ParameterNames::SERIES_ID, value: $wholeSeriesId));
+    }
+}
+
 class RemoveReservationCommand extends SqlCommand
 {
     public function __construct($referenceNumber)
@@ -2429,6 +2450,15 @@ class RemoveReservationCommand extends SqlCommand
         parent::__construct(Queries::REMOVE_RESERVATION_INSTANCE);
 
         $this->AddParameter(new Parameter(ParameterNames::REFERENCE_NUMBER, $referenceNumber));
+    }
+}
+
+class RemoveReservationByIdCommand extends SqlCommand
+{
+    public function __construct(int $reservationId)
+    {
+        parent::__construct(Queries::REMOVE_RESERVATION_INSTANCE_BY_ID);
+        $this->AddParameter(new Parameter(name: ParameterNames::RESERVATION_INSTANCE_ID, value: $reservationId));
     }
 }
 

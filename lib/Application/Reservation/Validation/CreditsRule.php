@@ -25,10 +25,13 @@ class CreditsRule implements IReservationValidationRule
             return new ReservationRuleResult();
         }
 
-        $user = $this->userRepository->LoadById($this->user->UserId);
+        $ownerChanged = $reservationSeries instanceof ExistingReservationSeries
+            && (int)$reservationSeries->OriginalUserId() !== (int)$reservationSeries->UserId();
+        $creditOwnerId = $ownerChanged ? $reservationSeries->UserId() : $this->user->UserId;
+        $user = $this->userRepository->LoadById($creditOwnerId);
         $userCredits = $user->GetCurrentCredits();
 
-        $creditsConsumedByThisReservation = $reservationSeries->GetCreditsConsumed();
+        $creditsConsumedByThisReservation = $ownerChanged ? 0 : $reservationSeries->GetCreditsConsumed();
         $creditsRequired = $reservationSeries->GetCreditsRequired();
 
         Log::Debug(
@@ -40,9 +43,13 @@ class CreditsRule implements IReservationValidationRule
             $user->Id()
         );
 
+        $valid = round(num: $creditsRequired - $creditsConsumedByThisReservation, precision: Reservation::CREDIT_PRECISION) <= $userCredits;
+        if ($valid && $reservationSeries instanceof ExistingReservationSeries) {
+            $reservationSeries->RequireSufficientCredits();
+        }
         return new ReservationRuleResult(
-            $creditsRequired <= $userCredits + $creditsConsumedByThisReservation,
-            Resources::GetInstance()->GetString('CreditsRule', [$creditsRequired, $userCredits])
+            isValid: $valid,
+            errorMessage: Resources::GetInstance()->GetString('CreditsRule', [$creditsRequired, $userCredits])
         );
     }
 }
