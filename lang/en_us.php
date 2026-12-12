@@ -423,6 +423,7 @@ class en_us extends Language
         $strings['Top20UsersTimeBooked'] = 'Top 20 Users - Time Booked';
         $strings['Top20UsersReservationCount'] = 'Top 20 Users - Reservation Count';
         $strings['ConfigurationUpdated'] = 'The configuration file was updated';
+        $strings['ConfigSettingRequires'] = 'Only used when';
         $strings['ConfigurationUiNotEnabled'] = 'This page cannot be accessed because $conf[\'settings\'][\'pages\'][\'enable.configuration\'] is set to false or missing.';
         $strings['ConfigurationFileNotWritable'] = 'The config file is not writable. Please check the permissions of this file and try again.';
         $strings['ConfigurationEnvWarning'] = 'Some configuration values are being overridden by your environment variables or <code>.env</code> file. Changes may only be possible if you remove the corresponding environment variables.';

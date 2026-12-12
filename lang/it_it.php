@@ -389,6 +389,7 @@ class it_it extends en_gb
         $strings['Top20UsersTimeBooked'] = 'Top 20 utenti - orario prenotazioni';
         $strings['Top20UsersReservationCount'] = 'Top 20 utenti - conteggio prenotazioni';
         $strings['ConfigurationUpdated'] = 'Il file di configurazione è stato aggiornato';
+        $strings['ConfigSettingRequires'] = 'Usato solo quando';
         $strings['ConfigurationUiNotEnabled'] = 'Questa pagina non può essere acceduta perché $conf[\'settings\'][\'pages\'][\'enable.configuration\'] è impostata a falso oppure è mancante.';
         $strings['ConfigurationFileNotWritable'] = 'Il file di configurazione non è scrivibile. Verifica i permessi del file e riprova.';
         $strings['ConfigurationUpdateHelp'] = 'Vedi la sezione Configurazione del <a target=_blank href=%s>Manuale</a> per ulteriori dettagli su queste impostazioni.';
