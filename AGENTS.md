@@ -429,6 +429,26 @@ Add a new schedules endpoint which allows getting the resources of a schedule.
 Closes: #2222
 ```
 
+### Automated AI Contributions
+
+The project does not accept automated AI contributions: pull requests, issues
+or comments that are generated and submitted by AI tools or agents without
+meaningful human involvement. Such contributions can be closed without
+comment, and accounts that violate this policy may be banned from interacting
+with the repository. See
+[Automated AI Contributions](CONTRIBUTING.md#automated-ai-contributions).
+
+Using AI tools to assist a contribution is welcome. As an agent:
+
+- Do not open a pull request or an issue, or post a comment, unless the person
+  you are working for asked you to
+- Before anything is submitted, make sure that person has read and understood
+  every change, and that the change has been tested and confirmed to work
+- Leave that person able to explain the change and to respond to review
+  feedback themselves; they are responsible for everything submitted
+- The same applies to code reviews: the reviewer remains responsible for the
+  feedback an AI tool helped to write
+
 ### AI Attribution
 
 When an AI coding assistant contributed meaningfully to a commit (writing or
@@ -943,5 +963,5 @@ tox -e docs                         # Build Sphinx docs
 ---
 
 **Version**: 1.0
-**Last Updated**: 2026-11-18
+**Last Updated**: 2026-12-12
 **Maintainers**: LibreBooking Community
