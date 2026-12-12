@@ -314,6 +314,18 @@ fieldset:disabled .btn {
   color: var(--primary-text) !important;
 }
 
+/*
+ * Bootstrap draws the chevron as an SVG with a fixed fill, which ignores the
+ * accent theme. Use the same shape as a mask over the button's text color.
+ */
+.accordion-button::after,
+.accordion-button:not(.collapsed)::after {
+  background-image: none;
+  background-color: currentcolor;
+  mask: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23000' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='M2 5L8 11L14 5'/%3e%3c/svg%3e")
+    center / var(--bs-accordion-btn-icon-width) no-repeat;
+}
+
 .accordion-footer button {
   min-width: 150px;
 }
