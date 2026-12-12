@@ -91,6 +91,23 @@ class ManageConfigurationPresenterTest extends TestBase
         $this->assertSettingMissing(ConfigKeys::DATABASE_TYPE);
     }
 
+    public function testDescribesTheRequirementsOfASetting()
+    {
+        $this->configSettings->method('CanOverwriteFile')->willReturn(true);
+        $this->configSettings->method('GetSettings')->willReturn($this->getDefaultConfigValues());
+
+        $this->presenter->PageLoad();
+
+        $this->assertSame(
+            [
+                ['key' => 'phpmailer.smtp.auth', 'value' => true, 'label' => 'SMTP Authentication'],
+                ['key' => 'phpmailer.mailer', 'value' => 'smtp', 'label' => 'PHPMailer Mailer'],
+                ['key' => 'email.enabled', 'value' => true, 'label' => 'Enable Email'],
+            ],
+            $this->findSetting(ConfigKeys::PHPMAILER_SMTP_USERNAME)->Requires
+        );
+    }
+
     public function testShowsTheValueOfAnEnvironmentVariable()
     {
         putenv('LB_EMAIL_ENABLED=false');
@@ -355,7 +372,17 @@ class ManageConfigurationPresenterTest extends TestBase
             $expectedValue = $configValues[$key];
         }
 
-        $expectedConfig = new ConfigSetting($key, $section, (string)$expectedValue, $type, $configKey['choices'] ?? '', $configKey['label'] ?? '', $configKey['description'] ?? '', $configKey['is_private'] ?? false);
+        $expectedConfig = new ConfigSetting(
+            Key: $key,
+            Section: $section,
+            Value: (string)$expectedValue,
+            Type: $type,
+            Choices: $configKey['choices'] ?? '',
+            Label: $configKey['label'] ?? '',
+            Description: $configKey['description'] ?? '',
+            IsPrivate: $configKey['is_private'] ?? false,
+            FullKey: $configKey['key'],
+        );
 
         if ($section) {
             $this->assertTrue(

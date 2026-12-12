@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 require_once(ROOT_DIR . 'lib/Config/ConfigKey.php');
 
+use PHPUnit\Framework\Attributes\DataProvider;
+
 class ConfigKeyTest extends TestBase
 {
     public function testValidConstruction(): void
@@ -284,6 +286,69 @@ class ConfigKeyTest extends TestBase
             'default' => '',
             'section' => 'server1',
             'allow_custom' => 'yes',
+        ]);
+    }
+
+    public function testFromArrayMapsRequires(): void
+    {
+        $key = ConfigKey::fromArray([
+            'key' => 'some.key',
+            'type' => 'string',
+            'default' => '',
+            'requires' => ['other.switch' => true, 'other.choice' => 'smtp'],
+        ]);
+
+        $this->assertSame(['other.switch' => true, 'other.choice' => 'smtp'], $key->requires);
+    }
+
+    /**
+     * @return array<string, array{mixed}>
+     */
+    public static function invalidRequiresProvider(): array
+    {
+        return [
+            'not an array' => ['other.switch'],
+            'list without keys' => [['other.switch']],
+            'integer value' => [['other.switch' => 1]],
+        ];
+    }
+
+    /**
+     * @return array<string, array{array<mixed>}>
+     */
+    public static function invalidRequiresEntriesProvider(): array
+    {
+        return [
+            'list without keys' => [['other.switch']],
+            'integer value' => [['other.switch' => 1]],
+        ];
+    }
+
+    /**
+     * Keys built without fromArray(), such as a plugin constant, are checked too.
+     *
+     * @param array<mixed> $requires
+     */
+    #[DataProvider('invalidRequiresEntriesProvider')]
+    public function testConstructorRejectsInvalidRequires(array $requires): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Config key "some.key" has an invalid "requires" value');
+
+        new ConfigKey(key: 'some.key', type: 'string', default: '', requires: $requires);
+    }
+
+    #[DataProvider('invalidRequiresProvider')]
+    public function testFromArrayRejectsInvalidRequires(mixed $requires): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('Config key "some.key" has an invalid "requires" value');
+
+        ConfigKey::fromArray([
+            'key' => 'some.key',
+            'type' => 'string',
+            'default' => '',
+            'requires' => $requires,
         ]);
     }
 }

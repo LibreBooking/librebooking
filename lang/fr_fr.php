@@ -391,6 +391,7 @@ class fr_fr extends en_gb
         $strings['Top20UsersTimeBooked'] = 'Top 20 des utilisateurs - Durée des réservations';
         $strings['Top20UsersReservationCount'] = 'Top 20 des utilisateurs - Nombre de réservations';
         $strings['ConfigurationUpdated'] = 'Le fichier de configuration a été mis à jour';
+        $strings['ConfigSettingRequires'] = 'Utilisé seulement si';
         $strings['ConfigurationUiNotEnabled'] = 'Cette page est inaccessible car $conf[\'settings\'][\'pages\'][\'enable.configuration\'] est égal à false ou manquant.';
         $strings['ConfigurationFileNotWritable'] = 'Le fichier de configuration n\'est pas accessible en écriture. Veuillez vérifier les permissions de ce fichier et essayez à nouveau.';
         $strings['ConfigurationEnvWarning'] = 'Certaines valeurs de configuration sont remplacées par vos variables d\'environnement ou le fichier <code>.env</code>. Il se peut que des modifications ne soient possibles que si vous supprimez les variables d\'environnement correspondantes.';

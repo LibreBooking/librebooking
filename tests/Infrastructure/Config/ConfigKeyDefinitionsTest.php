@@ -40,6 +40,43 @@ class ConfigKeyDefinitionsTest extends TestBase
     }
 
     /**
+     * Each requirement must reference an existing setting and specify a valid
+     * value for it: true or false for a boolean setting, or one of the allowed
+     * values for a setting with predefined choices. Dependency chains must
+     * be acyclic.
+     */
+    public function testCoreRequirementsNameExistingKeysAndValidValues(): void
+    {
+        $checked = 0;
+        foreach (ConfigKeys::all() as $config) {
+            foreach ($config->requires as $requiredKey => $requiredValue) {
+                $required = ConfigKeys::findByKey($requiredKey);
+                $this->assertNotNull($required, "{$config->key} requires unknown key {$requiredKey}");
+                if ($required->type === 'boolean') {
+                    $this->assertIsBool($requiredValue, "{$config->key} requires {$requiredKey}, a boolean");
+                } else {
+                    $this->assertIsArray($required->choices, "{$config->key} requires {$requiredKey}, which has no choices");
+                    $this->assertArrayHasKey($requiredValue, $required->choices, "{$config->key} requires an unknown choice of {$requiredKey}");
+                }
+                $checked++;
+            }
+
+            $seen = [];
+            $next = array_keys($config->requires);
+            while ($next !== []) {
+                $key = array_shift($next);
+                $this->assertNotSame($config->key, $key, "{$config->key} requires itself through its requirements");
+                if (!in_array(needle: $key, haystack: $seen, strict: true)) {
+                    $seen[] = $key;
+                    $next = [...$next, ...array_keys(ConfigKeys::findByKey($key)->requires)];
+                }
+            }
+        }
+
+        $this->assertGreaterThan(0, $checked);
+    }
+
+    /**
      * Convert every array-shaped config constant on the class via fromArray(),
      * failing if any definition is invalid. Returns the number converted.
      *
