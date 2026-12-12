@@ -79,8 +79,12 @@ class ManageConfigurationPresenterTest extends TestBase
 
         $this->presenter->PageLoad();
 
-        $this->assertSettingExists($configValues, ConfigKeys::ADMIN_EMAIL, ConfigSettingType::String);
-        $this->assertSettingExists($configValues, ConfigKeys::PRIVACY_HIDE_RESERVATION_DETAILS);
+        $this->assertSettingMatchesConfig(configValues: $configValues, configDefinition: ConfigKeys::ADMIN_EMAIL);
+        $this->assertSettingMatchesConfig(
+            configValues: $configValues,
+            configDefinition: ConfigKeys::PRIVACY_HIDE_RESERVATION_DETAILS,
+        );
+        $this->assertSettingMatchesConfig(configValues: $configValues, configDefinition: ConfigKeys::PLUGIN_AUTHENTICATION);
 
         $this->assertSettingMissing(ConfigKeys::INSTALL_PASSWORD);
         $this->assertSettingMissing(ConfigKeys::PAGES_CONFIGURATION_ENABLED);
@@ -360,41 +364,28 @@ class ManageConfigurationPresenterTest extends TestBase
         return $config[Configuration::SETTINGS] ?? $config;
     }
 
-    private function assertSettingExists($configValues, $configKey, $type = null)
+    /**
+     * Checks the displayed value against the config file and the displayed
+     * metadata against the raw setting definition.
+     *
+     * @param array<string, mixed> $configValues
+     * @param array<string, mixed> $configDefinition
+     */
+    private function assertSettingMatchesConfig(array $configValues, array $configDefinition): void
     {
-        $section = $configKey['section'] ?? null;
-        $type = $type ?: ($configKey['type'] ?? ConfigSettingType::String);
-        $key = $section ? str_replace("$section.", '', $configKey['key']) : $configKey['key'];
+        $setting = $this->findSetting($configDefinition);
+        $section = $configDefinition['section'] ?? null;
+        $expectedValue = $section === null ? $configValues[$setting->Key] : $configValues[$section][$setting->Key];
 
-        if ($section) {
-            $expectedValue = $configValues[$section][$key];
-        } else {
-            $expectedValue = $configValues[$key];
-        }
-
-        $expectedConfig = new ConfigSetting(
-            Key: $key,
-            Section: $section,
-            Value: (string)$expectedValue,
-            Type: $type,
-            Choices: $configKey['choices'] ?? '',
-            Label: $configKey['label'] ?? '',
-            Description: $configKey['description'] ?? '',
-            IsPrivate: $configKey['is_private'] ?? false,
-            FullKey: $configKey['key'],
-        );
-
-        if ($section) {
-            $this->assertTrue(
-                in_array($expectedConfig, $this->page->_SectionSettings[$section] ?? []),
-                "Missing $key in section $section"
-            );
-        } else {
-            $this->assertTrue(
-                in_array($expectedConfig, $this->page->_Settings),
-                "Missing $key"
-            );
-        }
+        $this->assertSame($section ?? '', $setting->Section);
+        $this->assertSame((string)$expectedValue, $setting->Value);
+        $this->assertSame($configDefinition['type'], $setting->Type);
+        $this->assertSame($configDefinition['choices'] ?? '', $setting->Choices);
+        $this->assertSame($configDefinition['label'] ?? '', $setting->Label);
+        $this->assertSame($configDefinition['description'] ?? '', $setting->Description);
+        $this->assertSame($configDefinition['is_private'] ?? false, $setting->IsPrivate);
+        $this->assertSame($configDefinition['allow_custom'] ?? false, $setting->AllowCustom);
+        $this->assertSame($configDefinition['key'], $setting->FullKey);
     }
 
     private function assertSettingMissing($key, $section = null)
