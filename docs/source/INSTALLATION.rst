@@ -342,11 +342,52 @@ file.
   must be loaded after ``sample-data-utf8.sql``.
 
 A helper script ``database_schema/setup-database.sh`` is provided that
-automates all of the above steps and optionally loads sample data:
+automates all of the above steps and optionally loads sample data. It erases
+any existing database of the same name, and works with either the ``mariadb``
+or the ``mysql`` client:
 
 .. code-block:: bash
 
    ./database_schema/setup-database.sh
+
+With no options the script connects as ``root`` through the local socket,
+asks for confirmation and asks whether to load sample data. The connection is
+set with environment variables:
+
+``DB_NAME``
+  Database name. Default: ``librebooking``.
+
+``DB_HOST``
+  Database host. Default: the local socket, or ``127.0.0.1`` when ``DB_PORT``
+  is set.
+
+``DB_PORT``
+  Database port. When it is set the connection uses TCP, also for the host
+  ``localhost``. Default: the default of the client.
+
+``DB_USER``
+  Database user, which needs the privileges to drop and create the database.
+  Default: ``root``.
+
+``DB_PASSWORD``
+  Database password. An empty value means no password. Default: not set,
+  which leaves a ``MYSQL_PWD`` of the caller in effect. A password in an
+  option file of the client, such as ``~/.my.cnf``, takes precedence over
+  ``DB_PASSWORD``.
+
+To run the script unattended, for example from a CI job, pass ``--yes``. It
+then asks nothing and loads no sample data, and exits with a non-zero status
+when a step fails:
+
+.. code-block:: bash
+
+   DB_HOST=127.0.0.1 DB_PORT=3306 DB_USER=root DB_PASSWORD=secret \
+       ./database_schema/setup-database.sh --yes
+
+``--sample-data=none``, ``--sample-data=small`` or ``--sample-data=large``
+selects the sample data without asking, and ``--sample-data-file=FILE`` loads
+the SQL file ``FILE`` in its place. The script only needs the files of the
+``database_schema`` directory. Run it with ``--help`` for a summary.
 
 .. _background-jobs:
 
