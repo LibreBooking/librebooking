@@ -227,7 +227,8 @@ not use ``--force``, and do not use ``source`` in an interactive session
 unless the client was started with ``--abort-source-on-error``.
 
 Alternatively, the helper script ``database_schema/setup-database.sh`` automates
-these steps and optionally loads sample data.
+these steps and optionally loads sample data. It can also run unattended;
+the installation guide lists its options.
 
 If your hosting control panel or DBA already created the database and database
 user, you can skip ``create-db.sql`` and ``create-user.sql`` and start with

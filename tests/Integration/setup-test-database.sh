@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 #
-# (Re)create the integration test database: schema, base data, upgrades and
-# sample data. Used by the Integration Tests workflow and for local runs.
+# (Re)create the integration test database with
+# database_schema/setup-database.sh: schema, base data, upgrades and sample
+# data. Used by the Integration Tests workflow and for local runs.
 #
 # DESTRUCTIVE: drops and recreates the database named by LB_TEST_DB_NAME. To
 # protect real data, the name must end in "_test".
@@ -42,56 +43,13 @@ if [[ "${db_name}" != *_test ]]; then
     exit 1
 fi
 
-if [[ ! "${db_name}" =~ ^[A-Za-z0-9_]+$ ]]; then
-    echo "ERROR: database name '${db_name}' may only contain letters, digits and underscores." >&2
-    exit 1
-fi
-
-if command -v mariadb >/dev/null 2>&1; then
-    mysql_client=mariadb
-elif command -v mysql >/dev/null 2>&1; then
-    mysql_client=mysql
-else
-    echo "ERROR: neither the 'mariadb' nor the 'mysql' client was found." >&2
-    exit 1
-fi
-
 root_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 schema_dir="${root_dir}/database_schema"
 
-# Pass the password via the environment so it doesn't appear in the process list.
-export MYSQL_PWD="${db_password}"
-db() {
-    "${mysql_client}" --host="${db_host}" --port="${db_port}" --user="${db_user}" "$@"
-}
-
-# Listed before the database is dropped, and not in the process substitution
-# of a loop: a failure in there would not stop the script.
-upgrade_versions="$(find "${schema_dir}/upgrades/" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' | sort -V)"
-if [[ -z "${upgrade_versions}" ]]; then
-    echo "ERROR: no upgrade was found in ${schema_dir}/upgrades/." >&2
-    exit 1
-fi
-
+# "set -e" stops this script when a step fails in there.
 echo "Recreating database ${db_name} on ${db_host}:${db_port}"
-db --execute="DROP DATABASE IF EXISTS \`${db_name}\`; CREATE DATABASE \`${db_name}\`;"
-
-echo "Loading schema"
-db "${db_name}" <"${schema_dir}/create-schema.sql"
-
-echo "Loading base data"
-db "${db_name}" <"${schema_dir}/create-data.sql"
-
-# In ascending version order, the schema of each version before its data. The
-# client stops at the first statement that fails, and "set -e" stops the script.
-while IFS= read -r version; do
-    for file in schema.sql data.sql; do
-        echo "Applying upgrades/${version}/${file}"
-        db "${db_name}" <"${schema_dir}/upgrades/${version}/${file}"
-    done
-done <<<"${upgrade_versions}"
-
-echo "Loading sample data"
-db "${db_name}" <"${LB_TEST_SAMPLE_DATA:-${schema_dir}/sample-data-utf8.sql}"
+DB_HOST="${db_host}" DB_PORT="${db_port}" DB_NAME="${db_name}" DB_USER="${db_user}" \
+    DB_PASSWORD="${db_password}" bash "${schema_dir}/setup-database.sh" --yes \
+    --sample-data-file="${LB_TEST_SAMPLE_DATA:-${schema_dir}/sample-data-utf8.sql}"
 
 echo "Test database ${db_name} is ready."
