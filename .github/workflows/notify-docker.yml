@@ -1,0 +1,44 @@
+name: Notify the Docker image repository
+
+# Ask LibreBooking/docker to build a container image:
+#   - the nightly image for every push to main
+#   - the release image for every published release
+
+on:
+  push:
+    branches:
+      - main
+  release:
+    types:
+      - published
+
+# The job only uses the DOCKER_DISPATCH_TOKEN secret
+permissions: {}
+
+jobs:
+  notify:
+    if: github.repository == 'LibreBooking/librebooking'
+    runs-on: ubuntu-latest
+    # DOCKER_DISPATCH_TOKEN is a secret of this environment, which only the
+    # main branch and the release tags can use
+    environment: docker-notify
+
+    steps:
+      - name: Request the nightly image
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ secrets.DOCKER_DISPATCH_TOKEN }}
+        run: |
+          gh api repos/LibreBooking/docker/dispatches \
+            -f event_type=app-commit \
+            -f "client_payload[sha]=${GITHUB_SHA}"
+
+      - name: Request the release image
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ secrets.DOCKER_DISPATCH_TOKEN }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          gh api repos/LibreBooking/docker/dispatches \
+            -f event_type=app-release \
+            -f "client_payload[tag]=${RELEASE_TAG}"
