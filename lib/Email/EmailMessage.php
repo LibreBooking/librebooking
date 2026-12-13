@@ -1,8 +1,18 @@
 <?php
 
+use LibreBooking\Common\Templating\TemplateRenderer;
+
 abstract class EmailMessage implements IEmailMessage
 {
     /**
+     * Renders the email's templates and holds their variables.
+     */
+    protected TemplateRenderer $renderer;
+
+    /**
+     * The SmartyPage behind the renderer. It is kept for Translate(), which
+     * needs methods that only SmartyPage offers.
+     *
      * @var SmartyPage
      */
     protected $email;
@@ -23,9 +33,13 @@ abstract class EmailMessage implements IEmailMessage
         $this->enforceCustomTemplate = Configuration::Instance()->GetKey(ConfigKeys::EMAIL_ENFORCE_CUSTOM_TEMPLATE, new BooleanConverter());
         $resources = Resources::GetInstance();
         if (!empty($languageCode)) {
-            $resources->SetLanguage($languageCode); // switch BEFORE SmartyPage is created
+            $resources->SetLanguage($languageCode); // switch BEFORE the renderer is created
         }
-        $this->email = new SmartyPage($resources); // now picks up correct language directory
+        // The renderer now picks up the correct language directory
+        $smartyRenderer = new SmartyRenderer(resources: $resources);
+        $this->renderer = $smartyRenderer;
+        // Translate() still needs the SmartyPage
+        $this->email = $smartyRenderer->smarty();
         if (!empty($languageCode)) {
             $this->Set('CurrentLanguage', $resources->CurrentLanguage);
         }
@@ -37,7 +51,7 @@ abstract class EmailMessage implements IEmailMessage
 
     protected function Set($var, $value)
     {
-        $this->email->assign($var, $value);
+        $this->renderer->assign(name: $var, value: $value);
     }
 
     /**
@@ -51,9 +65,12 @@ abstract class EmailMessage implements IEmailMessage
 
     protected function FetchTemplate($templateName, $includeHeaders = true)
     {
-        $header = $includeHeaders ? $this->email->fetch('Email/emailheader.tpl') : '';
-        $body = $this->email->FetchLocalized($templateName, $this->enforceCustomTemplate);
-        $footer = $includeHeaders ? $this->email->fetch('Email/emailfooter.tpl') : '';
+        $header = $includeHeaders ? $this->renderer->fetch('Email/emailheader.tpl') : '';
+        $body = $this->renderer->fetchLocalized(
+            templateName: $templateName,
+            enforceCustomTemplate: $this->enforceCustomTemplate
+        );
+        $footer = $includeHeaders ? $this->renderer->fetch('Email/emailfooter.tpl') : '';
 
         return $header . $body . $footer;
     }
@@ -88,7 +105,7 @@ abstract class EmailMessage implements IEmailMessage
 
     public function Charset()
     {
-        return $this->email->getTemplateVars('Charset');
+        return $this->renderer->getTemplateVars('Charset');
     }
 
     public function AddStringAttachment($contents, $fileName, ?string $mimeType = null)
