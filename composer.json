@@ -26,7 +26,6 @@
         "stripe/stripe-php": "^23.1",
         "monolog/monolog": "^3.13",
         "google/recaptcha": "2.2.*",
-        "gregwar/captcha": "^2.1",
         "google/apiclient": "^2.20",
         "joelbutcher/facebook-graph-sdk": "^6.1",
         "mobiledetect/mobiledetectlib": "^4.11",
@@ -44,7 +43,8 @@
         "symfony/html-sanitizer": "^7.4",
         "league/uri": "^7.10",
         "twig/twig": "^3.31",
-        "guzzlehttp/guzzle": "^7.0"
+        "guzzlehttp/guzzle": "^7.0",
+        "altcha-org/altcha": "^2.4"
     },
     "scripts": {
         "phpcsfixer:fix": "./vendor/bin/php-cs-fixer fix -v",

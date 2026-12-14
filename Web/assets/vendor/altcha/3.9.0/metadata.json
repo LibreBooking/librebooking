@@ -1,0 +1,8 @@
+{
+  "name": "altcha",
+  "version": "3.9.0",
+  "description": "Privacy-first proof-of-work captcha widget.",
+  "homepage": "https://altcha.org/",
+  "source": "https://cdn.jsdelivr.net/npm/altcha@3.9.0/dist/main/altcha.i18n.min.js",
+  "license": "MIT"
+}

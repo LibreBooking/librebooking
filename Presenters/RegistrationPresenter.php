@@ -108,7 +108,6 @@ class RegistrationPresenter extends ActionPresenter
             callback: static fn (LBAttribute $attribute): bool => !$attribute->AdminOnly(),
         )));
 
-        $this->page->SetCaptchaImageUrl($this->captchaService->GetImageUrl());
         $this->PopulateTimezones();
         $this->PopulateHomepages();
         $this->PopulateTerms();
@@ -222,7 +221,10 @@ class RegistrationPresenter extends ActionPresenter
         $this->page->RegisterValidator('emailformat', new EmailValidator($this->page->GetEmail()));
         $this->page->RegisterValidator('uniqueemail', new UniqueEmailValidator(new UserRepository(), $this->page->GetEmail()));
         $this->page->RegisterValidator('uniqueusername', new UniqueUserNameValidator(new UserRepository(), $this->page->GetLoginName()));
-        $this->page->RegisterValidator('captcha', new CaptchaValidator($this->page->GetCaptcha(), $this->captchaService));
+        // The form only has a captcha when registration asks for one.
+        if (Configuration::Instance()->GetKey(configDef: ConfigKeys::REGISTRATION_CAPTCHA_ENABLED, converter: new BooleanConverter())) {
+            $this->page->RegisterValidator(validatorId: 'captcha', validator: new CaptchaValidator(captchaValue: $this->page->GetCaptcha(), captchaService: $this->captchaService));
+        }
         $this->page->RegisterValidator('additionalattributes', new AttributeValidator($this->attributeService, CustomAttributeCategory::USER, $this->GetAttributeValues()));
         $this->page->RegisterValidator('requiredEmailDomain', new RequiredEmailDomainValidator($this->page->GetEmail()));
         $this->page->RegisterValidator('termsOfService', new TermsOfServiceValidator($this->termsRepository, $this->page->GetTermsOfServiceAcknowledgement()));

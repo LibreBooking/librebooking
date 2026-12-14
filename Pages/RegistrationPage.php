@@ -23,7 +23,6 @@ interface IRegistrationPage extends IPage, IActionPage
     public function SetPosition($position);
     public function SetPassword($password);
     public function SetPasswordConfirm($passwordConfirm);
-    public function SetCaptchaImageUrl($captchaUrl);
 
     public function GetTimezone();
     public function GetHomepage();
@@ -212,11 +211,6 @@ class RegistrationPage extends ActionPage implements IRegistrationPage
     public function GetPasswordConfirm()
     {
         return $this->GetRawForm(FormKeys::PASSWORD_CONFIRM);
-    }
-
-    public function SetCaptchaImageUrl($captchaUrl)
-    {
-        $this->Set('CaptchaImageUrl', $captchaUrl);
     }
 
     public function GetCaptcha()

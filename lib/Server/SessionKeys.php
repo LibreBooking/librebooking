@@ -10,4 +10,5 @@ class SessionKeys
     public const USER_SESSION = 'USER_SESSION';
     public const INSTALLATION = 'INSTALLATION';
     public const IMPERSONATOR_SESSION = 'IMPERSONATOR_SESSION';
+    public const ALTCHA_CHALLENGES = 'ALTCHA_CHALLENGES';
 }
