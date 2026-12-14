@@ -83,15 +83,15 @@ class AttributeSaveController implements IAttributeSaveController
         }
 
         $attribute = CustomAttribute::Create(
-            $request->label,
-            $request->type,
-            $request->categoryId,
-            $request->regex . '',
-            (bool)$request->required,
-            $this->GetPossibleValues($request),
-            $request->sortOrder,
-            $request->appliesToIds,
-            $request->adminOnly
+            label: $request->label,
+            type: $request->type,
+            category: $request->categoryId,
+            regex: $request->regex . '',
+            required: $request->required,
+            possibleValues: $this->GetPossibleValues($request),
+            sortOrder: $request->sortOrder,
+            entityIds: $request->appliesToIds,
+            adminOnly: $request->adminOnly
         );
 
         $attribute->WithSecondaryEntities($request->secondaryCategoryId, $request->secondaryEntityIds);
@@ -120,16 +120,16 @@ class AttributeSaveController implements IAttributeSaveController
         }
 
         $attribute = new CustomAttribute(
-            $attributeId,
-            $request->label,
-            $request->type,
-            $request->categoryId,
-            $request->regex,
-            $request->required,
-            $request->possibleValues,
-            $request->sortOrder,
-            $request->appliesToIds,
-            $request->adminOnly
+            id: $attributeId,
+            label: $request->label,
+            type: $request->type,
+            category: $request->categoryId,
+            regex: $request->regex,
+            required: $request->required,
+            possibleValues: $this->GetPossibleValues($request),
+            sortOrder: $request->sortOrder,
+            entityIds: $request->appliesToIds,
+            adminOnly: $request->adminOnly
         );
 
         $attribute->WithSecondaryEntities($request->secondaryCategoryId, $request->secondaryEntityIds);
