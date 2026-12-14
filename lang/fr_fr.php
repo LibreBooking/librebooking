@@ -857,6 +857,8 @@ class fr_fr extends en_gb
         $strings['EmailActivationWithoutEmailWarning'] = 'L\'envoi d\'emails est désactivé, mais les nouveaux comptes doivent être activés par email. Les nouveaux utilisateurs restent en attente jusqu\'à ce qu\'un administrateur les active. Activez l\'envoi d\'emails ou n\'exigez plus l\'activation par email.';
         $strings['PasswordResetWithoutEmailWarning'] = 'L\'envoi d\'emails est désactivé, mais la réinitialisation du mot de passe est autorisée, donc l\'email de réinitialisation n\'est jamais envoyé. Activez l\'envoi d\'emails.';
         $strings['EmailSettingsLink'] = 'Paramètres des emails';
+        $strings['DatabaseUpgradePendingWarning'] = 'La base de données n\'a pas encore été mise à jour pour cette version, certaines pages peuvent donc échouer. Lancez la mise à jour de la base de données.';
+        $strings['DatabaseUpgradeLink'] = 'Mise à jour de la base de données';
         $strings['ValidLayoutRequired'] = 'Les créneaux doivent couvrir 24 heures (de minuit à minuit).';
         $strings['CustomAttributeErrors'] = 'Il y a un problème avec l\'attribut supplémentaire que vous avez ajouté :';
         $strings['CustomAttributeRequired'] = '%s est un champ obligatoire';

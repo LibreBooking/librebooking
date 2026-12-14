@@ -825,6 +825,8 @@ class it_it extends en_gb
         $strings['EmailActivationWithoutEmailWarning'] = 'L\'email è disattivata, ma i nuovi account devono essere attivati via email. I nuovi utenti restano in attesa finché un amministratore non li attiva. Attiva l\'email o non richiedere più l\'attivazione via email.';
         $strings['PasswordResetWithoutEmailWarning'] = 'L\'email è disattivata, ma il ripristino della password è consentito, quindi l\'email di ripristino non viene mai inviata. Attiva l\'email.';
         $strings['EmailSettingsLink'] = 'Impostazioni email';
+        $strings['DatabaseUpgradePendingWarning'] = 'Il database non è ancora stato aggiornato a questa versione, quindi alcune pagine potrebbero non funzionare. Esegui l\'aggiornamento del database.';
+        $strings['DatabaseUpgradeLink'] = 'Aggiornamento del database';
         $strings['ValidLayoutRequired'] = 'L\'insieme delle fasce orarie deve coprire tutte le 24 ore del giorno iniziando e finendo alle 00:00.';
         $strings['CustomAttributeErrors'] = 'C\'è un problema con gli attributi aggiuntivi:';
         $strings['CustomAttributeRequired'] = '%s è un campo obbligatorio';

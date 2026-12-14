@@ -855,6 +855,8 @@ class pt_br extends en_gb
         $strings['EmailActivationWithoutEmailWarning'] = 'O e-mail está desativado, mas as novas contas precisam ser ativadas por e-mail. Os novos usuários ficam pendentes até que um administrador os ative. Ative o e-mail ou deixe de exigir a ativação por e-mail.';
         $strings['PasswordResetWithoutEmailWarning'] = 'O e-mail está desativado, mas a redefinição de senha é permitida, portanto o e-mail de redefinição nunca é enviado. Ative o e-mail.';
         $strings['EmailSettingsLink'] = 'Configurações de e-mail';
+        $strings['DatabaseUpgradePendingWarning'] = 'O banco de dados ainda não foi atualizado para esta versão, então algumas páginas podem falhar. Execute a atualização do banco de dados.';
+        $strings['DatabaseUpgradeLink'] = 'Atualização do banco de dados';
         $strings['ValidLayoutRequired'] = 'Intervalos devem ser fornecidas para todas as 24 horas do dia começando e terminando às 00:00.';
         $strings['CustomAttributeErrors'] = 'Existem problemas com os atributos adicionais que você forneceu:';
         $strings['CustomAttributeRequired'] = '%s é um campo obrigatório.';

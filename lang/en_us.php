@@ -891,6 +891,8 @@ class en_us extends Language
         $strings['EmailActivationWithoutEmailWarning'] = 'Email is turned off, but new accounts must be activated by email. New users stay pending until an administrator activates them. Turn email on or stop requiring email activation.';
         $strings['PasswordResetWithoutEmailWarning'] = 'Email is turned off, but password reset is allowed, so the reset email is never sent. Turn email on.';
         $strings['EmailSettingsLink'] = 'Email settings';
+        $strings['DatabaseUpgradePendingWarning'] = 'The database has not been upgraded to this release yet, so some pages may fail. Run the database upgrade.';
+        $strings['DatabaseUpgradeLink'] = 'Database upgrade';
         $strings['ValidLayoutRequired'] = 'Slots must be provided for all 24 hours of the day beginning and ending at 00:00.';
         $strings['CustomAttributeErrors'] = 'There are problems with the additional attributes you provided:';
         $strings['CustomAttributeRequired'] = '%s is a required field.';

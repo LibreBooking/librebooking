@@ -7,6 +7,7 @@ require_once(ROOT_DIR . 'Pages/Page.php');
 use LibreBooking\Application\Admin\AdminCheck;
 use LibreBooking\Common\Templating\TemplateEngine;
 use LibreBooking\Common\Templating\TemplateRenderer;
+use LibreBooking\Database\SchemaVersion;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 class PageTest extends TestBase
@@ -664,6 +665,7 @@ class PageTest extends TestBase
     public function testOnlyAdministratorsAreToldEmailIsNotWorking(bool $isAdmin, string $smtpHost, array $expected): void
     {
         $this->fakeServer->SetUserSession(new FakeUserSession(isAdmin: $isAdmin));
+        $this->db->SetRows([[ColumnNames::VERSION_NUMBER => (string)SchemaVersion::REQUIRED]]);
         $this->fakeConfig->SetKey(configDef: ConfigKeys::EMAIL_ENABLED, value: true);
         $this->fakeConfig->SetKey(configDef: ConfigKeys::PHPMAILER_MAILER, value: 'smtp');
         $this->fakeConfig->SetKey(configDef: ConfigKeys::PHPMAILER_SMTP_HOST, value: $smtpHost);
@@ -684,6 +686,36 @@ class PageTest extends TestBase
         };
 
         $this->assertSame($expected, self::AdminWarningKeys(checks: $page->Renderer()->getTemplateVars(name: 'AdminChecks')));
+    }
+
+    public function testAdministratorsAreToldEveryProblemFound(): void
+    {
+        $this->fakeServer->SetUserSession(new FakeUserSession(isAdmin: true));
+        $this->db->SetRows([[ColumnNames::VERSION_NUMBER => '4.0']]);
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::EMAIL_ENABLED, value: true);
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::PHPMAILER_MAILER, value: 'smtp');
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::PHPMAILER_SMTP_HOST, value: '');
+        $page = new class () extends Page {
+            public function __construct()
+            {
+                parent::__construct();
+            }
+
+            public function PageLoad()
+            {
+            }
+
+            public function Renderer(): TemplateRenderer
+            {
+                return $this->renderer;
+            }
+        };
+
+        $this->assertSame([], $this->db->GetCommandsOfType(GetVersionCommand::class), 'the checks run when the header is rendered');
+        $this->assertSame(
+            ['DatabaseUpgradePendingWarning', 'EmailNotConfiguredWarning'],
+            self::AdminWarningKeys(checks: $page->Renderer()->getTemplateVars(name: 'AdminChecks'))
+        );
     }
 
     /**

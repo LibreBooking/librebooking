@@ -871,6 +871,8 @@ class de_de extends en_gb
         $strings['EmailActivationWithoutEmailWarning'] = 'E-Mail ist ausgeschaltet, aber neue Konten müssen per E-Mail aktiviert werden. Neue Benutzer bleiben ausstehend, bis ein Administrator sie aktiviert. Schalten Sie E-Mail ein oder verlangen Sie keine Aktivierung per E-Mail mehr.';
         $strings['PasswordResetWithoutEmailWarning'] = 'E-Mail ist ausgeschaltet, aber das Zurücksetzen des Passworts ist erlaubt, daher wird die E-Mail zum Zurücksetzen nie gesendet. Schalten Sie E-Mail ein.';
         $strings['EmailSettingsLink'] = 'E-Mail-Einstellungen';
+        $strings['DatabaseUpgradePendingWarning'] = 'Die Datenbank wurde noch nicht auf diese Version aktualisiert, daher können einige Seiten fehlschlagen. Führen Sie das Datenbank-Upgrade aus.';
+        $strings['DatabaseUpgradeLink'] = 'Datenbank-Upgrade';
         $strings['ValidLayoutRequired'] = 'Zeitfenster müssen für alle 24 Stunden eines Tages vorgegeben werden, von und bis 0 Uhr.';
         $strings['CustomAttributeErrors'] = 'Es gibt Probleme mit den von Ihnen hinzugefügten Attributen:';
         $strings['CustomAttributeRequired'] = '%s ist ein Pflichtfeld';

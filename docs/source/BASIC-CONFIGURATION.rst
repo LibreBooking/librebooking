@@ -235,6 +235,11 @@ settings leave users stuck:
 Email turned off is not a problem in itself; the configuration page shows
 which settings depend on it.
 
+Administrators are also warned when the database has not been upgraded to
+the schema the installed release needs, for example after new release files
+were copied without running the upgrade. The warning links to the installer
+(``Web/install/``), which runs the upgrade.
+
 User Registration
 -----------------
 

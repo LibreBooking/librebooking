@@ -147,6 +147,12 @@ class InstallPage extends Page implements IInstallPage
         $this->presenter = new InstallPresenter($this, new InstallSecurityGuard());
     }
 
+    protected function AdminChecks(): array
+    {
+        // A pending upgrade is run here; do not tell the administrator to come here.
+        return [];
+    }
+
     public function PageLoad()
     {
         $cacheDirectory = new TemplateCacheDirectory();

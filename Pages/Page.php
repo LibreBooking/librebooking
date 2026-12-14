@@ -12,6 +12,7 @@ require_once(ROOT_DIR . 'lib/Application/Admin/ImageUploadDirectory.php');
 
 use Detection\MobileDetect;
 use LibreBooking\Application\Admin\AdminCheck;
+use LibreBooking\Application\Admin\DatabaseSchemaCheck;
 use LibreBooking\Application\Admin\EmailConfigurationCheck;
 use LibreBooking\Common\Templating\EngineSelector;
 use LibreBooking\Common\Templating\TemplateComparison;
@@ -328,7 +329,10 @@ abstract class Page implements IPage
      */
     protected function AdminChecks(): array
     {
-        return [new EmailConfigurationCheck(config: Configuration::Instance())];
+        return [
+            new DatabaseSchemaCheck(database: ServiceLocator::GetDatabase()),
+            new EmailConfigurationCheck(config: Configuration::Instance()),
+        ];
     }
 
     public function DisplayWelcome()
