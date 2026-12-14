@@ -15,7 +15,12 @@ class SmartyRenderer implements TemplateRenderer
      */
     private string $language;
 
-    public function __construct(?Resources $resources = null, ?string $rootPath = null)
+    /**
+     * @param SmartyPage|null $page an existing page to render with, which keeps
+     * its template directories, variables and validators. Without it the
+     * renderer creates its own page from $resources and $rootPath.
+     */
+    public function __construct(?Resources $resources = null, ?string $rootPath = null, ?SmartyPage $page = null)
     {
         $resources ??= Resources::GetInstance();
 
@@ -23,7 +28,7 @@ class SmartyRenderer implements TemplateRenderer
         // SmartyPage treats an empty language like a missing one.
         $language = $resources->CurrentLanguage;
         $this->language = is_string(value: $language) ? $language : '';
-        $this->page = new SmartyPage(resources: $resources, RootPath: $rootPath);
+        $this->page = $page ?? new SmartyPage(resources: $resources, RootPath: $rootPath);
     }
 
     /**

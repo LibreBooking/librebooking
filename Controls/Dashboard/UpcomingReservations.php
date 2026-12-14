@@ -6,6 +6,8 @@ require_once(ROOT_DIR . 'Presenters/Dashboard/GroupUpcomingReservationsPresenter
 require_once(ROOT_DIR . 'Presenters/Dashboard/PendingApprovalReservationsPresenter.php');
 require_once(ROOT_DIR . 'Domain/Access/ReservationViewRepository.php');
 
+use LibreBooking\Common\Templating\TemplateRenderer;
+
 class UpcomingReservations extends DashboardItem implements IUpcomingReservationsControl
 {
     /**
@@ -13,9 +15,9 @@ class UpcomingReservations extends DashboardItem implements IUpcomingReservation
      */
     protected $presenter;
 
-    public function __construct(SmartyPage $smarty)
+    public function __construct(TemplateRenderer $renderer)
     {
-        parent::__construct($smarty);
+        parent::__construct($renderer);
         $this->presenter = new UpcomingReservationsPresenter($this, new ReservationViewRepository());
     }
 
@@ -108,9 +110,9 @@ class AllUpcomingReservations extends UpcomingReservations
 
 class GroupUpcomingReservations extends UpcomingReservations
 {
-    public function __construct(SmartyPage $smarty)
+    public function __construct(TemplateRenderer $renderer)
     {
-        parent::__construct($smarty);
+        parent::__construct($renderer);
         $this->presenter = new GroupUpcomingReservationsPresenter($this, new ReservationViewRepository());
     }
 
@@ -125,9 +127,9 @@ class GroupUpcomingReservations extends UpcomingReservations
 
 class PendingApprovalReservations extends UpcomingReservations implements IAditionalUpcomingReservationsFieldsControl
 {
-    public function __construct(SmartyPage $smarty)
+    public function __construct(TemplateRenderer $renderer)
     {
-        parent::__construct($smarty);
+        parent::__construct($renderer);
         $this->presenter = new PendingApprovalReservationsPresenter($this, new ReservationViewRepository());
     }
 

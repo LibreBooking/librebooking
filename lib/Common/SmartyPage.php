@@ -363,8 +363,9 @@ class SmartyPage extends Smarty
         $type = $params['type'];
         require_once(ROOT_DIR . "Controls/$type.php");
 
+        // The control renders with this page, so that it finds the same templates
         /** @var Control $control */
-        $control = new $type($this);
+        $control = new $type(new SmartyRenderer(resources: $this->Resources, page: $this));
 
         foreach ($params as $key => $val) {
             if ($key != 'type') {

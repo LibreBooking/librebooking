@@ -1,11 +1,13 @@
 <?php
 
+use LibreBooking\Common\Templating\TemplateRenderer;
+
 abstract class Control
 {
     /**
-     * @var SmartyPage|\Smarty\Smarty
+     * Renders the control's templates.
      */
-    protected $smarty = null;
+    private TemplateRenderer $renderer;
 
     /**
      * @var string
@@ -13,35 +15,31 @@ abstract class Control
     protected $id = null;
 
     /**
-     * @var \Smarty\Data
+     * The variables of the control. Its templates must use only these.
+     *
+     * @var array<string, mixed>
      */
-    protected $data = null;
+    private array $data = [];
 
-    /**
-     * @param SmartyPage $smarty
-     */
-    public function __construct(SmartyPage $smarty)
+    public function __construct(TemplateRenderer $renderer)
     {
-        $this->smarty = $smarty;
+        $this->renderer = $renderer;
         $this->id = uniqid();
-
-        $this->data = $smarty->createData();
     }
 
     public function Set($var, $value)
     {
-        $this->data->assign($var, $value);
+        $this->data[$var] = $value;
     }
 
     protected function Get($var)
     {
-        return $this->data->getTemplateVars($var);
+        return $this->data[$var] ?? null;
     }
 
     protected function Display($templateName)
     {
-        $tpl = $this->smarty->createTemplate($templateName, $this->data);
-        $tpl->display();
+        echo $this->renderer->renderControlTemplate(templateName: $templateName, vars: $this->data);
     }
 
     abstract public function PageLoad();
