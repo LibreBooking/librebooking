@@ -83,7 +83,7 @@ function AttributeManagement(opts) {
       currentAttributeEntities.entityIds = [];
       currentAttributeEntities.secondaryEntityIds = [];
       $('span.error', elements.addDialog).remove();
-      elements.addDialog.find(':text, :input[type="number"]').val('');
+      elements.addDialog.find(':text, :input[type="number"], textarea').val('');
       elements.addCategory.val(elements.attributeCategory.val());
       elements.attributeType.trigger('change');
       elements.limitScope.prop('checked', false);
@@ -254,6 +254,7 @@ function AttributeManagement(opts) {
     $('#editAttributeRegex').val(selectedAttribute.regex);
     $('#editAttributePossibleValues').val(selectedAttribute.possibleValues);
     $('#editAttributeSortOrder').val(selectedAttribute.sortOrder);
+    $('#editAttributeDescription').val(selectedAttribute.description);
     $('#editAttributeEntityId').val(selectedAttribute.entityId);
 
     selectedEntityChoices.empty();
