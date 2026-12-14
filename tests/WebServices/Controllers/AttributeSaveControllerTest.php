@@ -101,6 +101,20 @@ class AttributeSaveControllerTest extends TestBase
         $this->assertEquals($expected, $this->attributeRepository->_Updated);
     }
 
+    public function testUpdateAcceptsOptionsAsAnArray(): void
+    {
+        $request = new CustomAttributeRequest();
+        $request->label = 'attributename';
+        $request->type = CustomAttributeTypes::SELECT_LIST;
+        $request->categoryId = CustomAttributeCategory::USER;
+        $request->possibleValues = ['a', 'b'];
+
+        $result = $this->controller->Update(1, $request, $this->session);
+
+        $this->assertTrue($result->WasSuccessful());
+        $this->assertSame('a,b', $this->attributeRepository->_Updated->PossibleValues());
+    }
+
     public function testUpdateKeepsTheStoredDescription(): void
     {
         $this->attributeRepository->_CustomAttribute->WithDescription('stored description');

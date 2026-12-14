@@ -126,7 +126,7 @@ class AttributeSaveController implements IAttributeSaveController
             $request->categoryId,
             $request->regex,
             $request->required,
-            $request->possibleValues,
+            $this->GetPossibleValues($request),
             $request->sortOrder,
             $request->appliesToIds,
             $request->adminOnly
