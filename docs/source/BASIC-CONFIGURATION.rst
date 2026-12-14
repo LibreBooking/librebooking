@@ -236,6 +236,26 @@ User Registration
 **registration.captcha.enabled**
   Enable captcha on the registration form.
 
+The captcha is `ALTCHA <https://altcha.org/>`_ unless reCAPTCHA is enabled
+below. ALTCHA needs no account or key and contacts no other server: the
+browser solves a small proof-of-work task when the form loads, which takes
+about a second, and the solution counts once. The same captcha is used on the
+login form when ``authentication.captcha.on.login`` is enabled. If you set a
+``security.content-security-policy``, it must allow ``worker-src 'self'
+blob:`` for the widget to work, and ``style-src 'unsafe-inline'`` for it to
+look right.
+
+.. warning::
+
+   ALTCHA needs HTTPS. The widget solves the challenge with the browser's
+   Web Crypto API, which browsers provide only on pages served over HTTPS
+   (or from ``localhost``). On a site served over plain HTTP the widget
+   cannot solve the challenge, it shows "Verification failed", and the form
+   is refused, so nobody can register, or sign in where the login captcha is
+   enabled. It also needs JavaScript. Serve the site over HTTPS, use
+   reCAPTCHA (``recaptcha.enabled``), or turn the captcha off
+   (``registration.captcha.enabled`` and ``authentication.captcha.on.login``).
+
 **registration.require.email.activation**
   Require email activation for new registrations.
 
@@ -254,7 +274,7 @@ Security Settings
    ],
 
 **recaptcha.enabled**
-  Enable Google reCAPTCHA for forms.
+  Use Google reCAPTCHA instead of ALTCHA for the captchas.
 
 **recaptcha.public.key**
   Public key for Google reCAPTCHA.

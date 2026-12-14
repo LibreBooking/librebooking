@@ -62,8 +62,8 @@
                         {/if}
 
                         {if $EnableCaptcha}
-                            <div class="text-center mb-2">
-                                {control type="CaptchaControl"}
+                            <div class="mb-2">
+                                {control type="CaptchaControl" inputGroup=true}
                             </div>
                         {else}
                             <input type="hidden" {formname key=CAPTCHA} value="" />

@@ -18,7 +18,7 @@ class CaptchaControl extends Control
         ) {
             $this->showRecaptcha();
         } else {
-            $this->showCaptcha();
+            $this->showAltcha();
         }
     }
 
@@ -48,22 +48,33 @@ class CaptchaControl extends Control
         ReCaptcha;
     }
 
-    private function showCaptcha()
+    /**
+     * ALTCHA widget languages for the LibreBooking language codes that differ
+     * from them; any other code uses the part before "_", or English.
+     */
+    private const ALTCHA_LANGUAGES = [
+        'cz' => 'cs',
+        'du_be' => 'nl',
+        'du_nl' => 'nl',
+        'ee_ee' => 'et',
+        'es' => 'es-es',
+        'fr_fr' => 'fr-fr',
+        'no_no' => 'nb',
+        'pt_br' => 'pt-br',
+        'pt_pt' => 'pt-pt',
+        'si_si' => 'sl',
+        'vn_vn' => 'vi',
+        'zh_cn' => 'zh-cn',
+        'zh_tw' => 'zh-tw',
+    ];
+
+    private function showAltcha()
     {
-        Log::Debug('CaptchaControl using Securimage');
-        $url = CaptchaService::Create()->GetImageUrl();
+        $languageCode = (string)Resources::GetInstance()->CurrentLanguage;
+        $language = self::ALTCHA_LANGUAGES[$languageCode] ?? strtok($languageCode, token: '_') ?: 'en';
 
-        $label = Resources::GetInstance()->GetString('SecurityCode');
-        $message = Resources::GetInstance()->GetString('Required');
-        $formName = FormKeys::CAPTCHA;
-
-        echo "<div id=\"captchaDiv\">
-                <div><img src=\"$url\" alt=\"captcha\" id=\"captchaImg\"/></div>
-		        <label for=\"captchaValue\">$label</label>
-                <input type=\"text\" class=\"form-control\" name=\"$formName\" size=\"20\" id=\"$formName\"
-                required=\"required\"
-                data-bv-notempty=\"true\"
-                data-bv-notempty-message=\"$message\"/>
-            </div>";
+        $this->Set(var: 'AltchaConfiguration', value: json_encode(['auto' => 'onload', 'language' => $language, 'hideFooter' => true, 'hideLogo' => true]));
+        $this->Set(var: 'Version', value: Configuration::VERSION);
+        $this->Display(templateName: 'Controls/Captcha.tpl');
     }
 }

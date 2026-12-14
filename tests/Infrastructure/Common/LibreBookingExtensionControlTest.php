@@ -43,13 +43,19 @@ class LibreBookingExtensionControlTest extends TestBase
 
     /**
      * @param array<string, mixed> $smartyParams
+     * @param list<array{array<string, mixed>, mixed}> $config the settings the control reads, as ConfigKeys definition and value
      */
     #[DataProvider('controls')]
     public function testControlHasTheOutputOfTheSmartyPlugin(
         string $source,
         array $smartyParams,
-        string $expectedPart
+        string $expectedPart,
+        array $config = []
     ): void {
+        foreach ($config as [$definition, $value]) {
+            $this->fakeConfig->SetKey(configDef: $definition, value: $value);
+        }
+
         $html = $this->render(source: $source);
 
         $this->assertStringContainsString($expectedPart, $html);
@@ -57,7 +63,7 @@ class LibreBookingExtensionControlTest extends TestBase
     }
 
     /**
-     * @return array<string, array{string, array<string, mixed>, string}>
+     * @return array<string, array{string, array<string, mixed>, string, 3?: list<array{array<string, mixed>, mixed}>}>
      */
     public static function controls(): array
     {
@@ -65,7 +71,13 @@ class LibreBookingExtensionControlTest extends TestBase
             'a control that writes its HTML directly' => [
                 "{{ control('CaptchaControl') }}",
                 ['type' => 'CaptchaControl'],
-                '<input type="text" class="form-control" name="captcha" size="20" id="captcha"',
+                'https://www.google.com/recaptcha/api.js',
+                [[ConfigKeys::RECAPTCHA_ENABLED, true]],
+            ],
+            'a control that displays a Smarty template' => [
+                "{{ control('CaptchaControl', {inputGroup: true}) }}",
+                ['type' => 'CaptchaControl', 'inputGroup' => true],
+                '<altcha-widget id="altcha"',
             ],
             'a control with a template' => [
                 "{{ control('CheckboxControl', {'name-key': 'ALLOW_PARTICIPATION', 'label-key': 'Yes'}) }}",

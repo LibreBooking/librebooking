@@ -20,7 +20,6 @@ class FakeRegistrationPage extends FakePageBase implements IRegistrationPage
     public $_Password;
     public $_PasswordConfirm;
     public $_UseLoginName;
-    public $_CaptchaUrl;
     public $_Action;
     public $_Attributes = [];
 
@@ -181,11 +180,6 @@ class FakeRegistrationPage extends FakePageBase implements IRegistrationPage
     public function GetOrganization()
     {
         // TODO: Implement GetOrganization() method.
-    }
-
-    public function SetCaptchaImageUrl($captchaUrl)
-    {
-        $this->_CaptchaUrl = $captchaUrl;
     }
 
     public function GetCaptcha()
