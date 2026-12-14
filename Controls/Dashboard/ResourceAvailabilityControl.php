@@ -6,6 +6,8 @@ require_once(ROOT_DIR . 'Domain/Access/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Schedule/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
 
+use LibreBooking\Common\Templating\TemplateRenderer;
+
 interface IResourceAvailabilityControl
 {
     /**
@@ -186,9 +188,9 @@ class ResourceAvailabilityControl extends DashboardItem implements IResourceAvai
      */
     public $presenter;
 
-    public function __construct(SmartyPage $smarty)
+    public function __construct(TemplateRenderer $renderer)
     {
-        parent::__construct($smarty);
+        parent::__construct($renderer);
 
         $this->presenter = new ResourceAvailabilityControlPresenter(
             $this,

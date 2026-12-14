@@ -260,6 +260,37 @@ class SmartyRendererTest extends TestBase
         );
     }
 
+    public function testARendererForAnExistingPageRendersWithThatPage(): void
+    {
+        $page = new SmartyPage();
+        $page->assign(tpl_var: 'Foo', value: 'bar');
+
+        $renderer = new SmartyRenderer(page: $page);
+
+        $this->assertSame($page, $renderer->smarty());
+        $this->assertSame('bar', $renderer->getTemplateVars(name: 'Foo'));
+        $this->assertSame($page->Validators, $renderer->validators());
+    }
+
+    /**
+     * The customized German template makes the language visible: only a
+     * lookup for German uses it.
+     */
+    public function testARendererForAnExistingPageServesTheLanguageThatIsCurrentWhenItIsCreated(): void
+    {
+        $template = $this->createLocalizedTemplates();
+        $this->createCustomTemplate(template: $template, language: self::GERMAN);
+        $page = $this->rendererCreatedFor(language: self::ENGLISH)->smarty();
+        $this->fakeResources->CurrentLanguage = self::GERMAN;
+
+        $renderer = new SmartyRenderer(page: $page);
+
+        $this->assertSame(
+            'custom for LibreBooking',
+            $renderer->fetchLocalized(templateName: $template, enforceCustomTemplate: false)
+        );
+    }
+
     public function testValidatorsAreThoseOfTheWrappedPage(): void
     {
         $renderer = new SmartyRenderer();

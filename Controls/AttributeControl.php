@@ -4,11 +4,6 @@ require_once(ROOT_DIR . 'Controls/Control.php');
 
 class AttributeControl extends Control
 {
-    public function __construct(SmartyPage $smarty)
-    {
-        parent::__construct($smarty);
-    }
-
     public function PageLoad()
     {
         $templates[CustomAttributeTypes::CHECKBOX] = 'Checkbox.tpl';

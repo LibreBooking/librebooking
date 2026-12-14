@@ -5,6 +5,8 @@ require_once(ROOT_DIR . 'Presenters/Dashboard/PastReservationsPresenter.php');
 require_once(ROOT_DIR . 'Presenters/Dashboard/MissingCheckInOutReservationsPresenter.php');
 require_once(ROOT_DIR . 'Domain/Access/ReservationViewRepository.php');
 
+use LibreBooking\Common\Templating\TemplateRenderer;
+
 class PastReservations extends DashboardItem implements IPastReservationsControl
 {
     /**
@@ -12,9 +14,9 @@ class PastReservations extends DashboardItem implements IPastReservationsControl
      */
     protected $presenter;
 
-    public function __construct(SmartyPage $smarty)
+    public function __construct(TemplateRenderer $renderer)
     {
-        parent::__construct($smarty);
+        parent::__construct($renderer);
         $this->presenter = new PastReservationsPresenter($this, new ReservationViewRepository());
     }
 
@@ -110,9 +112,9 @@ class MissingCheckInOutReservations extends PastReservations implements IRemaini
      */
     protected $presenter;
 
-    public function __construct(SmartyPage $smarty)
+    public function __construct(TemplateRenderer $renderer)
     {
-        parent::__construct($smarty);
+        parent::__construct($renderer);
         $this->presenter = new MissingCheckInOutReservationsPresenter($this, new ReservationViewRepository());
     }
 

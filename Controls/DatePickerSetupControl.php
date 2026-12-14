@@ -66,11 +66,6 @@ require_once(ROOT_DIR . 'Controls/Control.php');
 
 class DatePickerSetupControl extends Control
 {
-    public function __construct(SmartyPage $smarty)
-    {
-        parent::__construct($smarty);
-    }
-
     public function PageLoad()
     {
         $this->SetDefault('NumberOfMonths', 1);
