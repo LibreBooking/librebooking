@@ -210,6 +210,8 @@ Test suites available:
 - `all` - All tests except integration (default)
 - `application` - Application layer tests
 - `domain` - Domain layer tests
+- `golden` - Twig template output compared with Smarty baselines (see
+  `tests/src/Golden/README.md`)
 - `plugins` - Plugin tests
 - `presenters` - Presenter tests
 - `src` - Tests for PSR-4 code under `src/`
@@ -326,6 +328,8 @@ everything under `src/` must be strictly PSR-4 compliant.
   `LibreBooking\Tests\...` (mapped via `autoload-dev`). The strict CI autoload
   check enforces that test namespaces and class names match their paths. Run
   them alone with `composer phpunit -- --testsuite src`.
+- The golden template tests and their harness also live there, in
+  `tests/src/Golden/`. They check templates and mirror no path under `src/`.
 
 **Migrating a legacy file to `src/`**:
 
