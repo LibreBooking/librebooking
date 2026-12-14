@@ -239,11 +239,11 @@ User Registration
 The captcha is `ALTCHA <https://altcha.org/>`_ unless reCAPTCHA is enabled
 below. ALTCHA needs no account or key and contacts no other server: the
 browser solves a small proof-of-work task when the form loads, which takes
-about a second, and the solution counts once. The same captcha is used on the
-login form when ``authentication.captcha.on.login`` is enabled. If you set a
-``security.content-security-policy``, it must allow ``worker-src 'self'
-blob:`` for the widget to work, and ``style-src 'unsafe-inline'`` for it to
-look right.
+about a second, and the solution counts once. The same captcha is used on
+the login form when ``authentication.captcha.on.login`` is enabled (the
+default). If you set a ``security.content-security-policy``, it must allow
+``worker-src 'self' blob:`` for the widget to work, and ``style-src
+'unsafe-inline'`` for it to look right.
 
 **registration.require.email.activation**
   Require email activation for new registrations.
