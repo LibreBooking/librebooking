@@ -1493,7 +1493,7 @@ class ConfigKeys extends AbstractConfigKeys
     public const AUTHENTICATION_CAPTCHA_ON_LOGIN = [
         'key' => 'authentication.captcha.on.login',
         'type' => 'boolean',
-        'default' => false,
+        'default' => true,
         'label' => 'Captcha on Login',
         'description' => 'Enable captcha on the login form',
         'config_file_comment' => 'Enable CAPTCHA on login page',

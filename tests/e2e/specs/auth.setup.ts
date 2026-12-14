@@ -9,6 +9,8 @@ async function logInAndSave(page: Page, username: string, password: string, file
   await page.goto('index.php');
   await page.locator('#email').fill(username);
   await page.locator('#password').fill(password);
+  // The login captcha is on by default; its widget solves before signing in.
+  await expect(page.locator('altcha-widget input[name="captcha"]')).toHaveValue(/.{20,}/, { timeout: 30_000 });
   await page.locator('#login button[type="submit"]').click();
 
   await expect(page.locator('#page-dashboard')).toBeVisible();

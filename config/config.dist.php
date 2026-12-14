@@ -634,7 +634,7 @@ return [
             'hide.login.prompt' => false,
 
             # Enable CAPTCHA on login page (true/false)
-            'captcha.on.login' => false,
+            'captcha.on.login' => true,
 
             # Restrict registration to specific email domains (comma-separated, e.g., example.com,school.edu)
             'required.email.domains' => '',
