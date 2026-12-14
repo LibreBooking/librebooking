@@ -55,6 +55,7 @@ class ManageAttributesPresenter extends ActionPresenter
         $attribute = CustomAttribute::Create($attributeName, $type, $scope, $regex, $required, $possibleValues, $sortOrder, $entityIds, $adminOnly);
         $this->AddSecondaryEntities($attribute);
         $attribute->WithIsPrivate($this->page->GetIsPrivate());
+        $attribute->WithDescription($this->page->GetDescription());
 
         $this->attributeRepository->Add($attribute);
     }
@@ -83,6 +84,7 @@ class ManageAttributesPresenter extends ActionPresenter
         $attribute->Update($attributeName, $regex, $required, $possibleValues, $sortOrder, $entityIds, $adminOnly);
         $this->AddSecondaryEntities($attribute);
         $attribute->WithIsPrivate($this->page->GetIsPrivate());
+        $attribute->WithDescription($this->page->GetDescription());
 
         $this->attributeRepository->Update($attribute);
     }
