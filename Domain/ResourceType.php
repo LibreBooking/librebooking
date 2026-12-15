@@ -1,5 +1,7 @@
 <?php
 
+use LibreBooking\Domain\Attribute\AttributeValues;
+
 class ResourceType
 {
     /**
@@ -17,10 +19,9 @@ class ResourceType
      */
     private $description;
 
-    /**
-     * @var array|AttributeValue[]
-     */
-    private $attributeValues = [];
+    private ?AttributeValues $attributeValues = null;
+
+    private bool $attributeValuesChanged = false;
 
     public function __construct($id, $name, $description, $attributeList = null)
     {
@@ -29,9 +30,7 @@ class ResourceType
         $this->description = $description;
         if (!empty($attributeList)) {
             $attributes = CustomAttributes::Parse($attributeList);
-            foreach ($attributes->All() as $id => $value) {
-                $this->WithAttribute(new AttributeValue($id, $value));
-            }
+            $this->WithAttributeValues(values: AttributeValues::fromArray(values: $attributes->All()));
         }
     }
 
@@ -85,90 +84,38 @@ class ResourceType
         $this->description = $description;
     }
 
-    public function WithAttribute(AttributeValue $attribute)
+    /**
+     * Sets the stored values, as when loading.
+     */
+    public function WithAttributeValues(AttributeValues $values): void
     {
-        $this->attributeValues[$attribute->AttributeId] = $attribute;
+        $this->attributeValues = $values;
+    }
+
+    public function AttributeValues(): AttributeValues
+    {
+        return $this->attributeValues ?? AttributeValues::fromList(values: []);
     }
 
     /**
-     * @var array|AttributeValue[]
+     * Sets the values, which the repository then stores in place of the stored ones.
      */
-    private $addedAttributeValues = [];
-
-    /**
-     * @var array|AttributeValue[]
-     */
-    private $removedAttributeValues = [];
-
-    /**
-     * @param $attributes AttributeValue[]|array
-     */
-    public function ChangeAttributes($attributes)
+    public function ChangeAttributeValues(AttributeValues $values): void
     {
-        $diff = new ArrayDiff($this->attributeValues, $attributes);
+        $this->attributeValues = $values;
+        $this->attributeValuesChanged = true;
+    }
 
-        $added = $diff->GetAddedToArray1();
-        $removed = $diff->GetRemovedFromArray1();
-
-        /** @var AttributeValue $attribute */
-        foreach ($added as $attribute) {
-            $this->addedAttributeValues[] = $attribute;
-        }
-
-        /** @var AttributeValue $attribute */
-        foreach ($removed as $attribute) {
-            $this->removedAttributeValues[] = $attribute;
-        }
-
-        foreach ($attributes as $attribute) {
-            $this->AddAttributeValue($attribute);
-        }
+    public function AttributeValuesChanged(): bool
+    {
+        return $this->attributeValuesChanged;
     }
 
     /**
-     * @param $attribute AttributeValue
+     * @param int|string $customAttributeId
      */
-    public function ChangeAttribute($attribute)
+    public function GetAttributeValue($customAttributeId): ?string
     {
-        $this->removedAttributeValues[] = $attribute;
-        $this->addedAttributeValues[] = $attribute;
-        $this->AddAttributeValue($attribute);
-    }
-
-    /**
-     * @param $attributeValue AttributeValue
-     */
-    public function AddAttributeValue($attributeValue)
-    {
-        $this->attributeValues[$attributeValue->AttributeId] = $attributeValue;
-    }
-
-    /**
-     * @return array|AttributeValue[]
-     */
-    public function GetAddedAttributes()
-    {
-        return $this->addedAttributeValues;
-    }
-
-    /**
-     * @return array|AttributeValue[]
-     */
-    public function GetRemovedAttributes()
-    {
-        return $this->removedAttributeValues;
-    }
-
-    /**
-     * @param $customAttributeId
-     * @return mixed
-     */
-    public function GetAttributeValue($customAttributeId)
-    {
-        if (array_key_exists($customAttributeId, $this->attributeValues)) {
-            return $this->attributeValues[$customAttributeId]->Value;
-        }
-
-        return null;
+        return $this->AttributeValues()->value(attributeId: (int) $customAttributeId);
     }
 }

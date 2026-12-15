@@ -6,6 +6,8 @@ require_once(ROOT_DIR . 'Domain/namespace.php');
 require_once(ROOT_DIR . 'Domain/Access/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Schedule/namespace.php');
 
+use LibreBooking\Domain\Attribute\AttributeValues;
+
 class ReservationRepositoryTest extends TestBase
 {
     /**
@@ -391,6 +393,9 @@ class ReservationRepositoryTest extends TestBase
         $expected->WithAttribute(new AttributeValue($attributeId2, $attributeValue2));
         $expected->WithAttachment($fileId, 'doc');
         $expected->AllowParticipation($allowParticipation);
+        foreach ($expected->AllResources() as $resource) {
+            $resource->WithAttributeValues(values: AttributeValues::fromList(values: []));
+        }
 
         $instance1 = new Reservation($expected, $duration->AddDays(10));
         $instance1->SetReferenceNumber('instance1');

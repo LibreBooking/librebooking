@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 require_once(ROOT_DIR . 'Presenters/Admin/ManageResourceTypesPresenter.php');
 
+use LibreBooking\Domain\Attribute\AttributeValues;
+
 class ManageResourceTypesPresenterTest extends TestBase
 {
     /**
@@ -147,6 +149,13 @@ class ManageResourceTypesPresenterTest extends TestBase
     {
         $id = 9919;
         $type = new ResourceType($id, 'name', 'description');
+        $type->WithAttributeValues(values: AttributeValues::fromArray(values: [5 => 'old', 6 => 'other']));
+        $attributeService = new FakeAttributeService();
+        $attributeService->_ByCategory[CustomAttributeCategory::RESOURCE_TYPE] = [
+            FakeAttributeService::ResourceTypeAttribute(id: 5),
+            FakeAttributeService::ResourceTypeAttribute(id: 6),
+        ];
+        $this->attributeService->method('ApplyEdit')->willReturnCallback($attributeService->ApplyEdit(...));
 
         $this->page->method('GetId')->willReturn($id);
         $this->page->method('GetName')->willReturn(FormKeys::ATTRIBUTE_PREFIX . '5');
@@ -163,7 +172,8 @@ class ManageResourceTypesPresenterTest extends TestBase
 
         $this->presenter->ChangeAttribute();
 
-        $this->assertSame('value', $type->GetAttributeValue('5'));
+        $this->assertSame('value', $type->GetAttributeValue(5));
+        $this->assertSame('other', $type->GetAttributeValue(6));
     }
 
     /**

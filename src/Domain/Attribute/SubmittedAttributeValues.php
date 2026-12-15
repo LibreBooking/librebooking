@@ -55,6 +55,15 @@ final class SubmittedAttributeValues implements IteratorAggregate
         return $this->values[$attributeId] ?? null;
     }
 
+    /**
+     * The submission without its blanks, for a form where a blank field
+     * means "leave unchanged".
+     */
+    public function withoutBlanks(): self
+    {
+        return new self(values: array_filter(array: $this->values, callback: static fn (string $value): bool => $value !== ''));
+    }
+
     public function isEmpty(): bool
     {
         return $this->values === [];

@@ -4,6 +4,9 @@ require_once(ROOT_DIR . 'WebServices/Requests/Resource/ResourceRequest.php');
 require_once(ROOT_DIR . 'WebServices/Validators/ResourceRequestValidator.php');
 require_once(ROOT_DIR . 'Domain/Access/ResourceRepository.php');
 
+use LibreBooking\Domain\Attribute\AccessContext;
+use LibreBooking\Domain\Attribute\AttributeValues;
+
 interface IResourceSaveController
 {
     /**
@@ -36,8 +39,11 @@ class ResourceSaveController implements IResourceSaveController
      */
     private $repository;
 
-    public function __construct(IResourceRepository $repository, private readonly IResourceRequestValidator $validator)
-    {
+    public function __construct(
+        IResourceRepository $repository,
+        private readonly IResourceRequestValidator $validator,
+        private readonly IAttributeService $attributeService,
+    ) {
         $this->repository = $repository;
     }
 
@@ -56,7 +62,7 @@ class ResourceSaveController implements IResourceSaveController
         );
         $resourceId = $this->repository->Add($newResource);
 
-        $resource = $this->BuildResource($request, $resourceId);
+        $resource = $this->BuildResource(request: $request, resourceId: $resourceId, stored: AttributeValues::fromList(values: []));
         $this->repository->Update($resource);
 
         return new ResourceControllerResult($resourceId, null);
@@ -69,7 +75,7 @@ class ResourceSaveController implements IResourceSaveController
             return new ResourceControllerResult(null, $errors);
         }
         $oldResource = $this->repository->LoadById($resourceId);
-        $resource = $this->BuildResource($request, $resourceId);
+        $resource = $this->BuildResource(request: $request, resourceId: $resourceId, stored: $oldResource->AttributeValues());
         $resource->SetImages($oldResource->GetImages());
         if (!$request->HasAdminGroupId()) {
             $resource->SetAdminGroupId($oldResource->GetAdminGroupId());
@@ -99,9 +105,10 @@ class ResourceSaveController implements IResourceSaveController
     /**
      * @param ResourceRequest $request
      * @param int $resourceId
+     * @param AttributeValues $stored the values the resource has now, so that a value the request does not send is kept
      * @return BookableResource
      */
-    private function BuildResource($request, $resourceId)
+    private function BuildResource($request, $resourceId, AttributeValues $stored)
     {
         $resource = new BookableResource(
             $resourceId,
@@ -130,11 +137,15 @@ class ResourceSaveController implements IResourceSaveController
             $resource->SetAdminGroupId($request->adminGroupId);
         }
 
-        $attributes = [];
-        foreach ($request->GetCustomAttributes() as $attribute) {
-            $attributes[] = new AttributeValue($attribute->attributeId, $attribute->attributeValue);
-        }
-        $resource->ChangeAttributes($attributes);
+        $submitted = AttributeValueRequest::ToSubmitted(requests: $request->GetCustomAttributes());
+        $resource->WithAttributeValues(values: $stored);
+        $resource->ChangeAttributeValues(values: $this->attributeService->ApplyEdit(
+            category: CustomAttributeCategory::RESOURCE,
+            subject: $resource->AttributeSubject(),
+            access: AccessContext::admin(),
+            stored: $stored,
+            submitted: $submitted,
+        ));
 
         if (isset($request->statusId)) {
             $resource->ChangeStatus($request->statusId, $request->statusReasonId);

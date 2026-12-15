@@ -2,6 +2,9 @@
 
 require_once(ROOT_DIR . 'Domain/namespace.php');
 
+use LibreBooking\Domain\Attribute\AttributeValue as TypedAttributeValue;
+use LibreBooking\Domain\Attribute\AttributeValues;
+
 class ReservationRepository implements IReservationRepository
 {
     public function LoadById($reservationId)
@@ -352,12 +355,14 @@ class ReservationRepository implements IReservationRepository
                 CustomAttributeCategory::RESOURCE
             );
             $attributeReader = ServiceLocator::GetDatabase()->Query($attributeCommand);
+            $values = [];
             while ($attributeRow = $attributeReader->GetRow()) {
-                $resource->WithAttribute(new AttributeValue(
-                    $attributeRow[ColumnNames::ATTRIBUTE_ID],
-                    $attributeRow[ColumnNames::ATTRIBUTE_VALUE]
-                ));
+                $values[] = new TypedAttributeValue(
+                    attributeId: (int) $attributeRow[ColumnNames::ATTRIBUTE_ID],
+                    value: (string) $attributeRow[ColumnNames::ATTRIBUTE_VALUE],
+                );
             }
+            $resource->WithAttributeValues(values: AttributeValues::fromList(values: $values));
             $attributeReader->Free();
         }
         $reader->Free();

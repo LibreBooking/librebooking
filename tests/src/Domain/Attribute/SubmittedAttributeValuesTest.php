@@ -38,4 +38,11 @@ class SubmittedAttributeValuesTest extends \TestBase
         $this->assertTrue(SubmittedAttributeValues::none()->isEmpty());
         $this->assertFalse(SubmittedAttributeValues::fromArray(values: [1 => ''])->isEmpty());
     }
+
+    public function testWithoutBlanksKeepsZero(): void
+    {
+        $values = SubmittedAttributeValues::fromArray(values: [1 => '', 2 => '0', 3 => 'x'])->withoutBlanks();
+
+        $this->assertSame([2 => '0', 3 => 'x'], iterator_to_array($values));
+    }
 }

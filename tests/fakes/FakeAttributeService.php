@@ -91,6 +91,43 @@ class FakeAttributeService implements IAttributeService
     }
 
     /**
+     * A resource attribute, limited to the given resources or, without any, applying to every resource.
+     *
+     * @param int[] $resourceIds
+     */
+    public static function ResourceAttribute(int $id, array $resourceIds = []): CustomAttribute
+    {
+        return new CustomAttribute(
+            id: $id,
+            label: "attribute {$id}",
+            type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
+            category: CustomAttributeCategory::RESOURCE,
+            regex: null,
+            required: false,
+            possibleValues: null,
+            sortOrder: 0,
+            entityIds: $resourceIds,
+        );
+    }
+
+    /**
+     * A resource type attribute that applies to every resource type.
+     */
+    public static function ResourceTypeAttribute(int $id): CustomAttribute
+    {
+        return new CustomAttribute(
+            id: $id,
+            label: "attribute {$id}",
+            type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
+            category: CustomAttributeCategory::RESOURCE_TYPE,
+            regex: null,
+            required: false,
+            possibleValues: null,
+            sortOrder: 0,
+        );
+    }
+
+    /**
      * @param $category int|CustomAttributeCategory
      * @return array|CustomAttribute[]
      */

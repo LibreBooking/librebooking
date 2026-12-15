@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 require_once(ROOT_DIR . 'lib/Email/Messages/ReservationEmailTemplateContext.php');
 
+use LibreBooking\Domain\Attribute\AttributeValues;
+
 class ReservationEmailTemplateContextTest extends TestBase
 {
     public function testReservationAttributesIncludeGlobalAndAllSelectedResourceMatches(): void
@@ -62,16 +64,14 @@ class ReservationEmailTemplateContextTest extends TestBase
         $primaryResource->SetScheduleId(1);
         $primaryResource->SetAdminGroupId(501);
         $primaryResource->SetImage('primary.png');
-        $primaryResource->WithAttribute(new AttributeValue(11, 'primary-visible'));
-        $primaryResource->WithAttribute(new AttributeValue(12, 'primary-admin'));
+        $primaryResource->WithAttributeValues(values: AttributeValues::fromArray(values: [11 => 'primary-visible', 12 => 'primary-admin']));
 
         $additionalResource = new FakeBookableResource(200, 'Secondary');
         $additionalResource->SetLocation('Room B');
         $additionalResource->SetContact('secondary@example.com');
         $additionalResource->SetScheduleId(2);
         $additionalResource->SetAdminGroupId(502);
-        $additionalResource->WithAttribute(new AttributeValue(11, 'secondary-visible'));
-        $additionalResource->WithAttribute(new AttributeValue(12, 'secondary-admin'));
+        $additionalResource->WithAttributeValues(values: AttributeValues::fromArray(values: [11 => 'secondary-visible', 12 => 'secondary-admin']));
 
         $series = new TestReservationSeries();
         $series->WithOwnerId($owner->Id());
@@ -183,11 +183,13 @@ class ReservationEmailTemplateContextTest extends TestBase
         $dateObject = Date::Parse('2026-03-01 10:30:00', 'UTC');
         $dateString = '2026-03-01 11:45:00';
 
-        $primaryResource->WithAttribute(new AttributeValue(21, ''));
-        $primaryResource->WithAttribute(new AttributeValue(22, '1'));
-        $primaryResource->WithAttribute(new AttributeValue(23, '0'));
-        $primaryResource->WithAttribute(new AttributeValue(24, $dateObject));
-        $primaryResource->WithAttribute(new AttributeValue(25, $dateString));
+        $primaryResource->WithAttributeValues(values: AttributeValues::fromArray(values: [
+            21 => '',
+            22 => '1',
+            23 => '0',
+            24 => $dateObject->ToDatabase(),
+            25 => $dateString,
+        ]));
 
         $series = new TestReservationSeries();
         $series->WithOwnerId($owner->Id());
