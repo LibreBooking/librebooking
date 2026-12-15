@@ -198,7 +198,6 @@ class ColumnNames
 
     // ATTRIBUTES //
     public const ATTRIBUTE_ID = 'custom_attribute_id';
-    public const ATTRIBUTE_ADMIN_ONLY = 'admin_only';
     public const ATTRIBUTE_LABEL = 'display_label';
     public const ATTRIBUTE_TYPE = 'display_type';
     public const ATTRIBUTE_CATEGORY = 'attribute_category';
@@ -207,14 +206,13 @@ class ColumnNames
     public const ATTRIBUTE_POSSIBLE_VALUES = 'possible_values';
     public const ATTRIBUTE_VALUE = 'attribute_value';
     public const ATTRIBUTE_ENTITY_ID = 'entity_id';
-    public const ATTRIBUTE_ENTITY_IDS = 'entity_ids';
-    public const ATTRIBUTE_ENTITY_DESCRIPTIONS = 'entity_descriptions';
     public const ATTRIBUTE_SORT_ORDER = 'sort_order';
-    public const ATTRIBUTE_SECONDARY_CATEGORY = 'secondary_category';
-    public const ATTRIBUTE_SECONDARY_ENTITY_IDS = 'secondary_entity_ids';
-    public const ATTRIBUTE_SECONDARY_ENTITY_DESCRIPTIONS = 'secondary_entity_descriptions';
-    public const ATTRIBUTE_IS_PRIVATE = 'is_private';
     public const ATTRIBUTE_DESCRIPTION = 'description';
+    public const ATTRIBUTE_SCOPE = 'scope';
+    public const ATTRIBUTE_SCOPE_DESCRIPTIONS = 'scope_descriptions';
+    public const ATTRIBUTE_SCOPE_DIMENSION = 'dimension';
+    public const ATTRIBUTE_VIEW_LEVEL = 'view_level';
+    public const ATTRIBUTE_EDIT_LEVEL = 'edit_level';
 
     // RESERVATION FILES //
     public const FILE_ID = 'file_id';

@@ -158,7 +158,7 @@ class PreReservationFactoryTest extends TestBase
                     ColumnNames::ATTRIBUTE_CATEGORY => CustomAttributeCategory::RESERVATION,
                     ColumnNames::ATTRIBUTE_CONSTRAINT => '', ColumnNames::ATTRIBUTE_REQUIRED => true,
                     ColumnNames::ATTRIBUTE_POSSIBLE_VALUES => '', ColumnNames::ATTRIBUTE_SORT_ORDER => 0,
-                    ColumnNames::ATTRIBUTE_ADMIN_ONLY => false,
+                    ColumnNames::ATTRIBUTE_VIEW_LEVEL => 'everyone', ColumnNames::ATTRIBUTE_EDIT_LEVEL => 'owner',
                 ]];
                 break;
             case 'credits':

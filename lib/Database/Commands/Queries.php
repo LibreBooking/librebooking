@@ -26,12 +26,12 @@ class Queries
     public const ADD_ANNOUNCEMENT_RESOURCE = 'INSERT INTO `announcement_resources` (`announcementid`, `resource_id`) VALUES (@announcementid, @resourceid)';
 
     public const ADD_ATTRIBUTE =
-        'INSERT INTO `custom_attributes` (`display_label`, `display_type`, `attribute_category`, `validation_regex`, `is_required`, `possible_values`, `sort_order`, `admin_only`, `secondary_category`, `secondary_entity_ids`, `is_private`, `description`)
-		VALUES (@display_label, @display_type, @attribute_category, @validation_regex, @is_required, @possible_values, @sort_order, @admin_only, @secondary_category, @secondary_entity_ids, @is_private, @description)';
+        'INSERT INTO `custom_attributes` (`display_label`, `display_type`, `attribute_category`, `validation_regex`, `is_required`, `possible_values`, `sort_order`, `view_level`, `edit_level`, `description`)
+		VALUES (@display_label, @display_type, @attribute_category, @validation_regex, @is_required, @possible_values, @sort_order, @view_level, @edit_level, @description)';
 
-    public const ADD_ATTRIBUTE_ENTITY =
-        'INSERT INTO `custom_attribute_entities` (`custom_attribute_id`, `entity_id`)
-				VALUES (@custom_attribute_id, @entity_id)';
+    public const ADD_ATTRIBUTE_SCOPE =
+        'INSERT INTO `custom_attribute_scope` (`custom_attribute_id`, `dimension`, `entity_id`)
+				VALUES (@custom_attribute_id, @scope_dimension, @entity_id)';
 
     public const ADD_ATTRIBUTE_VALUE =
         'INSERT INTO `custom_attribute_values` (`custom_attribute_id`, `attribute_category`, `attribute_value`, `entity_id`)
@@ -210,6 +210,8 @@ class Queries
     public const DELETE_ACCESSORY_RESOURCES = 'DELETE FROM `resource_accessories` WHERE `accessory_id` = @accessoryid';
 
     public const DELETE_ATTRIBUTE = 'DELETE FROM `custom_attributes` WHERE `custom_attribute_id` = @custom_attribute_id';
+
+    public const DELETE_ATTRIBUTE_SCOPE = 'DELETE FROM `custom_attribute_scope` WHERE `custom_attribute_id` = @custom_attribute_id';
 
     public const DELETE_ATTRIBUTE_VALUES = 'DELETE FROM `custom_attribute_values` WHERE `custom_attribute_id` = @custom_attribute_id';
 
@@ -493,26 +495,15 @@ class Queries
 		FROM `announcements` `a` WHERE `a`.`announcementid` = @announcementid';
 
     public const GET_ATTRIBUTES_BASE_QUERY = 'SELECT `a`.*,
-				(SELECT GROUP_CONCAT(`e`.`entity_id` SEPARATOR "!sep!")
-							FROM `custom_attribute_entities` `e` WHERE `e`.`custom_attribute_id` = `a`.`custom_attribute_id` ORDER BY `e`.`entity_id`) as `entity_ids`,
-				(CASE
-				WHEN `a`.`attribute_category` = 2 THEN (SELECT GROUP_CONCAT(CONCAT(`u`.`fname`, " ", `u`.`lname`) SEPARATOR "!sep!")
-													FROM `users` `u` INNER JOIN `custom_attribute_entities` `e`
-													WHERE `e`.`custom_attribute_id` = `a`.`custom_attribute_id` AND `u`.`user_id` = `e`.`entity_id` ORDER BY `e`.`entity_id`)
-				WHEN `a`.`attribute_category` = 4 THEN (SELECT GROUP_CONCAT(`r`.`name` SEPARATOR "!sep!")
-													FROM `resources` `r` INNER JOIN `custom_attribute_entities` `e`
-													WHERE `e`.`custom_attribute_id` = `a`.`custom_attribute_id` AND `r`.`resource_id` = `e`.`entity_id` ORDER BY `e`.`entity_id`)
-				WHEN `a`.`attribute_category` = 5  THEN (SELECT GROUP_CONCAT(`rt`.`resource_type_name` SEPARATOR "!sep!")
-													FROM `resource_types` `rt` INNER JOIN `custom_attribute_entities` `e`
-													WHERE `e`.`custom_attribute_id` = `a`.`custom_attribute_id` AND `rt`.`resource_type_id` = `e`.`entity_id` ORDER BY `e`.`entity_id`)
-				ELSE null
-				END) as `entity_descriptions`,
-				(CASE
-				WHEN `a`.`secondary_category` = 2 THEN (SELECT GROUP_CONCAT(CONCAT( `fname`, " ", `lname` ) SEPARATOR  "!sep!" ) FROM `users` WHERE FIND_IN_SET( `user_id`, `a`.`secondary_entity_ids` ))
-				WHEN `a`.`secondary_category` = 4 THEN (SELECT GROUP_CONCAT(`name` SEPARATOR  "!sep!" ) FROM `resources` WHERE FIND_IN_SET( `resource_id`, `a`.`secondary_entity_ids` ))
-				WHEN `a`.`secondary_category` = 5 THEN (SELECT GROUP_CONCAT(`resource_type_name` SEPARATOR  "!sep!" ) FROM `resource_types` WHERE FIND_IN_SET( `resource_type_id`, `a`.`secondary_entity_ids` ))
-				ELSE null
-				END) as `secondary_entity_descriptions`
+				(SELECT GROUP_CONCAT(CONCAT(`s`.`dimension`, ":", `s`.`entity_id`) ORDER BY `s`.`dimension`, `s`.`entity_id` SEPARATOR "!sep!")
+					FROM `custom_attribute_scope` `s` WHERE `s`.`custom_attribute_id` = `a`.`custom_attribute_id`) as `scope`,
+				(SELECT GROUP_CONCAT(COALESCE(CASE `s`.`dimension`
+						WHEN "user" THEN (SELECT CONCAT(`u`.`fname`, " ", `u`.`lname`) FROM `users` `u` WHERE `u`.`user_id` = `s`.`entity_id`)
+						WHEN "resource" THEN (SELECT `r`.`name` FROM `resources` `r` WHERE `r`.`resource_id` = `s`.`entity_id`)
+						WHEN "resource_type" THEN (SELECT `rt`.`resource_type_name` FROM `resource_types` `rt` WHERE `rt`.`resource_type_id` = `s`.`entity_id`)
+						WHEN "schedule" THEN (SELECT `sc`.`name` FROM `schedules` `sc` WHERE `sc`.`schedule_id` = `s`.`entity_id`)
+						END, "") ORDER BY `s`.`dimension`, `s`.`entity_id` SEPARATOR "!sep!")
+					FROM `custom_attribute_scope` `s` WHERE `s`.`custom_attribute_id` = `a`.`custom_attribute_id`) as `scope_descriptions`
 				FROM `custom_attributes` `a`';
 
     public const GET_ATTRIBUTES_BY_CATEGORY_WHERE = ' WHERE `a`.`attribute_category` = @attribute_category ORDER BY `a`.`sort_order`, `a`.`display_label`';
@@ -524,7 +515,7 @@ class Queries
     public const GET_ATTRIBUTE_MULTIPLE_VALUES = 'SELECT *
 		FROM `custom_attribute_values` WHERE `entity_id` IN (@entity_ids) AND `attribute_category` = @attribute_category';
 
-    public const GET_ATTRIBUTE_VALUES = 'SELECT `cav`.*, `ca`.`display_label`, `ca`.`admin_only`
+    public const GET_ATTRIBUTE_VALUES = 'SELECT `cav`.*, `ca`.`display_label`, `ca`.`edit_level`
 		FROM `custom_attribute_values` `cav`
 		INNER JOIN `custom_attributes` `ca` ON `ca`.`custom_attribute_id` = `cav`.`custom_attribute_id`
 		WHERE `cav`.`attribute_category` = @attribute_category AND `cav`.`entity_id` = @entity_id';
@@ -987,9 +978,6 @@ class Queries
 		VALUES
 			(@email, @password, @fname, @lname, @phone, @organization, @position, @username, @salt, @timezone, @language, @homepageid, @user_statusid, @dateCreated, @publicid, @scheduleid, @terms_date_accepted)';
 
-    public const REMOVE_ATTRIBUTE_ENTITY =
-        'DELETE FROM `custom_attribute_entities` WHERE `custom_attribute_id` = @custom_attribute_id AND `entity_id` = @entity_id';
-
     public const REMOVE_ATTRIBUTE_VALUE =
         'DELETE FROM `custom_attribute_values` WHERE `custom_attribute_id` = @custom_attribute_id AND `entity_id` = @entity_id';
 
@@ -1085,8 +1073,8 @@ class Queries
     public const UPDATE_ATTRIBUTE =
         'UPDATE `custom_attributes`
 				SET `display_label` = @display_label, `display_type` = @display_type, `attribute_category` = @attribute_category,
-				`validation_regex` = @validation_regex, `is_required` = @is_required, `possible_values` = @possible_values, `sort_order` = @sort_order, `admin_only` = @admin_only,
-				`secondary_category` = @secondary_category, `secondary_entity_ids` = @secondary_entity_ids, `is_private` = @is_private, `description` = @description
+				`validation_regex` = @validation_regex, `is_required` = @is_required, `possible_values` = @possible_values, `sort_order` = @sort_order,
+				`view_level` = @view_level, `edit_level` = @edit_level, `description` = @description
 			WHERE `custom_attribute_id` = @custom_attribute_id';
 
     public const UPDATE_BLACKOUT_INSTANCE = 'UPDATE `blackout_instances`

@@ -149,6 +149,25 @@ class UserRepositoryTest extends TestBase
         $this->assertNotNull($user);
     }
 
+    public function testKeepsTheValuesOfAttributesOnlyAdminsMayEdit()
+    {
+        $this->db->SetRow(0, [$this->GetUserRow()]);
+        $this->db->SetRow(1, $this->GetEmailPrefRows());
+        $this->db->SetRow(2, $this->GetPermissionsRows());
+        $this->db->SetRow(3, $this->GetGroupsRows());
+        $this->db->SetRow(4, (new CustomAttributeValueRow())
+            ->With(attributeId: 1, value: 'mine')
+            ->With(attributeId: 2, value: 'set by an admin', editLevel: 'admin')
+            ->Rows());
+        $this->db->SetRow(5, $this->GetOwnedGroupRows());
+        $this->db->SetRow(6, $this->GetPreferenceRows());
+
+        $user = (new UserRepository())->LoadById(1);
+        $user->ChangeCustomAttributes([]);
+
+        $this->assertEquals([new AttributeValue(1, 'mine')], $user->GetRemovedAttributes());
+    }
+
     public function testLoadsUserFromCacheIfAlreadyLoadedFromDatabase()
     {
         $userId = 1;

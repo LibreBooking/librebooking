@@ -79,10 +79,8 @@ class AddAttributeCommand extends SqlCommand
         $required,
         $possibleValues,
         $sortOrder,
-        $adminOnly,
-        $secondaryCategory,
-        $secondaryEntityIds,
-        $isPrivate,
+        string $viewLevel,
+        string $editLevel,
         $description = null
     ) {
         parent::__construct(Queries::ADD_ATTRIBUTE);
@@ -93,20 +91,19 @@ class AddAttributeCommand extends SqlCommand
         $this->AddParameter(new Parameter(ParameterNames::ATTRIBUTE_REQUIRED, (int)$required));
         $this->AddParameter(new Parameter(ParameterNames::ATTRIBUTE_POSSIBLE_VALUES, $possibleValues));
         $this->AddParameter(new Parameter(ParameterNames::ATTRIBUTE_SORT_ORDER, $sortOrder));
-        $this->AddParameter(new Parameter(ParameterNames::ATTRIBUTE_ADMIN_ONLY, (int)$adminOnly));
-        $this->AddParameter(new Parameter(ParameterNames::ATTRIBUTE_SECONDARY_CATEGORY, $secondaryCategory));
-        $this->AddParameter(new Parameter(ParameterNames::ATTRIBUTE_SECONDARY_ENTITY_IDS, implode(',', $secondaryEntityIds)));
-        $this->AddParameter(new Parameter(ParameterNames::ATTRIBUTE_IS_PRIVATE, (int)$isPrivate));
+        $this->AddParameter(new Parameter(name: ParameterNames::ATTRIBUTE_VIEW_LEVEL, value: $viewLevel));
+        $this->AddParameter(new Parameter(name: ParameterNames::ATTRIBUTE_EDIT_LEVEL, value: $editLevel));
         $this->AddParameter(new Parameter(name: ParameterNames::ATTRIBUTE_DESCRIPTION, value: $description));
     }
 }
 
-class AddAttributeEntityCommand extends SqlCommand
+class AddAttributeScopeCommand extends SqlCommand
 {
-    public function __construct($attributeId, $entityId)
+    public function __construct($attributeId, string $dimension, $entityId)
     {
-        parent::__construct(Queries::ADD_ATTRIBUTE_ENTITY);
+        parent::__construct(Queries::ADD_ATTRIBUTE_SCOPE);
         $this->AddParameter(new Parameter(ParameterNames::ATTRIBUTE_ID, $attributeId));
+        $this->AddParameter(new Parameter(name: ParameterNames::ATTRIBUTE_SCOPE_DIMENSION, value: $dimension));
         $this->AddParameter(new Parameter(ParameterNames::ATTRIBUTE_ENTITY_ID, $entityId));
     }
 }
@@ -2344,14 +2341,12 @@ class RemoveAttributeValueCommand extends SqlCommand
     }
 }
 
-class RemoveAttributeEntityCommand extends SqlCommand
+class DeleteAttributeScopeCommand extends SqlCommand
 {
-    public function __construct($attributeId, $entityId)
+    public function __construct($attributeId)
     {
-        parent::__construct(Queries::REMOVE_ATTRIBUTE_ENTITY);
-
+        parent::__construct(Queries::DELETE_ATTRIBUTE_SCOPE);
         $this->AddParameter(new Parameter(ParameterNames::ATTRIBUTE_ID, $attributeId));
-        $this->AddParameter(new Parameter(ParameterNames::ATTRIBUTE_ENTITY_ID, $entityId));
     }
 }
 
@@ -2671,10 +2666,8 @@ class UpdateAttributeCommand extends SqlCommand
         $required,
         $possibleValues,
         $sortOrder,
-        $adminOnly,
-        $secondaryCategory,
-        $secondaryEntityIds,
-        $isPrivate,
+        string $viewLevel,
+        string $editLevel,
         $description = null
     ) {
         parent::__construct(Queries::UPDATE_ATTRIBUTE);
@@ -2686,10 +2679,8 @@ class UpdateAttributeCommand extends SqlCommand
         $this->AddParameter(new Parameter(ParameterNames::ATTRIBUTE_REQUIRED, (int)$required));
         $this->AddParameter(new Parameter(ParameterNames::ATTRIBUTE_POSSIBLE_VALUES, $possibleValues));
         $this->AddParameter(new Parameter(ParameterNames::ATTRIBUTE_SORT_ORDER, $sortOrder));
-        $this->AddParameter(new Parameter(ParameterNames::ATTRIBUTE_ADMIN_ONLY, (int)$adminOnly));
-        $this->AddParameter(new Parameter(ParameterNames::ATTRIBUTE_SECONDARY_CATEGORY, $secondaryCategory));
-        $this->AddParameter(new Parameter(ParameterNames::ATTRIBUTE_SECONDARY_ENTITY_IDS, implode(',', $secondaryEntityIds)));
-        $this->AddParameter(new Parameter(ParameterNames::ATTRIBUTE_IS_PRIVATE, (int)$isPrivate));
+        $this->AddParameter(new Parameter(name: ParameterNames::ATTRIBUTE_VIEW_LEVEL, value: $viewLevel));
+        $this->AddParameter(new Parameter(name: ParameterNames::ATTRIBUTE_EDIT_LEVEL, value: $editLevel));
         $this->AddParameter(new Parameter(name: ParameterNames::ATTRIBUTE_DESCRIPTION, value: $description));
     }
 }

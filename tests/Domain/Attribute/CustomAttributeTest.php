@@ -97,9 +97,16 @@ class CustomAttributeTest extends TestBase
             type: \LibreBooking\Domain\Attribute\AttributeType::SingleLineText,
             category: \LibreBooking\Domain\Attribute\AttributeCategory::User,
             description: 'Shown on the badge',
+            scope: new \LibreBooking\Domain\Attribute\AttributeScope(conditions: [
+                new \LibreBooking\Domain\Attribute\ScopeCondition(dimension: \LibreBooking\Domain\Attribute\ScopeDimension::User, ids: [5]),
+            ]),
+            access: new \LibreBooking\Domain\Attribute\AttributeAccess(
+                viewLevel: \LibreBooking\Domain\Attribute\AttributeAccessLevel::Admin,
+                editLevel: \LibreBooking\Domain\Attribute\AttributeAccessLevel::Admin,
+            ),
         );
 
-        $attribute = CustomAttribute::FromDefinition(definition: $definition, entityIds: [5], adminOnly: true);
+        $attribute = CustomAttribute::FromDefinition(definition: $definition);
 
         $this->assertSame(3, $attribute->Id());
         $this->assertSame('Badge', $attribute->Label());
@@ -132,5 +139,124 @@ class CustomAttributeTest extends TestBase
 
         $this->assertSame([], $attribute->PossibleValueList());
         $this->assertNull($attribute->PossibleValues());
+    }
+
+    public function testMapsEntityIdsAndAdminOnlyOntoScopeAndLevels(): void
+    {
+        $attribute = CustomAttribute::Create(label: 'Badge', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::USER, regex: null, required: false, possibleValues: null, sortOrder: 1, entityIds: [4, 2], adminOnly: true);
+
+        $definition = $attribute->Definition();
+        $this->assertSame([2, 4], $definition->scope->condition(dimension: \LibreBooking\Domain\Attribute\ScopeDimension::User)?->ids);
+        $this->assertSame(\LibreBooking\Domain\Attribute\AttributeAccessLevel::Admin, $definition->access->viewLevel);
+        $this->assertSame(\LibreBooking\Domain\Attribute\AttributeAccessLevel::Admin, $definition->access->editLevel);
+        $this->assertSame([2, 4], $attribute->EntityIds());
+        $this->assertSame(1, $attribute->AdminOnly());
+    }
+
+    public function testMapsTheSecondaryScopeAndPrivateOntoScopeAndLevels(): void
+    {
+        $attribute = CustomAttribute::Create(label: 'Room setup', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESERVATION, regex: null, required: false, possibleValues: null, sortOrder: 1);
+        $attribute->WithSecondaryEntities(category: CustomAttributeCategory::RESOURCE_TYPE, entityIds: [3]);
+        $attribute->WithIsPrivate(isPrivate: true);
+
+        $this->assertSame(CustomAttributeCategory::RESOURCE_TYPE, $attribute->SecondaryCategory());
+        $this->assertSame([3], $attribute->SecondaryEntityIds());
+        $this->assertTrue($attribute->IsPrivate());
+        $this->assertSame(\LibreBooking\Domain\Attribute\AttributeAccessLevel::Owner, $attribute->Definition()->access->viewLevel);
+
+        $attribute->WithSecondaryEntities(category: null, entityIds: null);
+        $attribute->WithIsPrivate(isPrivate: false);
+
+        $this->assertFalse($attribute->HasSecondaryEntities());
+        $this->assertTrue($attribute->Definition()->scope->isEmpty());
+        $this->assertFalse($attribute->IsPrivate());
+    }
+
+    public function testAdminOnlyWinsOverPrivate(): void
+    {
+        $attribute = CustomAttribute::Create(label: 'Cost centre', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESERVATION, regex: null, required: false, possibleValues: null, sortOrder: 1, entityIds: [], adminOnly: true);
+        $attribute->WithIsPrivate(isPrivate: true);
+
+        $this->assertSame(1, $attribute->AdminOnly());
+        $this->assertFalse($attribute->IsPrivate());
+    }
+
+    public function testIgnoresAnUnknownSecondaryCategory(): void
+    {
+        $attribute = CustomAttribute::Create(label: 'Room setup', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESERVATION, regex: null, required: false, possibleValues: null, sortOrder: 1);
+
+        $attribute->WithSecondaryEntities(category: 3, entityIds: [1]);
+
+        $this->assertFalse($attribute->HasSecondaryEntities());
+        $this->assertTrue($attribute->Definition()->scope->isEmpty());
+    }
+
+    public function testIgnoresTheEmptyEntryOfATrailingCommaInASecondaryEntityList(): void
+    {
+        $attribute = CustomAttribute::Create(label: 'Room setup', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESERVATION, regex: null, required: false, possibleValues: null, sortOrder: 1);
+
+        $attribute->WithSecondaryEntities(category: CustomAttributeCategory::RESOURCE, entityIds: '3,4,');
+        $this->assertSame([3, 4], $attribute->SecondaryEntityIds());
+
+        $attribute->WithSecondaryEntities(category: CustomAttributeCategory::RESOURCE, entityIds: ',');
+        $this->assertTrue($attribute->Definition()->scope->isEmpty());
+    }
+
+    public function testOnlyReservationAttributesCanBePrivate(): void
+    {
+        $attribute = CustomAttribute::Create(label: 'Badge', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::USER, regex: null, required: false, possibleValues: null, sortOrder: 1);
+
+        $attribute->WithIsPrivate(isPrivate: true);
+
+        $this->assertFalse($attribute->IsPrivate());
+        $this->assertSame(\LibreBooking\Domain\Attribute\AttributeAccessLevel::Everyone, $attribute->Definition()->access->viewLevel);
+    }
+
+    public function testLoadsAScopeWhoseEntityIsGone(): void
+    {
+        $row = [
+            ColumnNames::ATTRIBUTE_ID => '5', ColumnNames::ATTRIBUTE_LABEL => 'Badge', ColumnNames::ATTRIBUTE_TYPE => '1',
+            ColumnNames::ATTRIBUTE_CATEGORY => '2', ColumnNames::ATTRIBUTE_CONSTRAINT => null, ColumnNames::ATTRIBUTE_REQUIRED => '0',
+            ColumnNames::ATTRIBUTE_POSSIBLE_VALUES => null, ColumnNames::ATTRIBUTE_SORT_ORDER => '1',
+            ColumnNames::ATTRIBUTE_SCOPE => 'user:3!sep!user:8', ColumnNames::ATTRIBUTE_SCOPE_DESCRIPTIONS => '!sep!Ada Lovelace',
+            ColumnNames::ATTRIBUTE_VIEW_LEVEL => 'everyone', ColumnNames::ATTRIBUTE_EDIT_LEVEL => 'owner',
+        ];
+
+        $attribute = CustomAttribute::FromRow($row);
+
+        $this->assertSame([3, 8], $attribute->EntityIds());
+        $this->assertSame(['', 'Ada Lovelace'], $attribute->EntityDescriptions());
+    }
+
+    public function testLoadsNoDescriptionForAnEntityIdOfZero(): void
+    {
+        $row = [
+            ColumnNames::ATTRIBUTE_ID => '5', ColumnNames::ATTRIBUTE_LABEL => 'Badge', ColumnNames::ATTRIBUTE_TYPE => '1',
+            ColumnNames::ATTRIBUTE_CATEGORY => '2', ColumnNames::ATTRIBUTE_CONSTRAINT => null, ColumnNames::ATTRIBUTE_REQUIRED => '0',
+            ColumnNames::ATTRIBUTE_POSSIBLE_VALUES => null, ColumnNames::ATTRIBUTE_SORT_ORDER => '1',
+            ColumnNames::ATTRIBUTE_SCOPE => 'user:0!sep!user:5!sep!user:7', ColumnNames::ATTRIBUTE_SCOPE_DESCRIPTIONS => '!sep!Ann!sep!Bob',
+            ColumnNames::ATTRIBUTE_VIEW_LEVEL => 'everyone', ColumnNames::ATTRIBUTE_EDIT_LEVEL => 'owner',
+        ];
+
+        $attribute = CustomAttribute::FromRow($row);
+
+        $this->assertSame([5, 7], $attribute->EntityIds());
+        $this->assertSame(['Ann', 'Bob'], $attribute->EntityDescriptions());
+    }
+
+    public function testLoadsNoDescriptionForASecondaryEntityIdOfZero(): void
+    {
+        $row = [
+            ColumnNames::ATTRIBUTE_ID => '5', ColumnNames::ATTRIBUTE_LABEL => 'Badge', ColumnNames::ATTRIBUTE_TYPE => '1',
+            ColumnNames::ATTRIBUTE_CATEGORY => '1', ColumnNames::ATTRIBUTE_CONSTRAINT => null, ColumnNames::ATTRIBUTE_REQUIRED => '0',
+            ColumnNames::ATTRIBUTE_POSSIBLE_VALUES => null, ColumnNames::ATTRIBUTE_SORT_ORDER => '1',
+            ColumnNames::ATTRIBUTE_SCOPE => 'resource:0!sep!resource:4', ColumnNames::ATTRIBUTE_SCOPE_DESCRIPTIONS => '!sep!Room',
+            ColumnNames::ATTRIBUTE_VIEW_LEVEL => 'everyone', ColumnNames::ATTRIBUTE_EDIT_LEVEL => 'owner',
+        ];
+
+        $attribute = CustomAttribute::FromRow($row);
+
+        $this->assertSame([4], $attribute->SecondaryEntityIds());
+        $this->assertSame(['Room'], $attribute->SecondaryEntityDescriptions());
     }
 }

@@ -1,9 +1,14 @@
 <?php
 
+use LibreBooking\Domain\Attribute\AttributeAccess;
+use LibreBooking\Domain\Attribute\AttributeAccessLevel;
 use LibreBooking\Domain\Attribute\AttributeCategory;
 use LibreBooking\Domain\Attribute\AttributeDefinition;
 use LibreBooking\Domain\Attribute\AttributeDefinitionMapper;
+use LibreBooking\Domain\Attribute\AttributeScope;
 use LibreBooking\Domain\Attribute\AttributeType;
+use LibreBooking\Domain\Attribute\ScopeCondition;
+use LibreBooking\Domain\Attribute\ScopeDimension;
 
 class CustomAttributeTypes
 {
@@ -26,54 +31,28 @@ class CustomAttributeCategory
 class CustomAttribute
 {
     /**
-     * Label, type, category, constraints, sort order and description.
+     * Everything stored about the attribute, including its scope and access.
      */
     protected AttributeDefinition $definition;
 
     /**
-     * @var int[]
-     */
-    protected $entityIds = [];
-
-    /**
-     * @var int[]
-     */
-    protected $addedEntityIds = [];
-
-    /**
-     * @var int[]
-     */
-    protected $removedEntityIds = [];
-
-    /**
+     * Display names of the entity ids, for the admin page.
+     *
      * @var string[]
      */
     protected $entityDescriptions = [];
 
     /**
-     * @var bool
-     */
-    protected $adminOnly = false;
-
-    /**
-     * @var int|null CustomAttributeCategory value, null when there is no secondary entity
-     */
-    protected $secondaryCategory;
-
-    /**
-     * @var int[]|null
-     */
-    protected ?array $secondaryEntityIds = [];
-
-    /**
+     * Display names of the secondary entity ids, for the admin page.
+     *
      * @var string[]|null
      */
     protected ?array $secondaryEntityDescriptions = [];
 
-    /**
-     * @var bool
-     */
-    protected $isPrivate = false;
+    public function Definition(): AttributeDefinition
+    {
+        return $this->definition;
+    }
 
     public function Id(): ?int
     {
@@ -139,7 +118,7 @@ class CustomAttribute
      */
     public function UniquePerEntity()
     {
-        return !empty($this->entityIds);
+        return $this->OwnCondition() !== null;
     }
 
     /**
@@ -147,23 +126,7 @@ class CustomAttribute
      */
     public function EntityIds()
     {
-        return empty($this->entityIds) ? [] : $this->entityIds;
-    }
-
-    /**
-     * @return int[]
-     */
-    public function AddedEntityIds()
-    {
-        return empty($this->addedEntityIds) ? [] : $this->addedEntityIds;
-    }
-
-    /**
-     * @return int[]
-     */
-    public function RemovedEntityIds()
-    {
-        return empty($this->removedEntityIds) ? [] : $this->removedEntityIds;
+        return $this->OwnCondition()->ids ?? [];
     }
 
     /**
@@ -176,15 +139,20 @@ class CustomAttribute
 
     public function HasSecondaryEntities()
     {
-        return !empty($this->secondaryCategory) && !empty($this->secondaryEntityIds);
+        return $this->SecondaryCategory() !== null;
     }
 
     /**
-     * @return CustomAttributeCategory|int|null
+     * @return int|null the CustomAttributeCategory value of a reservation attribute's scope condition
      */
     public function SecondaryCategory()
     {
-        return $this->secondaryCategory;
+        return match ($this->SecondaryCondition()?->dimension) {
+            ScopeDimension::User => CustomAttributeCategory::USER,
+            ScopeDimension::Resource => CustomAttributeCategory::RESOURCE,
+            ScopeDimension::ResourceType => CustomAttributeCategory::RESOURCE_TYPE,
+            default => null,
+        };
     }
 
     /**
@@ -192,7 +160,7 @@ class CustomAttribute
      */
     public function SecondaryEntityIds()
     {
-        return empty($this->secondaryEntityIds) ? [] : $this->secondaryEntityIds;
+        return $this->SecondaryCondition()->ids ?? [];
     }
 
     /**
@@ -209,7 +177,7 @@ class CustomAttribute
      */
     public function AdminOnly(): int
     {
-        return (int)$this->adminOnly;
+        return $this->definition->access->viewLevel === AttributeAccessLevel::Admin ? 1 : 0;
     }
 
     /**
@@ -217,7 +185,7 @@ class CustomAttribute
      */
     public function IsPrivate()
     {
-        return $this->isPrivate;
+        return $this->definition->access->viewLevel === AttributeAccessLevel::Owner;
     }
 
     /**
@@ -268,11 +236,8 @@ class CustomAttribute
             options: AttributeDefinitionMapper::options(text: $possibleValues),
             sortOrder: (int)$sortOrder,
         );
-        if ($this->definition->category !== AttributeCategory::Reservation) {
-            // null or an empty value means "no entities", as before
-            $this->entityIds = is_array($entityIds) ? $entityIds : (empty($entityIds) ? [] : [$entityIds]);
-        }
-        $this->adminOnly = $adminOnly;
+        $this->SetEntityIds(entityIds: $entityIds);
+        $this->SetAdminOnly(adminOnly: $adminOnly);
     }
 
     /**
@@ -313,11 +278,7 @@ class CustomAttribute
         );
     }
 
-    /**
-     * @param int[] $entityIds
-     * @param bool|int|string $adminOnly
-     */
-    public static function FromDefinition(AttributeDefinition $definition, array $entityIds = [], mixed $adminOnly = false): CustomAttribute
+    public static function FromDefinition(AttributeDefinition $definition): CustomAttribute
     {
         $attribute = new CustomAttribute(
             id: $definition->id,
@@ -327,9 +288,7 @@ class CustomAttribute
             regex: $definition->regex,
             required: $definition->required,
             possibleValues: null,
-            sortOrder: $definition->sortOrder,
-            entityIds: $entityIds,
-            adminOnly: $adminOnly
+            sortOrder: $definition->sortOrder
         );
         $attribute->definition = $definition;
 
@@ -343,34 +302,24 @@ class CustomAttribute
      */
     public static function FromRow($row)
     {
-        $entityIds = [];
-        if (!empty($row[ColumnNames::ATTRIBUTE_ENTITY_IDS])) {
-            $entityIds = array_map(intval(...), explode('!sep!', $row[ColumnNames::ATTRIBUTE_ENTITY_IDS]));
-        }
+        $attribute = self::FromDefinition(definition: AttributeDefinitionMapper::fromRow(row: $row));
 
-        $descriptions = [];
-        if (!empty($row[ColumnNames::ATTRIBUTE_ENTITY_DESCRIPTIONS])) {
-            $descriptions = explode('!sep!', $row[ColumnNames::ATTRIBUTE_ENTITY_DESCRIPTIONS]);
-        }
-
-        $attribute = self::FromDefinition(
-            definition: AttributeDefinitionMapper::fromRow(row: $row),
-            entityIds: $entityIds,
-            adminOnly: $row[ColumnNames::ATTRIBUTE_ADMIN_ONLY]
-        );
-
-        $attribute->WithEntityDescriptions($descriptions);
-
-        if (isset($row[ColumnNames::ATTRIBUTE_SECONDARY_CATEGORY])) {
-            $attribute->WithSecondaryEntities(
-                $row[ColumnNames::ATTRIBUTE_SECONDARY_CATEGORY],
-                $row[ColumnNames::ATTRIBUTE_SECONDARY_ENTITY_IDS],
-                $row[ColumnNames::ATTRIBUTE_SECONDARY_ENTITY_DESCRIPTIONS]
-            );
-        }
-
-        if (isset($row[ColumnNames::ATTRIBUTE_IS_PRIVATE])) {
-            $attribute->WithIsPrivate($row[ColumnNames::ATTRIBUTE_IS_PRIVATE]);
+        // The descriptions column has one entry per scope pair, in the same order. A pair without
+        // a valid id is not part of the scope, so its description is dropped with it.
+        $pairs = AttributeDefinitionMapper::scopePairs(text: $row[ColumnNames::ATTRIBUTE_SCOPE] ?? null);
+        $descriptions = explode(separator: '!sep!', string: (string)($row[ColumnNames::ATTRIBUTE_SCOPE_DESCRIPTIONS] ?? ''));
+        $ownDimension = $attribute->definition->category->ownDimension();
+        $attribute->entityDescriptions = [];
+        $attribute->secondaryEntityDescriptions = [];
+        foreach ($pairs as $index => [$dimension, $id]) {
+            if ($id < 1) {
+                continue;
+            }
+            if ($dimension === $ownDimension) {
+                $attribute->entityDescriptions[] = $descriptions[$index] ?? '';
+            } else {
+                $attribute->secondaryEntityDescriptions[] = $descriptions[$index] ?? '';
+            }
         }
 
         return $attribute;
@@ -422,33 +371,15 @@ class CustomAttribute
      */
     public function Update($label, $regex, $required, $possibleValues, $sortOrder, $entityIds, $adminOnly)
     {
-        $current = $this->definition;
-        $this->definition = new AttributeDefinition(
-            id: $current->id,
+        $this->definition = $this->definition->with(
             label: (string)$label,
-            type: $current->type,
-            category: $current->category,
             required: BooleanConverter::ConvertValue($required),
             regex: AttributeDefinitionMapper::pattern(regex: $regex),
             options: AttributeDefinitionMapper::options(text: $possibleValues),
             sortOrder: (int)$sortOrder,
-            description: $current->description,
         );
-
-        if ($current->category !== AttributeCategory::Reservation) {
-            $entityIds = is_array($entityIds) ? $entityIds : [$entityIds];
-            $removed = array_diff($this->entityIds, $entityIds);
-            $added = array_diff($entityIds, $this->entityIds);
-
-            if (!empty($removed) || !empty($added)) {
-                $this->removedEntityIds = $removed;
-                $this->addedEntityIds = $added;
-            }
-
-            $this->entityIds = $entityIds;
-        }
-
-        $this->adminOnly = $adminOnly;
+        $this->SetEntityIds(entityIds: $entityIds);
+        $this->SetAdminOnly(adminOnly: $adminOnly);
     }
 
     /**
@@ -470,33 +401,46 @@ class CustomAttribute
             return;
         }
 
-        if (!empty($category) && !empty($entityIds)) {
-            $this->secondaryCategory = $category;
-
-            if (is_array($entityIds)) {
-                $this->secondaryEntityIds = $entityIds;
-            } else {
-                $this->secondaryEntityIds = array_map(intval(...), explode(',', $entityIds));
-            }
+        // An unknown category, or one without entities, means no secondary scope.
+        $dimension = empty($category) ? null : AttributeCategory::tryFrom((int)$category)?->ownDimension();
+        $ids = [];
+        if ($dimension !== null && !empty($entityIds)) {
+            $ids = is_array($entityIds) ? $entityIds : array_filter(
+                array: array_map(callback: intval(...), array: explode(separator: ',', string: $entityIds)),
+                callback: static fn (int $id): bool => $id > 0 // a trailing comma gives 0
+            );
+        }
+        if ($dimension !== null && $ids !== []) {
+            $this->definition = $this->definition->with(scope: new AttributeScope(conditions: [new ScopeCondition(dimension: $dimension, ids: $ids)]));
 
             $descriptions = [];
             if (!empty($entityDescriptions)) {
-                $descriptions = explode('!sep!', $entityDescriptions);
+                $descriptions = explode(separator: '!sep!', string: $entityDescriptions);
             }
             $this->secondaryEntityDescriptions = $descriptions;
         } else {
-            $this->secondaryCategory = null;
-            $this->secondaryEntityIds = null;
+            $this->definition = $this->definition->with(scope: new AttributeScope());
             $this->secondaryEntityDescriptions = null;
         }
     }
 
     /**
+     * Private means only the owner and admins see the value. Admin only wins.
+     * Only reservation attributes can be private.
+     *
      * @param int|bool $isPrivate
      */
     public function WithIsPrivate($isPrivate)
     {
-        $this->isPrivate = BooleanConverter::ConvertValue($isPrivate);
+        $viewLevel = $this->definition->access->viewLevel;
+        if ($this->definition->category !== AttributeCategory::Reservation || $viewLevel === AttributeAccessLevel::Admin) {
+            return;
+        }
+        if (BooleanConverter::ConvertValue($isPrivate)) {
+            $this->definition = $this->definition->with(access: new AttributeAccess(viewLevel: AttributeAccessLevel::Owner, editLevel: AttributeAccessLevel::Owner));
+        } elseif ($viewLevel === AttributeAccessLevel::Owner) {
+            $this->definition = $this->definition->with(access: new AttributeAccess());
+        }
     }
 
     /**
@@ -504,17 +448,63 @@ class CustomAttribute
      */
     public function WithDescription($description)
     {
-        $current = $this->definition;
-        $this->definition = new AttributeDefinition(
-            id: $current->id,
-            label: $current->label,
-            type: $current->type,
-            category: $current->category,
-            required: $current->required,
-            regex: $current->regex,
-            options: $current->options,
-            sortOrder: $current->sortOrder,
-            description: AttributeDefinitionMapper::description(text: $description === null ? null : (string)$description),
+        $this->definition = $this->definition->with(description: AttributeDefinitionMapper::description(text: $description === null ? null : (string)$description));
+    }
+
+    /**
+     * Admin only means only admins see and change the value.
+     *
+     * @param bool|int|string|null $adminOnly
+     */
+    protected function SetAdminOnly($adminOnly): void
+    {
+        if ((bool)(int)$adminOnly) {
+            $this->definition = $this->definition->with(access: new AttributeAccess(viewLevel: AttributeAccessLevel::Admin, editLevel: AttributeAccessLevel::Admin));
+        } elseif ($this->definition->access->viewLevel === AttributeAccessLevel::Admin) {
+            $this->definition = $this->definition->with(access: new AttributeAccess());
+        }
+    }
+
+    /**
+     * The entities a user, resource or resource type attribute is limited to.
+     * Reservation attributes ignore them.
+     *
+     * @param int[]|int|null $entityIds a list, a single id, or null/empty for none
+     */
+    private function SetEntityIds($entityIds): void
+    {
+        $dimension = $this->definition->category->ownDimension();
+        if ($dimension === null) {
+            return;
+        }
+
+        $ids = is_array($entityIds) ? $entityIds : (empty($entityIds) ? [] : [$entityIds]);
+        $conditions = array_filter(
+            array: $this->definition->scope->conditions,
+            callback: static fn (ScopeCondition $condition): bool => $condition->dimension !== $dimension
         );
+        if ($ids !== []) {
+            $conditions[] = new ScopeCondition(dimension: $dimension, ids: $ids);
+        }
+        $this->definition = $this->definition->with(scope: new AttributeScope(conditions: $conditions));
+    }
+
+    private function OwnCondition(): ?ScopeCondition
+    {
+        $dimension = $this->definition->category->ownDimension();
+
+        return $dimension === null ? null : $this->definition->scope->condition(dimension: $dimension);
+    }
+
+    /**
+     * The scope condition of a reservation attribute, shown as its secondary entities.
+     */
+    private function SecondaryCondition(): ?ScopeCondition
+    {
+        if ($this->definition->category !== AttributeCategory::Reservation) {
+            return null;
+        }
+
+        return $this->definition->scope->conditions[0] ?? null;
     }
 }

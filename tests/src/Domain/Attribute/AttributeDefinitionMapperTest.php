@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace LibreBooking\Tests\Domain\Attribute;
 
 use ColumnNames;
+use LibreBooking\Domain\Attribute\AttributeAccessLevel;
 use LibreBooking\Domain\Attribute\AttributeCategory;
 use LibreBooking\Domain\Attribute\AttributeDefinitionMapper;
 use LibreBooking\Domain\Attribute\AttributeType;
+use LibreBooking\Domain\Attribute\ScopeDimension;
 use TestBase;
 
 class AttributeDefinitionMapperTest extends TestBase
@@ -85,5 +87,36 @@ class AttributeDefinitionMapperTest extends TestBase
         $this->assertSame('Help', AttributeDefinitionMapper::description(text: '  Help '));
         $this->assertNull(AttributeDefinitionMapper::description(text: '   '));
         $this->assertNull(AttributeDefinitionMapper::description(text: null));
+    }
+
+    public function testReadsScopeAndLevels(): void
+    {
+        $definition = AttributeDefinitionMapper::fromRow(row: $this->row(changes: [
+            ColumnNames::ATTRIBUTE_SCOPE => 'resource:7!sep!schedule:2!sep!schedule:4',
+            ColumnNames::ATTRIBUTE_VIEW_LEVEL => 'owner',
+            ColumnNames::ATTRIBUTE_EDIT_LEVEL => 'admin',
+        ]));
+
+        $this->assertSame([7], $definition->scope->condition(dimension: ScopeDimension::Resource)?->ids);
+        $this->assertSame([2, 4], $definition->scope->condition(dimension: ScopeDimension::Schedule)?->ids);
+        $this->assertSame(AttributeAccessLevel::Owner, $definition->access->viewLevel);
+        $this->assertSame(AttributeAccessLevel::Admin, $definition->access->editLevel);
+    }
+
+    public function testKeepsScopePairsInColumnOrder(): void
+    {
+        $this->assertSame(
+            [[ScopeDimension::Resource, 7], [ScopeDimension::Schedule, 2]],
+            AttributeDefinitionMapper::scopePairs(text: 'resource:7!sep!schedule:2')
+        );
+        $this->assertSame([], AttributeDefinitionMapper::scopePairs(text: null));
+    }
+
+    public function testSkipsAnIdOfZeroInAStoredScope(): void
+    {
+        $scope = AttributeDefinitionMapper::scope(text: 'user:0!sep!user:5!sep!resource:0');
+
+        $this->assertSame([5], $scope->condition(dimension: ScopeDimension::User)?->ids);
+        $this->assertNull($scope->condition(dimension: ScopeDimension::Resource));
     }
 }

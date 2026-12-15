@@ -1,5 +1,7 @@
 <?php
 
+use LibreBooking\Domain\Attribute\AttributeScope;
+
 require_once(ROOT_DIR . 'Domain/CustomAttribute.php');
 
 interface IAttributeRepository
@@ -61,26 +63,22 @@ class AttributeRepository implements IAttributeRepository
 
     public function Add(CustomAttribute $attribute)
     {
+        $definition = $attribute->Definition();
         $id = ServiceLocator::GetDatabase()->ExecuteInsert(
             new AddAttributeCommand(
-                $attribute->Label(),
-                $attribute->Type(),
-                $attribute->Category(),
-                $attribute->Regex(),
-                $attribute->Required(),
-                $attribute->PossibleValues(),
-                $attribute->SortOrder(),
-                $attribute->AdminOnly(),
-                $attribute->SecondaryCategory(),
-                $attribute->SecondaryEntityIds(),
-                $attribute->IsPrivate(),
-                $attribute->Description()
+                label: $definition->label,
+                type: $definition->type->value,
+                category: $definition->category->value,
+                regex: $definition->regex,
+                required: $definition->required,
+                possibleValues: $attribute->PossibleValues(),
+                sortOrder: $definition->sortOrder,
+                viewLevel: $definition->access->viewLevel->value,
+                editLevel: $definition->access->editLevel->value,
+                description: $definition->description
             )
         );
-
-        foreach ($attribute->EntityIds() as $entityId) {
-            ServiceLocator::GetDatabase()->ExecuteInsert(new AddAttributeEntityCommand($id, $entityId));
-        }
+        $this->AddScope(attributeId: (int)$id, scope: $definition->scope);
 
         return $id;
     }
@@ -128,29 +126,36 @@ class AttributeRepository implements IAttributeRepository
      */
     public function Update(CustomAttribute $attribute)
     {
+        $definition = $attribute->Definition();
         $db = ServiceLocator::GetDatabase();
         $db->Execute(new UpdateAttributeCommand(
-            $attribute->Id(),
-            $attribute->Label(),
-            $attribute->Type(),
-            $attribute->Category(),
-            $attribute->Regex(),
-            $attribute->Required(),
-            $attribute->PossibleValues(),
-            $attribute->SortOrder(),
-            $attribute->AdminOnly(),
-            $attribute->SecondaryCategory(),
-            $attribute->SecondaryEntityIds(),
-            $attribute->IsPrivate(),
-            $attribute->Description()
+            attributeId: $definition->id,
+            label: $definition->label,
+            type: $definition->type->value,
+            category: $definition->category->value,
+            regex: $definition->regex,
+            required: $definition->required,
+            possibleValues: $attribute->PossibleValues(),
+            sortOrder: $definition->sortOrder,
+            viewLevel: $definition->access->viewLevel->value,
+            editLevel: $definition->access->editLevel->value,
+            description: $definition->description
         ));
+        $db->Execute(new DeleteAttributeScopeCommand(attributeId: $definition->id));
+        $this->AddScope(attributeId: (int)$definition->id, scope: $definition->scope);
+    }
 
-        foreach ($attribute->RemovedEntityIds() as $entityId) {
-            $db->Execute(new RemoveAttributeEntityCommand($attribute->Id(), $entityId));
-        }
-
-        foreach ($attribute->AddedEntityIds() as $entityId) {
-            $db->Execute(new AddAttributeEntityCommand($attribute->Id(), $entityId));
+    private function AddScope(int $attributeId, AttributeScope $scope): void
+    {
+        $db = ServiceLocator::GetDatabase();
+        foreach ($scope->conditions as $condition) {
+            foreach ($condition->ids as $entityId) {
+                $db->Execute(new AddAttributeScopeCommand(
+                    attributeId: $attributeId,
+                    dimension: $condition->dimension->value,
+                    entityId: $entityId
+                ));
+            }
         }
     }
 
