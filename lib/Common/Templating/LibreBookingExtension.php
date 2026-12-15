@@ -63,6 +63,16 @@ class LibreBookingExtension extends AbstractExtension implements GlobalsInterfac
         '${' => '\\$\\{',
     ];
 
+    private const DEFAULT_TRUNCATE_LENGTH = 80;
+
+    private const TRUNCATE_SUFFIX = '...';
+
+    /**
+     * The last word of a text and the space before it, or only the space
+     * when the text ends with one. The pattern is that of Smarty.
+     */
+    private const LAST_WORD_PATTERN = '/\s+?(\S+)?$/u';
+
     private const CONTROL_PATH = 'Controls/';
 
     /**
@@ -287,6 +297,11 @@ class LibreBookingExtension extends AbstractExtension implements GlobalsInterfac
             new TwigFilter(name: 'urlencode', callable: self::urlEncode(...)),
             // See escapeJs() for where the result is safe
             new TwigFilter(name: 'escape_js', callable: self::escapeJs(...), options: self::RETURNS_HTML),
+            // In place of Twig's own filter of that name. See jsonEncode() for where the result is safe
+            new TwigFilter(name: 'json_encode', callable: self::jsonEncode(...), options: self::RETURNS_HTML),
+            // The results are text, which Twig escapes like any other value
+            new TwigFilter(name: 'escape_csv', callable: self::escapeCsv(...)),
+            new TwigFilter(name: 'truncate', callable: self::truncate(...)),
         ];
     }
 
@@ -1072,13 +1087,16 @@ class LibreBookingExtension extends AbstractExtension implements GlobalsInterfac
     }
 
     /**
-     * Replaces SmartyPage::EscapeCsv(). It doubles the quotes of a value
-     * for a quoted field of a CSV file. The template writes the quotes
-     * around the field.
+     * Replaces the Smarty escape_csv modifier, SmartyPage::EscapeCsv(). It
+     * doubles the quotes of a value for a quoted field of a CSV file. The
+     * template writes the quotes around the field.
+     *
+     * The result is not safe in HTML. The template of a CSV file switches
+     * off the escaping of Twig with {% autoescape false %}.
      */
-    private static function escapeCsv(string $value): string
+    private static function escapeCsv(mixed $value): string
     {
-        return str_replace(search: '"', replace: '""', subject: $value);
+        return str_replace(search: '"', replace: '""', subject: (string) $value);
     }
 
     /**
@@ -1664,5 +1682,54 @@ class LibreBookingExtension extends AbstractExtension implements GlobalsInterfac
     private static function escapeJs(mixed $value): string
     {
         return strtr((string) $value, self::JAVASCRIPT_ESCAPES);
+    }
+
+    /**
+     * Replaces Smarty's json_encode modifier: a value as JSON, for a script
+     * element, as in var ids = {{ ids|json_encode }};
+     *
+     * The characters <, >, & and quotes in a string are written as \u
+     * escapes. Smarty and Twig's own json_encode filter keep <!-- and
+     * <script, which can stop the browser from seeing the end of the
+     * script element. A script reads the same value.
+     *
+     * Bytes that are not valid UTF-8 are replaced. Smarty writes nothing
+     * for a value that has them.
+     *
+     * A string in the result has double quotes around it. In an HTML
+     * attribute it has to be escaped as well:
+     * {{ value|json_encode|e('html') }}.
+     */
+    private static function jsonEncode(mixed $value): string
+    {
+        return json_encode(value: $value, flags: self::SCRIPT_JSON_FLAGS);
+    }
+
+    /**
+     * Replaces Smarty's truncate modifier. A text that is longer than
+     * $length characters is cut after the last whole word that fits. The
+     * suffix counts towards the length.
+     *
+     * Smarty can also cut inside a word or in the middle of the text. No
+     * template uses that, and this filter does not have it.
+     */
+    private static function truncate(
+        mixed $text,
+        int $length = self::DEFAULT_TRUNCATE_LENGTH,
+        string $suffix = self::TRUNCATE_SUFFIX
+    ): string {
+        $text = (string) $text;
+        if ($length === 0) {
+            return '';
+        }
+        if (mb_strlen(string: $text, encoding: 'UTF-8') <= $length) {
+            return $text;
+        }
+
+        $length -= min($length, mb_strlen(string: $suffix, encoding: 'UTF-8'));
+        $start = mb_substr(string: $text, start: 0, length: $length + 1, encoding: 'UTF-8');
+        $words = (string) preg_replace(pattern: self::LAST_WORD_PATTERN, replacement: '', subject: $start);
+
+        return mb_substr(string: $words, start: 0, length: $length, encoding: 'UTF-8') . $suffix;
     }
 }

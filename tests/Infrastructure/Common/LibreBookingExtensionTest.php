@@ -400,6 +400,152 @@ class LibreBookingExtensionTest extends TestCase
         );
     }
 
+    /**
+     * The filter writes more characters as \u escapes than the Smarty
+     * modifier, so the JSON can differ. The decoded values are the same.
+     */
+    #[DataProvider('jsonValues')]
+    public function testJsonEncodeWritesTheValueOfTheSmartyModifier(mixed $value, string $expected): void
+    {
+        $json = $this->environmentWithTemplate(source: '{{ value|json_encode }}')
+            ->render(name: self::TEMPLATE, context: ['value' => $value]);
+
+        $this->assertSame($expected, $json);
+        $this->assertSame(
+            json_decode($this->smartyModifierOutput(modifier: 'json_encode', value: $value)),
+            json_decode($json)
+        );
+    }
+
+    /**
+     * @return array<string, array{mixed, string}>
+     */
+    public static function jsonValues(): array
+    {
+        return [
+            'a list of numbers' => [[1, 2], '[1,2]'],
+            'a list of strings' => [['1', 'a'], '["1","a"]'],
+            'an empty list' => [[], '[]'],
+            'a string with quotes' => ['O\'Brien "x"', '"O\\u0027Brien \\u0022x\\u0022"'],
+            'the end of a script element' => ['</script>&', '"\\u003C\\/script\\u003E\\u0026"'],
+            'a comment and a script element' => ['<!--<script>', '"\\u003C!--\\u003Cscript\\u003E"'],
+            'true' => [true, 'true'],
+            'false' => [false, 'false'],
+            'null' => [null, 'null'],
+            'a number' => [5, '5'],
+            'an empty string' => ['', '""'],
+        ];
+    }
+
+    /**
+     * Smarty writes nothing for such a value, which breaks the script.
+     */
+    public function testJsonEncodeReplacesBytesThatAreNotValidUtf8(): void
+    {
+        $environment = $this->environmentWithTemplate(source: 'var name = {{ value|json_encode }};');
+
+        $this->assertSame(
+            'var name = "caf\\ufffd";',
+            $environment->render(name: self::TEMPLATE, context: ['value' => "caf\xE9"])
+        );
+        $this->assertSame('', $this->smartyModifierOutput(modifier: 'json_encode', value: "caf\xE9"));
+    }
+
+    /**
+     * Without the second filter the first double quote would end the
+     * attribute.
+     */
+    public function testJsonEncodeFollowedByEscapeIsSafeInAnHtmlAttribute(): void
+    {
+        $environment = $this->environmentWithTemplate(source: '<i data-x="{{ value|json_encode|e(\'html\') }}">');
+
+        $this->assertSame(
+            '<i data-x="{&quot;a&quot;:&quot;\\u0022&quot;}">',
+            $environment->render(name: self::TEMPLATE, context: ['value' => ['a' => '"']])
+        );
+    }
+
+    #[DataProvider('csvValues')]
+    public function testEscapeCsvEscapesLikeTheSmartyModifier(mixed $value, string $expected): void
+    {
+        $environment = $this->environmentWithTemplate(
+            source: '{% autoescape false %}{{ value|escape_csv }}{% endautoescape %}'
+        );
+
+        $this->assertSame($expected, $environment->render(name: self::TEMPLATE, context: ['value' => $value]));
+        $this->assertSame($expected, $this->smartyModifierOutput(modifier: 'escape_csv', value: $value));
+    }
+
+    /**
+     * @return array<string, array{mixed, string}>
+     */
+    public static function csvValues(): array
+    {
+        return [
+            'quotes are doubled' => ['a "b"', 'a ""b""'],
+            'HTML is kept' => ['<b>a & b</b>', '<b>a & b</b>'],
+            'a comma and a line break are kept' => ["a,\nb", "a,\nb"],
+            'an integer' => [42, '42'],
+            'null' => [null, ''],
+        ];
+    }
+
+    public function testEscapeCsvIsEscapedByTwigInAnHtmlTemplate(): void
+    {
+        $environment = $this->environmentWithTemplate(source: '{{ value|escape_csv }}');
+
+        $this->assertSame(
+            '&lt;b&gt;',
+            $environment->render(name: self::TEMPLATE, context: ['value' => '<b>'])
+        );
+    }
+
+    #[DataProvider('truncatedTexts')]
+    public function testTruncateCutsLikeTheSmartyModifier(
+        mixed $text,
+        string $twigArguments,
+        string $smartyArguments,
+        string $expected
+    ): void {
+        $environment = $this->environmentWithTemplate(source: '{{ value|truncate' . $twigArguments . ' }}');
+
+        $this->assertSame($expected, $environment->render(name: self::TEMPLATE, context: ['value' => $text]));
+        $this->assertSame(
+            $expected,
+            $this->smartyModifierOutput(modifier: 'truncate' . $smartyArguments, value: $text)
+        );
+    }
+
+    /**
+     * @return array<string, array{mixed, string, string, string}>
+     */
+    public static function truncatedTexts(): array
+    {
+        return [
+            'a text that is short enough' => ['one two', "(7, '...')", ':7:"..."', 'one two'],
+            'a text that is cut inside a word' => ['one two three', "(9, '...')", ':9:"..."', 'one...'],
+            'a text that is cut after a word' => ['one two three', "(10, '...')", ':10:"..."', 'one two...'],
+            'a text without a space' => ['abcdefghij', "(6, '...')", ':6:"..."', 'abc...'],
+            'another suffix' => ['one two three', "(8, '-')", ':8:"-"', 'one two-'],
+            'a length that is shorter than the suffix' => ['one two', "(2, '...')", ':2:"..."', '...'],
+            'a length of 0' => ['one two', "(0, '...')", ':0:"..."', ''],
+            'UTF-8' => ['äöü äöü äöü', "(10, '...')", ':10:"..."', 'äöü äöü...'],
+            'a text that is not valid UTF-8' => ["ab\xFF cdefgh", "(8, '...')", ':8:"..."', 'ab?...'],
+            'the default length and suffix' => [str_repeat('a', 81), '', '', str_repeat('a', 77) . '...'],
+            'null' => [null, '(5)', ':5', ''],
+        ];
+    }
+
+    public function testTruncateIsEscapedByTwig(): void
+    {
+        $environment = $this->environmentWithTemplate(source: "{{ value|truncate(6, '...') }}");
+
+        $this->assertSame(
+            '&lt;b&gt;...',
+            $environment->render(name: self::TEMPLATE, context: ['value' => '<b>bold</b>'])
+        );
+    }
+
     public function testServerAndCookieGlobalsHaveOnlyTheValuesThatTemplatesRead(): void
     {
         $_SERVER = [
@@ -795,6 +941,17 @@ class LibreBookingExtensionTest extends TestCase
             params: $params,
             template: $page->createTemplate('string:')
         );
+    }
+
+    /**
+     * @param string $modifier the name of the modifier and its arguments
+     */
+    private function smartyModifierOutput(string $modifier, mixed $value): string
+    {
+        $page = new SmartyPage();
+        $page->assign(tpl_var: 'value', value: $value);
+
+        return $page->fetch(template: 'string:{$value|' . $modifier . '}');
     }
 
     /**
