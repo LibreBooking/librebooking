@@ -1,3 +1,3 @@
 <script type="text/javascript">
-	window.ReservationPdfConfig = {$ReservationPdfConfigJson nofilter};
+    window.ReservationPdfConfig = {$ReservationPdfConfigJson nofilter};
 </script>
