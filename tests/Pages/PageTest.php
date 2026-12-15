@@ -817,17 +817,48 @@ class PageTest extends TestBase
         $this->assertSame('twig', $page->Render(templateName: 'probe.tpl'));
     }
 
-    public function testMaintenancePageNamesSmartyInDebugMode(): void
+    #[DataProvider('engines')]
+    public function testMaintenancePageIsDisplayedWithTheSelectedEngine(TemplateEngine $engine): void
     {
-        $this->useTwig();
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::TEMPLATE_ENGINE, value: $engine->value);
         $this->fakeConfig->SetKey(configDef: ConfigKeys::APP_DEBUG, value: true);
-        $page = $this->createDisplayingPage(directories: [['probe.twig' => 'twig']]);
+        $page = $this->createDisplayingPage(directories: [[
+            'probe.tpl' => 'smarty',
+            'probe.twig' => 'twig',
+            'maintenance.twig' => '<div id="page-maintenance">Template engine: {{ TemplateEngineName }}</div>',
+        ]]);
         $page->Maintenance = true;
 
         $output = $page->Render(templateName: 'probe.tpl');
 
         $this->assertStringContainsString('id="page-maintenance"', $output);
-        $this->assertStringContainsString('Template engine: smarty', $output);
+        $this->assertStringContainsString('Template engine: ' . $engine->value, $output);
+    }
+
+    #[DataProvider('engines')]
+    public function testJsonIsDisplayedWithTheSelectedEngine(TemplateEngine $engine): void
+    {
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::TEMPLATE_ENGINE, value: $engine->value);
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::APP_DEBUG, value: true);
+        $page = $this->createDisplayingPage(directories: [['json_data.twig' => '{{ data|raw }}{{ error|raw }}']]);
+        // JSON answers are not replaced by the maintenance page
+        $page->Maintenance = true;
+
+        $this->assertSame('{"name":"<b>"}', trim($page->RenderJson(value: ['name' => '<b>'])));
+        $this->assertSame($engine->value, $page->EngineName());
+
+        $this->assertSame(
+            '{"response":null,"errors":["failed"]}',
+            trim($page->Again()->RenderJson(value: null, error: ['failed']))
+        );
+    }
+
+    /**
+     * @return array<string, array{TemplateEngine}>
+     */
+    public static function engines(): array
+    {
+        return ['Smarty' => [TemplateEngine::SMARTY], 'Twig' => [TemplateEngine::TWIG]];
     }
 
     /**
@@ -861,6 +892,11 @@ class PageTest extends TestBase
             'the template is migrated' => [$both, false, TemplateEngine::TWIG],
             'the template is not migrated' => [$smarty, false, TemplateEngine::SMARTY],
             'maintenance mode' => [$both, true, TemplateEngine::SMARTY],
+            'maintenance mode with a migrated maintenance page' => [
+                $smarty + ['maintenance.twig' => 'maintenance'],
+                true,
+                TemplateEngine::TWIG,
+            ],
         ];
     }
 
@@ -931,9 +967,27 @@ class PageTest extends TestBase
 
             public function Render(string $templateName): string
             {
+                return $this->outputOf(fn () => $this->Display($templateName));
+            }
+
+            /**
+             * @param string[]|null $error
+             */
+            public function RenderJson(mixed $value, ?array $error = null): string
+            {
+                return $this->outputOf(fn () => $this->SetJson(objectToSerialize: $value, error: $error));
+            }
+
+            public function EngineName(): string
+            {
+                return $this->GetVar('TemplateEngineName');
+            }
+
+            private function outputOf(Closure $display): string
+            {
                 ob_start();
                 try {
-                    $this->Display($templateName);
+                    $display();
 
                     return (string) ob_get_contents();
                 } finally {

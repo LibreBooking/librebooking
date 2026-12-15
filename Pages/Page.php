@@ -26,6 +26,10 @@ abstract class Page implements IPage
 
     private const DEFAULT_FAVICON = 'favicon.svg';
 
+    private const MAINTENANCE_TEMPLATE = 'maintenance.tpl';
+
+    private const JSON_TEMPLATE = 'json_data.tpl';
+
     /**
      * Stylesheet for each css.font choice, relative to Web/. 'none' loads no
      * bundled font. Keys must match ConfigKeys::CSS_FONT['choices'].
@@ -663,7 +667,7 @@ abstract class Page implements IPage
         } else {
             $this->Set('error', json_encode(['response' => $objectToSerialize, 'errors' => $error]));
         }
-        $this->smarty->display('json_data.tpl');
+        $this->displayWithSelectedEngine(self::JSON_TEMPLATE);
     }
 
     /**
@@ -677,7 +681,7 @@ abstract class Page implements IPage
 
         $this->Set('data', json_encode($objectToSerialize));
 
-        $this->smarty->display('json_data.tpl');
+        $this->displayWithSelectedEngine(self::JSON_TEMPLATE);
     }
 
     /**
@@ -686,12 +690,23 @@ abstract class Page implements IPage
      */
     protected function Display($templateName)
     {
-        if ($this->InMaintenanceMode()) {
-            $this->nameTheEngine(TemplateEngine::SMARTY);
-            $this->smarty->display('maintenance.tpl');
-            return;
-        }
+        $this->displayWithSelectedEngine($this->templateToDisplay($templateName));
+    }
 
+    /**
+     * The maintenance page replaces every template in maintenance mode.
+     */
+    private function templateToDisplay(string $templateName): string
+    {
+        return $this->InMaintenanceMode() ? self::MAINTENANCE_TEMPLATE : $templateName;
+    }
+
+    /**
+     * Displays a template, also in maintenance mode, with the engine that is
+     * selected for it: see twigTemplateFor().
+     */
+    private function displayWithSelectedEngine(string $templateName): void
+    {
         $twigName = $this->twigTemplateFor(templateName: $templateName);
         if ($twigName === null) {
             $this->nameTheEngine(TemplateEngine::SMARTY);
@@ -778,7 +793,7 @@ abstract class Page implements IPage
         header('Content-Transfer-Encoding: binary');
         // Display() does this too, but after the output below it may be too
         // late for a header
-        $usesSmarty = $this->InMaintenanceMode() || $this->twigTemplateFor(templateName: $templateName) === null;
+        $usesSmarty = $this->twigTemplateFor(templateName: $this->templateToDisplay($templateName)) === null;
         $this->nameTheEngine($usesSmarty ? TemplateEngine::SMARTY : TemplateEngine::TWIG);
         echo chr(239) . chr(187) . chr(191);
 
