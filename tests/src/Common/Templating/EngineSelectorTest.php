@@ -143,6 +143,17 @@ class EngineSelectorTest extends TestCase
     }
 
     /**
+     * The first page of the application that Twig renders as a whole.
+     */
+    public function testRealLoginTemplateSelectsTwig(): void
+    {
+        $this->assertSame(
+            'login.twig',
+            EngineSelector::existingTwigName(templateName: 'login.tpl', directories: [ROOT_DIR . 'tpl'])
+        );
+    }
+
+    /**
      * @param string[] $files names of empty files to create, at most one
      *                        directory deep
      */
