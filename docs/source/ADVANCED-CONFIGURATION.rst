@@ -177,6 +177,18 @@ Application Advanced Settings
   not been migrated to Twig is still rendered by Smarty. The footer and the
   ``X-Template-Engine`` response header name the engine that rendered the page.
 
+  Debug mode can also compare the two engines. Add ``?template_compare=1`` to the
+  address of a page to start and ``?template_compare=0`` to end. The choice is
+  kept in a cookie for 30 days. Each page is then rendered with both engines, and
+  the browser always gets the Smarty page, whatever engine is selected. The
+  ``X-Template-Comparison`` response header and a badge in the upper right corner
+  of the page have the result: ``match``, ``mismatch``, ``error`` or ``skipped``
+  with a reason. Only complete pages have the badge, and only those whose
+  template has been migrated are compared. Unless ``logging.level`` is ``none``,
+  the application log has the template and the place of each mismatch and error,
+  but no content of the page. To see a difference, end the comparison, open the
+  page with each engine and compare the page sources.
+
 **admin.email.name**
   Display name used for outgoing admin emails.
 

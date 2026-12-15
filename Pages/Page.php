@@ -12,6 +12,7 @@ require_once(ROOT_DIR . 'lib/Application/Admin/ImageUploadDirectory.php');
 
 use Detection\MobileDetect;
 use LibreBooking\Common\Templating\EngineSelector;
+use LibreBooking\Common\Templating\TemplateComparison;
 use LibreBooking\Common\Templating\TemplateEngine;
 use LibreBooking\Common\Templating\TemplateEngineOverride;
 use LibreBooking\Common\Templating\TemplateRenderer;
@@ -73,6 +74,7 @@ abstract class Page implements IPage
         $this->path = str_repeat('../', $pageDepth);
         $this->server = ServiceLocator::GetServer();
         TemplateEngineOverride::persistRequestedEngine();
+        TemplateComparison::persistRequest();
         $resources = Resources::GetInstance();
 
         $smartyRenderer = new SmartyRenderer(resources: $resources, rootPath: $this->path);
@@ -690,7 +692,49 @@ abstract class Page implements IPage
      */
     protected function Display($templateName)
     {
+        if ($this->comparesEngines()) {
+            $this->displayWithComparison($templateName);
+            return;
+        }
+
         $this->displayWithSelectedEngine($this->templateToDisplay($templateName));
+    }
+
+    /**
+     * Whether Display() renders with both engines. The maintenance page is
+     * not compared.
+     */
+    private function comparesEngines(): bool
+    {
+        return TemplateComparison::isEnabled() && !$this->InMaintenanceMode();
+    }
+
+    /**
+     * Displays a template with Smarty, whatever engine is selected, and
+     * compares the result with the one of Twig.
+     */
+    private function displayWithComparison(string $templateName): void
+    {
+        // Before the variables are copied, so that both footers have the same name
+        $this->nameTheEngine(TemplateEngine::SMARTY);
+
+        TemplateComparison::display(
+            templateName: $templateName,
+            displaySmarty: function () use ($templateName): void {
+                $this->smarty->display($templateName);
+            },
+            prepareTwig: function () use ($templateName): ?Closure {
+                $twigName = $this->existingTwigTemplate($templateName);
+                if ($twigName === null) {
+                    return null;
+                }
+                $twig = $this->createTwigRenderer();
+
+                return static function () use ($twig, $twigName): void {
+                    $twig->display(templateName: $twigName);
+                };
+            }
+        );
     }
 
     /**
@@ -742,6 +786,15 @@ abstract class Page implements IPage
             return null;
         }
 
+        return $this->existingTwigTemplate($templateName);
+    }
+
+    /**
+     * The Twig template that replaces a template, whatever engine is
+     * selected, or null when the template has not been migrated yet.
+     */
+    private function existingTwigTemplate(string $templateName): ?string
+    {
         return EngineSelector::existingTwigName(
             templateName: $templateName,
             directories: $this->templateDirectories()
@@ -793,7 +846,8 @@ abstract class Page implements IPage
         header('Content-Transfer-Encoding: binary');
         // Display() does this too, but after the output below it may be too
         // late for a header
-        $usesSmarty = $this->twigTemplateFor(templateName: $this->templateToDisplay($templateName)) === null;
+        $usesSmarty = $this->comparesEngines()
+            || $this->twigTemplateFor(templateName: $this->templateToDisplay($templateName)) === null;
         $this->nameTheEngine($usesSmarty ? TemplateEngine::SMARTY : TemplateEngine::TWIG);
         echo chr(239) . chr(187) . chr(191);
 
