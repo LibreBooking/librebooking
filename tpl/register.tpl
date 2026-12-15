@@ -6,7 +6,7 @@
         <div class="card shadow mb-3">
             <div class="card-body mx-3">
                 <form method="post" ajaxAction="{RegisterActions::Register}" id="form-register"
-                    action="{$smarty.server.SCRIPT_NAME}" role="form" data-bv-submitbuttons='button[type="submit"]'
+                    action="{$smarty.server.SCRIPT_NAME|escape:'html'}" role="form" data-bv-submitbuttons='button[type="submit"]'
                     data-bv-onerror="enableButton" data-bv-onsuccess="enableButton" data-bv-live="enabled">
 
                     <h1 class="text-center border-bottom">{translate key=RegisterANewAccount}</h1>
@@ -205,8 +205,8 @@
                                         {formname key=TOS_ACKNOWLEDGEMENT} />
                                     <label class="form-check-label"
                                         for="termsAndConditionsAcknowledgement">{translate key=IAccept}</label>
-                                    <a href="{$Terms->DisplayUrl()}" class="link-primary"
-                                        target="_blank">{translate key=TheTermsOfService}</a>
+                                    <a href="{$Terms->DisplayUrl()|escape:'html':'UTF-8':false}" class="link-primary"
+                                        target="_blank" rel="noopener noreferrer">{translate key=TheTermsOfService}</a>
                                 </div>
                             </div>
                         </div>
