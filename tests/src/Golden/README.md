@@ -16,7 +16,6 @@ template it renders.
 | Path | Content |
 | --- | --- |
 | `GoldenTemplateTestCase.php` | Base class of the golden tests |
-| `HtmlNormalizer.php` | Removes differences that a browser does not show |
 | `<Name>GoldenTest.php` | A golden test |
 | `fixtures/<name>.php` | Returns the template variables of a test |
 
@@ -25,7 +24,9 @@ autoloaded.
 
 ## What is compared
 
-Both sides are passed through `HtmlNormalizer::normalize()` first:
+Both sides are passed through `HtmlNormalizer::normalize()` first. The class
+is in `src/Common/Templating/` and removes differences that a browser does
+not show:
 
 - The numeric entities of the quotes are written by name: `&#039;` and
   `&#39;` become `&apos;`, and `&#34;` becomes `&quot;`. Other numeric

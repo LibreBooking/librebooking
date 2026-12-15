@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace LibreBooking\Tests\Golden;
 
+use LibreBooking\Common\Templating\HtmlNormalizer;
 use PHPUnit\Framework\TestCase;
 use Smarty\Smarty;
 use SmartyRenderer;
