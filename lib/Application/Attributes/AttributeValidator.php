@@ -32,11 +32,6 @@ class AttributeValidator extends ValidatorBase
     /**
      * @var bool
      */
-    private $ignoreEmpty;
-
-    /**
-     * @var bool
-     */
     private $isAdmin;
 
     /**
@@ -44,16 +39,14 @@ class AttributeValidator extends ValidatorBase
      * @param $category int|CustomAttributeCategory
      * @param $attributes AttributeValue|array|AttributeValue[]
      * @param $entityId int
-     * @param bool $ignoreEmpty
      * @param bool $isAdmin
      */
-    public function __construct(IAttributeService $service, $category, $attributes, $entityId = null, $ignoreEmpty = false, $isAdmin = false)
+    public function __construct(IAttributeService $service, $category, $attributes, $entityId = null, $isAdmin = false)
     {
         $this->service = $service;
         $this->category = $category;
         $this->attributes = is_array($attributes) ? $attributes : [$attributes];
         $this->entityId = $entityId;
-        $this->ignoreEmpty = $ignoreEmpty;
         $this->isAdmin = $isAdmin;
     }
 
@@ -67,7 +60,7 @@ class AttributeValidator extends ValidatorBase
             return;
         }
 
-        $result = $this->service->Validate($this->category, $this->attributes, $this->entityId, $this->ignoreEmpty, $this->isAdmin);
+        $result = $this->service->Validate(category: $this->category, attributeValues: $this->attributes, entityIds: $this->entityId, isAdmin: $this->isAdmin);
         $this->isValid = $result->IsValid();
         $this->messages = $result->Errors();
     }
@@ -89,7 +82,6 @@ class AttributeValidatorInline extends AttributeValidator
      *                                       name or value is not usable,
      *                                       which fails validation
      * @param int|null $entityId
-     * @param bool $ignoreEmpty
      * @param bool $isAdmin
      */
     public function __construct(
@@ -97,7 +89,6 @@ class AttributeValidatorInline extends AttributeValidator
         $category,
         ?AttributeValue $attribute,
         $entityId = null,
-        $ignoreEmpty = false,
         $isAdmin = false
     ) {
         parent::__construct(
@@ -105,7 +96,6 @@ class AttributeValidatorInline extends AttributeValidator
             category: $category,
             attributes: $attribute === null ? [] : [$attribute],
             entityId: $entityId,
-            ignoreEmpty: $ignoreEmpty,
             isAdmin: $isAdmin,
         );
         $this->attributeMissing = $attribute === null;

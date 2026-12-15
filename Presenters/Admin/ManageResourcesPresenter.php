@@ -1112,19 +1112,18 @@ class ManageResourcesPresenter extends ActionPresenter
         if ($action == ManageResourcesActions::ActionChangeAttribute) {
             $attributes = $this->GetInlineAttributeValue();
             $this->page->RegisterValidator('attributeValidator', new AttributeValidatorInline(
-                $this->attributeService,
-                CustomAttributeCategory::RESOURCE,
-                $attributes,
-                $this->page->GetResourceId(),
-                true,
-                true
+                service: $this->attributeService,
+                category: CustomAttributeCategory::RESOURCE,
+                attribute: $attributes,
+                entityId: $this->page->GetResourceId(),
+                isAdmin: true
             ));
         }
         if ($action == ManageResourcesActions::ActionBulkUpdate) {
             $attributes = $this->GetAttributeValues();
             $this->page->RegisterValidator(
                 'bulkAttributeValidator',
-                new AttributeValidator($this->attributeService, CustomAttributeCategory::RESOURCE, $attributes, null, true, true)
+                new AttributeValidator(service: $this->attributeService, category: CustomAttributeCategory::RESOURCE, attributes: $attributes, entityId: null, isAdmin: true)
             );
         }
 

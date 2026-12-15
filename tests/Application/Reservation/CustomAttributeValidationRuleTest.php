@@ -3,15 +3,18 @@
 declare(strict_types=1);
 
 require_once(ROOT_DIR . 'Domain/namespace.php');
+require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Reservation/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Reservation/Validation/namespace.php');
 
 class CustomAttributeValidationRuleTest extends TestBase
 {
+    private const LABEL = 'Cost centre';
+
     /**
-     * @var IAttributeService|PHPUnit\Framework\MockObject\MockObject
+     * @var IAttributeRepository|PHPUnit\Framework\MockObject\MockObject
      */
-    private $attributeService;
+    private $attributeRepository;
 
     /**
      * @var IUserRepository|PHPUnit\Framework\MockObject\MockObject
@@ -38,30 +41,34 @@ class CustomAttributeValidationRuleTest extends TestBase
      */
     private $bookedBy;
 
+    /**
+     * @var User the booker the repository returns
+     */
+    private $booker;
+
     public function setUp(): void
     {
         parent::setup();
 
-        $this->attributeService = $this->createMock('IAttributeService');
+        $this->attributeRepository = $this->createMock('IAttributeRepository');
         $this->userRepository = $this->createMock('IUserRepository');
 
         $this->reservation = new TestReservationSeries();
         $this->user = new FakeUser(1);
         $this->bookedBy = new FakeUser(2);
+        $this->booker = $this->bookedBy;
         $this->reservation->WithOwnerId($this->user->Id());
         $this->reservation->WithBookedBy(new FakeUserSession(false, 'America/New_York', $this->bookedBy->Id()));
 
         $this->bookedBy->_IsResourceAdmin = false;
         $this->bookedBy->_SetIsAdminForUser(false);
 
+        // the booker is read when the rule runs, so a test may replace it
         $this->userRepository->expects($this->exactly(2))
                              ->method('LoadById')
-                             ->willReturnMap([
-                                 [$this->reservation->UserId(), $this->user],
-                                 [$this->reservation->BookedBy()->UserId, $this->bookedBy]
-                             ]);
+                             ->willReturnCallback(fn ($userId) => $userId === $this->user->Id() ? $this->user : $this->booker);
 
-        $this->rule = new CustomAttributeValidationRule($this->attributeService, $this->userRepository);
+        $this->rule = new CustomAttributeValidationRule(attributeService: new AttributeService($this->attributeRepository), userRepository: $this->userRepository);
     }
 
     public function teardown(): void
@@ -69,132 +76,188 @@ class CustomAttributeValidationRuleTest extends TestBase
         parent::teardown();
     }
 
-    public function testChecksEachAttributeInCategory()
+    public function testARequiredAttributeWithoutValueIsAnError(): void
     {
-        $errors = ['error1', 'error2'];
-
-        $validationResult = new AttributeServiceValidationResult(false, $errors, [
-            new InvalidAttribute(new FakeCustomAttribute(), 'error1'),
-            new InvalidAttribute(new FakeCustomAttribute(), 'error2')]);
-
-        $this->attributeService->expects($this->once())
-                ->method('Validate')
-                ->with($this->equalTo(CustomAttributeCategory::RESERVATION), $this->equalTo($this->reservation->AttributeValues()), $this->equalTo([]), $this->isFalse(), $this->isFalse())
-                ->willReturn($validationResult);
-
-        $userAttribute = new FakeCustomAttribute();
-        $userAttribute->WithSecondaryEntities(CustomAttributeCategory::USER, [123]);
+        $this->givenAttributes($this->requiredAttribute());
 
         $result = $this->rule->Validate($this->reservation, null);
 
-        $this->assertEquals(false, $result->IsValid());
-        $this->assertStringContainsString('error1', $result->ErrorMessage());
-        $this->assertStringContainsString('error2', $result->ErrorMessage());
-        $this->assertStringNotContainsString('error3', $result->ErrorMessage(), "don't include the 3rd error because it's for an attribute that doesn't apply");
+        $this->assertFalse($result->IsValid());
+        $this->assertSame(
+            Resources::GetInstance()->GetString('CustomAttributeErrors') . "\n" . Resources::GetInstance()->GetString(key: 'CustomAttributeRequired', args: self::LABEL),
+            $result->ErrorMessage()
+        );
     }
 
-    public function testWhenAllAttributesAreValid()
+    public function testAValidValuePasses(): void
     {
-        $validationResult = new AttributeServiceValidationResult(true, []);
-
-        $this->attributeService->expects($this->once())
-                ->method('Validate')
-                ->with($this->equalTo(CustomAttributeCategory::RESERVATION), $this->equalTo($this->reservation->AttributeValues()), $this->equalTo([]), $this->isFalse(), $this->isFalse())
-                ->willReturn($validationResult);
+        $this->givenAttributes($this->requiredAttribute());
+        $this->reservation->WithAttributeValue(new AttributeValue(attributeId: 1, value: 'cc-1'));
 
         $result = $this->rule->Validate($this->reservation, null);
 
-        $this->assertEquals(true, $result->IsValid());
+        $this->assertTrue($result->IsValid());
+        $this->assertEmpty($result->ErrorMessage());
     }
 
-    public function testWhenUserIsAnAdmin_ThenEvaluateAdminOnlyAttributes()
+    public function testAStoredValueThatNoLongerFitsDoesNotBlockAnUnrelatedChange(): void
     {
+        $this->givenAttributes($this->colour());
+        $series = $this->existingSeriesWithColour(stored: 'green');
+
+        $result = $this->rule->Validate($series, null);
+
+        $this->assertTrue($result->IsValid());
+    }
+
+    public function testAChangedValueIsChecked(): void
+    {
+        $this->givenAttributes($this->colour());
+        $series = $this->existingSeriesWithColour(stored: 'red');
+        $series->ChangeAttributes([new AttributeValue(attributeId: 1, value: 'green')]);
+
+        $result = $this->rule->Validate($series, null);
+
+        $this->assertFalse($result->IsValid());
+    }
+
+    private function colour(): CustomAttribute
+    {
+        return new CustomAttribute(id: 1, label: 'Colour', type: CustomAttributeTypes::SELECT_LIST, category: CustomAttributeCategory::RESERVATION, regex: null, required: false, possibleValues: 'red,blue', sortOrder: 0);
+    }
+
+    /**
+     * An existing reservation of the owner, booked by the booker, with a stored colour.
+     */
+    private function existingSeriesWithColour(string $stored): ExistingReservationSeries
+    {
+        $builder = new ExistingReservationSeriesBuilder();
+        $builder->WithBookedBy(new FakeUserSession(false, 'America/New_York', $this->bookedBy->Id()));
+        $series = $builder->Build();
+        $series->WithOwner($this->user->Id());
+        $series->WithAttribute(new AttributeValue(attributeId: 1, value: $stored));
+
+        return $series;
+    }
+
+    public function testAnOptionalSelectValueMustBeAnOption(): void
+    {
+        $colour = new CustomAttribute(id: 1, label: 'Colour', type: CustomAttributeTypes::SELECT_LIST, category: CustomAttributeCategory::RESERVATION, regex: null, required: false, possibleValues: 'red,blue', sortOrder: 0);
+        $this->givenAttributes($colour);
+        $this->reservation->WithAttributeValue(new AttributeValue(attributeId: 1, value: 'green'));
+
+        $result = $this->rule->Validate($this->reservation, null);
+
+        $this->assertFalse($result->IsValid());
+        $this->assertStringContainsString(Resources::GetInstance()->GetString(key: 'CustomAttributeInvalid', args: 'Colour'), $result->ErrorMessage());
+    }
+
+    /**
+     * The scope of a required attribute, the booked resources (id => type id)
+     * and whether the attribute is checked. The owner is user 1.
+     *
+     * @return array<string, array{int, int[], array<int, ?int>, bool}>
+     */
+    public static function scopes(): array
+    {
+        return [
+            'another user' => [CustomAttributeCategory::USER, [123], [], false],
+            'the owner' => [CustomAttributeCategory::USER, [1], [], true],
+            'a resource not booked' => [CustomAttributeCategory::RESOURCE, [99], [1 => null], false],
+            'one of the booked resources' => [CustomAttributeCategory::RESOURCE, [2], [1 => null, 2 => null], true],
+            'a resource type not booked' => [CustomAttributeCategory::RESOURCE_TYPE, [7], [1 => 3], false],
+            'a booked resource type' => [CustomAttributeCategory::RESOURCE_TYPE, [3], [1 => 3], true],
+            'a resource without type does not hide the type of another' => [CustomAttributeCategory::RESOURCE_TYPE, [3], [1 => null, 2 => 3], true],
+        ];
+    }
+
+    /**
+     * @param int[] $entityIds
+     * @param array<int, ?int> $resources
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('scopes')]
+    public function testARequiredAttributeIsCheckedWhereItsScopeApplies(int $category, array $entityIds, array $resources, bool $checked): void
+    {
+        $attribute = $this->requiredAttribute();
+        $attribute->WithSecondaryEntities(category: $category, entityIds: $entityIds);
+        $this->givenAttributes($attribute);
+        foreach ($resources as $resourceId => $resourceTypeId) {
+            $resource = new FakeBookableResource($resourceId);
+            $resource->SetResourceTypeId($resourceTypeId);
+            if ($resourceId === array_key_first($resources)) {
+                $this->reservation->WithResource($resource);
+            } else {
+                $this->reservation->AddResource($resource);
+            }
+        }
+
+        $result = $this->rule->Validate($this->reservation, null);
+
+        $this->assertSame(!$checked, $result->IsValid());
+        $this->assertSame($checked, str_contains(haystack: $result->ErrorMessage(), needle: self::LABEL));
+    }
+
+    public function testAnAdminMayLeaveARequiredValueEmpty(): void
+    {
+        $this->givenAttributes($this->requiredAttribute());
         $this->bookedBy->_IsAdminForUser = true;
-        $validationResult = new AttributeServiceValidationResult(true, []);
-
-        $this->attributeService->expects($this->once())
-                ->method('Validate')
-                ->with($this->equalTo(CustomAttributeCategory::RESERVATION), $this->equalTo($this->reservation->AttributeValues()), $this->equalTo([]), $this->isFalse(), $this->isTrue())
-                ->willReturn($validationResult);
 
         $result = $this->rule->Validate($this->reservation, null);
 
-        $this->assertEquals(true, $result->IsValid());
+        $this->assertTrue($result->IsValid());
     }
 
-    public function testWhenTheInvalidAttributeIsForASecondaryUser_AndTheReservationUserIsNotThatUser()
+    public function testAResourceAdminIsAnAdmin(): void
     {
-        $this->reservation->WithAttributeValue(new AttributeValue(1, null));
+        $this->givenAttributes($this->requiredAttribute());
+        $this->bookedBy->_IsResourceAdmin = true;
 
-        $attributeService = $this->createMock('IAttributeService');
+        $result = $this->rule->Validate($this->reservation, null);
 
-        $userAttribute = new FakeCustomAttribute();
-        $userAttribute->WithSecondaryEntities(CustomAttributeCategory::USER, [123]);
-
-        $validationResult = new AttributeServiceValidationResult(false, ['error'], [new InvalidAttribute($userAttribute, 'another message')]);
-
-        $attributeService->expects($this->once())
-                ->method('Validate')
-                ->with($this->equalTo(CustomAttributeCategory::RESERVATION), $this->equalTo($this->reservation->AttributeValues()))
-                ->willReturn($validationResult);
-
-        $rule = new CustomAttributeValidationRule($attributeService, $this->userRepository);
-
-        $result = $rule->Validate($this->reservation, null);
-
-        $this->assertEquals(true, $result->IsValid());
-        $this->assertEmpty($result->ErrorMessage());
+        $this->assertTrue($result->IsValid());
     }
 
-    public function testWhenTheInvalidAttributeIsForASecondaryResource_AndTheReservationDoesNotHaveThatResource()
+    public function testAScheduleAdminOfABookedResourceIsAnAdmin(): void
     {
-        $this->reservation->WithResource(new FakeBookableResource(1));
-        $this->reservation->WithAttributeValue(new AttributeValue(1, null));
-
-        $attributeService = $this->createMock('IAttributeService');
-
-        $userAttribute = new FakeCustomAttribute();
-        $userAttribute->WithSecondaryEntities(CustomAttributeCategory::RESOURCE, [2]);
-
-        $validationResult = new AttributeServiceValidationResult(false, ['error'], [new InvalidAttribute($userAttribute, 'another message')]);
-
-        $attributeService->expects($this->once())
-                ->method('Validate')
-                ->with($this->equalTo(CustomAttributeCategory::RESERVATION), $this->equalTo($this->reservation->AttributeValues()))
-                ->willReturn($validationResult);
-
-        $rule = new CustomAttributeValidationRule($attributeService, $this->userRepository);
-
-        $result = $rule->Validate($this->reservation, null);
-
-        $this->assertEquals(true, $result->IsValid());
-        $this->assertEmpty($result->ErrorMessage());
-    }
-
-    public function testWhenTheInvalidAttributeIsForASecondaryResourceType_AndTheReservationDoesNotHaveAResourceWithThatResourceType()
-    {
+        $this->givenAttributes($this->requiredAttribute());
         $resource = new FakeBookableResource(1);
-        $resource->SetResourceTypeId(1);
+        $resource->SetScheduleAdminGroupId(50);
         $this->reservation->WithResource($resource);
-        $this->reservation->WithAttributeValue(new AttributeValue(1, null));
 
-        $attributeService = $this->createMock('IAttributeService');
+        $otherGroupAdmin = new User();
+        $otherGroupAdmin->WithGroups([new UserGroup(groupId: 51, groupName: 'other schedule', roleLevel: RoleLevel::SCHEDULE_ADMIN)]);
+        $this->booker = $otherGroupAdmin;
+        $this->assertFalse($this->rule->Validate($this->reservation, null)->IsValid(), 'a schedule admin of another schedule');
 
-        $userAttribute = new FakeCustomAttribute();
-        $userAttribute->WithSecondaryEntities(CustomAttributeCategory::RESOURCE_TYPE, [2]);
+        $scheduleAdmin = new User();
+        $scheduleAdmin->WithGroups([new UserGroup(groupId: 50, groupName: 'schedule admins', roleLevel: RoleLevel::SCHEDULE_ADMIN)]);
+        $this->booker = $scheduleAdmin;
 
-        $validationResult = new AttributeServiceValidationResult(false, ['error'], [new InvalidAttribute($userAttribute, 'another message')]);
+        $this->userRepository = $this->createMock('IUserRepository');
+        $this->userRepository->method('LoadById')->willReturnCallback(fn ($userId) => $userId === $this->user->Id() ? $this->user : $this->booker);
+        $rule = new CustomAttributeValidationRule(attributeService: new AttributeService($this->attributeRepository), userRepository: $this->userRepository);
 
-        $attributeService->expects($this->once())
-                ->method('Validate')
-                ->with($this->equalTo(CustomAttributeCategory::RESERVATION), $this->equalTo($this->reservation->AttributeValues()))
-                ->willReturn($validationResult);
+        $this->assertTrue($rule->Validate($this->reservation, null)->IsValid());
+    }
 
-        $rule = new CustomAttributeValidationRule($attributeService, $this->userRepository);
+    public function testAnAdminOnlyAttributeIsNotCheckedForOthers(): void
+    {
+        $attribute = new CustomAttribute(id: 1, label: self::LABEL, type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESERVATION, regex: '/^\d+$/', required: false, possibleValues: null, sortOrder: 0, entityIds: [], adminOnly: true);
+        $this->givenAttributes($attribute);
+        $this->reservation->WithAttributeValue(new AttributeValue(attributeId: 1, value: 'x'));
 
-        $result = $rule->Validate($this->reservation, null);
+        $result = $this->rule->Validate($this->reservation, null);
 
-        $this->assertEquals(true, $result->IsValid());
-        $this->assertEmpty($result->ErrorMessage());
+        $this->assertTrue($result->IsValid());
+    }
+
+    private function requiredAttribute(): CustomAttribute
+    {
+        return new CustomAttribute(id: 1, label: self::LABEL, type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESERVATION, regex: null, required: true, possibleValues: null, sortOrder: 0);
+    }
+
+    private function givenAttributes(CustomAttribute ...$attributes): void
+    {
+        $this->attributeRepository->method('GetByCategory')->with(CustomAttributeCategory::RESERVATION)->willReturn($attributes);
     }
 }

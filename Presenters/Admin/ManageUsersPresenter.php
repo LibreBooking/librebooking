@@ -486,12 +486,11 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
             $this->page->RegisterValidator(
                 'updateAttributeValidator',
                 new AttributeValidator(
-                    $this->attributeService,
-                    CustomAttributeCategory::USER,
-                    $this->GetAttributeValues(),
-                    $this->page->GetUserId(),
-                    true,
-                    true
+                    service: $this->attributeService,
+                    category: CustomAttributeCategory::USER,
+                    attributes: $this->GetAttributeValues(),
+                    entityId: $this->page->GetUserId(),
+                    isAdmin: true
                 )
             );
         }
@@ -509,12 +508,11 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
             $this->page->RegisterValidator(
                 'addAttributeValidator',
                 new AttributeValidator(
-                    $this->attributeService,
-                    CustomAttributeCategory::USER,
-                    $this->GetAttributeValues(),
-                    null,
-                    true,
-                    true
+                    service: $this->attributeService,
+                    category: CustomAttributeCategory::USER,
+                    attributes: $this->GetAttributeValues(),
+                    entityId: null,
+                    isAdmin: true
                 )
             );
         }
@@ -523,12 +521,11 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
             $this->page->RegisterValidator(
                 'attributeValidator',
                 new AttributeValidatorInline(
-                    $this->attributeService,
-                    CustomAttributeCategory::USER,
-                    $this->GetInlineAttributeValue(),
-                    $this->page->GetUserId(),
-                    true,
-                    true
+                    service: $this->attributeService,
+                    category: CustomAttributeCategory::USER,
+                    attribute: $this->GetInlineAttributeValue(),
+                    entityId: $this->page->GetUserId(),
+                    isAdmin: true
                 )
             );
         }

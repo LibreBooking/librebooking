@@ -29,4 +29,8 @@ final class AttributeAccess
         return $this->viewLevel->allows(context: $context);
     }
 
+    public function canEdit(AccessContext $context): bool
+    {
+        return $this->editLevel->allows(context: $context);
+    }
 }

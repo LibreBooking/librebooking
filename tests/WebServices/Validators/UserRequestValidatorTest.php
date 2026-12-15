@@ -301,4 +301,5 @@ class UserRequestValidatorTest extends TestBase
                 ->with($this->anything(), $this->anything())
                 ->willReturn(new AttributeServiceValidationResult(isValid: true, errors: []));
     }
+
 }
