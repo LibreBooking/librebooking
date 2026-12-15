@@ -4,7 +4,7 @@
 
         <div class="card shadow">
             <div class="card-body text-center">
-                <form class="forgot" method="post" action="{$smarty.server.SCRIPT_NAME}">
+                <form class="forgot" method="post" action="{$smarty.server.SCRIPT_NAME|escape:'html'}">
                     <div class="forgot_pwdHeader mt-2">
                         <h1 class="border-bottom mb-2">{translate key='ForgotPassword'}</h1>
                     </div>

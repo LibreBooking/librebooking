@@ -13,7 +13,7 @@
 {/if}
 
 {if $CapacityReached}
-<div class="error">{$CapacityErrorMessage}</div>
+<div class="error">{$CapacityErrorMessage|escape:'html':'UTF-8':false}</div>
 {/if}
 {include file="javascript-includes.tpl"}
 {include file='globalfooter.tpl'}
