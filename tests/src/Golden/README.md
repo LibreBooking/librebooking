@@ -4,9 +4,16 @@ The tests in this directory support the migration from Smarty to Twig. A
 golden test checks that a Twig template renders the same page as the Smarty
 template it replaces.
 
-The output of the Smarty template is kept in a baseline file. The test
-renders the Twig template with the same variables and compares the result
-with the baseline.
+There are two ways to compare:
+
+- `assertEnginesMatch()` renders both templates with the same variables in
+  the test. Use it while the Smarty template exists: it fails as soon as
+  only one of the two templates is changed. See
+  `GlobalIncludesGoldenTest.php`
+- `assertMatchesBaseline()` compares the Twig output with a baseline file,
+  which keeps the output of the Smarty template. It does not notice a
+  change in the Smarty template, and a page that prints the version of the
+  application needs a new baseline for every release
 
 ## Files
 
@@ -19,8 +26,7 @@ with the baseline.
 | `fixtures/<name>.php` | Returns the template variables of a test |
 
 Every class here is in the `LibreBooking\Tests\Golden` namespace and is
-autoloaded. The `baselines/` and `fixtures/` directories are created with
-the first golden test.
+autoloaded. The `baselines/` directory is created with the first baseline.
 
 ## What is compared
 
@@ -59,7 +65,7 @@ Limitations:
 - A final newline in a baseline file is ignored, so a baseline can be
   saved with an editor
 
-## Adding a golden test
+## Adding a golden test with a baseline
 
 1. Add a fixture in `fixtures/` that returns the template variables:
 

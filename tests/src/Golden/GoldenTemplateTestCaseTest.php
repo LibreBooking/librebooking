@@ -6,6 +6,7 @@ namespace LibreBooking\Tests\Golden;
 
 use PHPUnit\Framework\ExpectationFailedException;
 use SmartyRenderer;
+use TwigRenderer;
 
 class GoldenTemplateTestCaseTest extends GoldenTemplateTestCase
 {
@@ -15,9 +16,13 @@ class GoldenTemplateTestCaseTest extends GoldenTemplateTestCase
      */
     private const UNIQUE_NAME_BYTES = 8;
 
+    private const TEMPLATE = 'golden-test-sample';
+
     private string $baselineDir;
 
     private string $compileDir;
+
+    private string $templateDir;
 
     protected function setUp(): void
     {
@@ -27,12 +32,14 @@ class GoldenTemplateTestCaseTest extends GoldenTemplateTestCase
         // Not created here: the first capture has to create it
         $this->baselineDir = sys_get_temp_dir() . '/golden-test-baselines-' . $unique;
         $this->compileDir = sys_get_temp_dir() . '/golden-test-compile-' . $unique;
+        $this->templateDir = sys_get_temp_dir() . '/golden-test-templates-' . $unique;
         mkdir($this->compileDir);
+        mkdir($this->templateDir);
     }
 
     protected function tearDown(): void
     {
-        foreach ([$this->baselineDir, $this->compileDir] as $directory) {
+        foreach ([$this->baselineDir, $this->compileDir, $this->templateDir] as $directory) {
             if (is_dir($directory)) {
                 array_map(callback: unlink(...), array: glob($directory . '/*') ?: []);
                 rmdir($directory);
@@ -55,6 +62,15 @@ class GoldenTemplateTestCaseTest extends GoldenTemplateTestCase
     {
         $renderer = new SmartyRenderer();
         $renderer->smarty()->setCompileDir(compile_dir: $this->compileDir);
+        $renderer->addTemplateDirectory($this->templateDir);
+
+        return $renderer;
+    }
+
+    protected function twigRenderer(): TwigRenderer
+    {
+        $renderer = new TwigRenderer(templateDirectories: [$this->templateDir]);
+        $renderer->environment()->setCache(false);
 
         return $renderer;
     }
@@ -118,5 +134,28 @@ class GoldenTemplateTestCaseTest extends GoldenTemplateTestCase
 
         $this->assertTrue($failed);
         $this->assertFileDoesNotExist($this->baselineDir . '/missing.html');
+    }
+
+    public function testEnginesThatRenderTheSamePageMatch(): void
+    {
+        $this->createTemplates(smarty: "<p class='a'>{\$Name}</p>", twig: '<p class="a">{{ Name }}</p>');
+
+        $this->assertEnginesMatch(templateName: self::TEMPLATE, vars: ['Name' => 'value']);
+    }
+
+    public function testEnginesThatRenderDifferentPagesDoNotMatch(): void
+    {
+        $this->createTemplates(smarty: '<p>{$Name}</p>', twig: '<p>{{ Name }}!</p>');
+
+        $this->expectException(ExpectationFailedException::class);
+        $this->expectExceptionMessage('Smarty and Twig differ: ' . self::TEMPLATE);
+
+        $this->assertEnginesMatch(templateName: self::TEMPLATE, vars: ['Name' => 'value']);
+    }
+
+    private function createTemplates(string $smarty, string $twig): void
+    {
+        file_put_contents(filename: $this->templateDir . '/' . self::TEMPLATE . '.tpl', data: $smarty);
+        file_put_contents(filename: $this->templateDir . '/' . self::TEMPLATE . '.twig', data: $twig);
     }
 }
