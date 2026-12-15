@@ -72,6 +72,11 @@ class LibreBookingExtension extends AbstractExtension implements GlobalsInterfac
 
     private const TEXTBOX_CLASS = 'form-control form-control-sm';
 
+    /**
+     * The arguments of html_options().
+     */
+    private const HTML_OPTIONS_ARGUMENTS = ['options', 'values', 'output', 'selected'];
+
     private const DEFAULT_INPUT_TYPE = 'text';
 
     private const PASSWORD_INPUT_TYPE = 'password';
@@ -208,6 +213,12 @@ class LibreBookingExtension extends AbstractExtension implements GlobalsInterfac
                 name: 'object_html_options',
                 callable: self::objectHtmlOptions(...),
                 options: self::RETURNS_HTML
+            ),
+            // is_variadic: Twig passes the named arguments as one array
+            new TwigFunction(
+                name: 'html_options',
+                callable: self::htmlOptions(...),
+                options: self::RETURNS_HTML + ['is_variadic' => true]
             ),
             new TwigFunction(name: 'setfocus', callable: self::setFocus(...), options: self::RETURNS_HTML),
             new TwigFunction(name: 'formname', callable: self::formName(...), options: self::RETURNS_HTML),
@@ -776,6 +787,89 @@ class LibreBookingExtension extends AbstractExtension implements GlobalsInterfac
         }
 
         return $html;
+    }
+
+    /**
+     * Replaces Smarty's html_options: one option of a select element for
+     * each entry of a list. The list is either "options", with the values
+     * of the options as keys and their texts as values, or "values" with
+     * the texts in "output". "options" is used when both are given.
+     *
+     * The arguments come as one array, because it matters whether
+     * "selected" is given: without it no option is selected, and with a
+     * null it is the option with an empty value, as in Smarty.
+     *
+     * Smarty can also write the select element and groups of options. No
+     * template uses that, and this function does not have it.
+     *
+     * @param array<array-key, mixed> $arguments "options", "values", "output"
+     *                                           and "selected", which is the
+     *                                           value of the option to
+     *                                           select or a list of values
+     *
+     * @throws InvalidArgumentException when there is another argument
+     */
+    private static function htmlOptions(array $arguments = []): string
+    {
+        foreach (array_keys($arguments) as $name) {
+            if (!in_array(needle: $name, haystack: self::HTML_OPTIONS_ARGUMENTS, strict: true)) {
+                throw new InvalidArgumentException(sprintf('html_options does not have the argument "%s".', $name));
+            }
+        }
+
+        $selected = null;
+        if (array_key_exists(key: 'selected', array: $arguments)) {
+            $given = $arguments['selected'];
+            $selected = array_values(array_map(
+                callback: self::escapeOptionText(...),
+                array: is_array($given) ? $given : [$given]
+            ));
+        }
+
+        $html = '';
+        if (array_key_exists(key: 'options', array: $arguments)) {
+            foreach ((array) $arguments['options'] as $value => $text) {
+                $html .= self::option(value: $value, text: $text, selected: $selected);
+            }
+
+            return $html;
+        }
+
+        $texts = array_values((array) ($arguments['output'] ?? []));
+        foreach (array_values((array) ($arguments['values'] ?? [])) as $index => $value) {
+            $html .= self::option(value: $value, text: $texts[$index] ?? '', selected: $selected);
+        }
+
+        return $html;
+    }
+
+    /**
+     * One option of htmlOptions(), followed by a line break as in Smarty.
+     *
+     * @param list<string>|null $selected the escaped values of the options
+     *                                    to select
+     */
+    private static function option(mixed $value, mixed $text, ?array $selected): string
+    {
+        $value = self::escapeOptionText($value);
+
+        return sprintf(
+            "<option value=\"%s\"%s>%s</option>\n",
+            $value,
+            $selected !== null && in_array(needle: $value, haystack: $selected, strict: true)
+                ? ' selected="selected"'
+                : '',
+            self::escapeOptionText($text)
+        );
+    }
+
+    /**
+     * Escapes like Smarty's html_options: a single quote is kept, and so
+     * are the entities that the text already has.
+     */
+    private static function escapeOptionText(mixed $text): string
+    {
+        return htmlspecialchars(string: (string) $text, flags: ENT_COMPAT, encoding: 'UTF-8', double_encode: false);
     }
 
     /**
