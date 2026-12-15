@@ -4,9 +4,12 @@ The tests in this directory support the migration from Smarty to Twig. A
 golden test checks that a Twig template renders the same page as the Smarty
 template it replaces.
 
-The output of the Smarty template is kept in a baseline file. The test
-renders the Twig template with the same variables and compares the result
-with the baseline.
+`assertEnginesMatch()` renders both templates with the same variables and
+compares the results. A change to only one of the two templates fails the
+test when it changes the output of a tested case.
+
+Both templates have to exist. Delete a golden test together with the Smarty
+template it renders.
 
 ## Files
 
@@ -15,12 +18,10 @@ with the baseline.
 | `GoldenTemplateTestCase.php` | Base class of the golden tests |
 | `HtmlNormalizer.php` | Removes differences that a browser does not show |
 | `<Name>GoldenTest.php` | A golden test |
-| `baselines/<name>.html` | Normalized output of a Smarty template |
 | `fixtures/<name>.php` | Returns the template variables of a test |
 
 Every class here is in the `LibreBooking\Tests\Golden` namespace and is
-autoloaded. The `baselines/` and `fixtures/` directories are created with
-the first golden test.
+autoloaded.
 
 ## What is compared
 
@@ -54,10 +55,6 @@ Limitations:
   whitespace that is added or removed between two block elements, and
   indentation or blank lines in a `<script>` or a `<style>`. Keep the line
   breaks and the indentation of the Smarty template in the Twig template
-- A baseline is a copy. When the Smarty template changes, capture the
-  baseline again and port the change to the Twig template
-- A final newline in a baseline file is ignored, so a baseline can be
-  saved with an editor
 
 ## Adding a golden test
 
@@ -72,8 +69,7 @@ Limitations:
    ];
    ```
 
-2. Add the test. It captures the baseline when `UPDATE_GOLDEN=1` is set,
-   and compares otherwise:
+2. Add the test. The name of the template has no extension:
 
    ```php
    <?php
@@ -83,45 +79,19 @@ Limitations:
 
    namespace LibreBooking\Tests\Golden;
 
-   use TwigRenderer;
-
    class WaitBoxGoldenTest extends GoldenTemplateTestCase
    {
-       public function testWaitBoxMatchesBaseline(): void
+       public function testWaitBox(): void
        {
            $vars = require __DIR__ . '/fixtures/wait-box.php';
 
-           if (getenv('UPDATE_GOLDEN') === '1') {
-               $this->captureSmartyBaseline(
-                   templateName: 'wait-box.tpl',
-                   vars: $vars,
-                   baselineName: 'wait-box'
-               );
-               $this->markTestSkipped('Baseline captured from Smarty');
-           }
-
-           $renderer = new TwigRenderer();
-           $html = $renderer->render(templateName: 'wait-box.twig', vars: $vars);
-
-           $this->assertMatchesBaseline(baselineName: 'wait-box', renderedHtml: $html);
+           $this->assertEnginesMatch(templateName: 'wait-box', vars: $vars);
        }
    }
    ```
 
    A class of the legacy tree, such as `TwigRenderer` or `Resources`, is not
-   in a namespace. Import each one with `use`, as the example does.
-
-3. Capture the baseline. The test is reported as skipped:
-
-   ```bash
-   UPDATE_GOLDEN=1 composer phpunit -- tests/src/Golden/WaitBoxGoldenTest.php
-   ```
-
-4. Run the test without `UPDATE_GOLDEN`, then commit the fixture, the
-   baseline and the test together.
-
-`assertMatchesBaseline()` fails when the baseline file does not exist. It
-never writes one, because the HTML it is given is not the output of Smarty.
+   in a namespace. Import each one that the test names with `use`.
 
 ## Running the tests
 
@@ -131,7 +101,4 @@ composer phpunit -- --testsuite golden
 
 # The default suite includes them
 composer phpunit
-
-# Capture every baseline again
-UPDATE_GOLDEN=1 composer phpunit -- --testsuite golden
 ```

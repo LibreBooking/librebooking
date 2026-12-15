@@ -210,7 +210,7 @@ Test suites available:
 - `all` - All tests except integration (default)
 - `application` - Application layer tests
 - `domain` - Domain layer tests
-- `golden` - Twig template output compared with Smarty baselines (see
+- `golden` - Twig template output compared with the Smarty output (see
   `tests/src/Golden/README.md`)
 - `plugins` - Plugin tests
 - `presenters` - Presenter tests
