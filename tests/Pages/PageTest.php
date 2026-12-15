@@ -774,6 +774,104 @@ class PageTest extends TestBase
         );
     }
 
+    /**
+     * The second page has no query string, like an AJAX request of the first.
+     */
+    public function testEngineRequestedInDebugModeIsUsedForThisAndTheNextPage(): void
+    {
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::APP_DEBUG, value: true);
+        $this->fakeServer->SetQuerystring(name: QueryStringKeys::TEMPLATE_ENGINE, value: TemplateEngine::TWIG->value);
+        $page = $this->createDisplayingPage(directories: [['probe.tpl' => 'smarty', 'probe.twig' => 'twig']]);
+        $this->assertSame('twig', $page->Render(templateName: 'probe.tpl'));
+
+        $this->fakeServer->Get = [];
+        $this->assertSame('twig', $page->Again()->Render(templateName: 'probe.tpl'));
+    }
+
+    public function testRequestedEngineIsIgnoredWithoutDebugMode(): void
+    {
+        $this->fakeServer->SetQuerystring(name: QueryStringKeys::TEMPLATE_ENGINE, value: TemplateEngine::TWIG->value);
+        $page = $this->createDisplayingPage(directories: [['probe.tpl' => 'smarty', 'probe.twig' => 'twig']]);
+
+        $this->assertSame('smarty', $page->Render(templateName: 'probe.tpl'));
+    }
+
+    #[DataProvider('debugModes')]
+    public function testFooterNamesTheEngineOnlyInDebugMode(bool $debug): void
+    {
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::APP_DEBUG, value: $debug);
+
+        $footer = $this->createDisplayingPage(directories: [])->Render(templateName: 'globalfooter.tpl');
+
+        $this->assertStringContainsString('</footer>', $footer);
+        $this->assertSame($debug, str_contains(haystack: $footer, needle: 'Template engine: smarty'));
+        $this->assertSame($debug, str_contains(haystack: $footer, needle: 'Template engine:'));
+    }
+
+    public function testTwigTemplateGetsTheNameOfItsEngineInDebugMode(): void
+    {
+        $this->useTwig();
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::APP_DEBUG, value: true);
+        $page = $this->createDisplayingPage(directories: [['probe.twig' => '{{ TemplateEngineName }}']]);
+
+        $this->assertSame('twig', $page->Render(templateName: 'probe.tpl'));
+    }
+
+    public function testMaintenancePageNamesSmartyInDebugMode(): void
+    {
+        $this->useTwig();
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::APP_DEBUG, value: true);
+        $page = $this->createDisplayingPage(directories: [['probe.twig' => 'twig']]);
+        $page->Maintenance = true;
+
+        $output = $page->Render(templateName: 'probe.tpl');
+
+        $this->assertStringContainsString('id="page-maintenance"', $output);
+        $this->assertStringContainsString('Template engine: smarty', $output);
+    }
+
+    /**
+     * The response header cannot be sent after the first output.
+     *
+     * @param array<string, string> $templates
+     */
+    #[DataProvider('csvEngines')]
+    public function testCsvNamesTheEngineBeforeTheFirstOutput(
+        array $templates,
+        bool $maintenance,
+        TemplateEngine $expected
+    ): void {
+        $this->useTwig();
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::APP_DEBUG, value: true);
+        $page = $this->createDisplayingPage(directories: [$templates]);
+        $page->Maintenance = $maintenance;
+
+        $this->assertSame($expected->value, $page->EngineNameAtFirstCsvOutput(templateName: 'probe.tpl'));
+    }
+
+    /**
+     * @return array<string, array{array<string, string>, bool, TemplateEngine}>
+     */
+    public static function csvEngines(): array
+    {
+        $smarty = ['probe.tpl' => 'smarty'];
+        $both = $smarty + ['probe.twig' => 'twig'];
+
+        return [
+            'the template is migrated' => [$both, false, TemplateEngine::TWIG],
+            'the template is not migrated' => [$smarty, false, TemplateEngine::SMARTY],
+            'maintenance mode' => [$both, true, TemplateEngine::SMARTY],
+        ];
+    }
+
+    /**
+     * @return array<string, array{bool}>
+     */
+    public static function debugModes(): array
+    {
+        return ['debug mode' => [true], 'no debug mode' => [false]];
+    }
+
     private function useTwig(): void
     {
         $this->fakeConfig->SetKey(configDef: ConfigKeys::TEMPLATE_ENGINE, value: TemplateEngine::TWIG->value);
@@ -806,15 +904,25 @@ class PageTest extends TestBase
         }
 
         return new class (templateDirectories: $paths, pageDepth: $pageDepth) extends Page {
+            public bool $Maintenance = false;
+
             /**
              * @param string[] $templateDirectories
              */
-            public function __construct(array $templateDirectories, int $pageDepth)
+            public function __construct(private array $templateDirectories, private int $pageDepth)
             {
                 parent::__construct(pageDepth: $pageDepth);
                 foreach ($templateDirectories as $directory) {
                     $this->smarty->AddTemplateDirectory(templateDirectory: $directory);
                 }
+            }
+
+            /**
+             * A new page with the same templates, for the next request.
+             */
+            public function Again(): self
+            {
+                return new self(templateDirectories: $this->templateDirectories, pageDepth: $this->pageDepth);
             }
 
             public function PageLoad()
@@ -831,6 +939,34 @@ class PageTest extends TestBase
                 } finally {
                     ob_end_clean();
                 }
+            }
+
+            /**
+             * The engine that the page had named when the CSV output began.
+             */
+            public function EngineNameAtFirstCsvOutput(string $templateName): ?string
+            {
+                $names = [];
+                // With a chunk size of 1 the callback runs after every output
+                ob_start(
+                    callback: function () use (&$names): string {
+                        $names[] = $this->GetVar('TemplateEngineName');
+                        return '';
+                    },
+                    chunk_size: 1
+                );
+                try {
+                    $this->DisplayCsv(templateName: $templateName, fileName: 'probe.csv');
+                } finally {
+                    ob_end_clean();
+                }
+
+                return $names[0] ?? null;
+            }
+
+            protected function InMaintenanceMode(): bool
+            {
+                return $this->Maintenance;
             }
         };
     }

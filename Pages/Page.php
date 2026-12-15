@@ -13,6 +13,7 @@ require_once(ROOT_DIR . 'lib/Application/Admin/ImageUploadDirectory.php');
 use Detection\MobileDetect;
 use LibreBooking\Common\Templating\EngineSelector;
 use LibreBooking\Common\Templating\TemplateEngine;
+use LibreBooking\Common\Templating\TemplateEngineOverride;
 use LibreBooking\Common\Templating\TemplateRenderer;
 use LibreBooking\Common\CssTheme;
 use LibreBooking\Common\ThemedFavicon;
@@ -67,6 +68,7 @@ abstract class Page implements IPage
 
         $this->path = str_repeat('../', $pageDepth);
         $this->server = ServiceLocator::GetServer();
+        TemplateEngineOverride::persistRequestedEngine();
         $resources = Resources::GetInstance();
 
         $smartyRenderer = new SmartyRenderer(resources: $resources, rootPath: $this->path);
@@ -685,27 +687,43 @@ abstract class Page implements IPage
     protected function Display($templateName)
     {
         if ($this->InMaintenanceMode()) {
+            $this->nameTheEngine(TemplateEngine::SMARTY);
             $this->smarty->display('maintenance.tpl');
             return;
         }
 
         $twigName = $this->twigTemplateFor(templateName: $templateName);
         if ($twigName === null) {
+            $this->nameTheEngine(TemplateEngine::SMARTY);
             $this->smarty->display($templateName);
             return;
         }
 
+        $this->nameTheEngine(TemplateEngine::TWIG);
         $this->createTwigRenderer()->display(templateName: $twigName);
     }
 
     /**
+     * Names the engine in a response header and, through a template
+     * variable, in the footer. Only in debug mode.
+     */
+    private function nameTheEngine(TemplateEngine $engine): void
+    {
+        TemplateEngineOverride::sendEngineHeader($engine);
+        $this->smarty->assign(
+            tpl_var: 'TemplateEngineName',
+            value: TemplateEngineOverride::isEnabled() ? $engine->value : ''
+        );
+    }
+
+    /**
      * The Twig template to display in place of a template, or null when
-     * Smarty displays it: the template.engine setting is not "twig", or the
-     * template has not been migrated yet.
+     * Smarty displays it: Twig is not the selected engine, or the template
+     * has not been migrated yet.
      */
     private function twigTemplateFor(string $templateName): ?string
     {
-        if (TemplateEngine::configured() !== TemplateEngine::TWIG) {
+        if (TemplateEngineOverride::selectedEngine() !== TemplateEngine::TWIG) {
             return null;
         }
 
@@ -758,6 +776,10 @@ abstract class Page implements IPage
         header('Content-Type: application/octet-stream');
         header("Content-Disposition: attachment; filename=$fileName;");
         header('Content-Transfer-Encoding: binary');
+        // Display() does this too, but after the output below it may be too
+        // late for a header
+        $usesSmarty = $this->InMaintenanceMode() || $this->twigTemplateFor(templateName: $templateName) === null;
+        $this->nameTheEngine($usesSmarty ? TemplateEngine::SMARTY : TemplateEngine::TWIG);
         echo chr(239) . chr(187) . chr(191);
 
         $this->Display($templateName);
@@ -788,7 +810,7 @@ abstract class Page implements IPage
         return !empty($timeout);
     }
 
-    private function InMaintenanceMode()
+    protected function InMaintenanceMode(): bool
     {
         return is_file(ROOT_DIR . 'maint.txt');
     }
