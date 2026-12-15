@@ -16,13 +16,14 @@ final class AttributeCheck
      * Checks, per definition: the scope must apply and the person must be
      * allowed to edit the value, otherwise it is skipped; a required value
      * must not be empty, unless an admin leaves it empty; a non-empty value
-     * must fit its type, unless it is the stored value unchanged.
+     * must fit its type, unless it equals its stored value (a stale value is
+     * kept, as the edit rule keeps it).
      *
      * @param iterable<AttributeDefinition> $definitions of the subject's category
-     * @param list<int> $unchanged ids whose submitted value is the stored one
+     * @param AttributeValues|null $stored the subject's stored values
      * @return list<AttributeError>
      */
-    public static function check(iterable $definitions, AttributeSubject $subject, AccessContext $access, SubmittedAttributeValues $submitted, array $unchanged = []): array
+    public static function check(iterable $definitions, AttributeSubject $subject, AccessContext $access, SubmittedAttributeValues $submitted, ?AttributeValues $stored = null): array
     {
         $errors = [];
         foreach ($definitions as $definition) {
@@ -38,9 +39,7 @@ final class AttributeCheck
                 }
                 continue;
             }
-
-            // A stored value is kept even if it no longer fits, for example after an option was renamed
-            if (in_array(needle: $id, haystack: $unchanged, strict: true)) {
+            if ($stored !== null && $value === trim((string) $stored->value(attributeId: $id))) {
                 continue;
             }
 

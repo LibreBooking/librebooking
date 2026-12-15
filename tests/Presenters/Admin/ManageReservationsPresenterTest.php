@@ -4,6 +4,13 @@ declare(strict_types=1);
 
 require_once(ROOT_DIR . 'Presenters/Admin/ManageReservationsPresenter.php');
 
+use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
+use LibreBooking\Domain\Attribute\AccessContext;
+use LibreBooking\Domain\Attribute\AttributeDefinition;
+use LibreBooking\Domain\Attribute\AttributeEdit;
+use LibreBooking\Domain\Attribute\AttributeSubject;
+use LibreBooking\Domain\Attribute\AttributeValues;
+
 class ManageReservationsPresenterTest extends TestBase
 {
     /**
@@ -520,8 +527,7 @@ class ManageReservationsPresenterTest extends TestBase
 
         $res1 = ReservationSeries::Create(1, $resources[0], 'title', 'description', DateRange::Create('2017-1-2 8:30', '2017-1-2 9:30', $this->fakeUser->Timezone), new RepeatNone(), $this->fakeUser);
         $res1->AddResource($resources[1]);
-        $res1->AddAttributeValue(new AttributeValue(1, 'a1value'));
-        $res1->AddAttributeValue(new AttributeValue(2, 'a2value'));
+        $res1->ChangeAttributeValues(values: AttributeValues::fromArray(values: [1 => 'a1value', 2 => 'a2value']));
 
         $res2 = ReservationSeries::Create(2, $resources[1], 'title2', 'description2', DateRange::Create('2017-1-4 20:30', '2017-1-4 22:00', $this->fakeUser->Timezone), new RepeatNone(), $this->fakeUser);
 
@@ -533,6 +539,7 @@ class ManageReservationsPresenterTest extends TestBase
             ->method('GetByCategory')
             ->with($this->equalTo(CustomAttributeCategory::RESERVATION))
             ->willReturn($attributes);
+        $this->ApplyingTheEditRuleTo(attributes: $attributes);
 
         $this->resourceRepository->expects($this->once())
             ->method('GetResourceList')
@@ -583,6 +590,7 @@ class ManageReservationsPresenterTest extends TestBase
 
         $this->page->method('GetImportFile')->willReturn($importFile);
         $this->attributeService->method('GetByCategory')->willReturn([$attribute]);
+        $this->ApplyingTheEditRuleTo(attributes: [$attribute]);
         $this->resourceRepository->method('GetResourceList')->willReturn([new FakeBookableResource(resourceId: 1, name: 'r1')]);
         $this->userRepository->method('GetAll')->willReturn([new FakeUser(userId: 1, email: 'u@e.com')]);
         $this->reservationsService->method('UnsafeAdd')->willReturnCallback(function (ReservationSeries $series) use (&$added): void {
@@ -601,6 +609,30 @@ class ManageReservationsPresenterTest extends TestBase
         $this->assertCount(2, $added);
         $this->assertSame('a', $added[0]->GetAttributeValue(7));
         $this->assertNull($added[1]->GetAttributeValue(7));
+    }
+
+    public function testImportStoresZero(): void
+    {
+        $this->fakeUser->IsAdmin = true;
+        $importFile = new FakeUploadedFile();
+        $importFile->Contents = "email,resource names,title,description,begin,end,Count\n" .
+            'u@e.com,r1,title,description,1/2/17 8:30 am,1/2/17 9:30 am,0';
+        $attribute = new CustomAttribute(id: 7, label: 'Count', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESERVATION, regex: null, required: false, possibleValues: null, sortOrder: 0);
+        $added = [];
+
+        $this->page->method('GetImportFile')->willReturn($importFile);
+        $this->attributeService->method('GetByCategory')->willReturn([$attribute]);
+        $this->ApplyingTheEditRuleTo(attributes: [$attribute]);
+        $this->resourceRepository->method('GetResourceList')->willReturn([new FakeBookableResource(resourceId: 1, name: 'r1')]);
+        $this->userRepository->method('GetAll')->willReturn([new FakeUser(userId: 1, email: 'u@e.com')]);
+        $this->reservationsService->method('UnsafeAdd')->willReturnCallback(function (ReservationSeries $series) use (&$added): void {
+            $added[] = $series;
+        });
+
+        $this->presenter->ImportReservations();
+
+        $this->assertCount(1, $added);
+        $this->assertSame('0', $added[0]->GetAttributeValue(7));
     }
 
     public function testDeletesMultiple()
@@ -664,5 +696,21 @@ class ManageReservationsPresenterTest extends TestBase
         }
 
         return $reservations;
+    }
+
+    /**
+     * @param CustomAttribute[] $attributes
+     */
+    private function ApplyingTheEditRuleTo(array $attributes): void
+    {
+        $this->attributeService->method('ApplyEdit')->willReturnCallback(
+            static fn (int $category, AttributeSubject $subject, AccessContext $access, AttributeValues $stored, SubmittedAttributeValues $submitted): AttributeValues => AttributeEdit::apply(
+                definitions: array_map(callback: static fn (CustomAttribute $attribute): AttributeDefinition => $attribute->Definition(), array: $attributes),
+                subject: $subject,
+                access: $access,
+                stored: $stored,
+                submitted: $submitted,
+            )
+        );
     }
 }

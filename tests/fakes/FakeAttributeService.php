@@ -52,7 +52,7 @@ class FakeAttributeService implements IAttributeService
         return $this->_ValidationResult;
     }
 
-    public function Check(int $category, AttributeSubject $subject, AccessContext $access, SubmittedAttributeValues $submitted, array $unchanged = []): AttributeServiceValidationResult
+    public function Check(int $category, AttributeSubject $subject, AccessContext $access, SubmittedAttributeValues $submitted, ?AttributeValues $stored = null): AttributeServiceValidationResult
     {
         return $this->_ValidationResult;
     }
@@ -85,6 +85,25 @@ class FakeAttributeService implements IAttributeService
                 label: "attribute {$id}",
                 type: $type,
                 category: AttributeCategory::User,
+                access: new AttributeAccess(viewLevel: AttributeAccessLevel::Everyone, editLevel: $editLevel),
+            )
+        );
+    }
+
+    /**
+     * A reservation attribute that applies to every reservation; limit it with WithSecondaryEntities().
+     */
+    public static function ReservationAttribute(
+        int $id,
+        AttributeType $type = AttributeType::SingleLineText,
+        AttributeAccessLevel $editLevel = AttributeAccessLevel::Owner,
+    ): CustomAttribute {
+        return CustomAttribute::FromDefinition(
+            definition: new AttributeDefinition(
+                id: $id,
+                label: "attribute {$id}",
+                type: $type,
+                category: AttributeCategory::Reservation,
                 access: new AttributeAccess(viewLevel: AttributeAccessLevel::Everyone, editLevel: $editLevel),
             )
         );

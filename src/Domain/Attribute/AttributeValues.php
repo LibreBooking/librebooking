@@ -90,4 +90,21 @@ final class AttributeValues
     {
         return $this->values === [];
     }
+
+    public function diff(AttributeValues $before): AttributeValueChanges
+    {
+        $set = [];
+        foreach ($this->values as $id => $value) {
+            if ($before->value(attributeId: $id) !== $value->value) {
+                $set[] = $value;
+            }
+        }
+
+        $removed = array_values(array_filter(
+            array: array_keys($before->values),
+            callback: fn (int $id): bool => !$this->has(attributeId: $id),
+        ));
+
+        return new AttributeValueChanges(set: $set, removed: $removed);
+    }
 }

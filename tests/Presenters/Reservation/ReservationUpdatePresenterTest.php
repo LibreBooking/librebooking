@@ -6,6 +6,11 @@ require_once(ROOT_DIR . 'Presenters/Reservation/ReservationUpdatePresenter.php')
 require_once(ROOT_DIR . 'Pages/Ajax/ReservationUpdatePage.php');
 require_once(ROOT_DIR . 'lib/Application/Reservation/namespace.php');
 
+use LibreBooking\Application\Attribute\ReservationAttributeAccess;
+use LibreBooking\Domain\Attribute\AttributeAccessLevel;
+use LibreBooking\Domain\Attribute\AttributeType;
+use LibreBooking\Domain\Attribute\AttributeValues;
+
 class ReservationUpdatePresenterTest extends TestBase
 {
     /**
@@ -34,6 +39,12 @@ class ReservationUpdatePresenterTest extends TestBase
      */
     private $presenter;
 
+    private FakeAttributeService $attributeService;
+
+    private FakeUserRepository $userRepository;
+
+    private FakeUser $booker;
+
     public function setUp(): void
     {
         parent::setup();
@@ -47,13 +58,22 @@ class ReservationUpdatePresenterTest extends TestBase
 
         $this->page = new FakeReservationUpdatePage();
 
+        $this->attributeService = new FakeAttributeService();
+        $this->attributeService->_ByCategory[CustomAttributeCategory::RESERVATION] = [FakeAttributeService::ReservationAttribute(id: 1)];
+        $this->booker = new FakeUser(110);
+        $this->booker->_IsResourceAdmin = false;
+        $this->userRepository = new FakeUserRepository();
+        $this->userRepository->_User = $this->booker;
+
         $this->presenter = new ReservationUpdatePresenter(
-            $this->page,
-            $this->persistenceService,
-            $this->handler,
-            $this->resourceRepository,
-            $this->scheduleRepository,
-            $this->fakeUser
+            page: $this->page,
+            persistenceService: $this->persistenceService,
+            handler: $this->handler,
+            resourceRepository: $this->resourceRepository,
+            scheduleRepository: $this->scheduleRepository,
+            userSession: $this->fakeUser,
+            attributeService: $this->attributeService,
+            attributeAccess: new ReservationAttributeAccess(userRepository: $this->userRepository),
         );
     }
 
@@ -84,7 +104,7 @@ class ReservationUpdatePresenterTest extends TestBase
         $expectedSeries->WithCurrentInstance($reservation);
         $expectedSeries->WithPrimaryResource($resource);
         $expectedSeries->WithResource(new FakeBookableResource($removedResourceId));
-        $expectedSeries->WithAttribute(new AttributeValue(100, 'to be removed'));
+        $expectedSeries->WithAttributeValues(values: AttributeValues::fromArray(values: [100 => 'no longer defined']));
         $expectedSeries->WithAttachment(1, '1');
         $expectedSeries->WithAttachment(2, '1');
         $expectedSeries->WithAttachment(3, '1');
@@ -135,7 +155,7 @@ class ReservationUpdatePresenterTest extends TestBase
         $existingSeries = $this->presenter->BuildReservation();
 
         $expectedAccessories = [new ReservationAccessory(1, 2, 'accessoryname')];
-        $expectedAttributes = [1 => new AttributeValue(1, 'something')];
+        $expectedAttributes = AttributeValues::fromArray(values: [1 => 'something', 100 => 'no longer defined']);
 
 
         $this->assertEquals($seriesId, $existingSeries->SeriesId());
@@ -173,6 +193,49 @@ class ReservationUpdatePresenterTest extends TestBase
         $this->assertEquals($participatingGuests, $existingSeries->CurrentInstance()->AddedParticipatingGuests());
         $this->assertEquals($invitedGuests, $existingSeries->CurrentInstance()->AddedInvitedGuests());
         $this->assertEquals($expectedCredits, $existingSeries->GetCreditsRequired(), '3 credits, 28 instances, 2 resources');
+    }
+
+    public function testAnUpdateKeepsAValueTheBookerMayNotEdit(): void
+    {
+        $this->attributeService->_ByCategory[CustomAttributeCategory::RESERVATION][] = FakeAttributeService::ReservationAttribute(id: 2, editLevel: AttributeAccessLevel::Admin);
+        $this->page->attributes = [1 => 'something', 2 => 'changed by the booker'];
+
+        $series = $this->UpdateSeriesWith(stored: [2 => 'set by an admin']);
+
+        $this->assertEquals(AttributeValues::fromArray(values: [1 => 'something', 2 => 'set by an admin']), $series->AttributeValues());
+    }
+
+    public function testAnUpdateKeepsAValueWhoseAttributeNoLongerApplies(): void
+    {
+        $limited = FakeAttributeService::ReservationAttribute(id: 3);
+        $limited->WithSecondaryEntities(category: CustomAttributeCategory::RESOURCE, entityIds: [99]);
+        $this->attributeService->_ByCategory[CustomAttributeCategory::RESERVATION][] = $limited;
+
+        // the series was on resource 99; the update books other resources
+        $series = $this->UpdateSeriesWith(stored: [3 => 'for resource 99'], resourceId: 99);
+
+        $this->assertEquals(AttributeValues::fromArray(values: [1 => 'something', 3 => 'for resource 99']), $series->AttributeValues());
+    }
+
+    public function testAnUpdateClearsAnUntickedCheckbox(): void
+    {
+        $this->attributeService->_ByCategory[CustomAttributeCategory::RESERVATION][] = FakeAttributeService::ReservationAttribute(id: 4, type: AttributeType::Checkbox);
+        // the hidden field in front of the checkbox submits a blank
+        $this->page->attributes[4] = '';
+
+        $series = $this->UpdateSeriesWith(stored: [4 => '1']);
+
+        $this->assertEquals(AttributeValues::fromArray(values: [1 => 'something']), $series->AttributeValues());
+    }
+
+    public function testTheApiUpdateChangesOnlySentAttributes(): void
+    {
+        $this->attributeService->_ByCategory[CustomAttributeCategory::RESERVATION][] = FakeAttributeService::ReservationAttribute(id: 5);
+        $this->page->attributes = [1 => 'new'];
+
+        $series = $this->UpdateSeriesWith(stored: [1 => 'old', 5 => 'not sent']);
+
+        $this->assertEquals(AttributeValues::fromArray(values: [1 => 'new', 5 => 'not sent']), $series->AttributeValues());
     }
 
     public function testUsesFirstAdditionalResourceIfPrimaryIsRemoved()
@@ -236,6 +299,23 @@ class ReservationUpdatePresenterTest extends TestBase
         $this->assertFalse($this->page->saveSuccessful);
         $this->assertCount(1, $this->page->errors);
         $this->assertStringContainsString('&lt;b&gt;big&lt;/b&gt;.pdf', $this->page->errors[0]);
+    }
+
+    /**
+     * Updates a series holding the given values from the page.
+     *
+     * @param array<int, string> $stored
+     */
+    private function UpdateSeriesWith(array $stored, int $resourceId = 1): ExistingReservationSeries
+    {
+        $builder = new ExistingReservationSeriesBuilder();
+        $builder->WithPrimaryResource(new FakeBookableResource($resourceId));
+        $series = $builder->Build();
+        $series->WithAttributeValues(values: AttributeValues::fromArray(values: $stored));
+        $this->persistenceService->method('LoadByReferenceNumber')->willReturn($series);
+        $this->resourceRepository->method('LoadById')->willReturnCallback(static fn ($id): BookableResource => new FakeBookableResource($id));
+
+        return $this->presenter->BuildReservation();
     }
 }
 

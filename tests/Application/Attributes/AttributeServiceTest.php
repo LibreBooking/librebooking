@@ -342,6 +342,19 @@ class AttributeServiceTest extends TestBase
         $this->assertTrue($valid->IsValid());
     }
 
+    public function testAnUnchangedStoredValueOfAUserIsKept(): void
+    {
+        // an admin removed "purple" from the options after user 5 chose it
+        $this->attributeRepository->_CustomAttributes = [$this->colour()];
+        $this->attributeRepository->_EntityValues = [new AttributeEntityValue(1, 5, 'purple')];
+
+        $unchanged = $this->attributeService->Validate(category: CustomAttributeCategory::USER, attributeValues: [new AttributeValue(attributeId: 1, value: 'purple')], entityIds: 5);
+        $changed = $this->attributeService->Validate(category: CustomAttributeCategory::USER, attributeValues: [new AttributeValue(attributeId: 1, value: 'green')], entityIds: 5);
+
+        $this->assertTrue($unchanged->isValid());
+        $this->assertFalse($changed->isValid());
+    }
+
     public function testAnAttributeLimitedToIdsDoesNotApplyToANewEntity(): void
     {
         $this->attributeRepository->_CustomAttributes = [

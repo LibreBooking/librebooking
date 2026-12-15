@@ -62,4 +62,29 @@ class AttributeValuesTest extends \TestBase
 
         $this->assertFalse($values->has(attributeId: 1));
     }
+
+    public function testDiffListsSetAndRemovedAttributes(): void
+    {
+        $before = AttributeValues::fromArray(values: [1 => 'same', 2 => 'old', 3 => 'gone']);
+        $after = AttributeValues::fromArray(values: [1 => 'same', 2 => 'new', 4 => 'added']);
+
+        $changes = $after->diff(before: $before);
+
+        $this->assertEquals([new AttributeValue(attributeId: 2, value: 'new'), new AttributeValue(attributeId: 4, value: 'added')], $changes->set);
+        $this->assertSame([3], $changes->removed);
+    }
+
+    public function testNoChangeGivesAnEmptyDiff(): void
+    {
+        $values = AttributeValues::fromArray(values: [1 => 'a']);
+
+        $this->assertTrue($values->diff(before: AttributeValues::fromArray(values: [1 => ' a ']))->isEmpty());
+    }
+
+    public function testValuesCompareAsText(): void
+    {
+        $changes = AttributeValues::fromArray(values: [1 => '01'])->diff(before: AttributeValues::fromArray(values: [1 => '1']));
+
+        $this->assertEquals([new AttributeValue(attributeId: 1, value: '01')], $changes->set);
+    }
 }

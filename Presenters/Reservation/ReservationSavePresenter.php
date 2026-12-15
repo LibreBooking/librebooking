@@ -2,6 +2,8 @@
 
 require_once(ROOT_DIR . 'lib/Application/Reservation/namespace.php');
 
+use LibreBooking\Application\Attribute\ReservationAttributeAccess;
+
 interface IReservationSavePresenter
 {
     /**
@@ -46,7 +48,9 @@ class ReservationSavePresenter implements IReservationSavePresenter
         IReservationHandler $handler,
         IResourceRepository $resourceRepository,
         IScheduleRepository $scheduleRepository,
-        UserSession $userSession
+        UserSession $userSession,
+        private readonly IAttributeService $attributeService,
+        private readonly ReservationAttributeAccess $attributeAccess,
     ) {
         $this->page = $page;
         $this->handler = $handler;
@@ -80,10 +84,13 @@ class ReservationSavePresenter implements IReservationSavePresenter
             $reservationSeries->AddAccessory(new ReservationAccessory($accessory->Id, $accessory->Quantity, $accessory->Name));
         }
 
-        $attributes = $this->page->GetAttributes();
-        foreach ($attributes as $attribute) {
-            $reservationSeries->AddAttributeValue(new AttributeValue($attribute->Id, $attribute->Value));
-        }
+        $reservationSeries->ChangeAttributeValues(values: $this->attributeService->ApplyEdit(
+            category: CustomAttributeCategory::RESERVATION,
+            subject: $this->attributeAccess->subject(series: $reservationSeries),
+            access: $this->attributeAccess->access(series: $reservationSeries),
+            stored: $reservationSeries->AttributeValues(),
+            submitted: $this->page->GetAttributeValues(),
+        ));
 
         $participantIds = $this->page->GetParticipants();
         $reservationSeries->ChangeParticipants($participantIds);

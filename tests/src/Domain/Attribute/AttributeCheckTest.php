@@ -15,6 +15,7 @@ use LibreBooking\Domain\Attribute\AttributeError;
 use LibreBooking\Domain\Attribute\AttributeErrorReason;
 use LibreBooking\Domain\Attribute\AttributeScope;
 use LibreBooking\Domain\Attribute\AttributeSubject;
+use LibreBooking\Domain\Attribute\AttributeValues;
 use LibreBooking\Domain\Attribute\AttributeType;
 use LibreBooking\Domain\Attribute\ScopeCondition;
 use LibreBooking\Domain\Attribute\ScopeDimension;
@@ -179,7 +180,7 @@ class AttributeCheckTest extends \TestBase
             subject: AttributeSubject::forReservation(ownerId: 5, resourceIds: [], resourceTypeIds: [], scheduleIds: []),
             access: AccessContext::owner(),
             submitted: SubmittedAttributeValues::fromArray(values: [1 => 'green']),
-            unchanged: [1],
+            stored: AttributeValues::fromArray(values: [1 => 'green']),
         );
 
         $this->assertSame([], $errors);
@@ -192,7 +193,7 @@ class AttributeCheckTest extends \TestBase
             subject: AttributeSubject::forUser(userId: 5),
             access: AccessContext::owner(),
             submitted: SubmittedAttributeValues::fromArray(values: [1 => '']),
-            unchanged: [1],
+            stored: AttributeValues::fromArray(values: [1 => '']),
         );
 
         $this->assertEquals([new AttributeError(attributeId: 1, reason: AttributeErrorReason::Required)], $errors);

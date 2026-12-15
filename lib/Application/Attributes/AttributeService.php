@@ -23,7 +23,9 @@ interface IAttributeService
 
     /**
      * Adapter onto Check() for a single entity (none for a new one); $isAdmin
-     * decides edit rights and whether required values may be left empty.
+     * decides edit rights and whether required values may be left empty. A
+     * value equal to the stored value of the user, resource or resource type
+     * is not type-checked.
      *
      * @param $category int|CustomAttributeCategory
      * @param $attributeValues AttributeValue[]|array
@@ -38,9 +40,11 @@ interface IAttributeService
      * (see LibreBooking\Domain\Attribute\AttributeCheck).
      *
      * @param int $category
-     * @param list<int> $unchanged ids whose submitted value is the stored one
+     * @param AttributeValues|null $stored the stored values; a submitted value
+     *                                     equal to its stored value is kept
+     *                                     without a type check
      */
-    public function Check(int $category, AttributeSubject $subject, AccessContext $access, SubmittedAttributeValues $submitted, array $unchanged = []): AttributeServiceValidationResult;
+    public function Check(int $category, AttributeSubject $subject, AccessContext $access, SubmittedAttributeValues $submitted, ?AttributeValues $stored = null): AttributeServiceValidationResult;
 
     /**
      * The values a save stores: the edit rule (see
@@ -204,10 +208,32 @@ class AttributeService implements IAttributeService
             subject: $subject,
             access: new AccessContext(isOwner: true, isAdmin: (bool) $isAdmin),
             submitted: SubmittedAttributeValues::fromArray(values: $submitted),
+            stored: $this->StoredValues(category: (int) $category, entityId: $entityId),
         );
     }
 
-    public function Check(int $category, AttributeSubject $subject, AccessContext $access, SubmittedAttributeValues $submitted, array $unchanged = []): AttributeServiceValidationResult
+    /**
+     * The values an existing user, resource or resource type has, so that an
+     * unchanged value is kept as the save keeps it, even if it no longer fits.
+     */
+    private function StoredValues(int $category, ?int $entityId): ?AttributeValues
+    {
+        $categories = [CustomAttributeCategory::USER, CustomAttributeCategory::RESOURCE, CustomAttributeCategory::RESOURCE_TYPE];
+        if ($entityId === null || !in_array(needle: $category, haystack: $categories, strict: true)) {
+            return null;
+        }
+
+        $values = [];
+        foreach ($this->attributeRepository->GetEntityValues($category, [$entityId]) as $value) {
+            if ((int) $value->EntityId === $entityId) {
+                $values[(int) $value->AttributeId] = (string) $value->Value;
+            }
+        }
+
+        return AttributeValues::fromArray(values: $values);
+    }
+
+    public function Check(int $category, AttributeSubject $subject, AccessContext $access, SubmittedAttributeValues $submitted, ?AttributeValues $stored = null): AttributeServiceValidationResult
     {
         $attributes = [];
         foreach ($this->attributeRepository->GetByCategory($category) as $attribute) {
@@ -219,7 +245,7 @@ class AttributeService implements IAttributeService
         $resources = Resources::GetInstance();
         $errors = [];
         $invalidAttributes = [];
-        foreach (AttributeCheck::check(definitions: $definitions, subject: $subject, access: $access, submitted: $submitted, unchanged: $unchanged) as $error) {
+        foreach (AttributeCheck::check(definitions: $definitions, subject: $subject, access: $access, submitted: $submitted, stored: $stored) as $error) {
             $attribute = $attributes[$error->attributeId];
             $key = $error->reason === AttributeErrorReason::Required ? 'CustomAttributeRequired' : 'CustomAttributeInvalid';
             $message = $resources->GetString(key: $key, args: $attribute->Label());

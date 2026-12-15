@@ -171,10 +171,10 @@ class ReservationRepository implements IReservationRepository
             $database->Execute($insertAccessory);
         }
 
-        foreach ($reservationSeries->AttributeValues() as $attribute) {
+        foreach ($reservationSeries->AttributeValues()->all() as $attribute) {
             $insertAttributeValue = new AddAttributeValueCommand(
-                $attribute->AttributeId,
-                $attribute->Value,
+                $attribute->attributeId,
+                $attribute->value,
                 $reservationSeriesId,
                 CustomAttributeCategory::RESERVATION
             );
@@ -414,9 +414,14 @@ class ReservationRepository implements IReservationRepository
     {
         $getAttributes = new GetAttributeValuesCommand($series->SeriesId(), CustomAttributeCategory::RESERVATION);
         $reader = ServiceLocator::GetDatabase()->Query($getAttributes);
+        $values = [];
         while ($row = $reader->GetRow()) {
-            $series->WithAttribute(new AttributeValue($row[ColumnNames::ATTRIBUTE_ID], $row[ColumnNames::ATTRIBUTE_VALUE]));
+            $values[] = new TypedAttributeValue(
+                attributeId: (int) $row[ColumnNames::ATTRIBUTE_ID],
+                value: (string) $row[ColumnNames::ATTRIBUTE_VALUE],
+            );
         }
+        $series->WithAttributeValues(values: AttributeValues::fromList(values: $values));
         $reader->Free();
     }
 
