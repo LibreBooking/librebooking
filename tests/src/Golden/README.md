@@ -93,6 +93,9 @@ Limitations:
    A class of the legacy tree, such as `TwigRenderer` or `Resources`, is not
    in a namespace. Import each one that the test names with `use`.
 
+See `GlobalIncludesGoldenTest.php` for a test that renders a template with
+many sets of variables.
+
 ## Running the tests
 
 ```bash
