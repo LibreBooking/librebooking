@@ -169,6 +169,14 @@ Application Advanced Settings
 
      'app.debug' => false,
 
+  In debug mode the template engine can be switched for one browser, to
+  compare a page in Smarty and Twig. Add ``?template_engine=twig`` or
+  ``?template_engine=smarty`` to the address of a page. The choice replaces the
+  ``template.engine`` setting and is kept in a cookie for 30 days; delete the
+  ``template_engine`` cookie to use the setting again. A page whose template has
+  not been migrated to Twig is still rendered by Smarty. The footer and the
+  ``X-Template-Engine`` response header name the engine that rendered the page.
+
 **admin.email.name**
   Display name used for outgoing admin emails.
 
