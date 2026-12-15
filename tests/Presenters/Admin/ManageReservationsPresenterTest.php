@@ -560,6 +560,49 @@ class ManageReservationsPresenterTest extends TestBase
         $this->presenter->ImportReservations();
     }
 
+    public function testAnInvalidImportedValueIsNotStoredAndIsReported()
+    {
+        $this->fakeUser->IsAdmin = true;
+
+        $importFile = new FakeUploadedFile();
+        $importFile->Contents = "email,resource names,title,description,begin,end,Colour\n" .
+            ",r1,skipped,description,1/1/17 8:30 am,1/1/17 9:30 am,a\n" .
+            "u@e.com,r1,title,description,1/2/17 8:30 am,1/2/17 9:30 am,a\n" .
+            'u@e.com,r1,title2,description2,1/4/17 8:30 pm,1/4/17 10:00 pm,c';
+        $attribute = new CustomAttribute(
+            id: 7,
+            label: 'Colour',
+            type: CustomAttributeTypes::SELECT_LIST,
+            category: CustomAttributeCategory::RESERVATION,
+            regex: null,
+            required: false,
+            possibleValues: 'a,b',
+            sortOrder: 0
+        );
+        $added = [];
+
+        $this->page->method('GetImportFile')->willReturn($importFile);
+        $this->attributeService->method('GetByCategory')->willReturn([$attribute]);
+        $this->resourceRepository->method('GetResourceList')->willReturn([new FakeBookableResource(resourceId: 1, name: 'r1')]);
+        $this->userRepository->method('GetAll')->willReturn([new FakeUser(userId: 1, email: 'u@e.com')]);
+        $this->reservationsService->method('UnsafeAdd')->willReturnCallback(function (ReservationSeries $series) use (&$added): void {
+            $added[] = $series;
+        });
+        $this->page->expects($this->once())->method('SetImportResult')->with($this->callback(function (CsvImportResult $result): bool {
+            $this->assertSame(2, $result->importCount);
+            $this->assertSame([1], $result->skippedRows);
+            $this->assertSame(['Invalid value for Colour in row 3'], $result->messages);
+
+            return true;
+        }));
+
+        $this->presenter->ImportReservations();
+
+        $this->assertCount(2, $added);
+        $this->assertSame('a', $added[0]->GetAttributeValue(7));
+        $this->assertNull($added[1]->GetAttributeValue(7));
+    }
+
     public function testDeletesMultiple()
     {
         $ids = [1, 2];

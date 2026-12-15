@@ -11,6 +11,7 @@ require_once(ROOT_DIR . 'lib/Email/Messages/ResourceStatusChangeEmail.php');
 
 use BaconQrCode\Renderer\GDLibRenderer;
 use BaconQrCode\Writer;
+use LibreBooking\Domain\Attribute\AttributeCheck;
 
 class ManageResourcesActions
 {
@@ -1076,6 +1077,11 @@ class ManageResourcesPresenter extends ActionPresenter
                         }
                         if (array_key_exists($label, $attributesIndexed)) {
                             $attribute = $attributesIndexed[$label];
+                            $reason = AttributeCheck::checkValue(definition: $attribute->Definition(), value: $value);
+                            if ($reason !== null) {
+                                $messages[] = sprintf('Invalid value for %s in row %d', htmlspecialchars(string: $attribute->Label(), flags: ENT_QUOTES, double_encode: false), $row->rowNumber);
+                                continue;
+                            }
                             $resource->ChangeAttribute(new AttributeValue($attribute->Id(), $value));
                         }
                     }
@@ -1093,7 +1099,7 @@ class ManageResourcesPresenter extends ActionPresenter
 
                 $importCount++;
             } catch (Exception $ex) {
-                $messages[] = 'Invalid data in row ' . $i;
+                $messages[] = 'Invalid data in row ' . $row->rowNumber;
                 Log::Error('Error importing resources. %s', $ex);
             }
         }

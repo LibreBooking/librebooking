@@ -12,6 +12,8 @@ require_once(ROOT_DIR . 'lib/Application/Authorization/namespace.php');
 require_once(ROOT_DIR . 'lib/Email/Messages/InviteUserEmail.php');
 require_once(ROOT_DIR . 'lib/Email/Messages/AccountCreationForUserEmail.php');
 
+use LibreBooking\Domain\Attribute\AttributeCheck;
+
 class ManageUsersActions
 {
     public const Activate = 'activate';
@@ -758,6 +760,11 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
                         }
                         if (array_key_exists($label, $attributesIndexed)) {
                             $attribute = $attributesIndexed[$label];
+                            $reason = AttributeCheck::checkValue(definition: $attribute->Definition(), value: $value);
+                            if ($reason !== null) {
+                                $messages[] = sprintf('Invalid value for %s in row %d', htmlspecialchars(string: $attribute->Label(), flags: ENT_QUOTES, double_encode: false), $row->rowNumber);
+                                continue;
+                            }
                             $user->ChangeCustomAttribute(new AttributeValue($attribute->Id(), $value));
                         }
                     }

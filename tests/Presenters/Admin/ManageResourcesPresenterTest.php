@@ -13,6 +13,11 @@ class ManageResourcesPresenterTest extends TestBase
 
     private ManageResourcesPresenter $presenter;
 
+    /**
+     * @var CustomAttribute[]
+     */
+    private array $resourceAttributes = [];
+
     public function setUp(): void
     {
         parent::setup();
@@ -25,7 +30,7 @@ class ManageResourcesPresenterTest extends TestBase
         $groupRepository = $this->createMock(IGroupViewRepository::class);
         $groupRepository->method('GetGroupsByRole')->willReturn([]);
         $attributeService = $this->createMock(IAttributeService::class);
-        $attributeService->method('GetByCategory')->willReturn([]);
+        $attributeService->method('GetByCategory')->willReturnCallback(fn (): array => $this->resourceAttributes);
 
         $this->page->method('GetPageNumber')->willReturn(3);
         $this->page->method('GetPageSize')->willReturn(20);
@@ -43,6 +48,45 @@ class ManageResourcesPresenterTest extends TestBase
             $attributeService,
             $this->createMock(IReservationViewRepository::class)
         );
+    }
+
+    public function testAnInvalidImportedValueIsNotStoredAndIsReported(): void
+    {
+        $this->resourceAttributes = [
+            new CustomAttribute(
+                id: 7,
+                label: 'Colour',
+                type: CustomAttributeTypes::SELECT_LIST,
+                category: CustomAttributeCategory::RESOURCE,
+                regex: null,
+                required: false,
+                possibleValues: 'a,b',
+                sortOrder: 0
+            ),
+        ];
+        $importFile = new FakeUploadedFile();
+        $importFile->Contents = "name,Colour\n" .
+            ",a\n" .
+            "r1,a\n" .
+            'r2,c';
+        $updated = [];
+
+        $this->page->method('GetImportFile')->willReturn($importFile);
+        $this->resourceRepository->method('Update')->willReturnCallback(function (BookableResource $resource) use (&$updated): void {
+            $updated[$resource->GetName()] = $resource;
+        });
+        $this->page->expects($this->once())->method('SetImportResult')->with($this->callback(function (CsvImportResult $result): bool {
+            $this->assertSame(2, $result->importCount);
+            $this->assertSame([1], $result->skippedRows);
+            $this->assertSame(['Invalid value for Colour in row 3'], $result->messages);
+
+            return true;
+        }));
+
+        $this->presenter->ImportResource();
+
+        $this->assertSame('a', $updated['r1']->GetAttributeValue(7));
+        $this->assertNull($updated['r2']->GetAttributeValue(7));
     }
 
     public function testPageLoadRequestsCurrentPage(): void
