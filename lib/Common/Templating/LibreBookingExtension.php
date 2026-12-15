@@ -4,6 +4,7 @@ use LibreBooking\Common\Templating\TemplateRenderer;
 use LibreBooking\Common\Text\LinkifyText;
 use LibreBooking\Common\Url\QueryStringReplacer;
 use Twig\Extension\AbstractExtension;
+use Twig\Extension\GlobalsInterface;
 use Twig\Markup;
 use Twig\TwigFilter;
 use Twig\TwigFunction;
@@ -14,7 +15,7 @@ use Twig\TwigFunction;
  *
  * They are added as the plugins are ported.
  */
-class LibreBookingExtension extends AbstractExtension
+class LibreBookingExtension extends AbstractExtension implements GlobalsInterface
 {
     private const ARGUMENT_SEPARATOR = ',';
 
@@ -31,6 +32,36 @@ class LibreBookingExtension extends AbstractExtension
     private const ICON_RESET = '<i class="bi bi-arrow-counterclockwise me-1"></i>';
 
     private const ICON_FILTER = '<i class="bi bi-search"></i> ';
+
+    /**
+     * The values of $_SERVER that a template can read.
+     */
+    private const SERVER_GLOBALS = ['SCRIPT_NAME', 'REQUEST_URI', 'HTTP_HOST'];
+
+    /**
+     * The cookies that a template can read.
+     */
+    private const COOKIE_GLOBALS = [CookieKeys::LANGUAGE];
+
+    /**
+     * What Smarty's escape:'javascript' replaces in a value, in a compiled
+     * template. Smarty has a second list for a modifier that is called at
+     * run time, which puts one more backslash in front of a backtick and
+     * of "${". The templates only get the list below.
+     */
+    private const JAVASCRIPT_ESCAPES = [
+        '\\' => '\\\\',
+        "'" => "\\'",
+        '"' => '\\"',
+        "\r" => '\\r',
+        "\n" => '\\n',
+        '</' => '<\/',
+        '<!--' => '<\!--',
+        '<s' => '<\s',
+        '<S' => '<\S',
+        '`' => '\\`',
+        '${' => '\\$\\{',
+    ];
 
     private const CONTROL_PATH = 'Controls/';
 
@@ -114,6 +145,26 @@ class LibreBookingExtension extends AbstractExtension
         private TemplateRenderer $renderer,
         private string $rootPath
     ) {
+    }
+
+    /**
+     * Replaces Smarty's {$smarty.server.NAME} and {$smarty.cookies.NAME}
+     * with server.NAME and cookies.NAME.
+     *
+     * Smarty gives a template every value of the request. Here a template
+     * only gets the ones in SERVER_GLOBALS and COOKIE_GLOBALS, and any other
+     * name is empty. The values come from the request as they are: Twig
+     * escapes them for HTML like any other value, and a template has to
+     * encode them itself for any other place, such as a script.
+     *
+     * @return array{server: array<string, mixed>, cookies: array<string, mixed>}
+     */
+    public function getGlobals(): array
+    {
+        return [
+            'server' => array_intersect_key($_SERVER, array_flip(self::SERVER_GLOBALS)),
+            'cookies' => array_intersect_key($_COOKIE, array_flip(self::COOKIE_GLOBALS)),
+        ];
     }
 
     public function getFunctions(): array
@@ -216,6 +267,8 @@ class LibreBookingExtension extends AbstractExtension
             // The result is text, which Twig escapes like any other value
             new TwigFilter(name: 'html_entity_decode', callable: self::htmlEntityDecode(...)),
             new TwigFilter(name: 'urlencode', callable: self::urlEncode(...)),
+            // See escapeJs() for where the result is safe
+            new TwigFilter(name: 'escape_js', callable: self::escapeJs(...), options: self::RETURNS_HTML),
         ];
     }
 
@@ -1464,5 +1517,23 @@ class LibreBookingExtension extends AbstractExtension
     private static function urlEncode(mixed $value): string
     {
         return urlencode((string) $value);
+    }
+
+    /**
+     * Replaces Smarty's escape:'javascript'. It escapes a value for a
+     * quoted string in a script element, as in
+     * var name = '{{ name|escape_js }}';
+     *
+     * The result is the same as with Smarty, which the scripts of the
+     * templates rely on. Twig's own e('js') writes most characters as
+     * \uXXXX, also inside a URL.
+     *
+     * The result is not escaped for HTML, because a script element is not
+     * decoded as HTML. In an HTML attribute, such as onclick, it has to be
+     * escaped as well: {{ url|escape_js|e('html') }}.
+     */
+    private static function escapeJs(mixed $value): string
+    {
+        return strtr((string) $value, self::JAVASCRIPT_ESCAPES);
     }
 }

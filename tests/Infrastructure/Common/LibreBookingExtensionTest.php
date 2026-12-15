@@ -27,11 +27,31 @@ class LibreBookingExtensionTest extends TestCase
 
     private Resources&MockObject $resources;
 
+    /**
+     * @var array<string, mixed>
+     */
+    private array $originalServer;
+
+    /**
+     * @var array<string, mixed>
+     */
+    private array $originalCookies;
+
     public function setUp(): void
     {
         parent::setUp();
 
         $this->resources = $this->createMock(Resources::class);
+        $this->originalServer = $_SERVER;
+        $this->originalCookies = $_COOKIE;
+    }
+
+    public function tearDown(): void
+    {
+        $_SERVER = $this->originalServer;
+        $_COOKIE = $this->originalCookies;
+
+        parent::tearDown();
     }
 
     /**
@@ -314,6 +334,130 @@ class LibreBookingExtensionTest extends TestCase
         $environment = $this->environmentWithTemplate(source: '{{ value|urlencode }} {{ value|url_encode }}');
 
         $this->assertSame('a+b%7E a%20b~', $environment->render(name: self::TEMPLATE, context: ['value' => 'a b~']));
+    }
+
+    #[DataProvider('javascriptValues')]
+    public function testEscapeJsEscapesLikeTheSmartyModifier(mixed $value, string $expected): void
+    {
+        $environment = $this->environmentWithTemplate(source: '{{ value|escape_js }}');
+        $smarty = new SmartyPage();
+        $smarty->assign(tpl_var: 'value', value: $value);
+
+        $this->assertSame($expected, $environment->render(name: self::TEMPLATE, context: ['value' => $value]));
+        $this->assertSame($expected, $smarty->fetch(template: 'string:{$value|escape:\'javascript\'}'));
+    }
+
+    /**
+     * @return array<string, array{mixed, string}>
+     */
+    public static function javascriptValues(): array
+    {
+        return [
+            'text without special characters' => ['Room 1', 'Room 1'],
+            'a single quote' => ["O'Brien", "O\\'Brien"],
+            'a double quote' => ['say "hi"', 'say \\"hi\\"'],
+            'a backslash' => ['a\\b', 'a\\\\b'],
+            'line breaks' => ["a\r\nb", 'a\\r\\nb'],
+            'the end of a script element' => ['</script>', '<\\/script>'],
+            'the start of a script element' => ['<script><SCRIPT>', '<\\script><\\SCRIPT>'],
+            'the start of an HTML comment' => ['<!-- a', '<\\!-- a'],
+            'a backtick' => ['a`b', 'a\\`b'],
+            'a placeholder of a template literal' => ['${a}', '\\$\\{a}'],
+            'other HTML is kept' => ['<b>a & b</b>', '<b>a & b<\\/b>'],
+            'a URL is kept' => ['https://example.com/a-b?c=1&d=2', 'https://example.com/a-b?c=1&d=2'],
+            'UTF-8' => ['café', 'café'],
+            'an integer' => [42, '42'],
+            'null' => [null, ''],
+        ];
+    }
+
+    /**
+     * A script element is not decoded as HTML, so the value must not be
+     * escaped for HTML there.
+     */
+    public function testEscapeJsIsNotEscapedForHtml(): void
+    {
+        $environment = $this->environmentWithTemplate(source: "var name = '{{ value|escape_js }}';");
+
+        $this->assertSame(
+            "var name = 'a & \\\"b\\\"';",
+            $environment->render(name: self::TEMPLATE, context: ['value' => 'a & "b"'])
+        );
+    }
+
+    /**
+     * Without the second filter the double quote would end the attribute.
+     */
+    public function testEscapeJsFollowedByEscapeIsSafeInAnHtmlAttribute(): void
+    {
+        $environment = $this->environmentWithTemplate(
+            source: '<a onclick="copy(\'{{ value|escape_js|e(\'html\') }}\')">'
+        );
+
+        $this->assertSame(
+            '<a onclick="copy(\'a\\&quot; onmouseover=\\&quot;x\')">',
+            $environment->render(name: self::TEMPLATE, context: ['value' => 'a" onmouseover="x'])
+        );
+    }
+
+    public function testServerAndCookieGlobalsHaveOnlyTheValuesThatTemplatesRead(): void
+    {
+        $_SERVER = [
+            'SCRIPT_NAME' => '/Web/admin/manage_users.php',
+            'REQUEST_URI' => '/Web/admin/manage_users.php?page=2',
+            'HTTP_HOST' => 'booking.example.com',
+            'HTTP_COOKIE' => 'session=secret',
+            'PHP_AUTH_PW' => 'secret',
+        ];
+        $_COOKIE = [CookieKeys::LANGUAGE => 'fr_fr', 'session' => 'secret'];
+
+        $this->assertSame(
+            [
+                'server' => [
+                    'SCRIPT_NAME' => '/Web/admin/manage_users.php',
+                    'REQUEST_URI' => '/Web/admin/manage_users.php?page=2',
+                    'HTTP_HOST' => 'booking.example.com',
+                ],
+                'cookies' => [CookieKeys::LANGUAGE => 'fr_fr'],
+            ],
+            $this->extension(resources: $this->resources)->getGlobals()
+        );
+    }
+
+    public function testTemplateReadsTheServerAndCookieGlobals(): void
+    {
+        $_SERVER = ['SCRIPT_NAME' => '/Web/profile.php', 'REQUEST_URI' => '/Web/profile.php?a=1', 'HTTP_HOST' => 'host'];
+        $_COOKIE = [CookieKeys::LANGUAGE => 'de_de'];
+        $environment = $this->environmentWithTemplate(
+            source: '{{ server.SCRIPT_NAME }}|{{ server.REQUEST_URI }}|{{ server.HTTP_HOST }}|{{ cookies.language }}'
+        );
+
+        $this->assertSame('/Web/profile.php|/Web/profile.php?a=1|host|de_de', $environment->render(name: self::TEMPLATE));
+    }
+
+    public function testServerOrCookieGlobalThatIsNotInTheRequestIsEmpty(): void
+    {
+        $_SERVER = [];
+        $_COOKIE = [];
+        $environment = $this->environmentWithTemplate(
+            source: '[{{ server.REQUEST_URI }}|{{ server.PHP_AUTH_PW }}|{{ cookies.language }}|{{ cookies.session }}]'
+        );
+
+        $this->assertSame('[|||]', $environment->render(name: self::TEMPLATE));
+    }
+
+    /**
+     * The address of the request is whatever the visitor typed.
+     */
+    public function testServerGlobalIsEscapedForHtml(): void
+    {
+        $_SERVER = ['REQUEST_URI' => '/Web/?a="><script>alert(1)</script>'];
+        $environment = $this->environmentWithTemplate(source: '<a href="{{ server.REQUEST_URI }}">');
+
+        $this->assertSame(
+            '<a href="/Web/?a=&quot;&gt;&lt;script&gt;alert(1)&lt;/script&gt;">',
+            $environment->render(name: self::TEMPLATE)
+        );
     }
 
     /**
