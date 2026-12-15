@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 require_once(ROOT_DIR . 'lib/Application/User/ManageUsersService.php');
 
+use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
+use LibreBooking\Domain\Attribute\AccessContext;
+
 class ManageUsersServiceTest extends TestBase
 {
     /**
@@ -36,13 +39,16 @@ class ManageUsersServiceTest extends TestBase
         $this->groupRepo = $this->createMock('IGroupRepository');
         $this->userViewRepo = $this->createMock('IUserRepository');
         $this->passwordEncryption = new FakePasswordEncryption();
+        $attributeService = new FakeAttributeService();
+        $attributeService->_ByCategory[CustomAttributeCategory::USER] = [FakeAttributeService::UserAttribute(id: 1)];
 
         $this->service = new ManageUsersService(
-            $this->registration,
-            $this->userRepo,
-            $this->groupRepo,
-            $this->userViewRepo,
-            $this->passwordEncryption
+            registration: $this->registration,
+            userRepository: $this->userRepo,
+            groupRepository: $this->groupRepo,
+            userViewRepository: $this->userViewRepo,
+            passwordEncryption: $this->passwordEncryption,
+            attributeService: $attributeService,
         );
     }
 
@@ -69,7 +75,7 @@ class ManageUsersServiceTest extends TestBase
         $user = new FakeUser($userId);
 
         $extraAttributes = [UserAttribute::Phone => $phone, UserAttribute::Organization => $org, UserAttribute::Position => $position];
-        $customAttributes = [new AttributeValue($attributeId, $attributeValue)];
+        $customAttributes = SubmittedAttributeValues::fromArray(values: [$attributeId => $attributeValue]);
         $this->registration->expects($this->once())
                            ->method('Register')
                            ->with(
@@ -82,7 +88,10 @@ class ManageUsersServiceTest extends TestBase
                                $this->equalTo($lang),
                                $this->equalTo($homePageId),
                                $this->equalTo($extraAttributes),
-                               $this->equalTo($customAttributes)
+                               $this->equalTo($customAttributes),
+                               $this->isNull(),
+                               $this->isFalse(),
+                               $this->equalTo(AccessContext::admin())
                            )
                            ->willReturn($user);
 
@@ -116,7 +125,7 @@ class ManageUsersServiceTest extends TestBase
         $this->userRepo->_User = $user;
         $this->service->ChangeAttribute($userId, $attribute);
 
-        $this->assertCount(1, $user->GetAddedAttributes());
+        $this->assertTrue($user->AttributeValuesChanged());
         $this->assertEquals($attributeValue, $user->GetAttributeValue($attributeId));
         $this->assertSame($user, $this->userRepo->_UpdatedUser);
     }
@@ -135,7 +144,7 @@ class ManageUsersServiceTest extends TestBase
         $this->userRepo->_User = $user;
         $this->service->ChangeAttributes($userId, $attribute);
 
-        $this->assertEquals(1, count($user->GetAddedAttributes()));
+        $this->assertTrue($user->AttributeValuesChanged());
         $this->assertEquals($attributeValue, $user->GetAttributeValue($attributeId));
         $this->assertEquals($user, $this->userRepo->_UpdatedUser);
     }
@@ -202,7 +211,7 @@ class ManageUsersServiceTest extends TestBase
             UserAttribute::Phone => $phone,
             UserAttribute::Position => $position];
 
-        $customAttributes = [new AttributeValue(1, 'value')];
+        $customAttributes = SubmittedAttributeValues::fromArray(values: [1 => 'value']);
 
         $this->userRepo->_User = $user;
 
@@ -256,7 +265,7 @@ class ManageUsersServiceTest extends TestBase
         $this->registration->expects($this->never())
                            ->method('Register');
 
-        $actualUser = $this->service->AddUser('un', 'e@mail.com', 'f', 'l', 'pw', 'America/Chicago', 'en_us', 1, [], []);
+        $actualUser = $this->service->AddUser('un', 'e@mail.com', 'f', 'l', 'pw', 'America/Chicago', 'en_us', 1, [], SubmittedAttributeValues::none());
 
         $this->assertNull($actualUser);
     }
@@ -279,7 +288,7 @@ class ManageUsersServiceTest extends TestBase
 
         $this->userRepo->_User = $user;
 
-        $updatedUser = $this->service->UpdateUser(1029380, 'un', 'attacker@email.com', 'f', 'l', 'America/Chicago', [], []);
+        $updatedUser = $this->service->UpdateUser(1029380, 'un', 'attacker@email.com', 'f', 'l', 'America/Chicago', [], SubmittedAttributeValues::none());
 
         $this->assertNull($updatedUser);
         $this->assertNull($this->userRepo->_UpdatedUser);

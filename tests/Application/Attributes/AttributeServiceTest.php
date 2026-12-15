@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
 
+use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
 use LibreBooking\Domain\Attribute\AccessContext;
 use LibreBooking\Domain\Attribute\AttributeAccess;
 use LibreBooking\Domain\Attribute\AttributeAccessLevel;
@@ -12,6 +13,8 @@ use LibreBooking\Domain\Attribute\AttributeDefinition;
 use LibreBooking\Domain\Attribute\AttributeScope;
 use LibreBooking\Domain\Attribute\AttributeSubject;
 use LibreBooking\Domain\Attribute\AttributeType;
+use LibreBooking\Domain\Attribute\AttributeValue as TypedAttributeValue;
+use LibreBooking\Domain\Attribute\AttributeValues;
 use LibreBooking\Domain\Attribute\ScopeCondition;
 use LibreBooking\Domain\Attribute\ScopeDimension;
 
@@ -379,13 +382,13 @@ class AttributeServiceTest extends TestBase
             category: CustomAttributeCategory::RESERVATION,
             subject: AttributeSubject::forReservation(ownerId: 1, resourceIds: [3], resourceTypeIds: [], scheduleIds: [1]),
             access: $access,
-            submitted: [],
+            submitted: SubmittedAttributeValues::fromArray(values: []),
         );
         $limitedResource = $this->attributeService->Check(
             category: CustomAttributeCategory::RESERVATION,
             subject: AttributeSubject::forReservation(ownerId: 1, resourceIds: [4], resourceTypeIds: [], scheduleIds: [1]),
             access: $access,
-            submitted: [],
+            submitted: SubmittedAttributeValues::fromArray(values: []),
         );
 
         $this->assertTrue($otherResource->IsValid());
@@ -398,23 +401,25 @@ class AttributeServiceTest extends TestBase
         return new CustomAttribute(id: 1, label: 'Colour', type: CustomAttributeTypes::SELECT_LIST, category: CustomAttributeCategory::USER, regex: null, required: false, possibleValues: 'red,blue', sortOrder: 0);
     }
 
-    public function testRemovesValuesOfAdminOnlyAttributes(): void
+    public function testApplyEditLoadsTheDefinitions(): void
     {
-        $this->attributeRepository->_CustomAttributes = [
-            new FakeCustomAttribute(id: 1),
-            new FakeCustomAttribute(id: 2, adminOnly: true),
-        ];
-        $allowed = new AttributeValue(1, 'mine');
-        $unknown = new AttributeValue(3, 'unknown');
+        $repository = $this->createMock(IAttributeRepository::class);
+        $repository->expects($this->once())
+            ->method('GetByCategory')
+            ->with(CustomAttributeCategory::USER)
+            ->willReturn([$this->colour()]);
+        $service = new AttributeService(attributeRepository: $repository);
 
-        $values = $this->attributeService->RemoveAdminOnlyValues(
+        $values = $service->ApplyEdit(
             category: CustomAttributeCategory::USER,
-            attributeValues: [$allowed, new AttributeValue('2', 'admin'), $unknown],
+            subject: AttributeSubject::forUser(userId: 5),
+            access: AccessContext::owner(),
+            stored: AttributeValues::fromArray(values: [1 => 'red', 9 => 'unknown']),
+            submitted: SubmittedAttributeValues::fromArray(values: [1 => 'blue', 9 => 'ignored']),
         );
 
-        $this->assertSame([$allowed, $unknown], $values);
+        $this->assertSame([1 => 'blue', 9 => 'unknown'], array_map(callback: static fn (TypedAttributeValue $value): string => $value->value, array: $values->all()));
     }
-
     public function testGetsAttributesForReservationUserAndResources()
     {
         $this->authorizationService->_CanReserveFor = false;

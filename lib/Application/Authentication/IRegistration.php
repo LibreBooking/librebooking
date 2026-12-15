@@ -1,5 +1,8 @@
 <?php
 
+use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
+use LibreBooking\Domain\Attribute\AccessContext;
+
 interface IRegistration
 {
     /**
@@ -13,12 +16,27 @@ interface IRegistration
      * @param string $language preferred language code
      * @param int|null $homepageId lookup id of the page to redirect the user to on login; null for the default page
      * @param array $additionalFields key value pair of additional fields to use during registration
-     * @param array|AttributeValue[] $attributeValues
+     * @param SubmittedAttributeValues|null $attributeValues the submitted values; null for none
      * @param null|UserGroup[] $groups
      * @param bool $acceptTerms
+     * @param AccessContext $attributeAccess who sets the values
      * @return User
      */
-    public function Register($login, $email, $firstName, $lastName, $password, $timezone, $language, $homepageId, $additionalFields = [], $attributeValues = [], $groups = null, $acceptTerms = false);
+    public function Register(
+        $login,
+        $email,
+        $firstName,
+        $lastName,
+        $password,
+        $timezone,
+        $language,
+        $homepageId,
+        $additionalFields = [],
+        ?SubmittedAttributeValues $attributeValues = null,
+        $groups = null,
+        $acceptTerms = false,
+        AccessContext $attributeAccess = new AccessContext(isOwner: true, isAdmin: false)
+    );
 
     /**
      * @param string $loginName

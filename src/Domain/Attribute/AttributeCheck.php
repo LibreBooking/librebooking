@@ -19,11 +19,10 @@ final class AttributeCheck
      * must fit its type, unless it is the stored value unchanged.
      *
      * @param iterable<AttributeDefinition> $definitions of the subject's category
-     * @param array<int, string|null> $submitted values by attribute id
      * @param list<int> $unchanged ids whose submitted value is the stored one
      * @return list<AttributeError>
      */
-    public static function check(iterable $definitions, AttributeSubject $subject, AccessContext $access, array $submitted, array $unchanged = []): array
+    public static function check(iterable $definitions, AttributeSubject $subject, AccessContext $access, SubmittedAttributeValues $submitted, array $unchanged = []): array
     {
         $errors = [];
         foreach ($definitions as $definition) {
@@ -32,7 +31,7 @@ final class AttributeCheck
                 continue;
             }
 
-            $value = trim((string) ($submitted[$id] ?? ''));
+            $value = trim((string) $submitted->value(attributeId: $id));
             if ($value === '') {
                 if ($definition->required && !$access->isAdmin) {
                     $errors[] = new AttributeError(attributeId: $id, reason: AttributeErrorReason::Required);

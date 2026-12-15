@@ -40,6 +40,17 @@ class AttributeControlTemplatesTest extends TestBase
         $this->assertStringContainsString('<option value="&quot;green&quot;"', $output);
     }
 
+    public function testAnUntickedCheckboxSubmitsABlank(): void
+    {
+        $output = $this->render(template: 'Checkbox.tpl', type: CustomAttributeTypes::CHECKBOX, label: 'Agree', options: null);
+
+        // the browser sends the checkbox's value after the hidden blank, so a ticked box wins
+        $this->assertMatchesRegularExpression(
+            '/<input type="hidden" name="psiattribute\[4\]" value="" \/>\s*<input type="checkbox" value="1" id="psiattribute4" name="psiattribute\[4\]"/',
+            $output
+        );
+    }
+
     private function render(string $template, int $type, string $label, ?string $options): string
     {
         $attribute = new CustomAttribute(

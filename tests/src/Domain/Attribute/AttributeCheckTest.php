@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace LibreBooking\Tests\Domain\Attribute;
 
+use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
 use LibreBooking\Domain\Attribute\AccessContext;
 use LibreBooking\Domain\Attribute\AttributeAccess;
 use LibreBooking\Domain\Attribute\AttributeAccessLevel;
@@ -38,14 +39,14 @@ class AttributeCheckTest extends \TestBase
     #[DataProvider('missingValues')]
     public function testARequiredValueMustNotBeEmpty(array $submitted): void
     {
-        $errors = $this->check(definition: $this->text(required: true), submitted: $submitted);
+        $errors = $this->check(definition: $this->text(required: true), submitted: SubmittedAttributeValues::fromArray(values: $submitted));
 
         $this->assertEquals([new AttributeError(attributeId: 1, reason: AttributeErrorReason::Required)], $errors);
     }
 
     public function testAnAdminMayLeaveARequiredValueEmpty(): void
     {
-        $errors = $this->check(definition: $this->text(required: true), submitted: [], access: AccessContext::admin());
+        $errors = $this->check(definition: $this->text(required: true), submitted: SubmittedAttributeValues::fromArray(values: []), access: AccessContext::admin());
 
         $this->assertSame([], $errors);
     }
@@ -54,14 +55,14 @@ class AttributeCheckTest extends \TestBase
     {
         $checkbox = new AttributeDefinition(id: 1, label: 'Agree', type: AttributeType::Checkbox, category: AttributeCategory::User);
 
-        $errors = $this->check(definition: $checkbox, submitted: [1 => 'yes'], access: AccessContext::admin());
+        $errors = $this->check(definition: $checkbox, submitted: SubmittedAttributeValues::fromArray(values: [1 => 'yes']), access: AccessContext::admin());
 
         $this->assertEquals([new AttributeError(attributeId: 1, reason: AttributeErrorReason::InvalidType)], $errors);
     }
 
     public function testAnOptionalValueMayBeEmpty(): void
     {
-        $this->assertSame([], $this->check(definition: $this->text(regex: '/^\d+$/'), submitted: [1 => '']));
+        $this->assertSame([], $this->check(definition: $this->text(regex: '/^\d+$/'), submitted: SubmittedAttributeValues::fromArray(values: [1 => ''])));
     }
 
     public function testAnAttributeOutsideItsScopeIsSkipped(): void
@@ -71,7 +72,7 @@ class AttributeCheckTest extends \TestBase
             scope: new AttributeScope(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [5])]),
         );
 
-        $this->assertSame([], $this->check(definition: $definition, submitted: [], subject: AttributeSubject::forUser(userId: 6)));
+        $this->assertSame([], $this->check(definition: $definition, submitted: SubmittedAttributeValues::fromArray(values: []), subject: AttributeSubject::forUser(userId: 6)));
     }
 
     public function testANewEntityIsOutsideAScopeLimitedToIds(): void
@@ -81,7 +82,7 @@ class AttributeCheckTest extends \TestBase
             scope: new AttributeScope(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [5])]),
         );
 
-        $this->assertSame([], $this->check(definition: $definition, submitted: [], subject: AttributeSubject::forUser(userId: null)));
+        $this->assertSame([], $this->check(definition: $definition, submitted: SubmittedAttributeValues::fromArray(values: []), subject: AttributeSubject::forUser(userId: null)));
     }
 
     public function testAnAttributeOneMayNotEditIsSkipped(): void
@@ -91,17 +92,17 @@ class AttributeCheckTest extends \TestBase
             access: new AttributeAccess(viewLevel: AttributeAccessLevel::Admin, editLevel: AttributeAccessLevel::Admin),
         );
 
-        $this->assertSame([], $this->check(definition: $definition, submitted: [1 => '']));
+        $this->assertSame([], $this->check(definition: $definition, submitted: SubmittedAttributeValues::fromArray(values: [1 => ''])));
     }
 
     public function testATextMustMatchItsPattern(): void
     {
         $definition = $this->text(regex: '/^\d+$/');
 
-        $this->assertSame([], $this->check(definition: $definition, submitted: [1 => ' 42 ']));
+        $this->assertSame([], $this->check(definition: $definition, submitted: SubmittedAttributeValues::fromArray(values: [1 => ' 42 '])));
         $this->assertEquals(
             [new AttributeError(attributeId: 1, reason: AttributeErrorReason::NoMatch)],
-            $this->check(definition: $definition, submitted: [1 => 'abc']),
+            $this->check(definition: $definition, submitted: SubmittedAttributeValues::fromArray(values: [1 => 'abc'])),
         );
     }
 
@@ -109,11 +110,11 @@ class AttributeCheckTest extends \TestBase
     {
         $definition = new AttributeDefinition(id: 1, label: 'Colour', type: AttributeType::Select, category: AttributeCategory::User, options: ['red', 'blue']);
 
-        $this->assertSame([], $this->check(definition: $definition, submitted: [1 => 'red']));
-        $this->assertSame([], $this->check(definition: $definition, submitted: [1 => '']));
+        $this->assertSame([], $this->check(definition: $definition, submitted: SubmittedAttributeValues::fromArray(values: [1 => 'red'])));
+        $this->assertSame([], $this->check(definition: $definition, submitted: SubmittedAttributeValues::fromArray(values: [1 => ''])));
         $this->assertEquals(
             [new AttributeError(attributeId: 1, reason: AttributeErrorReason::NotAnOption)],
-            $this->check(definition: $definition, submitted: [1 => 'green']),
+            $this->check(definition: $definition, submitted: SubmittedAttributeValues::fromArray(values: [1 => 'green'])),
         );
     }
 
@@ -177,7 +178,7 @@ class AttributeCheckTest extends \TestBase
             definitions: [$definition],
             subject: AttributeSubject::forReservation(ownerId: 5, resourceIds: [], resourceTypeIds: [], scheduleIds: []),
             access: AccessContext::owner(),
-            submitted: [1 => 'green'],
+            submitted: SubmittedAttributeValues::fromArray(values: [1 => 'green']),
             unchanged: [1],
         );
 
@@ -190,7 +191,7 @@ class AttributeCheckTest extends \TestBase
             definitions: [$this->text(required: true)],
             subject: AttributeSubject::forUser(userId: 5),
             access: AccessContext::owner(),
-            submitted: [1 => ''],
+            submitted: SubmittedAttributeValues::fromArray(values: [1 => '']),
             unchanged: [1],
         );
 
@@ -199,16 +200,15 @@ class AttributeCheckTest extends \TestBase
 
     public function testValuesOfUnknownAttributesAreIgnored(): void
     {
-        $this->assertSame([], $this->check(definition: $this->text(), submitted: [99 => 'x']));
+        $this->assertSame([], $this->check(definition: $this->text(), submitted: SubmittedAttributeValues::fromArray(values: [99 => 'x'])));
     }
 
     /**
-     * @param array<int, string|null> $submitted
      * @return list<AttributeError>
      */
     private function check(
         AttributeDefinition $definition,
-        array $submitted,
+        SubmittedAttributeValues $submitted,
         ?AttributeSubject $subject = null,
         ?AccessContext $access = null,
     ): array {

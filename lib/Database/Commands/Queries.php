@@ -215,6 +215,9 @@ class Queries
 
     public const DELETE_ATTRIBUTE_VALUES = 'DELETE FROM `custom_attribute_values` WHERE `custom_attribute_id` = @custom_attribute_id';
 
+    public const DELETE_ENTITY_ATTRIBUTE_VALUES =
+        'DELETE FROM `custom_attribute_values` WHERE `entity_id` = @entity_id AND `attribute_category` = @attribute_category';
+
     public const DELETE_ATTRIBUTE_COLOR_RULES = 'DELETE FROM `reservation_color_rules` WHERE `custom_attribute_id` = @custom_attribute_id';
 
     public const DELETE_ACCOUNT_ACTIVATION = 'DELETE FROM `account_activation` WHERE `activation_code` = @activation_code';

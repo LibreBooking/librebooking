@@ -7,6 +7,9 @@ require_once(ROOT_DIR . 'WebServices/Requests/Account/UpdateAccountPasswordReque
 require_once(ROOT_DIR . 'WebServices/Responses/Account/AccountResponse.php');
 require_once(ROOT_DIR . 'WebServices/Validators/AccountRequestValidator.php');
 
+use LibreBooking\Domain\Attribute\AccessContext;
+use LibreBooking\Domain\Attribute\AttributeSubject;
+
 interface IAccountController
 {
     /**
@@ -82,21 +85,20 @@ class AccountController implements IAccountController
             return new AccountControllerResult(null, $errors);
         }
 
-        $attributes = $this->GetSelfServiceAttributeValues(customAttributes: $request->GetCustomAttributes());
-
         $user = $this->registration->Register(
-            $request->userName,
-            $request->emailAddress,
-            $request->firstName,
-            $request->lastName,
-            $request->password,
-            $request->GetTimezone(),
-            $request->GetLanguage(),
-            null,
-            $request->GetAdditionalFields(),
-            $attributes,
-            null,
-            $request->acceptTermsOfService
+            login: $request->userName,
+            email: $request->emailAddress,
+            firstName: $request->firstName,
+            lastName: $request->lastName,
+            password: $request->password,
+            timezone: $request->GetTimezone(),
+            language: $request->GetLanguage(),
+            homepageId: null,
+            additionalFields: $request->GetAdditionalFields(),
+            attributeValues: AttributeValueRequest::ToSubmitted(requests: $request->GetCustomAttributes()),
+            groups: null,
+            acceptTerms: $request->acceptTermsOfService,
+            attributeAccess: self::OwnerAccess()
         );
 
         return new AccountControllerResult(
@@ -114,14 +116,19 @@ class AccountController implements IAccountController
         }
 
         $user = $this->userRepository->LoadById($session->UserId);
-        $attributes = $this->GetSelfServiceAttributeValues(customAttributes: $request->GetCustomAttributes());
 
         $user->ChangeName($request->firstName, $request->lastName);
         $user->ChangeEmailAddress($request->emailAddress);
         $user->ChangeUsername($request->userName);
         $user->ChangeTimezone($request->GetTimezone());
         $user->ChangeAttributes($request->phone, $request->organization, $request->position);
-        $user->ChangeCustomAttributes($attributes);
+        $user->ChangeAttributeValues(values: $this->attributeService->ApplyEdit(
+            category: CustomAttributeCategory::USER,
+            subject: AttributeSubject::forUser(userId: (int) $session->UserId),
+            access: self::OwnerAccess(),
+            stored: $user->AttributeValues(),
+            submitted: AttributeValueRequest::ToSubmitted(requests: $request->GetCustomAttributes()),
+        ));
         $user->ChangeEmailAddress($request->emailAddress);
         $user->ChangeLanguage($request->GetLanguage());
 
@@ -131,24 +138,14 @@ class AccountController implements IAccountController
     }
 
     /**
-     * Account requests are made by the account owner, who may not set admin
-     * only attributes.
-     *
-     * @param iterable<object> $customAttributes the request's attribute values
-     * @return AttributeValue[]
+     * Account requests are made by the account owner, who may not set the
+     * values only admins may edit.
      */
-    private function GetSelfServiceAttributeValues(iterable $customAttributes): array
+    private static function OwnerAccess(): AccessContext
     {
-        $attributes = [];
-        foreach ($customAttributes as $a) {
-            $attributes[] = new AttributeValue($a->attributeId, $a->attributeValue);
-        }
-
-        return $this->attributeService->RemoveAdminOnlyValues(
-            category: CustomAttributeCategory::USER,
-            attributeValues: $attributes,
-        );
+        return AccessContext::owner();
     }
+
 
     public function UpdatePassword(UpdateAccountPasswordRequest $request, WebServiceUserSession $session)
     {

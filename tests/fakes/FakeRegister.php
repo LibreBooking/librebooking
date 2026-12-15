@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
+use LibreBooking\Domain\Attribute\AccessContext;
+
 class FakeRegistration implements IRegistration
 {
     public $_RegisterCalled = false;
@@ -31,13 +34,24 @@ class FakeRegistration implements IRegistration
     {
         $this->_RegisteredUser = new FakeUser(1);
     }
-    /**
-     * @var array|AttributeValue[]
-     */
-    public $_AttributeValues = [];
+    public ?SubmittedAttributeValues $_AttributeValues = null;
+    public ?AccessContext $_AttributeAccess = null;
 
-    public function Register($login, $email, $firstName, $lastName, $password, $timezone, $language, $homepageId, $additionalFields = [], $attributeValues = [], $groups = [], $acceptTerms = false)
-    {
+    public function Register(
+        $login,
+        $email,
+        $firstName,
+        $lastName,
+        $password,
+        $timezone,
+        $language,
+        $homepageId,
+        $additionalFields = [],
+        ?SubmittedAttributeValues $attributeValues = null,
+        $groups = [],
+        $acceptTerms = false,
+        AccessContext $attributeAccess = new AccessContext(isOwner: true, isAdmin: false),
+    ) {
         $this->_RegisterCalled = true;
         $this->_Login = $login;
         $this->_Email = $email;
@@ -48,6 +62,7 @@ class FakeRegistration implements IRegistration
         $this->_HomepageId = $homepageId;
         $this->_AdditionalFields = $additionalFields;
         $this->_AttributeValues = $attributeValues;
+        $this->_AttributeAccess = $attributeAccess;
         $this->_Groups = $groups;
         $this->_TermsAccepted = $acceptTerms;
         $this->_Language = $language;

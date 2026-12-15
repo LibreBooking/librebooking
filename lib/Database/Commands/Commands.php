@@ -2330,6 +2330,16 @@ class RegisterUserCommand extends SqlCommand
     }
 }
 
+class DeleteEntityAttributeValuesCommand extends SqlCommand
+{
+    public function __construct(int $entityId, int $category)
+    {
+        parent::__construct(Queries::DELETE_ENTITY_ATTRIBUTE_VALUES);
+        $this->AddParameter(new Parameter(name: ParameterNames::ATTRIBUTE_ENTITY_ID, value: $entityId));
+        $this->AddParameter(new Parameter(name: ParameterNames::ATTRIBUTE_CATEGORY, value: $category));
+    }
+}
+
 class RemoveAttributeValueCommand extends SqlCommand
 {
     public function __construct($attributeId, $entityId)

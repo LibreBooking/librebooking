@@ -2,11 +2,14 @@
 
 require_once(ROOT_DIR . 'lib/Common/Helpers/StopWatch.php');
 
+use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
 use LibreBooking\Domain\Attribute\AccessContext;
 use LibreBooking\Domain\Attribute\AttributeCheck;
 use LibreBooking\Domain\Attribute\AttributeDefinition;
+use LibreBooking\Domain\Attribute\AttributeEdit;
 use LibreBooking\Domain\Attribute\AttributeErrorReason;
 use LibreBooking\Domain\Attribute\AttributeSubject;
+use LibreBooking\Domain\Attribute\AttributeValues;
 
 interface IAttributeService
 {
@@ -35,21 +38,18 @@ interface IAttributeService
      * (see LibreBooking\Domain\Attribute\AttributeCheck).
      *
      * @param int $category
-     * @param array<int, string|null> $submitted values by attribute id
      * @param list<int> $unchanged ids whose submitted value is the stored one
      */
-    public function Check(int $category, AttributeSubject $subject, AccessContext $access, array $submitted, array $unchanged = []): AttributeServiceValidationResult;
+    public function Check(int $category, AttributeSubject $subject, AccessContext $access, SubmittedAttributeValues $submitted, array $unchanged = []): AttributeServiceValidationResult;
 
     /**
-     * Drops the values of admin only attributes. Use it before saving values
-     * submitted by someone who is not an administrator, such as a user editing
-     * their own profile.
+     * The values a save stores: the edit rule (see
+     * LibreBooking\Domain\Attribute\AttributeEdit) over the attributes of a
+     * category.
      *
-     * @param int|CustomAttributeCategory $category
-     * @param AttributeValue[] $attributeValues
-     * @return AttributeValue[]
+     * @param int $category
      */
-    public function RemoveAdminOnlyValues($category, $attributeValues): array;
+    public function ApplyEdit(int $category, AttributeSubject $subject, AccessContext $access, AttributeValues $stored, SubmittedAttributeValues $submitted): AttributeValues;
 
     /**
      * @param $category int|CustomAttributeCategory
@@ -203,11 +203,11 @@ class AttributeService implements IAttributeService
             category: (int) $category,
             subject: $subject,
             access: new AccessContext(isOwner: true, isAdmin: (bool) $isAdmin),
-            submitted: $submitted,
+            submitted: SubmittedAttributeValues::fromArray(values: $submitted),
         );
     }
 
-    public function Check(int $category, AttributeSubject $subject, AccessContext $access, array $submitted, array $unchanged = []): AttributeServiceValidationResult
+    public function Check(int $category, AttributeSubject $subject, AccessContext $access, SubmittedAttributeValues $submitted, array $unchanged = []): AttributeServiceValidationResult
     {
         $attributes = [];
         foreach ($this->attributeRepository->GetByCategory($category) as $attribute) {
@@ -230,27 +230,15 @@ class AttributeService implements IAttributeService
         return new AttributeServiceValidationResult(isValid: $errors === [], errors: $errors, invalidAttributes: $invalidAttributes);
     }
 
-    public function RemoveAdminOnlyValues($category, $attributeValues): array
+    public function ApplyEdit(int $category, AttributeSubject $subject, AccessContext $access, AttributeValues $stored, SubmittedAttributeValues $submitted): AttributeValues
     {
-        if (empty($attributeValues)) {
-            return [];
-        }
-
-        $adminOnlyIds = [];
-        foreach ($this->attributeRepository->GetByCategory($category) as $attribute) {
-            if ($attribute->AdminOnly()) {
-                $adminOnlyIds[] = (int)$attribute->Id();
-            }
-        }
-
-        return array_values(array_filter(
-            array: $attributeValues,
-            callback: static fn (AttributeValue $value): bool => !in_array(
-                needle: (int)$value->AttributeId,
-                haystack: $adminOnlyIds,
-                strict: true,
-            ),
-        ));
+        return AttributeEdit::apply(
+            definitions: array_map(callback: static fn (CustomAttribute $attribute): AttributeDefinition => $attribute->Definition(), array: $this->attributeRepository->GetByCategory($category)),
+            subject: $subject,
+            access: $access,
+            stored: $stored,
+            submitted: $submitted,
+        );
     }
 
     public function GetByCategory($category)

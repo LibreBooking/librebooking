@@ -1,5 +1,6 @@
 <?php
 
+use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
 use LibreBooking\Domain\Attribute\AccessContext;
 use LibreBooking\Domain\Attribute\AttributeSubject;
 
@@ -53,7 +54,7 @@ class CustomAttributeValidationRule implements IReservationValidationRule
             category: CustomAttributeCategory::RESERVATION,
             subject: $subject,
             access: new AccessContext(isOwner: true, isAdmin: $isAdminUser),
-            submitted: $submitted,
+            submitted: SubmittedAttributeValues::fromArray(values: $submitted),
             unchanged: $this->UnchangedIds(reservationSeries: $reservationSeries, submitted: $submitted),
         );
 

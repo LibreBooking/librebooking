@@ -21,6 +21,8 @@
         </select>
     {else}
         <div class="form-check">
+            {* An unticked checkbox submits nothing; the blank before it clears the value *}
+            <input type="hidden" name="{$attributeName}" value="" />
             <input type="checkbox" value="1" id="{$attributeId}" name="{$attributeName}"
                 {if $attribute->Value() == "1"}checked="checked" {/if} class="form-check-input" />
             <label class="customAttribute standard form-check-label fw-bold" for="{$attributeId}">{$attribute->Label()|escape:'html':'UTF-8':false}
