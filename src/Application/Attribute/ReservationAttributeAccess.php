@@ -9,6 +9,7 @@ use IUserRepository;
 use LibreBooking\Domain\Attribute\AccessContext;
 use LibreBooking\Domain\Attribute\AttributeSubject;
 use ReservationSeries;
+use UserGroup;
 
 /**
  * Where a reservation's attributes apply and who may edit them, for the

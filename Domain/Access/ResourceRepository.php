@@ -11,6 +11,7 @@ require_once(ROOT_DIR . 'Domain/Values/AccountStatus.php');
 
 use LibreBooking\Domain\Attribute\AttributeValue as TypedAttributeValue;
 use LibreBooking\Domain\Attribute\AttributeValues;
+use LibreBooking\Domain\Attribute\ScopeDimension;
 
 class ResourceRepository implements IResourceRepository
 {
@@ -352,8 +353,11 @@ class ResourceRepository implements IResourceRepository
         $resourceId = $resource->GetResourceId();
 
         $db = ServiceLocator::GetDatabase();
+        $db->Execute(new DeleteResourceReservationAttributeValuesCommand(resourceId: (int)$resourceId));
         $db->Execute(new DeleteResourceReservationsCommand($resourceId));
         $db->Execute(new DeleteResourceCommand($resourceId));
+        $db->Execute(new DeleteEntityAttributeValuesCommand(entityId: (int)$resourceId, category: CustomAttributeCategory::RESOURCE));
+        $db->Execute(new DeleteEntityScopeCommand(dimension: ScopeDimension::Resource->value, entityId: (int)$resourceId));
 
         $this->_cache->Remove($resource->GetId());
     }
@@ -694,7 +698,10 @@ class ResourceRepository implements IResourceRepository
 
     public function RemoveResourceType($id)
     {
-        ServiceLocator::GetDatabase()->Execute(new DeleteResourceTypeCommand($id));
+        $db = ServiceLocator::GetDatabase();
+        $db->Execute(new DeleteResourceTypeCommand($id));
+        $db->Execute(new DeleteEntityAttributeValuesCommand(entityId: (int)$id, category: CustomAttributeCategory::RESOURCE_TYPE));
+        $db->Execute(new DeleteEntityScopeCommand(dimension: ScopeDimension::ResourceType->value, entityId: (int)$id));
     }
 
     public function GetStatusReasons()

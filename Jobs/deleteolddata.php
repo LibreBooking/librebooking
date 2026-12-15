@@ -261,5 +261,10 @@ function DeleteReservationsQuery($reservationId)
     );
     ServiceLocator::GetDatabase()->Execute($deleteReservationSeries);
 
+    ServiceLocator::GetDatabase()->Execute(new DeleteEntityAttributeValuesCommand(
+        entityId: (int)$reservationId,
+        category: CustomAttributeCategory::RESERVATION
+    ));
+
     Log::Debug('Reservation with id %s deleted', $reservationId);
 }

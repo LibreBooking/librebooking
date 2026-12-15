@@ -9,7 +9,8 @@ require_once(ROOT_DIR . 'tests/fakes/namespace.php');
 use LibreBooking\Domain\Attribute\AttributeValues;
 
 /**
- * The attribute value writes of ResourceRepository::Update() and UpdateResourceType().
+ * The attribute value writes of ResourceRepository::Update() and UpdateResourceType(),
+ * and the attribute deletes of Delete() and RemoveResourceType().
  * The other ResourceRepository tests are in ResourceRepositoryTest_BROKEN.php, which does not run.
  */
 class ResourceRepositoryAttributeValuesTest extends TestBase
@@ -72,6 +73,31 @@ class ResourceRepositoryAttributeValuesTest extends TestBase
         }
 
         return $commands;
+    }
+
+    public function testDeletingAResourceDeletesItsValuesScopeEntriesAndReservationValues(): void
+    {
+        (new ResourceRepository())->Delete(new FakeBookableResource(self::ID));
+
+        // the values of the series deleted with the resource, without a sweep over every value
+        $this->assertEquals([
+            new DeleteResourceReservationAttributeValuesCommand(resourceId: self::ID),
+            new DeleteResourceReservationsCommand(self::ID),
+            new DeleteResourceCommand(self::ID),
+            new DeleteEntityAttributeValuesCommand(entityId: self::ID, category: CustomAttributeCategory::RESOURCE),
+            new DeleteEntityScopeCommand(dimension: 'resource', entityId: self::ID),
+        ], $this->db->_Commands);
+    }
+
+    public function testDeletingAResourceTypeDeletesItsValuesAndScopeEntries(): void
+    {
+        (new ResourceRepository())->RemoveResourceType(self::ID);
+
+        $this->assertEquals([
+            new DeleteResourceTypeCommand(self::ID),
+            new DeleteEntityAttributeValuesCommand(entityId: self::ID, category: CustomAttributeCategory::RESOURCE_TYPE),
+            new DeleteEntityScopeCommand(dimension: 'resource_type', entityId: self::ID),
+        ], $this->db->_Commands);
     }
 
     /**

@@ -218,6 +218,33 @@ class Queries
     public const DELETE_ENTITY_ATTRIBUTE_VALUES =
         'DELETE FROM `custom_attribute_values` WHERE `entity_id` = @entity_id AND `attribute_category` = @attribute_category';
 
+    public const DELETE_ORPHANED_RESERVATION_ATTRIBUTE_VALUES =
+        'DELETE `cav` FROM `custom_attribute_values` `cav`
+		LEFT JOIN `reservation_series` `rs` ON `rs`.`series_id` = `cav`.`entity_id`
+		WHERE `cav`.`attribute_category` = 1 AND `rs`.`series_id` IS NULL';
+
+    public const DELETE_USER_RESERVATION_ATTRIBUTE_VALUES =
+        'DELETE `cav` FROM `custom_attribute_values` `cav`
+		INNER JOIN `reservation_series` `rs` ON `rs`.`series_id` = `cav`.`entity_id`
+		WHERE `cav`.`attribute_category` = 1 AND `rs`.`owner_id` = @userid';
+
+    public const DELETE_RESOURCE_RESERVATION_ATTRIBUTE_VALUES =
+        'DELETE `cav` FROM `custom_attribute_values` `cav`
+		INNER JOIN `reservation_resources` `rr` ON `rr`.`series_id` = `cav`.`entity_id`
+		WHERE `cav`.`attribute_category` = 1 AND `rr`.`resource_id` = @resourceid';
+
+    /**
+     * Removes an entity's id from every attribute limit in a dimension, except
+     * where it is the limit's last id: an empty limit would apply everywhere.
+     */
+    public const DELETE_ENTITY_SCOPE =
+        'DELETE `s` FROM `custom_attribute_scope` `s`
+		INNER JOIN (SELECT `custom_attribute_id` FROM `custom_attribute_scope`
+			WHERE `dimension` = @scope_dimension
+			GROUP BY `custom_attribute_id` HAVING COUNT(*) > 1) `m`
+		  ON `m`.`custom_attribute_id` = `s`.`custom_attribute_id`
+		WHERE `s`.`dimension` = @scope_dimension AND `s`.`entity_id` = @entity_id';
+
     public const DELETE_ATTRIBUTE_COLOR_RULES = 'DELETE FROM `reservation_color_rules` WHERE `custom_attribute_id` = @custom_attribute_id';
 
     public const DELETE_ACCOUNT_ACTIVATION = 'DELETE FROM `account_activation` WHERE `activation_code` = @activation_code';

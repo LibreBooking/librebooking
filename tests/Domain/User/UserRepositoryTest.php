@@ -484,6 +484,45 @@ class UserRepositoryTest extends TestBase
         $this->assertTrue($this->db->ContainsCommand($command));
     }
 
+    public function testDeletingAUserDeletesItsAttributeValuesAndScopeEntries(): void
+    {
+        $userId = 8282;
+
+        (new UserRepository())->DeleteById($userId);
+
+        // The user's reservation series go with the user (foreign key cascade):
+        // their values are deleted first, without a sweep over every value.
+        $this->assertEquals([
+            new DeleteUserReservationAttributeValuesCommand(userId: $userId),
+            new DeleteUserCommand($userId),
+            new DeleteEntityAttributeValuesCommand(entityId: $userId, category: CustomAttributeCategory::USER),
+            new DeleteEntityScopeCommand(dimension: 'user', entityId: $userId),
+        ], $this->db->_Commands);
+    }
+
+    public function testDeletingUsersWithoutLoginDeletesTheirAttributeValuesAndScopeEntries(): void
+    {
+        $date = '2025-01-01 00:00:00';
+        $this->db->SetRows([[ColumnNames::USER_ID => 4], [ColumnNames::USER_ID => 7]]);
+
+        (new UserRepository())->DeleteUsersWithoutLoginSince(date: $date);
+
+        // only the selected users are deleted, each with its attribute data
+        $select = new AdHocCommand('SELECT `user_id` FROM `users` WHERE `lastlogin` IS NULL OR `lastlogin` < @startDate');
+        $select->AddParameter(new Parameter(name: ParameterNames::START_DATE, value: $date));
+        $this->assertEquals([
+            $select,
+            new DeleteUserReservationAttributeValuesCommand(userId: 4),
+            new DeleteUserCommand(4),
+            new DeleteEntityAttributeValuesCommand(entityId: 4, category: CustomAttributeCategory::USER),
+            new DeleteEntityScopeCommand(dimension: 'user', entityId: 4),
+            new DeleteUserReservationAttributeValuesCommand(userId: 7),
+            new DeleteUserCommand(7),
+            new DeleteEntityAttributeValuesCommand(entityId: 7, category: CustomAttributeCategory::USER),
+            new DeleteEntityScopeCommand(dimension: 'user', entityId: 7),
+        ], $this->db->_Commands);
+    }
+
     public function testChangesEmailPreferences()
     {
         $id = 123;
