@@ -1,8 +1,8 @@
 <div class="startNoticeAdd"
-	 data-value="{$resource->GetMinNoticeAdd()}"
-	 data-days="{$resource->GetMinNoticeAdd()->Days()}"
-	 data-hours="{$resource->GetMinNoticeAdd()->Hours()}"
-	 data-minutes="{$resource->GetMinNoticeAdd()->Minutes()}">
+     data-value="{$resource->GetMinNoticeAdd()}"
+     data-days="{$resource->GetMinNoticeAdd()->Days()}"
+     data-hours="{$resource->GetMinNoticeAdd()->Hours()}"
+     data-minutes="{$resource->GetMinNoticeAdd()->Minutes()}">
     {if $resource->HasMinNoticeAdd()}
         {translate key='ResourceMinNotice' args=$resource->GetMinNoticeAdd()}
     {else}
@@ -10,10 +10,10 @@
     {/if}
 </div>
 <div class="startNoticeUpdate"
-	 data-value="{$resource->GetMinNoticeUpdate()}"
-	 data-days="{$resource->GetMinNoticeUpdate()->Days()}"
-	 data-hours="{$resource->GetMinNoticeUpdate()->Hours()}"
-	 data-minutes="{$resource->GetMinNoticeUpdate()->Minutes()}">
+     data-value="{$resource->GetMinNoticeUpdate()}"
+     data-days="{$resource->GetMinNoticeUpdate()->Days()}"
+     data-hours="{$resource->GetMinNoticeUpdate()->Hours()}"
+     data-minutes="{$resource->GetMinNoticeUpdate()->Minutes()}">
     {if $resource->HasMinNoticeUpdate()}
         {translate key='ResourceMinNoticeUpdate' args=$resource->GetMinNoticeUpdate()}
     {else}
@@ -21,10 +21,10 @@
     {/if}
 </div>
 <div class="startNoticeDelete"
-	 data-value="{$resource->GetMinNoticeDelete()}"
-	 data-days="{$resource->GetMinNoticeDelete()->Days()}"
-	 data-hours="{$resource->GetMinNoticeDelete()->Hours()}"
-	 data-minutes="{$resource->GetMinNoticeDelete()->Minutes()}">
+     data-value="{$resource->GetMinNoticeDelete()}"
+     data-days="{$resource->GetMinNoticeDelete()->Days()}"
+     data-hours="{$resource->GetMinNoticeDelete()->Hours()}"
+     data-minutes="{$resource->GetMinNoticeDelete()->Minutes()}">
     {if $resource->HasMinNoticeDelete()}
         {translate key='ResourceMinNoticeDelete' args=$resource->GetMinNoticeDelete()}
     {else}
@@ -32,10 +32,10 @@
     {/if}
 </div>
 <div class="endNotice"
-	 data-value="{$resource->GetMaxNotice()}"
-	 data-days="{$resource->GetMaxNotice()->Days()}"
-	 data-hours="{$resource->GetMaxNotice()->Hours()}"
-	 data-minutes="{$resource->GetMaxNotice()->Minutes()}">
+     data-value="{$resource->GetMaxNotice()}"
+     data-days="{$resource->GetMaxNotice()->Days()}"
+     data-hours="{$resource->GetMaxNotice()->Hours()}"
+     data-minutes="{$resource->GetMaxNotice()->Minutes()}">
     {if $resource->HasMaxNotice()}
         {translate key='ResourceMaxNotice' args=$resource->GetMaxNotice()}
     {else}
@@ -43,7 +43,7 @@
     {/if}
 </div>
 <div class="requiresApproval"
-	 data-value="{$resource->GetRequiresApproval()}">
+     data-value="{$resource->GetRequiresApproval()}">
     {if $resource->GetRequiresApproval()}
         {translate key='ResourceRequiresApproval'}
     {else}
@@ -51,7 +51,7 @@
     {/if}
 </div>
 <div class="autoAssign"
-	 data-value="{$resource->GetAutoAssign()}">
+     data-value="{$resource->GetAutoAssign()}">
     {if $resource->GetAutoAssign()}
         {translate key='ResourcePermissionAutoGranted'}
     {else}
@@ -59,7 +59,7 @@
     {/if}
 </div>
 <div class="enableCheckin"
-	 data-value="{$resource->IsCheckInEnabled()}">
+     data-value="{$resource->IsCheckInEnabled()}">
     {if $resource->IsCheckInEnabled()}
         {translate key=RequiresCheckInNotification}
     {else}
@@ -67,14 +67,14 @@
     {/if}
 </div>
 <div class="autoRelease"
-	 data-value="{$resource->GetAutoReleaseMinutes()}">
+     data-value="{$resource->GetAutoReleaseMinutes()}">
     {if $resource->IsAutoReleased()}
         {translate key=AutoReleaseNotification args=$resource->GetAutoReleaseMinutes()}
     {/if}
 </div>
 <div class="allowConcurrent"
-	 data-allow-concurrent="{$resource->GetAllowConcurrentReservations()}"
-	 data-max-concurrent="{$resource->GetMaxConcurrentReservations()}">
+     data-allow-concurrent="{$resource->GetAllowConcurrentReservations()}"
+     data-max-concurrent="{$resource->GetMaxConcurrentReservations()}">
     {if $resource->GetAllowConcurrentReservations()}
         {translate key=ResourceConcurrentReservations args=$resource->GetMaxConcurrentReservations()}
     {else}
