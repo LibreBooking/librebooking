@@ -235,6 +235,13 @@ class LibreBookingExtension extends AbstractExtension implements GlobalsInterfac
             new TwigFunction(name: 'format_date', callable: $this->formatDate(...), options: self::RETURNS_HTML),
             new TwigFunction(name: 'formatcurrency', callable: $this->formatCurrency(...)),
 
+            // The dates are Date objects, which a template compares or formats. See datePattern() for its result
+            new TwigFunction(name: 'now', callable: Date::Now(...)),
+            new TwigFunction(name: 'date_min', callable: Date::Min(...)),
+            new TwigFunction(name: 'date_pattern', callable: $this->datePattern(...)),
+
+            new TwigFunction(name: 'current_user_id', callable: self::currentUserId(...)),
+
             new TwigFunction(name: 'js_array', callable: self::jsArray(...), options: self::RETURNS_HTML),
             new TwigFunction(name: 'linebreak', callable: self::lineBreak(...)),
             new TwigFunction(name: 'flush', callable: self::flushMarker(...), options: self::RETURNS_HTML),
@@ -1125,6 +1132,34 @@ class LibreBookingExtension extends AbstractExtension implements GlobalsInterfac
             replace: $this->resources->GetDays(self::FULL_DAY_NAMES)[$date->Weekday()],
             subject: $formatted
         );
+    }
+
+    /**
+     * Replaces {Resources::GetInstance()->GetDateFormat('key')}: a PHP date
+     * format of the translations, for a script that formats dates itself.
+     * formatDate() is for a date that the template writes.
+     *
+     * The result is text. Twig escapes it for HTML, and a script needs
+     * {{ date_pattern('schedule_daily')|escape_js }}.
+     *
+     * @param string $key the key of the date format. One that the
+     *                    translations do not have gives "?"
+     */
+    private function datePattern(string $key): string
+    {
+        return (string) $this->resources->GetDateFormat($key);
+    }
+
+    /**
+     * Replaces {ServiceLocator::GetServer()->GetUserSession()->UserId}: the
+     * id of the user who requested the page, and 0 for someone who is not
+     * logged in.
+     *
+     * A session that was created without an id has an empty string.
+     */
+    private static function currentUserId(): int|string
+    {
+        return ServiceLocator::GetServer()->GetUserSession()->UserId;
     }
 
     /**
