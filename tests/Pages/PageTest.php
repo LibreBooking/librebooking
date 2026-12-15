@@ -901,6 +901,193 @@ class PageTest extends TestBase
     }
 
     /**
+     * @param array<string, string> $templates
+     */
+    #[DataProvider('comparedTemplates')]
+    public function testComparisonDisplaysTheSmartyPage(
+        TemplateEngine $engine,
+        array $templates,
+        ?string $logged
+    ): void {
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::TEMPLATE_ENGINE, value: $engine->value);
+        $this->startComparison();
+        $page = $this->createDisplayingPage(directories: [$templates]);
+        $page->Set(var: 'greeting', value: 'hello');
+
+        $log = $this->captureAppLog(function () use ($page): void {
+            $this->assertStringStartsWith(
+                '<!DOCTYPE html><p>hello</p><div id="template-comparison"',
+                $page->Render(templateName: 'probe.tpl')
+            );
+        });
+
+        $this->assertSame(TemplateEngine::SMARTY->value, $page->EngineName());
+        $this->assertSame($logged === 'mismatch', str_contains(haystack: $log, needle: 'comparison: mismatch'));
+        $this->assertSame($logged === 'error', str_contains(haystack: $log, needle: 'comparison: error'));
+        $this->assertStringNotContainsString('hello', $log);
+    }
+
+    /**
+     * @return array<string, array{TemplateEngine, array<string, string>, string|null}>
+     */
+    public static function comparedTemplates(): array
+    {
+        $smarty = ['probe.tpl' => '<!DOCTYPE html><p>{$greeting}</p>'];
+        $templates = [
+            'equal' => [$smarty + ['probe.twig' => '<!DOCTYPE html><p>{{ greeting }}</p>'], null],
+            'different' => [$smarty + ['probe.twig' => '<!DOCTYPE html><b>{{ greeting }}</b>'], 'mismatch'],
+            'Twig fails' => [$smarty + ['probe.twig' => '{{ missing_function(greeting) }}'], 'error'],
+            'not migrated' => [$smarty, null],
+        ];
+
+        $cases = [];
+        foreach (self::engines() as $name => [$engine]) {
+            foreach ($templates as $description => [$sources, $logged]) {
+                $cases["{$description}, {$name} is configured"] = [$engine, $sources, $logged];
+            }
+        }
+
+        return $cases;
+    }
+
+    #[DataProvider('comparedFooters')]
+    public function testNameOfTheEngineIsNoMismatch(string $twigFooter, bool $mismatch): void
+    {
+        $this->useTwig();
+        $this->startComparison();
+        $page = $this->createDisplayingPage(directories: [[
+            'probe.tpl' => '<!DOCTYPE html><i>Template engine: {$TemplateEngineName}</i>',
+            'probe.twig' => '<!DOCTYPE html>' . $twigFooter,
+        ]]);
+
+        $log = $this->captureAppLog(function () use ($page): void {
+            $page->Render(templateName: 'probe.tpl');
+        });
+
+        $this->assertSame($mismatch, str_contains(haystack: $log, needle: 'comparison: mismatch'));
+        $this->assertStringNotContainsString('comparison: error', $log);
+    }
+
+    /**
+     * @return array<string, array{string, bool}>
+     */
+    public static function comparedFooters(): array
+    {
+        return [
+            'the same footer' => ['<i>Template engine: {{ TemplateEngineName }}</i>', false],
+            'another footer' => ['<i>Engine: {{ TemplateEngineName }}</i>', true],
+        ];
+    }
+
+    public function testTwigIsComparedWithTheVariablesThatThePageHasSet(): void
+    {
+        $this->startComparison();
+        $page = $this->createDisplayingPage(directories: [[
+            'probe.tpl' => '<!DOCTYPE html>{$greeting}{$changer->change()}',
+            'probe.twig' => '<!DOCTYPE html>{{ greeting }}',
+        ]]);
+        $page->Set(var: 'greeting', value: 'hello');
+        $page->Set(var: 'changer', value: new class ($page) {
+            public function __construct(private Page $page)
+            {
+            }
+
+            public function change(): string
+            {
+                $this->page->Set(var: 'greeting', value: 'changed');
+                return '';
+            }
+        });
+
+        $log = $this->captureAppLog(function () use ($page): void {
+            $this->assertStringStartsWith(
+                '<!DOCTYPE html>hello<div id="template-comparison"',
+                $page->Render(templateName: 'probe.tpl')
+            );
+        });
+
+        $this->assertStringNotContainsString('comparison: mismatch', $log);
+        $this->assertStringNotContainsString('comparison: error', $log);
+    }
+
+    public function testNothingIsComparedWithoutDebugMode(): void
+    {
+        $this->startComparison();
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::APP_DEBUG, value: false);
+        $page = $this->createDisplayingPage(directories: [[
+            'probe.tpl' => '<!DOCTYPE html>smarty',
+            'probe.twig' => '<!DOCTYPE html>twig',
+        ]]);
+
+        $log = $this->captureAppLog(function () use ($page): void {
+            $this->assertSame('<!DOCTYPE html>smarty', $page->Render(templateName: 'probe.tpl'));
+        });
+
+        $this->assertSame('', $log);
+    }
+
+    public function testMaintenancePageAndJsonAreNotCompared(): void
+    {
+        $this->useTwig();
+        $this->startComparison();
+        $page = $this->createDisplayingPage(directories: [[
+            'probe.tpl' => '<!DOCTYPE html>smarty',
+            'maintenance.twig' => '<!DOCTYPE html>maintenance',
+            'json_data.twig' => '{{ data|raw }}',
+        ]]);
+        $page->Maintenance = true;
+
+        $log = $this->captureAppLog(function () use ($page): void {
+            $this->assertSame('<!DOCTYPE html>maintenance', $page->Render(templateName: 'probe.tpl'));
+            $this->assertSame('[1]', trim($page->RenderJson(value: [1])));
+        });
+
+        $this->assertSame(TemplateEngine::TWIG->value, $page->EngineName());
+        $this->assertSame('', $log);
+    }
+
+    public function testCsvNamesSmartyDuringTheComparison(): void
+    {
+        $this->useTwig();
+        $this->startComparison();
+        $page = $this->createDisplayingPage(directories: [['probe.tpl' => 'smarty', 'probe.twig' => 'twig']]);
+
+        $this->captureAppLog(function () use ($page): void {
+            $this->assertSame(
+                TemplateEngine::SMARTY->value,
+                $page->EngineNameAtFirstCsvOutput(templateName: 'probe.tpl')
+            );
+        });
+    }
+
+    private function startComparison(): void
+    {
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::APP_DEBUG, value: true);
+        $this->fakeServer->SetQuerystring(name: QueryStringKeys::TEMPLATE_COMPARE, value: '1');
+    }
+
+    /**
+     * Returns what $display writes to the application log.
+     *
+     * @param Closure(): void $display
+     */
+    private function captureAppLog(Closure $display): string
+    {
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::LOGGING_FOLDER, value: $this->tempDir);
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::LOGGING_LEVEL, value: 'error');
+        $instance = new ReflectionProperty(class: Log::class, property: '_instance');
+        $instance->setValue(objectOrValue: null, value: null);
+        try {
+            $display();
+        } finally {
+            $instance->setValue(objectOrValue: null, value: null);
+        }
+        $file = $this->tempDir . '/app.log';
+
+        return is_file($file) ? (string) file_get_contents($file) : '';
+    }
+
+    /**
      * @return array<string, array{bool}>
      */
     public static function debugModes(): array
