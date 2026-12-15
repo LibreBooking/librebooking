@@ -349,6 +349,53 @@ class TwigRendererTest extends TestBase
         $this->assertSame('from the resources of the renderer', $renderer->fetch(templateName: 't.twig'));
     }
 
+    public function testRenderPartialRendersTheTwigTemplateWhenThereIsOne(): void
+    {
+        $renderer = $this->rendererWithTemplateDirectory(templates: [
+            'page.twig' => "[{{ render_partial('partial.tpl', {name: name}) }}]",
+            'partial.twig' => '<b>{{ name }}</b>',
+            'partial.tpl' => 'smarty',
+        ]);
+        $renderer->assign(name: 'name', value: 'Tom & Ada');
+
+        $this->assertSame('[<b>Tom &amp; Ada</b>]', $renderer->fetch(templateName: 'page.twig'));
+    }
+
+    public function testRenderPartialHasTheOutputOfSmartysIncludeWhenThereIsNoTwigTemplate(): void
+    {
+        $templates = [
+            'page.twig' => "[{{ render_partial('partial.tpl', _context|merge({label: 'Room'})) }}]",
+            'page.tpl' => '[{include file="partial.tpl" label="Room"}]',
+            'partial.tpl' => '<b>{$label}</b> {$name|escape}',
+        ];
+        $renderer = $this->rendererWithTemplateDirectory(templates: $templates);
+        $renderer->assign(name: 'name', value: 'Tom & Ada');
+        $smarty = new SmartyRenderer();
+        $smarty->addTemplateDirectory(dir: $this->createTemplateDirectory(templates: $templates));
+        $smarty->assign(name: 'name', value: 'Tom & Ada');
+
+        $html = $renderer->fetch(templateName: 'page.twig');
+
+        $this->assertSame('[<b>Room</b> Tom &amp; Ada]', $html);
+        $this->assertSame($smarty->fetch(templateName: 'page.tpl'), $html);
+    }
+
+    /**
+     * Neither those of the page nor those of a partial rendered before it.
+     */
+    public function testRenderPartialOnlyGivesTheTemplateTheVariablesPassedToIt(): void
+    {
+        $renderer = $this->rendererWithTemplateDirectory(templates: [
+            'page.twig' => "{{ render_partial('a.tpl', {first: 1}) }}{{ render_partial('a.tpl') }}"
+                . "{{ render_partial('b.tpl', {first: 1}) }}{{ render_partial('b.tpl') }}",
+            'a.tpl' => '[{$page|default:"-"}{$first|default:"-"}]',
+            'b.twig' => "[{{ page|default('-') }}{{ first|default('-') }}]",
+        ]);
+        $renderer->assign(name: 'page', value: 'schedule');
+
+        $this->assertSame('[-1][--][-1][--]', $renderer->fetch(templateName: 'page.twig'));
+    }
+
     public function testFetchLocalizedIsNotImplementedYet(): void
     {
         $this->expectException(LogicException::class);
@@ -410,6 +457,19 @@ class TwigRendererTest extends TestBase
     {
         $renderer = new TwigRenderer();
         $renderer->environment()->setLoader(loader: new ArrayLoader(templates: $templates));
+
+        return $renderer;
+    }
+
+    /**
+     * Unlike with rendererWithTemplates() Smarty finds the templates too.
+     *
+     * @param array<string, string> $templates template source by file name
+     */
+    private function rendererWithTemplateDirectory(array $templates): TwigRenderer
+    {
+        $renderer = new TwigRenderer();
+        $renderer->addTemplateDirectory(dir: $this->createTemplateDirectory(templates: $templates));
 
         return $renderer;
     }

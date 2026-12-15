@@ -200,6 +200,18 @@ class LibreBookingExtension extends AbstractExtension implements GlobalsInterfac
 
             // A control writes its own HTML
             new TwigFunction(name: 'control', callable: $this->control(...), options: self::RETURNS_HTML),
+            new TwigFunction(
+                name: 'dashboard_item',
+                callable: self::dashboardItem(...),
+                options: self::RETURNS_HTML
+            ),
+
+            // A partial escapes its own variables
+            new TwigFunction(
+                name: 'render_partial',
+                callable: $this->renderPartial(...),
+                options: self::RETURNS_HTML
+            ),
 
             // Forms and validation. See formKey() for the names of form fields
             new TwigFunction(name: 'validator', callable: $this->validator(...), options: self::RETURNS_HTML),
@@ -566,6 +578,48 @@ class LibreBookingExtension extends AbstractExtension implements GlobalsInterfac
             $control->Set(var: $name, value: $value);
         }
 
+        return self::controlOutput(control: $control);
+    }
+
+    /**
+     * Replaces {$dashboardItem->PageLoad()}: the HTML of an item of the
+     * dashboard.
+     *
+     * The presenter creates the items and gives them their renderer, which
+     * is not the renderer of this extension.
+     */
+    private static function dashboardItem(DashboardItem $item): string
+    {
+        return self::controlOutput(control: $item);
+    }
+
+    /**
+     * Replaces Smarty's {include} for a template that may not have a .twig
+     * file yet, as in
+     * {{ render_partial('wait-box.tpl', _context|merge({translateKey: 'Working'})) }}.
+     *
+     * The name is that of the .tpl file. The .twig file of the same name is
+     * rendered when there is one, and otherwise Smarty renders the .tpl
+     * file. For a template that has a .twig file Twig's own include is
+     * enough.
+     *
+     * Unlike with {include} the template only has the variables in $vars. A
+     * page passes _context to give it all of its own. A .tpl file that
+     * calls a {function} of the template that includes it cannot be
+     * rendered this way.
+     *
+     * @param array<string, mixed> $vars
+     */
+    private function renderPartial(string $name, array $vars = []): string
+    {
+        return $this->renderer->renderControlTemplate(templateName: $name, vars: $vars);
+    }
+
+    /**
+     * A control prints its HTML.
+     */
+    private static function controlOutput(Control $control): string
+    {
         ob_start();
         try {
             $control->PageLoad();
