@@ -1,0 +1,11 @@
+# Commits that only change formatting, which `git blame` skips.
+#
+# GitHub uses this file by itself. For a local clone run once:
+#
+#     git config blame.ignoreRevsFile .git-blame-ignore-revs
+#
+# Use the full hash of the commit on `main`. It is only known after the pull
+# request is merged.
+
+# style(templates): indent the templates with spaces
+40c2667405cd3a332edac5e4f966989e7157801c
