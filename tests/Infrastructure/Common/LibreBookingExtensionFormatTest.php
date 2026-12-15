@@ -31,6 +31,8 @@ class LibreBookingExtensionFormatTest extends TestBase
      */
     private const DATE = '2026-03-05 14:30:00';
 
+    private const USER_ID = 42;
+
     private const TRANSLATED_DAYS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
 
     private TwigRenderer $renderer;
@@ -555,6 +557,114 @@ class LibreBookingExtensionFormatTest extends TestBase
     public function testFlushWritesTheCommentOfTheSmartyPlugin(): void
     {
         $this->assertSame('<!-- flushing -->', $this->render(source: '{{ flush() }}'));
+    }
+
+    /**
+     * @param string $smartySource the expression of the Smarty templates
+     */
+    #[DataProvider('dateExpressions')]
+    public function testDateFunctionHasTheOutputOfTheSmartyExpression(
+        string $source,
+        string $smartySource,
+        string $expected
+    ): void {
+        Date::_SetNow(self::date());
+
+        $html = $this->render(source: $source);
+
+        $this->assertSame($expected, $html);
+        $this->assertSame($this->page->fetch(template: 'string:' . $smartySource), $html);
+    }
+
+    /**
+     * @return array<string, array{string, string, string}>
+     */
+    public static function dateExpressions(): array
+    {
+        return [
+            'now' => [
+                "{{ now().Format('Y-m-d H:i:s') }}",
+                "{Date::Now()->Format('Y-m-d H:i:s')}",
+                self::DATE,
+            ],
+            'now with hours added' => [
+                "{{ now().AddHours(1).Format('H:00') }}",
+                "{Date::Now()->AddHours(1)->Format('H:00')}",
+                '15:00',
+            ],
+            'now in another timezone' => [
+                "{{ now().ToTimezone('America/New_York').Format('H:i') }}",
+                "{Date::Now()->ToTimezone('America/New_York')->Format('H:i')}",
+                '09:30',
+            ],
+            'now as the date of formatdate' => [
+                "{{ formatdate(date: now(), key: 'general_datetime') }}",
+                "{formatdate date=Date::Now() key='general_datetime'}",
+                '03/05/26 02:30:00',
+            ],
+            'now in a comparison' => [
+                '{% if now().DateEquals(now()) %}today{% endif %}',
+                '{if Date::Now()->DateEquals(Date::Now())}today{/if}',
+                'today',
+            ],
+            'date_min' => [
+                "{% set lastDate = date_min() %}{{ lastDate.Format('Y-m-d') }}",
+                "{assign var=lastDate value=Date::Min()}{\$lastDate->Format('Y-m-d')}",
+                '0001-01-01',
+            ],
+            'date_pattern' => [
+                "{{ date_pattern('with_day_name') }}",
+                "{Resources::GetInstance()->GetDateFormat('with_day_name')}",
+                'l, m/d/Y',
+            ],
+        ];
+    }
+
+    /**
+     * A date format can have a backslash, in front of a letter that is not
+     * part of the format.
+     */
+    public function testDatePatternIsTextThatATemplateEncodesForItsPlace(): void
+    {
+        $resources = new FakeResources();
+        $resources->SetDateFormat(key: self::DAY_NAME_FORMAT_KEY, value: 'j \d\e "F" <b>');
+        $this->renderer = new TwigRenderer(resources: $resources, rootPath: self::ROOT_PATH);
+
+        $this->assertSame(
+            'j \d\e &quot;F&quot; &lt;b&gt;',
+            $this->render(source: "{{ date_pattern('with_day_name') }}")
+        );
+        $this->assertSame(
+            'j \\\\d\\\\e \"F\" <b>',
+            $this->render(source: "{{ date_pattern('with_day_name')|escape_js }}")
+        );
+    }
+
+    #[DataProvider('userIds')]
+    public function testCurrentUserIdHasTheOutputOfTheSmartyExpression(int|string $userId, string $expected): void
+    {
+        $this->fakeUser->UserId = $userId;
+
+        $html = $this->render(source: '{{ current_user_id() }}');
+
+        $this->assertSame($expected, $html);
+        $this->assertSame(
+            $this->page->fetch(template: 'string:{ServiceLocator::GetServer()->GetUserSession()->UserId}'),
+            $html
+        );
+    }
+
+    /**
+     * @return array<string, array{int|string, string}>
+     */
+    public static function userIds(): array
+    {
+        return [
+            'a number' => [self::USER_ID, '42'],
+            'a string' => ['42', '42'],
+            'someone who is not logged in' => [0, '0'],
+            'a session without an id' => ['', ''],
+        ];
     }
 
     private static function date(): Date
