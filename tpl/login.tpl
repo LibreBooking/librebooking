@@ -22,7 +22,7 @@
 
     <div class="col-md-6 col-12 mx-auto mt-5">
         <form role="form" name="login" id="login" class="form-horizontal" method="post"
-            action="{$smarty.server.SCRIPT_NAME}">
+            action="{$smarty.server.SCRIPT_NAME|escape:'html'}">
             <div class="card shadow mb-2">
                 <div class="card-body mx-3">
                     <div id="login-box" class="default-box">
@@ -81,7 +81,7 @@
                             {if $ShowRegisterLink}
                                 <div class="float-end register">
                                     <span class="fw-bold">{translate key="FirstTimeUser?"}
-                                        <a class="link-primary" href="{$RegisterUrl}"
+                                        <a class="link-primary" href="{$RegisterUrl|escape:'html':'UTF-8':false}"
                                             {if isset($RegisterUrlNew)}{$RegisterUrlNew}{/if}
                                             title="{translate key=Register}">{translate key=Register}</a>
                                     </span>
@@ -91,29 +91,29 @@
 
                         <section class="d-flex justify-content-center flex-wrap gap-2 my-3 social-login">
                             {if $AllowGoogleLogin}
-                                <a type="button" href="{$GoogleUrl}" class="btn btn-outline-primary"><i
+                                <a type="button" href="{$GoogleUrl|escape:'html'}" class="btn btn-outline-primary"><i
                                         class="bi bi-google me-1"></i>{translate key='SignInWith'}<span class="fw-medium">
                                         Google</span></a>
                             {/if}
                             {if $AllowMicrosoftLogin}
-                                <a type="button" href="{$MicrosoftUrl}" class="btn btn-outline-primary"><i
+                                <a type="button" href="{$MicrosoftUrl|escape:'html'}" class="btn btn-outline-primary"><i
                                         class="bi bi-microsoft me-1"></i>{translate key='SignInWith'}<span
                                         class="fw-medium"> Microsoft</span></a>
                             {/if}
                             {if $AllowFacebookLogin}
-                                <a type="button" href="{$FacebookUrl}" class="btn btn-outline-primary"><i
+                                <a type="button" href="{$FacebookUrl|escape:'html'}" class="btn btn-outline-primary"><i
                                         class="bi bi-facebook me-1"></i>{translate key='SignInWith'}<span class="fw-medium">
                                         Facebook</span></a>
                             {/if}
                             {if $AllowKeycloakLogin}
-                                <a type="button" href="{$KeycloakUrl}"
+                                <a type="button" href="{$KeycloakUrl|escape:'html'}"
                                     class="btn btn-outline-primary">{translate key='SignInWith'}<span class="fw-medium">
                                         Keycloak</span></a>
                             {/if}
                             {if $AllowOauth2Login}
-                                <a type="button" href="{$Oauth2Url}"
+                                <a type="button" href="{$Oauth2Url|escape:'html'}"
                                     class="btn btn-outline-primary">{translate key='SignInWith'}<span class="fw-medium">
-                                        {$Oauth2Name}</span></a>
+                                        {$Oauth2Name|escape:'html':'UTF-8':false}</span></a>
                             {/if}
                         </section>
                         {if $facebookError}
@@ -125,7 +125,7 @@
                 <div id="login-footer" class="card-footer d-flex align-items-start justify-content-between">
                     {if $ShowForgotPasswordPrompt}
                         <div id="forgot-password">
-                            <a href="{$ForgotPasswordUrl}" {if isset($ForgotPasswordUrlNew)}{$ForgotPasswordUrlNew}{/if}
+                            <a href="{$ForgotPasswordUrl|escape:'html':'UTF-8':false}" {if isset($ForgotPasswordUrlNew)}{$ForgotPasswordUrlNew}{/if}
                                 class="link-primary"><span><i class="bi bi-question-circle-fill"></i></span>
                                 {translate key='ForgotMyPassword'}</a>
                         </div>
