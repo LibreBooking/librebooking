@@ -1,0 +1,20 @@
+{{ include('globalheader.twig') }}
+
+{% if IsMissingInformation %}
+    <div class="error">This invitation is incorrect or does not exist</div>
+{% endif %}
+
+{% if InvitationAccepted or InvitationDeclined %}
+    <div class="success">Thanks, we've recorded your response
+    {% if IsGuest or AllowRegistration %}
+    <div><a href="{{ constant('Pages::REGISTRATION') }}">{{ translate('CreateAnAccount') }}</a></div>
+    {% endif %}
+</div>
+{% endif %}
+
+{% if CapacityReached %}
+{# escape_once: the message has the name of a resource, which is usually stored escaped #}
+<div class="error">{{ CapacityErrorMessage|escape_once }}</div>
+{% endif %}
+{{ include('javascript-includes.twig') }}
+{{ include('globalfooter.twig') }}
