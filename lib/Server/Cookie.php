@@ -5,6 +5,9 @@ require_once(ROOT_DIR . 'lib/Common/Helpers/String.php');
 
 class Cookie
 {
+    /** The path of a cookie that is sent to every page of the host. */
+    private const ROOT_PATH = '/';
+
     public $Name;
     public $Value;
     public $Expiration;
@@ -31,7 +34,9 @@ class Cookie
         $this->Name = $name;
         $this->Value = $value;
         $this->Expiration = $expiration;    // date(DATE_COOKIE, $expiration);
-        $this->Path = $path;
+        // Without a path a browser limits the cookie to the directory of the
+        // page that sets it, such as /ajax
+        $this->Path = $path === '' ? self::ROOT_PATH : $path;
         $this->Secure = $secure;
         $this->HttpOnly = $httpOnly;
         $this->SameSite = $sameSite;
