@@ -348,6 +348,180 @@ class LibreBookingExtensionFormTest extends TestBase
     }
 
     /**
+     * @param array<string, mixed> $context
+     */
+    #[DataProvider('optionLists')]
+    public function testHtmlOptionsHasTheHtmlOfSmarty(
+        string $source,
+        string $smartySource,
+        array $context,
+        string $expected
+    ): void {
+        $this->assertSame($expected, $this->render(source: $source, context: $context));
+        $this->assertSame($expected, $this->smartyTemplateOutput(source: $smartySource, context: $context));
+    }
+
+    /**
+     * @return array<string, array{string, string, array<string, mixed>, string}>
+     */
+    public static function optionLists(): array
+    {
+        $choices = ['' => 'All', 'yes' => 'Yes', 'no' => 'No'];
+        $values = ['UTC', 'Europe/Paris'];
+        $output = ['Universal', 'Paris'];
+
+        $optionsAndSelected = '{{ html_options(options: options, selected: selected) }}';
+        $smartyOptionsAndSelected = '{html_options options=$options selected=$selected}';
+        $valuesAndSelected = '{{ html_options(values: values, output: output, selected: selected) }}';
+        $smartyValuesAndSelected = '{html_options values=$values output=$output selected=$selected}';
+
+        return [
+            'options with a selected value' => [
+                $optionsAndSelected,
+                $smartyOptionsAndSelected,
+                ['options' => $choices, 'selected' => 'no'],
+                "<option value=\"\">All</option>\n"
+                . "<option value=\"yes\">Yes</option>\n"
+                . "<option value=\"no\" selected=\"selected\">No</option>\n",
+            ],
+            'options without selected select nothing' => [
+                '{{ html_options(options: options) }}',
+                '{html_options options=$options}',
+                ['options' => $choices],
+                "<option value=\"\">All</option>\n"
+                . "<option value=\"yes\">Yes</option>\n"
+                . "<option value=\"no\">No</option>\n",
+            ],
+            'a selected null selects the option with an empty value' => [
+                $optionsAndSelected,
+                $smartyOptionsAndSelected,
+                ['options' => $choices, 'selected' => null],
+                "<option value=\"\" selected=\"selected\">All</option>\n"
+                . "<option value=\"yes\">Yes</option>\n"
+                . "<option value=\"no\">No</option>\n",
+            ],
+            'a selected value that no option has' => [
+                $optionsAndSelected,
+                $smartyOptionsAndSelected,
+                ['options' => $choices, 'selected' => 'maybe'],
+                "<option value=\"\">All</option>\n"
+                . "<option value=\"yes\">Yes</option>\n"
+                . "<option value=\"no\">No</option>\n",
+            ],
+            'numbers as values, selected as a number' => [
+                $optionsAndSelected,
+                $smartyOptionsAndSelected,
+                ['options' => [0 => 'None', 15 => 'Fifteen'], 'selected' => 15],
+                "<option value=\"0\">None</option>\n<option value=\"15\" selected=\"selected\">Fifteen</option>\n",
+            ],
+            'numbers as values, selected as a string' => [
+                $optionsAndSelected,
+                $smartyOptionsAndSelected,
+                ['options' => [0 => 'None', 15 => 'Fifteen'], 'selected' => '0'],
+                "<option value=\"0\" selected=\"selected\">None</option>\n<option value=\"15\">Fifteen</option>\n",
+            ],
+            'an empty selected value does not select the value 0' => [
+                $optionsAndSelected,
+                $smartyOptionsAndSelected,
+                ['options' => [0 => 'None', 15 => 'Fifteen'], 'selected' => ''],
+                "<option value=\"0\">None</option>\n<option value=\"15\">Fifteen</option>\n",
+            ],
+            'a list of selected values' => [
+                $optionsAndSelected,
+                $smartyOptionsAndSelected,
+                ['options' => $choices, 'selected' => ['yes', 'no']],
+                "<option value=\"\">All</option>\n"
+                . "<option value=\"yes\" selected=\"selected\">Yes</option>\n"
+                . "<option value=\"no\" selected=\"selected\">No</option>\n",
+            ],
+            'values and output with a selected value' => [
+                $valuesAndSelected,
+                $smartyValuesAndSelected,
+                ['values' => $values, 'output' => $output, 'selected' => 'Europe/Paris'],
+                "<option value=\"UTC\">Universal</option>\n"
+                . "<option value=\"Europe/Paris\" selected=\"selected\">Paris</option>\n",
+            ],
+            'values and output without selected' => [
+                '{{ html_options(values: values, output: output) }}',
+                '{html_options values=$values output=$output}',
+                ['values' => $values, 'output' => $output],
+                "<option value=\"UTC\">Universal</option>\n<option value=\"Europe/Paris\">Paris</option>\n",
+            ],
+            'values and output with other keys are matched by position' => [
+                '{{ html_options(values: values, output: output) }}',
+                '{html_options values=$values output=$output}',
+                ['values' => ['a' => 'UTC', 'b' => 'Europe/Paris'], 'output' => [5 => 'Universal', 9 => 'Paris']],
+                "<option value=\"UTC\">Universal</option>\n<option value=\"Europe/Paris\">Paris</option>\n",
+            ],
+            'a value without output has no text' => [
+                '{{ html_options(values: values, output: output) }}',
+                '{html_options values=$values output=$output}',
+                ['values' => $values, 'output' => ['Universal']],
+                "<option value=\"UTC\">Universal</option>\n<option value=\"Europe/Paris\"></option>\n",
+            ],
+            'options are used when values are given too' => [
+                '{{ html_options(values: values, output: output, options: options) }}',
+                '{html_options values=$values output=$output options=$options}',
+                ['values' => $values, 'output' => $output, 'options' => ['yes' => 'Yes']],
+                "<option value=\"yes\">Yes</option>\n",
+            ],
+            'values and texts that need escaping, and entities they already have' => [
+                $optionsAndSelected,
+                $smartyOptionsAndSelected,
+                [
+                    'options' => ['a&b"c' => 'Tom & Jerry <b>', "it's" => "It's &amp; \"that\""],
+                    'selected' => 'a&b"c',
+                ],
+                "<option value=\"a&amp;b&quot;c\" selected=\"selected\">Tom &amp; Jerry &lt;b&gt;</option>\n"
+                . "<option value=\"it's\">It's &amp; &quot;that&quot;</option>\n",
+            ],
+            'an empty list' => [
+                $optionsAndSelected,
+                $smartyOptionsAndSelected,
+                ['options' => [], 'selected' => 'yes'],
+                '',
+            ],
+            'no list' => [
+                '{{ html_options(selected: selected) }}',
+                '{html_options selected=$selected}',
+                ['selected' => 'yes'],
+                '',
+            ],
+        ];
+    }
+
+    #[DataProvider('unknownHtmlOptionsArguments')]
+    public function testHtmlOptionsWithAnotherArgumentIsAnError(string $source, string $name): void
+    {
+        try {
+            $this->render(source: $source, context: ['options' => ['yes' => 'Yes']]);
+            $this->fail('The template was rendered.');
+        } catch (RuntimeError $error) {
+            $cause = $error->getPrevious();
+
+            $this->assertInstanceOf(InvalidArgumentException::class, $cause);
+            $this->assertSame(
+                sprintf('html_options does not have the argument "%s".', $name),
+                $cause->getMessage()
+            );
+        }
+    }
+
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function unknownHtmlOptionsArguments(): array
+    {
+        return [
+            'the name of the select element, which Smarty has' => [
+                "{{ html_options(options: options, name: 'approval') }}",
+                'name',
+            ],
+            'an argument without a name' => ['{{ html_options(options) }}', '0'],
+        ];
+    }
+
+    /**
      * @param array<string, string> $smartyParams
      */
     #[DataProvider('validationGroupClasses')]
@@ -805,6 +979,18 @@ class LibreBookingExtensionFormTest extends TestBase
             params: $params,
             template: $this->page->createTemplate('string:')
         );
+    }
+
+    /**
+     * @param array<string, mixed> $context
+     */
+    private function smartyTemplateOutput(string $source, array $context): string
+    {
+        foreach ($context as $name => $value) {
+            $this->page->assign(tpl_var: $name, value: $value);
+        }
+
+        return $this->page->fetch(template: 'string:' . $source);
     }
 
     /**
