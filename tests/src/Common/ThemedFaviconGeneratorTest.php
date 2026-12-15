@@ -15,16 +15,16 @@ class ThemedFaviconGeneratorTest extends TestCase
           --reserved: #4995e2;
         }
 
-        [data-bs-theme='teal'] {
+        [data-lb-theme='teal'] {
           --primary: #2b6b6b;
           --text-color-btn: #ffffff;
         }
 
-        [data-bs-theme='dark_red'] {
+        [data-lb-theme='dark_red'] {
           --primary: #6b2d3a;
         }
 
-        [data-bs-theme='orange'] {
+        [data-lb-theme='orange'] {
           --primary: #B05E2A;
         }
         CSS;

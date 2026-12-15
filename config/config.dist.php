@@ -113,6 +113,10 @@ return [
         # Options: inter, montserrat, nunito, merriweather, atkinson-hyperlegible, none
         'css.font' => 'inter',
 
+        # Default light or dark color mode. Users can override it per browser
+        # Options: auto (follow browser/OS setting), light, dark
+        'css.color.mode' => 'auto',
+
         # Display format when showing user names
         'name.format' => '{first} {last}',
 
