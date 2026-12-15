@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace LibreBooking\Tests\Golden;
+namespace LibreBooking\Common\Templating;
 
 use RuntimeException;
 

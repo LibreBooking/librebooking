@@ -2,8 +2,9 @@
 
 declare(strict_types=1);
 
-namespace LibreBooking\Tests\Golden;
+namespace LibreBooking\Tests\Common\Templating;
 
+use LibreBooking\Common\Templating\HtmlNormalizer;
 use PHPUnit\Framework\TestCase;
 
 class HtmlNormalizerTest extends TestCase
