@@ -10,9 +10,8 @@ require_once(ROOT_DIR . 'lib/Common/Converters/namespace.php');
 require_once(ROOT_DIR . 'lib/Common/Helpers/namespace.php');
 require_once(ROOT_DIR . 'lib/Common/SmartyControls/namespace.php');
 
-use League\Uri\QueryString;
-use League\Uri\Uri;
 use LibreBooking\Common\Text\LinkifyText;
+use LibreBooking\Common\Url\QueryStringReplacer;
 use Smarty\Smarty;
 use Smarty\Template;
 
@@ -760,45 +759,13 @@ class SmartyPage extends Smarty
         $pageSize = $params['size'];
         $text = isset($params['text']) ? $params['text'] : $page;
 
-        $newUrl = $this->ReplaceQueryString($url, QueryStringKeys::PAGE, $page);
-        $newUrl = $this->ReplaceQueryString($newUrl, QueryStringKeys::PAGE_SIZE, $pageSize);
+        $newUrl = QueryStringReplacer::replace(url: $url, key: QueryStringKeys::PAGE, value: $page);
+        $newUrl = QueryStringReplacer::replace(url: $newUrl, key: QueryStringKeys::PAGE_SIZE, value: $pageSize);
 
         $href = htmlspecialchars($newUrl, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
         $class = isset($params['class']) ? $params['class'] : 'page-link';
 
         return sprintf('<a class="%s" href="%s" data-page="%s" data-page-size="%s">%s</a>', $class, $href, $page, $pageSize, $text);
-    }
-
-    /**
-     * Sets $key to $value in the query string of a raw (not HTML-escaped) URL.
-     * The query is parsed and rebuilt form-style (spaces as "+"), matching
-     * Server::GetUrl(). The result is a raw URL and must be escaped before
-     * being placed in HTML.
-     */
-    public function ReplaceQueryString(string $url, string $key, string|int $value): string
-    {
-        $uri = Uri::new($url);
-        $pairs = [];
-        $replaced = false;
-        foreach (QueryString::parse($uri->getQuery(), '&', PHP_QUERY_RFC1738) as [$name, $pairValue]) {
-            if ($name === '' && $pairValue === null) {
-                // Skip empty segments such as a bare "?" or "&&".
-                continue;
-            }
-
-            if ($name !== $key) {
-                $pairs[] = [$name, $pairValue];
-            } elseif (!$replaced) {
-                $pairs[] = [$key, (string) $value];
-                $replaced = true;
-            }
-        }
-
-        if (!$replaced) {
-            $pairs[] = [$key, (string) $value];
-        }
-
-        return $uri->withQuery(QueryString::build($pairs, '&', PHP_QUERY_RFC1738))->toString();
     }
 
     public function CreateJavascriptArray(array $params, Template $template): string
