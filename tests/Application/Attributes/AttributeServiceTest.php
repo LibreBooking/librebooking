@@ -5,6 +5,8 @@ declare(strict_types=1);
 require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
 
 use LibreBooking\Domain\Attribute\AccessContext;
+use LibreBooking\Domain\Attribute\AttributeAccess;
+use LibreBooking\Domain\Attribute\AttributeAccessLevel;
 use LibreBooking\Domain\Attribute\AttributeCategory;
 use LibreBooking\Domain\Attribute\AttributeDefinition;
 use LibreBooking\Domain\Attribute\AttributeScope;
@@ -573,6 +575,88 @@ class AttributeServiceTest extends TestBase
         $this->assertCount(2, $attributes);
         $this->assertSame('secret', $attributes[0]->Value());
         $this->assertSame('open', $attributes[1]->Value());
+    }
+
+    public function testAResourceAdminSeesAdminAttributesOfItsResource(): void
+    {
+        $this->attributeRepository->_CustomAttributes = [$this->AdminLevelReservationAttribute()];
+        $this->resourceService->_AllResources = [new TestResourceDto(id: 1), new TestResourceDto(id: 2)];
+        $this->ResourceAdminOf(resourceIds: [1]);
+
+        $attributes = $this->attributeService->GetReservationAttributes(
+            userSession: $this->fakeUser,
+            reservationView: new ReservationView(),
+            requestedUserId: 0,
+            requestedResourceIds: [1]
+        );
+
+        $this->assertCount(1, $attributes);
+        $this->assertSame(1, $attributes[0]->Id());
+    }
+
+    public function testAResourceAdminOfAnotherResourceDoesNotSeeThem(): void
+    {
+        $this->attributeRepository->_CustomAttributes = [$this->AdminLevelReservationAttribute()];
+        $this->resourceService->_AllResources = [new TestResourceDto(id: 1), new TestResourceDto(id: 2)];
+        $this->ResourceAdminOf(resourceIds: [2]);
+
+        $this->assertCount(0, $this->attributeService->GetReservationAttributes(
+            userSession: $this->fakeUser,
+            reservationView: new ReservationView(),
+            requestedUserId: 0,
+            requestedResourceIds: [1]
+        ));
+    }
+
+    public function testAScheduleAdminOfTheResourcesScheduleSeesThem(): void
+    {
+        $scheduleAdminGroupId = 7;
+        $user = new User();
+        $user->WithGroups(groups: [new UserGroup(groupId: $scheduleAdminGroupId, groupName: 'schedule admins', roleLevel: RoleLevel::SCHEDULE_ADMIN)]);
+        $userRepository = $this->createMock(IUserRepository::class);
+        $userRepository->method('LoadById')->willReturn($user);
+        $this->attributeService->SetAuthorizationService(authorizationService: new AuthorizationService(userRepository: $userRepository));
+        $this->fakeUser->IsResourceAdmin = false;
+        $this->fakeUser->IsScheduleAdmin = true;
+
+        $this->attributeRepository->_CustomAttributes = [$this->AdminLevelReservationAttribute()];
+        $this->resourceService->_AllResources = [new TestResourceDto(id: 1, scheduleAdminGroupId: $scheduleAdminGroupId)];
+
+        $this->assertCount(1, $this->attributeService->GetReservationAttributes(
+            userSession: $this->fakeUser,
+            reservationView: new ReservationView(),
+            requestedUserId: 0,
+            requestedResourceIds: [1]
+        ));
+    }
+
+    private function AdminLevelReservationAttribute(): CustomAttribute
+    {
+        return CustomAttribute::FromDefinition(
+            definition: new AttributeDefinition(
+                id: 1,
+                label: 'adminOnly',
+                type: AttributeType::SingleLineText,
+                category: AttributeCategory::Reservation,
+                access: new AttributeAccess(viewLevel: AttributeAccessLevel::Admin, editLevel: AttributeAccessLevel::Admin)
+            )
+        );
+    }
+
+    /**
+     * The current user is not an admin for any user, and edits only these resources.
+     *
+     * @param int[] $resourceIds
+     */
+    private function ResourceAdminOf(array $resourceIds): void
+    {
+        $authorizationService = $this->createMock(IAuthorizationService::class);
+        $authorizationService->method('CanReserveFor')->willReturn(true);
+        $authorizationService->method('IsAdminFor')->willReturn(false);
+        $authorizationService->method('CanEditForResource')->willReturnCallback(
+            static fn (UserSession $userSession, IResource $resource): bool => in_array(needle: $resource->GetId(), haystack: $resourceIds)
+        );
+        $this->attributeService->SetAuthorizationService(authorizationService: $authorizationService);
     }
 
     private function StoredReservationOfTheCurrentUser(): void

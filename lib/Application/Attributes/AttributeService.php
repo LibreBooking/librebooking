@@ -285,12 +285,14 @@ class AttributeService implements IAttributeService
         $customAttributes = $this->GetByCategory(CustomAttributeCategory::RESERVATION);
         $subject = null;
         $access = [];
-        $accessFor = function (int $userId) use ($userSession, &$access): AccessContext {
-            // The authorization service can be a plugin, whose parameter names
-            // are its own: this call stays positional.
+        $resourceAdmin = null;
+        $accessFor = function (int $userId) use ($userSession, $requestedResourceIds, &$access, &$resourceAdmin): AccessContext {
+            $resourceAdmin ??= $this->IsAdminForOneOf(userSession: $userSession, requestedResourceIds: $requestedResourceIds);
             return $access[$userId] ??= new AccessContext(
                 isOwner: $this->CanReserveFor(userSession: $userSession, requestedUserId: $userId),
-                isAdmin: $this->GetAuthorizationService()->IsAdminFor($userSession, $userId)
+                // The authorization service can be a plugin, whose parameter
+                // names are its own: this call stays positional.
+                isAdmin: $resourceAdmin || $this->GetAuthorizationService()->IsAdminFor($userSession, $userId)
             );
         };
 
@@ -320,6 +322,23 @@ class AttributeService implements IAttributeService
     private function CanReserveFor(UserSession $userSession, $requestedUserId)
     {
         return $userSession->UserId == $requestedUserId || $this->GetAuthorizationService()->CanReserveFor($userSession, $requestedUserId);
+    }
+
+    /**
+     * Whether the user administers one of the requested resources they may book.
+     *
+     * @param int[] $requestedResourceIds
+     */
+    private function IsAdminForOneOf(UserSession $userSession, array $requestedResourceIds): bool
+    {
+        $allowed = $this->GetAllowedResources($userSession);
+        foreach ($requestedResourceIds as $id) {
+            if (isset($allowed[$id]) && $this->GetAuthorizationService()->CanEditForResource($userSession, $allowed[$id])) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
