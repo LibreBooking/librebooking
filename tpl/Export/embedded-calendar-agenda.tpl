@@ -9,14 +9,14 @@
         {assign var=color value=$r->GetColor()}
         {if !$r->StartDate()->DateEquals($LastDate)}
             <div class="booked-agenda-date">
-                <a href="{$ScheduleUrl}{format_date date=$r->StartDate() timezone=$Timezone key=url}"
+                <a href="{$ScheduleUrl|escape:'html'}{format_date date=$r->StartDate() timezone=$Timezone key=url}"
                    title="{translate key=ViewCalendar}">{format_date date=$r->StartDate() timezone=$Timezone}</a>
             </div>
         {/if}
         <a class="booked-calendar-event"
-           href="{$ReservationUrl}{$r->ReferenceNumber()}"
+           href="{$ReservationUrl|escape:'html'}{$r->ReferenceNumber()|escape:'html'}"
            title="{translate key=ViewReservation}"
-            {if !empty($color)}style="background-color:{$r->GetColor()} !important;color:{$r->GetTextColor()} !important;border-color:{$r->GetBorderColor()} !important"}{/if}>
+            {if !empty($color)}style="background-color:{$color|escape:'html'} !important;color:{$r->GetTextColor()} !important;border-color:{$r->GetBorderColor()} !important"{/if}>
             {$TitleFormatter->Format($r, $r->StartDate())}
             {*{format_date date=$r->StartDate() key=period_time timezone=$Timezone}*}
             {*- {format_date date=$r->EndDate() key=period_time timezone=$Timezone}*}
