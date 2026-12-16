@@ -3,7 +3,7 @@
     {assign var=weekStart value=$Range->GetBegin()}
     <div class="booked-weekday-names">
         {for $day=0 to 6}
-            <div class="booked-weekday-name"style="width:{$Width}">
+            <div class="booked-weekday-name" style="width:{$Width}">
                 {if $day== 0}{translate key=DaySundayAbbr}{/if}
                 {if $day== 1}{translate key=DayMondayAbbr}{/if}
                 {if $day== 2}{translate key=DayTuesdayAbbr}{/if}
@@ -18,17 +18,16 @@
         {foreach from=$Range->Dates() item=date}
             <div class="booked-week-date" style="width:{$Width}">
                 <div class="booked-week-date-title {if $date->DateEquals(Date::Now())}booked-today{/if}">
-                    <a href="{$ScheduleUrl}{format_date date=$date timezone=$Timezone key=url}"
+                    <a href="{$ScheduleUrl|escape:'html'}{format_date date=$date timezone=$Timezone key=url}"
                        title="{translate key=ViewCalendar}">{format_date date=$date timezone=$Timezone format=d}</a>
                 </div>
                 {foreach from=$Reservations->OnDate($date)->Reservations() item=r}
                 {assign var=color value=$r->GetColor()}
                     <div class="booked-day-events">
                         <a class="booked-calendar-event"
-                            href="{$ReservationUrl}{$r->ReferenceNumber()}"
+                            href="{$ReservationUrl|escape:'html'}{$r->ReferenceNumber()|escape:'html'}"
                             title="{translate key=ViewReservation}"
-                            {if !empty($color)}style="background-color:{$r->GetColor()} !important;color:{$r->GetTextColor()} !important;border-color:{$r->GetBorderColor()} !important"
-                            }{/if}>
+                            {if !empty($color)}style="background-color:{$color|escape:'html'} !important;color:{$r->GetTextColor()} !important;border-color:{$r->GetBorderColor()} !important"{/if}>
                             {$TitleFormatter->Format($r, $date)}
                         </a>
                     </div>
