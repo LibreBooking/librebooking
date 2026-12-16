@@ -4,7 +4,7 @@
     <div class="card shadow mb-2">
         <div class="card-body">
             <form role="form" name="searchForm" id="searchForm" method="post" class="row gy-2"
-                action="{$smarty.server.SCRIPT_NAME}?action=search">
+                action="{$smarty.server.SCRIPT_NAME|escape:'html'}?action=search">
                 <h1 class="text-center border-bottom mb-2">{translate key="SearchReservations"}</h1>
                 <div class="form-group col-sm-4">
                     <label for="userFilter" class="fw-bold">{translate key=User}</label>
@@ -21,7 +21,7 @@
                     <select id="resources" class="form-select form-select-sm" multiple="multiple"
                         {formname key=RESOURCE_ID multi=true}>
                         {foreach from=$Resources item=resource}
-                            <option value="{$resource->GetId()}">{$resource->GetName()}</option>
+                            <option value="{$resource->GetId()}">{$resource->GetName()|escape:'html':'UTF-8':false}</option>
                         {/foreach}
                     </select>
                 </div>
@@ -31,7 +31,7 @@
                     <select id="schedules" class="form-select" multiple="multiple"
                         {formname key=SCHEDULE_ID multi=true}>
                         {foreach from=$Schedules item=schedule}
-                            <option value="{$schedule->GetId()}">{$schedule->GetName()}</option>
+                            <option value="{$schedule->GetId()}">{$schedule->GetName()|escape:'html':'UTF-8':false}</option>
                         {/foreach}
                     </select>
                 </div>
@@ -132,7 +132,6 @@
 
             var search = new ReservationSearch(opts);
             search.init();
-
 
             $('#resources').select2({
                 placeholder: '{translate key=Resources}'

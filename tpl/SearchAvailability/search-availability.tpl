@@ -5,7 +5,7 @@
         <div class="card-body">
             <h1 class="text-center border-bottom mb-2">{translate key="FindATime"}</h1>
             <form role="form" name="searchForm" id="searchForm" method="post"
-                action="{$smarty.server.SCRIPT_NAME}?action=search">
+                action="{$smarty.server.SCRIPT_NAME|escape:'html'}?action=search">
                 <div class="row gy-2 mb-2">
                     <div class="form-group col-12 col-sm-2 d-flex align-items-center">
                         <div class="form-check">
