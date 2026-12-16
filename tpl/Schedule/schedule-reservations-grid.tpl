@@ -1,4 +1,3 @@
-<!-- schedule-reservations-grid.tpl -->
 {function name=displaySlot}
     {call name=$DisplaySlotFactory->GetFunction($Slot, $AccessAllowed) Slot=$Slot Href=$Href SlotRef=$SlotRef ResourceId=$ResourceId}
 {/function}
@@ -24,7 +23,7 @@
                 {/if}
                 <td class="resdate">{formatdate date=$date key="schedule_daily"}</td>
                 {foreach from=$periods.$ts item=period}
-                    <td class="reslabel text-center" colspan="{$period->Span()}">{$period->Label($date)}</td>
+                    <td class="reslabel text-center" colspan="{$period->Span()}">{$period->Label($date)|escape:'html':'UTF-8':false}</td>
                 {/foreach}
             </tr>
         </thead>
@@ -34,19 +33,19 @@
                 {assign var=href value="{$CreateReservationPage}?rid={$resource->Id}&sid={$ScheduleId}&rd={formatdate date=$date key=url}"}
                 <tr class="slots" data-resourceid="{$resource->GetId()}">
                     <td class="resourcename"
-                        {if $resource->HasColor()}style="background-color:{$resource->GetColor()} !important" {/if}>
+                        {if $resource->HasColor()}style="background-color:{$resource->GetColor()|escape:'html'} !important" {/if}>
                         {if ($resource->CanBook || $GuestViewBookable) && $DailyLayout->IsDateReservable($date)}
                             <span resourceId="{$resourceId}"
                                 class="d-sm-inline-block d-md-none resourceNameSelector bi bi-info-circle-fill"
                                 data-show-event="click"
-                                {if $resource->HasColor()}style="color:{$resource->GetTextColor()} !important" {/if}></span>
-                            <a href="{$href}" resourceId="{$resource->Id}" class="resourceNameSelector"
-                                {if $resource->HasColor()}style="color:{$resource->GetTextColor()} !important"
-                                {/if}>{$resource->Name}</a>
+                                {if $resource->HasColor()}style="color:{$resource->GetTextColor()|escape:'html'} !important" {/if}></span>
+                            <a href="{$href|escape:'html'}" resourceId="{$resource->Id}" class="resourceNameSelector"
+                                {if $resource->HasColor()}style="color:{$resource->GetTextColor()|escape:'html'} !important"
+                                {/if}>{$resource->Name|escape:'html':'UTF-8':false}</a>
                         {else}
-                            <span resourceId="{$resource->Id}" resourceId="{$resource->Id}" class="resourceNameSelector"
-                                {if $resource->HasColor()}style="color:{$resource->GetTextColor()} !important"
-                                {/if}>{$resource->Name}</span>
+                            <span resourceId="{$resource->Id}" class="resourceNameSelector"
+                                {if $resource->HasColor()}style="color:{$resource->GetTextColor()|escape:'html'} !important"
+                                {/if}>{$resource->Name|escape:'html':'UTF-8':false}</span>
                         {/if}
                     </td>
                     {foreach from=$slots.$ts item=Slot}
