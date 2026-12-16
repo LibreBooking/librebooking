@@ -215,8 +215,8 @@
                                                             {if $TermsAccepted}checked="checked" {/if} />
                                                         <label class="form-check-label"
                                                             for="termsAndConditionsAcknowledgement">{translate key=IAccept}</label>
-                                                        <a href="{$Terms->DisplayUrl()}" class="link-primary"
-                                                            target="_blank">{translate key=TheTermsOfService}</a>
+                                                        <a href="{$Terms->DisplayUrl()|escape:'html':'UTF-8':false}" class="link-primary"
+                                                            target="_blank" rel="noopener noreferrer">{translate key=TheTermsOfService}</a>
                                                     </div>
                                                 </div>
                                             {/if}
