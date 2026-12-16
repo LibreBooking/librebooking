@@ -1,0 +1,58 @@
+{# OpeningsByResource is grouped by resource and day in the presenter (ResourceOpenings[]) #}
+{# availability-search.js moves .availability-announcement into the page's status region, so that screen readers announce it #}
+{% if (OpeningsByResource|default([]))|length == 0 %}
+    <div class="availability-announcement card bg-warning-subtle text-warning-emphasis border-warning-subtle shadow">
+        <div class="card-body d-flex justify-content-center align-items-center py-4">
+            <i class="bi bi-exclamation-triangle-fill me-1"></i>
+            {{ translate('NoAvailableMatchingTimes') }}
+        </div>
+    </div>
+{% else %}
+    <p class="availability-announcement visually-hidden">{{ translate('AvailableTimesFound', OpeningCount) }}</p>
+    <div class="card shadow">
+        <div class="card-body py-4">
+            <ul class="list-group list-group-flush">
+                {% for resourceOpenings in OpeningsByResource %}
+                    {% set resource = resourceOpenings.resource() %}
+                    <li class="list-group-item py-3">
+                        {# Each slot names only its times, so it points at its resource and day as its description #}
+                        <h2 class="fs-6 mb-3" id="availability-resource-{{ resource.Id }}">
+                            <span class="resourceName badge rounded-pill fs-6 text-wrap text-break text-start mw-100"
+                                data-resourceId="{{ resource.Id }}" {% if resource.HasColor() %}
+                                style="background-color: {{ resource.Color }};color:{{ resource.TextColor }};" {% endif %}>
+                                <i class="bi bi-info-circle-fill pe-1"></i>{{ resource.Name }}
+                            </span>
+                        </h2>
+
+                        <dl class="availability-days mb-0">
+                            {% for day in resourceOpenings.days() %}
+                                {% set dayIndex = loop.index0 %}
+                                <div class="{% if not loop.last %}mb-2 border-bottom pb-2{% endif %}">
+                                    <dt class="fw-semibold mb-1 mb-md-0" id="availability-day-{{ resource.Id }}-{{ dayIndex }}">{{ format_date(date: day.date(), key: 'schedule_daily') }}</dt>
+                                    <dd class="d-flex flex-wrap gap-2 mb-0">
+                                        {% for opening in day.openings() %}
+                                            {% set key = 'short_reservation_date' %}
+                                            {% if opening.SameDate() %}
+                                                {% set key = 'period_time' %}
+                                            {% endif %}
+
+                                            <button type="button"
+                                                class="badge rounded-pill bg-success-subtle text-success-emphasis border border-success-subtle py-2 px-2 opening"
+                                                aria-describedby="availability-resource-{{ resource.Id }} availability-day-{{ resource.Id }}-{{ dayIndex }}"
+                                                data-resourceid="{{ resource.Id }}"
+                                                data-startdate="{{ format_date(date: opening.Start(), key: 'system_datetime') }}"
+                                                data-enddate="{{ format_date(date: opening.End(), key: 'system_datetime') }}">
+                                                {{ format_date(date: opening.Start(), key: 'period_time') }} -
+                                                {{ format_date(date: opening.End(), key: key) }}
+                                            </button>
+                                        {% endfor %}
+                                    </dd>
+                                </div>
+                            {% endfor %}
+                        </dl>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+{% endif %}
