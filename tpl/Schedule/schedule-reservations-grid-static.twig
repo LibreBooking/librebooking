@@ -1,0 +1,86 @@
+{#
+    The cell of one slot.
+
+    type: the name that StaticDisplaySlotFactory::GetFunction() returns. The
+    Smarty templates have a function of that name for each type.
+#}
+{% macro slotCell(type, slot, href, slotRef, resourceId, canViewAdmin, labelFactory) %}
+    {% set ownershipClasses = {
+        displayMyReserved: 'mine',
+        displayAdminReserved: 'admin',
+        displayMyParticipating: 'participating',
+        displayReserved: '',
+    } %}
+    {% if type in ownershipClasses|keys %}
+        {% set isDraggable = type in ['displayMyReserved', 'displayAdminReserved'] or (type == 'displayReserved' and canViewAdmin) %}
+        <td colspan="{{ slot.PeriodSpan() }}" class="reserved {{ slot.IsPending() ? 'pending' }} {{ ownershipClasses[type] }} clickres slot"
+            resid="{{ slot.Id() }}" {% if slot.HasCustomColor() %}style="background-color:{{ slot.Color() }} !important;color:{{ slot.TextColor() }} !important;"{% endif %}
+            {% if isDraggable %}draggable="true" {% endif %} data-resourceId="{{ resourceId }}"
+            id="{{ slot.Id() }}|{{ slot.Date().Format('Ymd') }}">{{ slot.Label(labelFactory)|escape_once }}</td>
+    {% elseif type == 'displayPastTime' %}
+        <td colspan="{{ slot.PeriodSpan() }}" ref="{{ slotRef }}" class="pasttime slot"
+            draggable="{{ canViewAdmin }}" resid="{{ slot.Id() }}" data-resourceId="{{ resourceId }}">
+            {{ slot.Label(labelFactory)|escape_once }}</td>
+    {% elseif type == 'displayReservable' %}
+        <td colspan="{{ slot.PeriodSpan() }}" ref="{{ slotRef }}" class="reservable clickres slot"
+            data-href="{{ href }}" data-start="{{ slot.BeginDate().Format('Y-m-d H:i:s')|url_encode }}"
+            data-end="{{ slot.EndDate().Format('Y-m-d H:i:s')|url_encode }}" data-resourceId="{{ resourceId }}">&nbsp;
+        </td>
+    {% elseif type == 'displayRestricted' %}
+        <td colspan="{{ slot.PeriodSpan() }}" class="restricted slot">&nbsp;</td>
+    {% elseif type == 'displayUnreservable' %}
+        <td colspan="{{ slot.PeriodSpan() }}" class="unreservable slot">
+            {{ slot.Label(labelFactory)|escape_once }}</td>
+    {% endif %}
+{% endmacro %}
+
+{% set today = now() %}
+{% for date in BoundDates %}
+    {% set periods = DailyLayout.GetPeriods(date, true) %}
+    {% if periods is not empty %}
+        <div style="position:relative;">
+            <table class="reservations" border="1" cellpadding="0" width="100%">
+                <thead>
+                <tr{% if date.DateEquals(today) %} class="today"{% endif %}>
+                    <td class="resdate">{{ formatdate(date: date, key: 'schedule_daily') }}</td>
+                    {% for period in periods %}
+                        <td class="reslabel"
+                            colspan="{{ period.Span() }}">{{ period.Label(date)|escape_once }}</td>
+                    {% endfor %}
+                </tr>
+                </thead>
+                <tbody>
+                {% for resource in Resources %}
+                    {% set href = CreateReservationPage ~ '?rid=' ~ resource.Id ~ '&sid=' ~ ScheduleId ~ '&rd=' ~ formatdate(date: date, key: 'url') %}
+                    <tr class="slots">
+                        <td class="resourcename"
+                            {% if resource.HasColor() %}style="background-color:{{ resource.GetColor() }} !important"{% endif %}>
+                            {% if resource.CanAccess and DailyLayout.IsDateReservable(date) %}
+                                <a href="{{ href }}" resourceId="{{ resource.Id }}"
+                                   class="resourceNameSelector"
+                                   {% if resource.HasColor() %}style="color:{{ resource.GetTextColor() }} !important"{% endif %}>{{ resource.Name|escape_once }}</a>
+                            {% else %}
+                                <span resourceId="{{ resource.Id }}"
+                                      class="resourceNameSelector"
+                                      {% if resource.HasColor() %}style="color:{{ resource.GetTextColor() }} !important"{% endif %}>{{ resource.Name|escape_once }}</span>
+                            {% endif %}
+                        </td>
+                        {% for slot in DailyLayout.GetLayout(date, resource.Id) %}
+                            {{ _self.slotCell(
+                                type: DisplaySlotFactory.GetFunction(slot, resource.CanAccess),
+                                slot: slot,
+                                href: href,
+                                slotRef: slot.BeginDate().Format('YmdHis') ~ resource.Id,
+                                resourceId: resource.Id,
+                                canViewAdmin: CanViewAdmin,
+                                labelFactory: SlotLabelFactory,
+                            ) }}
+                        {% endfor %}
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {{ flush() }}
+    {% endif %}
+{% endfor %}
