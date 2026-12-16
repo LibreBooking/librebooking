@@ -90,6 +90,25 @@ class ExportGoldenTest extends GoldenTemplateTestCase
     }
 
     /**
+     * The range of a month ends at the start of its last day. August 2026
+     * ends on a Monday, so with weeks that start on Monday the last day has
+     * a row of its own.
+     */
+    public function testMonthShowsItsLastDayWhenThatStartsAWeek(): void
+    {
+        $range = new DateRange(begin: self::date('2026-07-27 00:00'), end: self::date('2026-08-31 00:00'));
+        $listing = new ReservationListing(targetTimezone: self::TIMEZONE, acceptableDateRange: $range);
+        $listing->Add(self::reservation(start: '2026-08-31 09:00', end: '2026-08-31 10:00', color: ''));
+        $vars = ['Range' => $range, 'Reservations' => $listing] + self::calendar(view: 'month', reservations: []);
+
+        $this->assertEnginesMatch(templateName: 'Export/embedded-calendar-month', vars: $vars);
+
+        $output = $this->twigRenderer()->render(templateName: 'Export/embedded-calendar-month.twig', vars: $vars);
+        $this->assertStringContainsString('sd=2026-08-31"', $output);
+        $this->assertSame(1, substr_count(haystack: $output, needle: 'class="booked-calendar-event"'));
+    }
+
+    /**
      * @param list<ReservationItemView> $reservations
      * @return array<string, mixed>
      */

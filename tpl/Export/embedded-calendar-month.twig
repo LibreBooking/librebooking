@@ -17,7 +17,7 @@
         </div>
         {% for week in 0..5 %}
             {% set weekStart = Range.GetBegin().AddDays(7 * week) %}
-            {% if weekStart.LessThan(Range.GetEnd()) %}
+            {% if weekStart.LessThanOrEqual(Range.GetEnd()) %}
                 <div class="booked-calendar-week">
                 {% for day in 0..6 %}
                     {% set date = weekStart.AddDays(day) %}
