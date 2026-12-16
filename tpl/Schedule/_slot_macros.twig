@@ -1,0 +1,19 @@
+{#
+    The cell of one slot, without reservations: schedule.js adds those.
+
+    type: the name that DisplaySlotFactory::GetFunction() returns. The Smarty
+    templates have a function of that name for each type.
+#}
+{% macro slotCell(type, slot, href, slotRef, resourceId) %}
+    {% set classes = {
+        displayPastTime: 'pasttime',
+        displayReservable: 'reservable clickres',
+        displayRestricted: 'restricted',
+        displayUnreservable: 'unreservable',
+    } %}
+    <td ref="{{ slotRef }}" class="{{ classes[type] }} slot" data-href="{{ href }}"
+        data-start="{{ slot.BeginDate().Format('Y-m-d H:i:s')|url_encode }}"
+        data-end="{{ slot.EndDate().Format('Y-m-d H:i:s')|url_encode }}" data-min="{{ slot.BeginDate().Timestamp() }}"
+        data-max="{{ slot.EndDate().Timestamp() }}" data-resourceId="{{ resourceId }}">&nbsp;
+    </td>
+{% endmacro %}
