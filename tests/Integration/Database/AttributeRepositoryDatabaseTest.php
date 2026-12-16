@@ -5,6 +5,13 @@ declare(strict_types=1);
 require_once(__DIR__ . '/DatabaseTestCase.php');
 require_once(ROOT_DIR . 'Domain/Access/AttributeRepository.php');
 
+use LibreBooking\Domain\Attribute\AttributeAccess;
+use LibreBooking\Domain\Attribute\AttributeAccessLevel;
+use LibreBooking\Domain\Attribute\AttributeScope;
+use LibreBooking\Domain\Attribute\ScopeCase;
+use LibreBooking\Domain\Attribute\ScopeCondition;
+use LibreBooking\Domain\Attribute\ScopeDimension;
+
 /**
  * Stores and loads custom attributes with their scope and access in a real
  * database. Every attribute a test adds is deleted afterwards.
@@ -39,23 +46,36 @@ class AttributeRepositoryDatabaseTest extends DatabaseTestCase
         parent::tearDown();
     }
 
-    public function testStoresAndLoadsScopeAndLevels(): void
+    public function testStoresAndLoadsSeveralCases(): void
     {
         $resources = $this->rows(sql: 'SELECT `resource_id`, `name` FROM `resources` ORDER BY `resource_id` LIMIT 2');
         $this->assertCount(2, $resources, 'The sample data has two resources');
+        $resourceIds = array_map(callback: static fn (array $row): int => (int)$row['resource_id'], array: $resources);
+        $missingUser = (int)$this->rows(sql: 'SELECT COALESCE(MAX(`user_id`), 0) + 1000 AS `id` FROM `users`')[0]['id'];
+        $scope = new AttributeScope(cases: [
+            // Stored conditions load in dimension order.
+            new ScopeCase(conditions: [
+                new ScopeCondition(dimension: ScopeDimension::Resource, ids: [$resourceIds[0]]),
+                new ScopeCondition(dimension: ScopeDimension::User, ids: [$missingUser]),
+            ]),
+            new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::Resource, ids: $resourceIds)]),
+        ]);
+        $access = new AttributeAccess(viewLevel: AttributeAccessLevel::Owner, editLevel: AttributeAccessLevel::Admin);
         $attribute = $this->attribute(category: CustomAttributeCategory::RESERVATION);
-        $attribute->WithSecondaryEntities(
-            category: CustomAttributeCategory::RESOURCE,
-            entityIds: array_map(callback: static fn (array $row): int => (int)$row['resource_id'], array: $resources)
-        );
-        $attribute->WithIsPrivate(isPrivate: true);
+        $attribute->ChangeScope(scope: $scope);
+        $attribute->ChangeAccess(access: $access);
 
         $loaded = $this->repository->LoadById(attributeId: $this->add(attribute: $attribute));
 
-        $this->assertSame(CustomAttributeCategory::RESOURCE, $loaded->SecondaryCategory());
-        $this->assertSame(array_map(callback: static fn (array $row): int => (int)$row['resource_id'], array: $resources), $loaded->SecondaryEntityIds());
-        $this->assertTrue($loaded->IsPrivate());
-        $this->assertSame(array_column(array: $resources, column_key: 'name'), $loaded->SecondaryEntityDescriptions());
+        $this->assertEquals($scope, $loaded->Scope());
+        $this->assertEquals($access, $loaded->Access());
+        $this->assertSame(
+            [
+                ['resource' => [$resources[0]['name']], 'user' => ['#' . $missingUser]],
+                ['resource' => array_column(array: $resources, column_key: 'name')],
+            ],
+            $loaded->ScopeDescriptions()
+        );
     }
 
     public function testUpdateReplacesTheScope(): void

@@ -4,54 +4,57 @@ declare(strict_types=1);
 
 namespace LibreBooking\Domain\Attribute;
 
-use InvalidArgumentException;
-
 /**
- * Where an attribute applies. All conditions must hold; no condition means everywhere.
+ * Where an attribute applies: in any of its cases. No case means everywhere.
  */
 final class AttributeScope
 {
     /**
-     * @var list<ScopeCondition>
+     * @var list<ScopeCase>
      */
-    public readonly array $conditions;
+    public readonly array $cases;
+
+    /**
+     * @param ScopeCase[] $cases
+     */
+    public function __construct(array $cases = [])
+    {
+        $this->cases = array_values($cases);
+    }
 
     /**
      * @param ScopeCondition[] $conditions at most one per dimension
+     * @return self one case with these conditions, or an empty scope when there are none
      */
-    public function __construct(array $conditions = [])
+    public static function single(array $conditions): self
     {
-        $dimensions = array_map(callback: static fn (ScopeCondition $condition): string => $condition->dimension->value, array: $conditions);
-        if (count($dimensions) !== count(array_unique(array: $dimensions))) {
-            throw new InvalidArgumentException(message: 'A scope has at most one condition per dimension');
-        }
-        $this->conditions = array_values($conditions);
+        return new self(cases: $conditions === [] ? [] : [new ScopeCase(conditions: $conditions)]);
     }
 
     public function isEmpty(): bool
     {
-        return $this->conditions === [];
+        return $this->cases === [];
     }
 
-    public function condition(ScopeDimension $dimension): ?ScopeCondition
+    /**
+     * @return ScopeCase|null the case when there is exactly one
+     */
+    public function singleCase(): ?ScopeCase
     {
-        foreach ($this->conditions as $condition) {
-            if ($condition->dimension === $dimension) {
-                return $condition;
-            }
-        }
-
-        return null;
+        return count($this->cases) === 1 ? $this->cases[0] : null;
     }
 
     public function appliesTo(AttributeSubject $subject): bool
     {
-        foreach ($this->conditions as $condition) {
-            if (array_intersect($condition->ids, $subject->ids(dimension: $condition->dimension)) === []) {
-                return false;
+        if ($this->cases === []) {
+            return true;
+        }
+        foreach ($this->cases as $case) {
+            if ($case->appliesTo(subject: $subject)) {
+                return true;
             }
         }
 
-        return true;
+        return false;
     }
 }

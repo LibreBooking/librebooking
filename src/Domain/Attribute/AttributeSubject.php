@@ -60,10 +60,10 @@ final class AttributeSubject
 
     /**
      * @param array<int|null> $ids
-     * @return list<int>
+     * @return list<int> without null and 0, which name no entity
      */
     private static function known(array $ids): array
     {
-        return array_values(array_map(callback: intval(...), array: array_filter(array: $ids, callback: static fn (?int $id): bool => $id !== null)));
+        return array_values(array_map(callback: intval(...), array: array_filter(array: $ids, callback: static fn (?int $id): bool => $id !== null && $id > 0)));
     }
 }

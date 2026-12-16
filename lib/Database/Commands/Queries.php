@@ -30,8 +30,8 @@ class Queries
 		VALUES (@display_label, @display_type, @attribute_category, @validation_regex, @is_required, @possible_values, @sort_order, @view_level, @edit_level, @description)';
 
     public const ADD_ATTRIBUTE_SCOPE =
-        'INSERT INTO `custom_attribute_scope` (`custom_attribute_id`, `dimension`, `entity_id`)
-				VALUES (@custom_attribute_id, @scope_dimension, @entity_id)';
+        'INSERT INTO `custom_attribute_scope` (`custom_attribute_id`, `case_no`, `dimension`, `entity_id`)
+				VALUES (@custom_attribute_id, @scope_case, @scope_dimension, @entity_id)';
 
     public const ADD_ATTRIBUTE_VALUE =
         'INSERT INTO `custom_attribute_values` (`custom_attribute_id`, `attribute_category`, `attribute_value`, `entity_id`)
@@ -236,13 +236,14 @@ class Queries
     /**
      * Removes an entity's id from every attribute limit in a dimension, except
      * where it is the limit's last id: an empty limit would apply everywhere.
+     * A limit is the condition of one case of an attribute.
      */
     public const DELETE_ENTITY_SCOPE =
         'DELETE `s` FROM `custom_attribute_scope` `s`
-		INNER JOIN (SELECT `custom_attribute_id` FROM `custom_attribute_scope`
+		INNER JOIN (SELECT `custom_attribute_id`, `case_no` FROM `custom_attribute_scope`
 			WHERE `dimension` = @scope_dimension
-			GROUP BY `custom_attribute_id` HAVING COUNT(*) > 1) `m`
-		  ON `m`.`custom_attribute_id` = `s`.`custom_attribute_id`
+			GROUP BY `custom_attribute_id`, `case_no` HAVING COUNT(*) > 1) `m`
+		  ON `m`.`custom_attribute_id` = `s`.`custom_attribute_id` AND `m`.`case_no` = `s`.`case_no`
 		WHERE `s`.`dimension` = @scope_dimension AND `s`.`entity_id` = @entity_id';
 
     public const DELETE_ATTRIBUTE_COLOR_RULES = 'DELETE FROM `reservation_color_rules` WHERE `custom_attribute_id` = @custom_attribute_id';
@@ -525,14 +526,14 @@ class Queries
 		FROM `announcements` `a` WHERE `a`.`announcementid` = @announcementid';
 
     public const GET_ATTRIBUTES_BASE_QUERY = 'SELECT `a`.*,
-				(SELECT GROUP_CONCAT(CONCAT(`s`.`dimension`, ":", `s`.`entity_id`) ORDER BY `s`.`dimension`, `s`.`entity_id` SEPARATOR "!sep!")
+				(SELECT GROUP_CONCAT(CONCAT(`s`.`case_no`, ":", `s`.`dimension`, ":", `s`.`entity_id`) ORDER BY `s`.`case_no`, `s`.`dimension`, `s`.`entity_id` SEPARATOR "!sep!")
 					FROM `custom_attribute_scope` `s` WHERE `s`.`custom_attribute_id` = `a`.`custom_attribute_id`) as `scope`,
 				(SELECT GROUP_CONCAT(COALESCE(CASE `s`.`dimension`
 						WHEN "user" THEN (SELECT CONCAT(`u`.`fname`, " ", `u`.`lname`) FROM `users` `u` WHERE `u`.`user_id` = `s`.`entity_id`)
 						WHEN "resource" THEN (SELECT `r`.`name` FROM `resources` `r` WHERE `r`.`resource_id` = `s`.`entity_id`)
 						WHEN "resource_type" THEN (SELECT `rt`.`resource_type_name` FROM `resource_types` `rt` WHERE `rt`.`resource_type_id` = `s`.`entity_id`)
 						WHEN "schedule" THEN (SELECT `sc`.`name` FROM `schedules` `sc` WHERE `sc`.`schedule_id` = `s`.`entity_id`)
-						END, "") ORDER BY `s`.`dimension`, `s`.`entity_id` SEPARATOR "!sep!")
+						END, "") ORDER BY `s`.`case_no`, `s`.`dimension`, `s`.`entity_id` SEPARATOR "!sep!")
 					FROM `custom_attribute_scope` `s` WHERE `s`.`custom_attribute_id` = `a`.`custom_attribute_id`) as `scope_descriptions`
 				FROM `custom_attributes` `a`';
 

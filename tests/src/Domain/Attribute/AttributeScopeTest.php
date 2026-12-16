@@ -8,6 +8,7 @@ use InvalidArgumentException;
 use LibreBooking\Domain\Attribute\AttributeCategory;
 use LibreBooking\Domain\Attribute\AttributeScope;
 use LibreBooking\Domain\Attribute\AttributeSubject;
+use LibreBooking\Domain\Attribute\ScopeCase;
 use LibreBooking\Domain\Attribute\ScopeCondition;
 use LibreBooking\Domain\Attribute\ScopeDimension;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -19,6 +20,7 @@ class AttributeScopeTest extends TestBase
     {
         $scope = new AttributeScope();
 
+        $this->assertSame([], $scope->cases);
         $this->assertTrue($scope->isEmpty());
         $this->assertTrue($scope->appliesTo(subject: AttributeSubject::forUser(userId: null)));
         $this->assertTrue($scope->appliesTo(subject: AttributeSubject::forReservation(ownerId: null, resourceIds: [], resourceTypeIds: [], scheduleIds: [])));
@@ -26,7 +28,7 @@ class AttributeScopeTest extends TestBase
 
     public function testAConditionHoldsWhenTheSubjectHasOneOfItsIds(): void
     {
-        $scope = new AttributeScope(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [3, 5])]);
+        $scope = AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [3, 5])]);
 
         $this->assertTrue($scope->appliesTo(subject: AttributeSubject::forUser(userId: 5)));
         $this->assertFalse($scope->appliesTo(subject: AttributeSubject::forUser(userId: 4)));
@@ -34,34 +36,23 @@ class AttributeScopeTest extends TestBase
 
     public function testAReservationMatchesWhenAnyBookedResourceFits(): void
     {
-        $scope = new AttributeScope(conditions: [new ScopeCondition(dimension: ScopeDimension::Resource, ids: [7])]);
+        $scope = AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Resource, ids: [7])]);
 
         $this->assertTrue($scope->appliesTo(subject: AttributeSubject::forReservation(ownerId: 1, resourceIds: [2, 7], resourceTypeIds: [], scheduleIds: [])));
         $this->assertFalse($scope->appliesTo(subject: AttributeSubject::forReservation(ownerId: 1, resourceIds: [2], resourceTypeIds: [], scheduleIds: [])));
     }
 
-    public function testAllConditionsMustHold(): void
-    {
-        $scope = new AttributeScope(conditions: [
-            new ScopeCondition(dimension: ScopeDimension::ResourceType, ids: [1]),
-            new ScopeCondition(dimension: ScopeDimension::Schedule, ids: [9]),
-        ]);
-
-        $this->assertTrue($scope->appliesTo(subject: AttributeSubject::forResource(resourceId: 4, resourceTypeId: 1, scheduleId: 9)));
-        $this->assertFalse($scope->appliesTo(subject: AttributeSubject::forResource(resourceId: 4, resourceTypeId: 1, scheduleId: 8)));
-    }
-
     public function testADimensionTheSubjectDoesNotHaveDoesNotHold(): void
     {
-        $scope = new AttributeScope(conditions: [new ScopeCondition(dimension: ScopeDimension::Schedule, ids: [9])]);
+        $scope = AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Schedule, ids: [9])]);
 
         $this->assertFalse($scope->appliesTo(subject: AttributeSubject::forUser(userId: 9)));
     }
 
     public function testANewEntityDoesNotMatchAConditionOnItsOwnDimension(): void
     {
-        $own = new AttributeScope(conditions: [new ScopeCondition(dimension: ScopeDimension::Resource, ids: [7])]);
-        $byType = new AttributeScope(conditions: [new ScopeCondition(dimension: ScopeDimension::ResourceType, ids: [2])]);
+        $own = AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Resource, ids: [7])]);
+        $byType = AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::ResourceType, ids: [2])]);
         $newResource = AttributeSubject::forResource(resourceId: null, resourceTypeId: 2, scheduleId: null);
 
         $this->assertFalse($own->appliesTo(subject: $newResource));
@@ -109,23 +100,31 @@ class AttributeScopeTest extends TestBase
         $this->assertSame([1, 16777215], $condition->ids);
     }
 
-    public function testAScopeHasOneConditionPerDimension(): void
+    public function testAScopeAppliesWhenAnyCaseApplies(): void
     {
-        $this->expectException(InvalidArgumentException::class);
-
-        new AttributeScope(conditions: [
-            new ScopeCondition(dimension: ScopeDimension::User, ids: [1]),
-            new ScopeCondition(dimension: ScopeDimension::User, ids: [2]),
+        $scope = new AttributeScope(cases: [
+            new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [3])]),
+            new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::Resource, ids: [7])]),
         ]);
+
+        $this->assertTrue($scope->appliesTo(subject: AttributeSubject::forReservation(ownerId: 3, resourceIds: [1], resourceTypeIds: [], scheduleIds: [])));
+        $this->assertTrue($scope->appliesTo(subject: AttributeSubject::forReservation(ownerId: 4, resourceIds: [7], resourceTypeIds: [], scheduleIds: [])));
+        $this->assertFalse($scope->appliesTo(subject: AttributeSubject::forReservation(ownerId: 4, resourceIds: [1], resourceTypeIds: [], scheduleIds: [])));
     }
 
-    public function testFindsTheConditionOfADimension(): void
+    public function testSingleWithoutConditionsIsEmpty(): void
     {
-        $user = new ScopeCondition(dimension: ScopeDimension::User, ids: [1]);
-        $scope = new AttributeScope(conditions: [$user]);
+        $this->assertTrue(AttributeScope::single(conditions: [])->isEmpty());
+    }
 
-        $this->assertSame($user, $scope->condition(dimension: ScopeDimension::User));
-        $this->assertNull($scope->condition(dimension: ScopeDimension::Resource));
+    public function testTheSingleCaseIsOnlyThereWithExactlyOneCase(): void
+    {
+        $case = new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [3])]);
+        $other = new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [4])]);
+
+        $this->assertSame($case, (new AttributeScope(cases: [$case]))->singleCase());
+        $this->assertNull((new AttributeScope())->singleCase());
+        $this->assertNull((new AttributeScope(cases: [$case, $other]))->singleCase());
     }
 
     public function testEachCategoryKnowsItsOwnDimension(): void
@@ -134,5 +133,16 @@ class AttributeScopeTest extends TestBase
         $this->assertSame(ScopeDimension::User, AttributeCategory::User->ownDimension());
         $this->assertSame(ScopeDimension::Resource, AttributeCategory::Resource->ownDimension());
         $this->assertSame(ScopeDimension::ResourceType, AttributeCategory::ResourceType->ownDimension());
+    }
+
+    public function testEachCategoryHasItsScopeDimensions(): void
+    {
+        $this->assertSame([ScopeDimension::User], AttributeCategory::User->scopeDimensions());
+        $this->assertSame([ScopeDimension::Resource, ScopeDimension::ResourceType, ScopeDimension::Schedule], AttributeCategory::Resource->scopeDimensions());
+        $this->assertSame([ScopeDimension::ResourceType], AttributeCategory::ResourceType->scopeDimensions());
+        $this->assertSame(
+            [ScopeDimension::User, ScopeDimension::Resource, ScopeDimension::ResourceType, ScopeDimension::Schedule],
+            AttributeCategory::Reservation->scopeDimensions()
+        );
     }
 }

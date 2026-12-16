@@ -36,18 +36,12 @@ class CustomAttribute
     protected AttributeDefinition $definition;
 
     /**
-     * Display names of the entity ids, for the admin page.
+     * Display names of the scope ids, for the admin page, by dimension and id.
+     * An id without a name is shown as #id: its entity is gone.
      *
-     * @var string[]
+     * @var array<string, array<int, string>>
      */
-    protected $entityDescriptions = [];
-
-    /**
-     * Display names of the secondary entity ids, for the admin page.
-     *
-     * @var string[]|null
-     */
-    protected ?array $secondaryEntityDescriptions = [];
+    protected array $entityNames = [];
 
     public function Definition(): AttributeDefinition
     {
@@ -134,7 +128,7 @@ class CustomAttribute
      */
     public function EntityDescriptions()
     {
-        return empty($this->entityDescriptions) ? [] : $this->entityDescriptions;
+        return $this->Names(condition: $this->OwnCondition());
     }
 
     public function HasSecondaryEntities()
@@ -168,7 +162,59 @@ class CustomAttribute
      */
     public function SecondaryEntityDescriptions()
     {
-        return empty($this->secondaryEntityDescriptions) ? [] : $this->secondaryEntityDescriptions;
+        return $this->Names(condition: $this->SecondaryCondition());
+    }
+
+    public function Scope(): AttributeScope
+    {
+        return $this->definition->scope;
+    }
+
+    public function Access(): AttributeAccess
+    {
+        return $this->definition->access;
+    }
+
+    /**
+     * @throws InvalidArgumentException when a condition limits by a dimension the category does not have
+     */
+    public function ChangeScope(AttributeScope $scope): void
+    {
+        $allowed = $this->definition->category->scopeDimensions();
+        foreach ($scope->cases as $case) {
+            foreach ($case->conditions as $condition) {
+                if (!in_array(needle: $condition->dimension, haystack: $allowed, strict: true)) {
+                    throw new InvalidArgumentException(message: sprintf(
+                        'A %s attribute cannot be limited by %s',
+                        $this->definition->category->name,
+                        $condition->dimension->value
+                    ));
+                }
+            }
+        }
+        $this->definition = $this->definition->with(scope: $scope);
+    }
+
+    public function ChangeAccess(AttributeAccess $access): void
+    {
+        $this->definition = $this->definition->with(access: $access);
+    }
+
+    /**
+     * @return list<array<string, list<string>>> per case, the names of each condition's ids by dimension, aligned with the ids
+     */
+    public function ScopeDescriptions(): array
+    {
+        $descriptions = [];
+        foreach ($this->definition->scope->cases as $case) {
+            $names = [];
+            foreach ($case->conditions as $condition) {
+                $names[$condition->dimension->value] = $this->Names(condition: $condition);
+            }
+            $descriptions[] = $names;
+        }
+
+        return $descriptions;
     }
 
     /**
@@ -304,22 +350,12 @@ class CustomAttribute
     {
         $attribute = self::FromDefinition(definition: AttributeDefinitionMapper::fromRow(row: $row));
 
-        // The descriptions column has one entry per scope pair, in the same order. A pair without
-        // a valid id is not part of the scope, so its description is dropped with it.
+        // The descriptions column has one entry per scope entry, in the same order. It is
+        // empty when the entity is gone.
         $pairs = AttributeDefinitionMapper::scopePairs(text: $row[ColumnNames::ATTRIBUTE_SCOPE] ?? null);
         $descriptions = explode(separator: '!sep!', string: (string)($row[ColumnNames::ATTRIBUTE_SCOPE_DESCRIPTIONS] ?? ''));
-        $ownDimension = $attribute->definition->category->ownDimension();
-        $attribute->entityDescriptions = [];
-        $attribute->secondaryEntityDescriptions = [];
-        foreach ($pairs as $index => [$dimension, $id]) {
-            if ($id < 1) {
-                continue;
-            }
-            if ($dimension === $ownDimension) {
-                $attribute->entityDescriptions[] = $descriptions[$index] ?? '';
-            } else {
-                $attribute->secondaryEntityDescriptions[] = $descriptions[$index] ?? '';
-            }
+        foreach ($pairs as $index => [, $dimension, $id]) {
+            $attribute->Name(dimension: $dimension, id: $id, name: $descriptions[$index] ?? '');
         }
 
         return $attribute;
@@ -352,7 +388,13 @@ class CustomAttribute
      */
     public function WithEntityDescriptions($entityDescriptions)
     {
-        $this->entityDescriptions = $entityDescriptions;
+        $dimension = $this->definition->category->ownDimension();
+        if ($dimension === null) {
+            return;
+        }
+        foreach (array_values($this->EntityIds()) as $index => $id) {
+            $this->Name(dimension: $dimension, id: $id, name: (string)($entityDescriptions[$index] ?? ''));
+        }
     }
 
     /**
@@ -376,16 +418,14 @@ class CustomAttribute
             );
         }
         if ($dimension !== null && $ids !== []) {
-            $this->definition = $this->definition->with(scope: new AttributeScope(conditions: [new ScopeCondition(dimension: $dimension, ids: $ids)]));
+            $this->definition = $this->definition->with(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: $dimension, ids: $ids)]));
 
-            $descriptions = [];
-            if (!empty($entityDescriptions)) {
-                $descriptions = explode(separator: '!sep!', string: $entityDescriptions);
+            $descriptions = empty($entityDescriptions) ? [] : explode(separator: '!sep!', string: $entityDescriptions);
+            foreach (array_values($ids) as $index => $id) {
+                $this->Name(dimension: $dimension, id: (int)$id, name: $descriptions[$index] ?? '');
             }
-            $this->secondaryEntityDescriptions = $descriptions;
         } else {
             $this->definition = $this->definition->with(scope: new AttributeScope());
-            $this->secondaryEntityDescriptions = null;
         }
     }
 
@@ -432,7 +472,8 @@ class CustomAttribute
 
     /**
      * The entities a user, resource or resource type attribute is limited to.
-     * Reservation attributes ignore them.
+     * Reservation attributes ignore them. The scope becomes one case: the
+     * other conditions of a single case stay, several cases are replaced.
      *
      * @param int[]|int|null $entityIds a list, a single id, or null/empty for none
      */
@@ -445,31 +486,60 @@ class CustomAttribute
 
         $ids = is_array($entityIds) ? $entityIds : (empty($entityIds) ? [] : [$entityIds]);
         $conditions = array_filter(
-            array: $this->definition->scope->conditions,
+            array: $this->definition->scope->singleCase()->conditions ?? [],
             callback: static fn (ScopeCondition $condition): bool => $condition->dimension !== $dimension
         );
         if ($ids !== []) {
             $conditions[] = new ScopeCondition(dimension: $dimension, ids: $ids);
         }
-        $this->definition = $this->definition->with(scope: new AttributeScope(conditions: $conditions));
+        $this->definition = $this->definition->with(scope: AttributeScope::single(conditions: $conditions));
     }
 
+    /**
+     * The condition on the category's own dimension, when the scope has a single case.
+     */
     private function OwnCondition(): ?ScopeCondition
     {
         $dimension = $this->definition->category->ownDimension();
 
-        return $dimension === null ? null : $this->definition->scope->condition(dimension: $dimension);
+        return $dimension === null ? null : $this->definition->scope->singleCase()?->condition(dimension: $dimension);
     }
 
     /**
-     * The scope condition of a reservation attribute, shown as its secondary entities.
+     * The secondary entities of a reservation attribute: its scope is a single
+     * case with exactly one user, resource or resource type condition.
      */
     private function SecondaryCondition(): ?ScopeCondition
     {
-        if ($this->definition->category !== AttributeCategory::Reservation) {
+        $conditions = $this->definition->scope->singleCase()->conditions ?? [];
+        if ($this->definition->category !== AttributeCategory::Reservation || count($conditions) !== 1) {
             return null;
         }
 
-        return $this->definition->scope->conditions[0] ?? null;
+        return in_array(needle: $conditions[0]->dimension, haystack: [ScopeDimension::User, ScopeDimension::Resource, ScopeDimension::ResourceType], strict: true)
+            ? $conditions[0]
+            : null;
+    }
+
+    /**
+     * @return list<string> the names of the condition's ids, #id for an entity that is gone
+     */
+    private function Names(?ScopeCondition $condition): array
+    {
+        if ($condition === null) {
+            return [];
+        }
+
+        return array_map(
+            callback: fn (int $id): string => $this->entityNames[$condition->dimension->value][$id] ?? '#' . $id,
+            array: $condition->ids
+        );
+    }
+
+    private function Name(ScopeDimension $dimension, int $id, string $name): void
+    {
+        if ($id > 0 && $name !== '') {
+            $this->entityNames[$dimension->value][$id] = $name;
+        }
     }
 }

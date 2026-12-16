@@ -99,10 +99,11 @@ class AddAttributeCommand extends SqlCommand
 
 class AddAttributeScopeCommand extends SqlCommand
 {
-    public function __construct($attributeId, string $dimension, $entityId)
+    public function __construct($attributeId, int $caseNo, string $dimension, $entityId)
     {
         parent::__construct(Queries::ADD_ATTRIBUTE_SCOPE);
         $this->AddParameter(new Parameter(ParameterNames::ATTRIBUTE_ID, $attributeId));
+        $this->AddParameter(new Parameter(name: ParameterNames::ATTRIBUTE_SCOPE_CASE, value: $caseNo));
         $this->AddParameter(new Parameter(name: ParameterNames::ATTRIBUTE_SCOPE_DIMENSION, value: $dimension));
         $this->AddParameter(new Parameter(ParameterNames::ATTRIBUTE_ENTITY_ID, $entityId));
     }

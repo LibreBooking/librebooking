@@ -2,7 +2,11 @@
 
 declare(strict_types=1);
 
+use LibreBooking\Domain\Attribute\AttributeScope;
 use LibreBooking\Domain\Attribute\AttributeSubject;
+use LibreBooking\Domain\Attribute\ScopeCase;
+use LibreBooking\Domain\Attribute\ScopeCondition;
+use LibreBooking\Domain\Attribute\ScopeDimension;
 
 require_once(__DIR__ . '/DatabaseTestCase.php');
 require_once(ROOT_DIR . 'Domain/Access/namespace.php');
@@ -139,6 +143,29 @@ class AttributeValueCleanupDatabaseTest extends DatabaseTestCase
         $this->assertSame([self::EXISTING_USER], $this->scopeEntityIds(attributeId: $attribute));
         $this->assertSame([$user], $this->scopeEntityIds(attributeId: $onlyThisUser));
         $this->assertFalse($this->attributes->LoadById($onlyThisUser)->Definition()->scope->appliesTo(subject: AttributeSubject::forUser(userId: self::EXISTING_USER)));
+    }
+
+    /**
+     * The last id stays per case: the other case has another id, but
+     * removing the id from the first case would make that case empty.
+     */
+    public function testDeletingTheLastIdOfACaseKeepsThatCase(): void
+    {
+        $user = $this->user();
+        $id = $this->attribute(category: CustomAttributeCategory::USER);
+        $attribute = $this->attributes->LoadById($id);
+        $attribute->ChangeScope(scope: new AttributeScope(cases: [
+            new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [$user])]),
+            new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [$user, self::EXISTING_USER])]),
+        ]));
+        $this->attributes->Update($attribute);
+
+        (new UserRepository())->DeleteById($user);
+
+        $cases = $this->attributes->LoadById($id)->Scope()->cases;
+        $this->assertCount(2, $cases);
+        $this->assertSame([$user], $cases[0]->condition(dimension: ScopeDimension::User)?->ids);
+        $this->assertSame([self::EXISTING_USER], $cases[1]->condition(dimension: ScopeDimension::User)?->ids);
     }
 
     /**

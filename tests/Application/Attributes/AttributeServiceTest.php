@@ -534,7 +534,7 @@ class AttributeServiceTest extends TestBase
                 label: 'forSchedule',
                 type: AttributeType::SingleLineText,
                 category: AttributeCategory::Reservation,
-                scope: new AttributeScope(conditions: [new ScopeCondition(dimension: ScopeDimension::Schedule, ids: [9])])
+                scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Schedule, ids: [9])])
             )
         )];
 

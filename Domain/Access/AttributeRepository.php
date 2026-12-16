@@ -148,13 +148,16 @@ class AttributeRepository implements IAttributeRepository
     private function AddScope(int $attributeId, AttributeScope $scope): void
     {
         $db = ServiceLocator::GetDatabase();
-        foreach ($scope->conditions as $condition) {
-            foreach ($condition->ids as $entityId) {
-                $db->Execute(new AddAttributeScopeCommand(
-                    attributeId: $attributeId,
-                    dimension: $condition->dimension->value,
-                    entityId: $entityId
-                ));
+        foreach ($scope->cases as $caseNo => $case) {
+            foreach ($case->conditions as $condition) {
+                foreach ($condition->ids as $entityId) {
+                    $db->Execute(new AddAttributeScopeCommand(
+                        attributeId: $attributeId,
+                        caseNo: $caseNo,
+                        dimension: $condition->dimension->value,
+                        entityId: $entityId
+                    ));
+                }
             }
         }
     }

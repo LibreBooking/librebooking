@@ -42,6 +42,7 @@ class ParameterNames
     public const ATTRIBUTE_VIEW_LEVEL = '@view_level';
     public const ATTRIBUTE_EDIT_LEVEL = '@edit_level';
     public const ATTRIBUTE_SCOPE_DIMENSION = '@scope_dimension';
+    public const ATTRIBUTE_SCOPE_CASE = '@scope_case';
     public const AUTO_RELEASE_MINUTES = '@auto_release_minutes';
     public const ADDITIONAL_PROPERTIES = '@additional_properties';
 
