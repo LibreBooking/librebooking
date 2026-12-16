@@ -19,16 +19,12 @@
                 </thead>
                 <tbody>
                     {foreach from=$Reservations item=reservation}
-                        {if $reservation->RequiresApproval}
-                            {assign var=rowCss value='pending table-warning'}
-                        {/if}
-                        {assign var=reservationId value=$reservation->ReservationId}
-                        <tr class="{$rowCss} editable" data-seriesId="{$reservation->SeriesId}"
-                            data-refnum="{$reservation->ReferenceNumber}">
+                        <tr class="{if $reservation->RequiresApproval}pending table-warning {/if}editable" data-seriesId="{$reservation->SeriesId}"
+                            data-refnum="{$reservation->ReferenceNumber|escape:'html'}">
                             <td class="user">
                                 {fullname first=$reservation->FirstName last=$reservation->LastName ignorePrivacy=($reservation->OwnerId==$UserId)}
                             </td>
-                            <td class="resource">{$reservation->ResourceName}</td>
+                            <td class="resource">{$reservation->ResourceName|escape:'html':'UTF-8':false}</td>
                             <td class="title"><span
                                     class="reservationTitle">{if !empty($reservation->Title)}{$reservation->Title|escape:'html':'UTF-8':false}{else}{translate key='NoTitleLabel'}{/if}</span>
                             </td>
@@ -40,7 +36,7 @@
                                 data-order="{formatdate date=$reservation->EndDate timezone=$Timezone format='Y-m-d H:i:s'}">
                                 {formatdate date=$reservation->EndDate timezone=$Timezone key=short_reservation_date}</td>
                             <td class="duration">{$reservation->GetDuration()->__toString()}</td>
-                            <td class="referenceNumber">{$reservation->ReferenceNumber}</td>
+                            <td class="referenceNumber">{$reservation->ReferenceNumber|escape:'html'}</td>
                             <td
                                 data-order="{formatdate date=$reservation->CreatedDate timezone=$Timezone format='Y-m-d H:i:s'}">
                                 {formatdate date=$reservation->CreatedDate timezone=$Timezone key=short_datetime}</td>
