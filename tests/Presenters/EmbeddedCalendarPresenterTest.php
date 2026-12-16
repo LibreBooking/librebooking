@@ -127,6 +127,23 @@ class EmbeddedCalendarPresenterTest extends TestBase
         $this->assertEquals(new DateRange($first, $last), $this->reservationRepository->_LastRange, 'end date at midnnight of next day to get all of last days reservations');
     }
 
+    public function testMonthEndsWithTheCurrentMonthWhenTheNextOneIsShorter(): void
+    {
+        $timezone = $this->fakeConfig->GetDefaultTimezone();
+        Date::_SetNow(Date::Parse(dateString: '2026-01-31', timezone: $timezone));
+        $this->page->_DisplayType = 'month';
+
+        $this->presenter->PageLoad();
+
+        $this->assertEquals(
+            new DateRange(
+                begin: Date::Parse(dateString: '2025-12-28', timezone: $timezone),
+                end: Date::Parse(dateString: '2026-02-01', timezone: $timezone)
+            ),
+            $this->reservationRepository->_LastRange
+        );
+    }
+
     public function testTitleFormatterEscapesTitleUserAndResource()
     {
         $this->fakeConfig->SetKey(ConfigKeys::PRIVACY_HIDE_USER_DETAILS, 'false');

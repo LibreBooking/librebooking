@@ -217,8 +217,15 @@ class EmbeddedCalendarPresenter
         if ($displayType == 'month') {
             $timezone = $this->GetTimezone($schedule);
             $now = Date::Now()->ToTimezone($timezone);
-            $nextMonth = $now->AddMonths(1);
-            return Date::Create($nextMonth->Year(), $nextMonth->Month(), 1, 0, 0, 0, $timezone)->AddDays(-1);
+            // The last day of the current month is the day before the first of the next month
+            $firstDayOfCurrentMonth = Date::Create(
+                year: $now->Year(),
+                month: $now->Month(),
+                day: 1,
+                timezone: $timezone
+            );
+
+            return $firstDayOfCurrentMonth->AddMonths(1)->AddDays(-1);
         }
 
         return Date::Now()->ToTimezone($this->GetTimezone($schedule))->GetDate()->AddDays($this->GetDaysToShow());
