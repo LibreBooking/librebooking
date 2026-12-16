@@ -1,5 +1,5 @@
 {function name=displaySlot}
-    {call name=$DisplaySlotFactory->GetFunction($Slot, $AccessAllowed) Slot=$Slot Href=$Href SlotRef=$SlotRef ResourceId=$ResourceId}
+    {call name=$DisplaySlotFactory->GetFunction($Slot, $AccessAllowed) Slot=$Slot SlotRef=$SlotRef ResourceId=$ResourceId}
 {/function}
 
 {assign var=TodaysDate value=Date::Now()}
@@ -26,23 +26,16 @@
             {foreach from=$Resources item=resource name=resource_loop}
                 {assign var=resourceId value=$resource->Id}
                 {assign var=slots value=$DailyLayout->GetLayout($date, $resourceId)}
-                {assign var=href value="{$CreateReservationPage}?rid={$resource->Id}&sid={$ScheduleId}&rd={formatdate date=$date key=url}"}
                 <tr class="slots">
                     <td class="resourcename"
                         {if $resource->HasColor()}style="background-color:{$resource->GetColor()|escape:'html'} !important"{/if}>
-                        {if $resource->CanAccess && $DailyLayout->IsDateReservable($date)}
-                            <a href="{$href|escape:'html'}" resourceId="{$resource->Id}"
-                               class="resourceNameSelector"
-                               {if $resource->HasColor()}style="color:{$resource->GetTextColor()|escape:'html'} !important"{/if}>{$resource->Name|escape:'html':'UTF-8':false}</a>
-                        {else}
-                            <span resourceId="{$resource->Id}"
-                                  class="resourceNameSelector"
-                                  {if $resource->HasColor()}style="color:{$resource->GetTextColor()|escape:'html'} !important"{/if}>{$resource->Name|escape:'html':'UTF-8':false}</span>
-                        {/if}
+                        <span resourceId="{$resource->Id}"
+                              class="resourceNameSelector"
+                              {if $resource->HasColor()}style="color:{$resource->GetTextColor()|escape:'html'} !important"{/if}>{$resource->Name|escape:'html':'UTF-8':false}</span>
                     </td>
                     {foreach from=$slots item=slot}
                         {assign var=slotRef value="{$slot->BeginDate()->Format('YmdHis')}{$resourceId}"}
-                        {displaySlot Slot=$slot Href="$href" AccessAllowed=$resource->CanAccess SlotRef=$slotRef ResourceId=$resourceId}
+                        {displaySlot Slot=$slot AccessAllowed=$resource->CanAccess SlotRef=$slotRef ResourceId=$resourceId}
                     {/foreach}
                 </tr>
             {/foreach}
