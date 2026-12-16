@@ -1,0 +1,110 @@
+{{ include('globalheader.twig', {Select2: true, Fullcalendar: true, cssFiles: 'assets/vendor/jqtree/1.8.11/css/jqtree.css,css/schedule.css', printCssFiles: 'css/calendar.print.css'}) }}
+
+<div id="page-{{ pageIdSuffix }}">
+    {{ include('Calendar/calendar.filter.twig') }}
+
+    <div id="subscriptionContainer">
+        {{ include(subscriptionTemplate) }}
+    </div>
+
+    <div id="calendar" class="mt-4"></div>
+
+    <div id="dayDialog" class="card shadow bg-secondary-subtle position-absolute d-none p-0" style="z-index: 2000;">
+        <div class="card-body">
+            {% if not HideCreate %}
+                <a href="#" id="dayDialogCreate" class="link-success me-2"><i
+                        class="bi bi-check-lg me-1"></i>{{ translate('CreateReservation') }}</a>
+            {% endif %}
+            <a href="#" id="dayDialogView" class="link-secondary me-2"><i
+                    class="bi bi-search me-1"></i>{{ translate('ViewDay') }}</a>
+            <a href="#" id="dayDialogCancel" class="link-danger"><i
+                    class="bi bi-dash-circle me-1"></i>{{ translate('Cancel') }}</a>
+        </div>
+    </div>
+
+    <div class="modal fade" id="moveErrorDialog" tabindex="-1" role="dialog" aria-labelledby="errorModalLabel"
+        aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="errorModalLabel">{{ translate('ErrorMovingReservation') }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-hidden="true"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-danger">
+                        <ul id="moveErrorsList"></ul>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    {{ ok_button(attributes: {id: 'moveErrorOk'}) }}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <form id="moveReservationForm">
+        <input id="moveReferenceNumber" type="hidden" {{ formname('REFERENCE_NUMBER') }} />
+        <input id="moveStartDate" type="hidden" {{ formname('BEGIN_DATE') }} />
+        <input id="moveResourceId" type="hidden" {{ formname('RESOURCE_ID') }} value="0" />
+        <input id="moveSourceResourceId" type="hidden" {{ formname('ORIGINAL_RESOURCE_ID') }} value="0" />
+    </form>
+
+    {{ csrf_token() }}
+
+    {{ include('javascript-includes.twig', {Select2: true, Fullcalendar: true}) }}
+    {{ jsfile(src: 'reservationPopup.js') }}
+    {{ jsfile(src: 'calendar.js') }}
+    {{ jsfile(src: 'ajax-helpers.js') }}
+    {{ jsfile(src: 'date-helper.js') }}
+    {{ jsfile(src: 'autocomplete.js') }}
+    {{ vendor_js(src: 'jqtree/1.8.11/js/tree.jquery.js') }}
+
+    <script type="text/javascript">
+        $(document).ready(function() {
+
+            var options = {
+                view: '{{ CalendarType|escape_js }}',
+                defaultDate: '{{ DisplayDate.Format('Y-m-d') }}',
+                todayText: '{{ translate('Today')|escape_js }}',
+                dayText: '{{ translate('Day')|escape_js }}',
+                monthText: '{{ translate('Month')|escape_js }}',
+                weekText: '{{ translate('Week')|escape_js }}',
+                listText: '{{ translate('List')|escape_js }}',
+                dayClickUrl: '{{ pageUrl }}?ct={{ constant('CalendarTypes::Day') }}&sid={{ ScheduleId|escape_js }}&rid={{ ResourceId|escape_js }}&gid={{ GroupId|escape_js }}',
+                dayClickUrlTemplate: '{{ pageUrl }}?ct={{ constant('CalendarTypes::Day') }}&sid=[sid]&rid=[rid]&gid=[gid]',
+                dayNames: {{ js_array(array: DayNames) }},
+                dayNamesShort: {{ js_array(array: DayNamesShort) }},
+                monthNames: {{ js_array(array: MonthNames) }},
+                monthNamesShort: {{ js_array(array: MonthNamesShort) }},
+                timeFormat: '{{ TimeFormat|escape_js }}',
+                dayMonth: '{{ DateFormat|escape_js }}',
+                firstDay: {{ FirstDay }},
+                reservationUrl: '{{ CreateReservationPage }}?sid={{ ScheduleId|escape_js }}&rid={{ ResourceId|escape_js }}',
+                reservationUrlTemplate: '{{ CreateReservationPage }}?sid=[sid]&rid=[rid]',
+                reservable: true,
+                eventsUrl: '{{ pageUrl }}',
+                eventsData: {
+                    dr: 'events',
+                    sid: '{{ ScheduleId|escape_js }}',
+                    rid: '{{ ResourceId|escape_js }}',
+                    gid: '{{ GroupId|escape_js }}'
+                },
+                getSubscriptionUrl: '{{ pageUrl }}?dr=subscription',
+                subscriptionEnableUrl: '{{ pageUrl }}?{{ constant('QueryStringKeys::ACTION') }}={{ constant('CalendarActions::ActionEnableSubscription') }}',
+                subscriptionDisableUrl: '{{ pageUrl }}?{{ constant('QueryStringKeys::ACTION') }}={{ constant('CalendarActions::ActionDisableSubscription') }}',
+                moveReservationUrl: "{{ Path|escape_js }}ajax/reservation_move.php",
+                returnTo: '{{ pageUrl }}',
+                autocompleteUrl: "{{ Path|escape_js }}ajax/autocomplete.php?type={{ constant('AutoCompleteType::User') }}",
+                showWeekNumbers: {{ ShowWeekNumbers ? 'true' : 'false' }},
+            };
+
+            var calendar = new Calendar(options);
+            calendar.init();
+
+            {#~ raw: CommonCalendarPage::BindFilters() encodes the JSON for a script #}
+            calendar.bindResourceGroups({{ ResourceGroupsAsJson|raw }}, {{ SelectedGroupNode|default(0) }});
+
+        });
+    </script>
+</div>
+{{ include('globalfooter.twig') }}
