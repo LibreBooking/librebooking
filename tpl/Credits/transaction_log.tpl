@@ -17,13 +17,13 @@
             {foreach from=$TransactionLog item=log}
                 <tr>
                     <td>{formatdate date=$log->TransactionDate timezone=$Timezone key='general_datetime'}</td>
-                    <td>{$log->Status}</td>
+                    <td>{$log->Status|escape:'html'}</td>
                     <td>{formatcurrency amount=$log->Total currency=$log->Currency}</td>
                     <td>{formatcurrency amount=$log->Fee currency=$log->Currency}</td>
                     <td>{formatcurrency amount=$log->AmountRefunded currency=$log->Currency}</td>
-                    <td>{$log->InvoiceNumber}</td>
-                    <td>{$log->TransactionId}</td>
-                    <td>{$log->GatewayName}</td>
+                    <td>{$log->InvoiceNumber|escape:'html'}</td>
+                    <td>{$log->TransactionId|escape:'html'}</td>
+                    <td>{$log->GatewayName|escape:'html'}</td>
                 </tr>
             {/foreach}
         </tbody>

@@ -13,7 +13,7 @@
             {foreach from=$CreditLog item=log}
                 <tr>
                     <td>{formatdate date=$log->Date timezone=$Timezone key='general_datetime'}</td>
-                    <td>{$log->Note}</td>
+                    <td>{$log->Note|escape:'html':'UTF-8':false}</td>
                     <td>{$log->OriginalCreditCount}</td>
                     <td>{$log->CreditCount}</td>
                 </tr>

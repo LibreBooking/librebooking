@@ -50,7 +50,7 @@
                                         {/foreach}
                                     </select>
                                     <span class="ms-1">{translate key=CreditsEachCost2}</span>
-                                    <span id="cost" class="cost fw-bold ms-2">{$CreditCost}</span>
+                                    <span id="cost" class="cost fw-bold ms-2">{$CreditCost|escape:'html'}</span>
                                 </div>
 
                                 <div class="d-flex align-items-center gap-2 mb-2">
@@ -61,7 +61,7 @@
 
                                 <div class="d-flex align-items-center gap-2">
                                     <label class="form-label mb-0">{translate key=Total}</label>
-                                    <span id="totalCost" class="cost fw-bold">{$CreditCost}</span>
+                                    <span id="totalCost" class="cost fw-bold">{$CreditCost|escape:'html'}</span>
                                 </div>
                                 <button type="submit"
                                     class="btn btn-outline-secondary col-12">{translate key=Checkout}</button>
@@ -94,9 +94,9 @@
     $(function() {
 
         var opts = {
-            calcQuantityUrl: '{$smarty.server.SCRIPT_NAME}?dr=calcQuantity&quantity=',
-            creditLogUrl: '{$smarty.server.SCRIPT_NAME}?dr=creditLog&page=[page]&pageSize=[pageSize]',
-            transactionLogUrl: '{$smarty.server.SCRIPT_NAME}?dr=transactionLog&page=[page]&pageSize=[pageSize]'
+            calcQuantityUrl: '{$smarty.server.SCRIPT_NAME|escape:'javascript'}?dr=calcQuantity&quantity=',
+            creditLogUrl: '{$smarty.server.SCRIPT_NAME|escape:'javascript'}?dr=creditLog&page=[page]&pageSize=[pageSize]',
+            transactionLogUrl: '{$smarty.server.SCRIPT_NAME|escape:'javascript'}?dr=transactionLog&page=[page]&pageSize=[pageSize]'
         };
 
         var userCredits = new UserCredits(opts);
