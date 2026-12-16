@@ -1,8 +1,7 @@
-<!-- tpl/Schedule/schedule.tpl -->
 {* All of the slot display formatting *}
 
 {function name=displayPastTime}
-    <td ref="{$SlotRef}" class="pasttime slot" data-href="{$Href}"
+    <td ref="{$SlotRef}" class="pasttime slot" data-href="{$Href|escape:'html'}"
         data-start="{$Slot->BeginDate()->Format('Y-m-d H:i:s')|escape:url}"
         data-end="{$Slot->EndDate()->Format('Y-m-d H:i:s')|escape:url}" data-min="{$Slot->BeginDate()->Timestamp()}"
         data-max="{$Slot->EndDate()->Timestamp()}" data-resourceId="{$ResourceId}">&nbsp;
@@ -10,7 +9,7 @@
 {/function}
 
 {function name=displayReservable}
-    <td class="reservable clickres slot" ref="{$SlotRef}" data-href="{$Href}"
+    <td ref="{$SlotRef}" class="reservable clickres slot" data-href="{$Href|escape:'html'}"
         data-start="{$Slot->BeginDate()->Format('Y-m-d H:i:s')|escape:url}"
         data-end="{$Slot->EndDate()->Format('Y-m-d H:i:s')|escape:url}" data-min="{$Slot->BeginDate()->Timestamp()}"
         data-max="{$Slot->EndDate()->Timestamp()}" data-resourceId="{$ResourceId}">&nbsp;
@@ -18,7 +17,7 @@
 {/function}
 
 {function name=displayRestricted}
-    <td ref="{$SlotRef}" class="restricted slot" data-href="{$Href}"
+    <td ref="{$SlotRef}" class="restricted slot" data-href="{$Href|escape:'html'}"
         data-start="{$Slot->BeginDate()->Format('Y-m-d H:i:s')|escape:url}"
         data-end="{$Slot->EndDate()->Format('Y-m-d H:i:s')|escape:url}" data-min="{$Slot->BeginDate()->Timestamp()}"
         data-max="{$Slot->EndDate()->Timestamp()}" data-resourceId="{$ResourceId}">&nbsp;
@@ -26,7 +25,7 @@
 {/function}
 
 {function name=displayUnreservable}
-    <td ref="{$SlotRef}" class="unreservable slot" data-href="{$Href}"
+    <td ref="{$SlotRef}" class="unreservable slot" data-href="{$Href|escape:'html'}"
         data-start="{$Slot->BeginDate()->Format('Y-m-d H:i:s')|escape:url}"
         data-end="{$Slot->EndDate()->Format('Y-m-d H:i:s')|escape:url}" data-min="{$Slot->BeginDate()->Timestamp()}"
         data-max="{$Slot->EndDate()->Timestamp()}" data-resourceId="{$ResourceId}">&nbsp;
@@ -148,7 +147,7 @@
                                 {foreach from=$Schedules item=schedule}
                                     <option value="{$schedule->GetId()}" {if $schedule->GetId() == $ScheduleId}selected="selected"
                                         {/if}>
-                                        {$schedule->GetName()}</option>
+                                        {$schedule->GetName()|escape:'html':'UTF-8':false}</option>
                                 {/foreach}
                             </select>
                         {/if}
@@ -207,7 +206,7 @@
                     </div>
                     {if $ShowFullWeekLink}
                         <div class="d-flex justify-content-center fs-5">
-                            <a class="link-primary" href="{add_querystring key=SHOW_FULL_WEEK value=1}"
+                            <a class="link-primary" href="{{add_querystring key=SHOW_FULL_WEEK value=1}|escape:'html'}"
                                 id="showFullWeek">({translate key=ShowFullWeek})</a>
                         </div>
                     {/if}
@@ -417,10 +416,10 @@
     <input type="hidden" {formname key=MIN_CAPACITY} value="{if isset($MinCapacityFilter)}{$MinCapacityFilter}{/if}" />
     <input type="hidden" {formname key=RESOURCE_TYPE_ID} value="{$ResourceTypeIdFilter}" />
     {foreach from=$ResourceAttributes item=attribute}
-        <input type="hidden" name="RESOURCE_ATTRIBUTE_ID[{$attribute->Id()}]" value="{$attribute->Value()}" />
+        <input type="hidden" name="RESOURCE_ATTRIBUTE_ID[{$attribute->Id()}]" value="{$attribute->Value()|escape:'html':'UTF-8':false}" />
     {/foreach}
     {foreach from=$ResourceTypeAttributes item=attribute}
-        <input type="hidden" name="RESOURCE_TYPE_ATTRIBUTE_ID[{$attribute->Id()}]" value="{$attribute->Value()}" />
+        <input type="hidden" name="RESOURCE_TYPE_ATTRIBUTE_ID[{$attribute->Id()}]" value="{$attribute->Value()|escape:'html':'UTF-8':false}" />
     {/foreach}
     {foreach from=$ResourceIds item=id}
         <input type="hidden" {formname key=RESOURCE_ID multi=true} value="{$id}" />
@@ -457,31 +456,30 @@ opacity-75">
         resourceMaxConcurrentReservations[{$r->GetId()}] = {$r->MaxConcurrentReservations};
     {/foreach}
 
-
     const scheduleOpts = {
-        reservationUrlTemplate: "{$Path}{Pages::RESERVATION}?{QueryStringKeys::REFERENCE_NUMBER}=[referenceNumber]",
-        summaryPopupUrl: "{$Path}ajax/respopup.php",
-        setDefaultScheduleUrl: "{$Path}{Pages::PROFILE}?action=changeDefaultSchedule&{QueryStringKeys::SCHEDULE_ID}=[scheduleId]",
-        cookieName: "{$CookieName}",
+        reservationUrlTemplate: "{$Path|escape:'javascript'}{Pages::RESERVATION}?{QueryStringKeys::REFERENCE_NUMBER}=[referenceNumber]",
+        summaryPopupUrl: "{$Path|escape:'javascript'}ajax/respopup.php",
+        setDefaultScheduleUrl: "{$Path|escape:'javascript'}{Pages::PROFILE}?action=changeDefaultSchedule&{QueryStringKeys::SCHEDULE_ID}=[scheduleId]",
+        cookieName: "{$CookieName|escape:'javascript'}",
         scheduleId: "{$ScheduleId|escape:'javascript'}",
-        scriptUrl: '{$ScriptUrl}',
+        scriptUrl: '{$ScriptUrl|escape:'javascript'}',
         selectedResources: {$ResourceIds|json_encode},
         specificDates: [{foreach from=$SpecificDates item=d}'{$d->Format('Y-m-d')}',{/foreach}],
-        updateReservationUrl: "{$Path}ajax/reservation_move.php",
+        updateReservationUrl: "{$Path|escape:'javascript'}ajax/reservation_move.php",
         lockTableHead: "{if isset($LockTableHead)}{$LockTableHead}{/if}",
         disableSelectable: "{$IsMobile}",
-        reservationLoadUrl: "{$Path}{Pages::SCHEDULE}?{QueryStringKeys::DATA_REQUEST}=reservations",
+        reservationLoadUrl: "{$Path|escape:'javascript'}{Pages::SCHEDULE}?{QueryStringKeys::DATA_REQUEST}=reservations",
         scheduleStyle: "{$ScheduleStyle}",
-        midnightLabel: "{formatdate date=Date::Now()->GetDate() key=period_time}",
+        midnightLabel: "{{formatdate date=Date::Now()->GetDate() key=period_time}|escape:'javascript'}",
         isMobileView: "{$IsMobile && !$IsTablet}",
-        newLabel: "{translate key=New}",
-        updatedLabel: "{translate key=Updated}",
+        newLabel: "{{translate key=New}|escape:'javascript'}",
+        updatedLabel: "{{translate key=Updated}|escape:'javascript'}",
         isReservable: 1,
-        autocompleteUrl: "{$Path}ajax/autocomplete.php?type={AutoCompleteType::User}",
+        autocompleteUrl: "{$Path|escape:'javascript'}ajax/autocomplete.php?type={AutoCompleteType::User}",
         fastReservationLoad: "{$FastReservationLoad}",
         resourceMaxConcurrentReservations,
         autoScrollToday: {$AutoScrollToday|@json_encode},
-        altFormatDate: "{Resources::GetInstance()->GetDateFormat('schedule_daily')}",
+        altFormatDate: "{Resources::GetInstance()->GetDateFormat('schedule_daily')|escape:'javascript'}",
     };
 
     const resourceOrder = [];
@@ -493,7 +491,7 @@ opacity-75">
 
     {if $LoadViewOnly}
         scheduleOpts.reservationUrlTemplate = "view-reservation.php?{QueryStringKeys::REFERENCE_NUMBER}=[referenceNumber]";
-        scheduleOpts.reservationLoadUrl = "{$Path}{Pages::VIEW_SCHEDULE}?{QueryStringKeys::DATA_REQUEST}=reservations";
+        scheduleOpts.reservationLoadUrl = "{$Path|escape:'javascript'}{Pages::VIEW_SCHEDULE}?{QueryStringKeys::DATA_REQUEST}=reservations";
         scheduleOpts.isReservable = {if $AllowGuestBooking}1{else}0{/if};
     {/if}
 
