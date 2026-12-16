@@ -184,7 +184,7 @@
 
                             document.getElementById('stripe-button').addEventListener('click', function(e) {
                                 handler.open({
-                                    name: '{{translate key=BuyMoreCredits}|escape:'javascript'}', description: '{$Total|escape:'javascript'}', amount: {$TotalUnformatted * 100}
+                                    name: '{{translate key=BuyMoreCredits}|escape:'javascript'}', description: '{$Total|escape:'javascript'}', amount: {$StripeAmount}
                                 });
                                 e.preventDefault();
                             });
