@@ -96,7 +96,7 @@ class SearchGoldenTest extends GoldenTemplateTestCase
     public function testAvailabilitySearch(): void
     {
         $vars = [
-            'Resources' => [new TestResourceDto(id: 1, name: 'Room <i>1</i>')],
+            'Resources' => [new TestResourceDto(id: 1, name: 'R&amp;D <i>1</i>')],
             'ResourceTypes' => [new ResourceType(id: 5, name: 'Car', description: '')],
             'ResourceAttributes' => [self::attribute(id: 1, category: CustomAttributeCategory::RESOURCE)],
             'ResourceTypeAttributes' => [self::attribute(id: 2, category: CustomAttributeCategory::RESOURCE_TYPE)],
@@ -108,6 +108,7 @@ class SearchGoldenTest extends GoldenTemplateTestCase
         $this->assertEnginesMatch(templateName: 'SearchAvailability/search-availability', vars: $vars);
 
         $output = $this->twigRenderer()->render(templateName: 'SearchAvailability/search-availability.twig', vars: $vars);
+        $this->assertStringContainsString('<option value="1">R&amp;D &lt;i&gt;1&lt;/i&gt;</option>', $output);
         $this->assertMatchesRegularExpression('/id="startTime"[^>]*data-default="23:00"/', $output);
         $this->assertMatchesRegularExpression('/id="endTime"[^>]*data-default="00:00"/', $output);
     }
@@ -122,7 +123,7 @@ class SearchGoldenTest extends GoldenTemplateTestCase
 
     public function testFoundOpenings(): void
     {
-        $room = new TestResourceDto(id: 1, name: 'Room <i>1</i>');
+        $room = new TestResourceDto(id: 1, name: 'R&amp;D <i>1</i>');
         $car = new TestResourceDto(id: 2, name: 'Car', color: '#ff0000');
         $openings = [
             self::opening(resource: $room, start: '2026-03-06 09:00', end: '2026-03-06 10:00'),
@@ -130,15 +131,18 @@ class SearchGoldenTest extends GoldenTemplateTestCase
             self::opening(resource: $car, start: '2026-03-06 09:00', end: '2026-03-06 10:00'),
         ];
 
-        $this->assertEnginesMatch(
-            templateName: 'SearchAvailability/search-availability-results',
-            vars: [
-                'OpeningsByResource' => AvailableOpeningsGrouper::byResourceAndDay(
-                    openings: $openings,
-                    timezone: self::TIMEZONE
-                ),
-                'OpeningCount' => count($openings),
-            ]
+        $vars = [
+            'OpeningsByResource' => AvailableOpeningsGrouper::byResourceAndDay(
+                openings: $openings,
+                timezone: self::TIMEZONE
+            ),
+            'OpeningCount' => count($openings),
+        ];
+
+        $this->assertEnginesMatch(templateName: 'SearchAvailability/search-availability-results', vars: $vars);
+        $this->assertStringContainsString(
+            '</i>R&amp;D &lt;i&gt;1&lt;/i&gt;',
+            $this->twigRenderer()->render(templateName: 'SearchAvailability/search-availability-results.twig', vars: $vars)
         );
     }
 

@@ -18,7 +18,7 @@
                         <select id="resourceGroups" class="form-select form-select-sm" multiple="multiple"
                             {{ formname(key: 'RESOURCE_ID', multi: true) }} disabled="disabled">
                             {% for resource in Resources %}
-                                <option value="{{ resource.GetId() }}">{{ resource.GetName() }}</option>
+                                <option value="{{ resource.GetId() }}">{{ resource.GetName()|escape_once }}</option>
                             {% endfor %}
                         </select>
                     </div>

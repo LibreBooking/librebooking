@@ -20,7 +20,7 @@
                             <span class="resourceName badge rounded-pill fs-6 text-wrap text-break text-start mw-100"
                                 data-resourceId="{$resource->Id}" {if $resource->HasColor()}
                                 style="background-color: {$resource->Color|escape};color:{$resource->TextColor|escape};" {/if}>
-                                <i class="bi bi-info-circle-fill pe-1"></i>{$resource->Name|escape}
+                                <i class="bi bi-info-circle-fill pe-1"></i>{$resource->Name|escape:'html':'UTF-8':false}
                             </span>
                         </h2>
 
