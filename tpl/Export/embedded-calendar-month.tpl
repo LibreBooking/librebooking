@@ -18,7 +18,7 @@
         </div>
         {for $week=0 to 5}
             {assign var=weekStart value=$Range->GetBegin()->AddDays(7*$week)}
-            {if $weekStart->LessThan($Range->GetEnd())}
+            {if $weekStart->LessThanOrEqual($Range->GetEnd())}
                 <div class="booked-calendar-week">
                 {for $day=0 to 6}
                     {assign var=date value=$weekStart->AddDays($day)}
