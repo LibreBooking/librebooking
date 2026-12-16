@@ -8,7 +8,7 @@
     {else}
         <div id="notification-preferences-box" class="default-box card shadow col- col-sm-8 mx-auto">
 
-            <form id="notification-preferences-form" method="post" action="{$smarty.server.SCRIPT_NAME}">
+            <form id="notification-preferences-form" method="post" action="{$smarty.server.SCRIPT_NAME|escape:'html'}">
                 <div class="card-body mx-3">
                     <h1 class="text-center border-bottom mb-3">{translate key=NotificationPreferences}</h1>
                     {if $PreferencesUpdated}

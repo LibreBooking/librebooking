@@ -2,7 +2,7 @@
 
 <div class="page-participation">
     {if !empty($result)}
-        <div>{$result}</div>
+        <div>{$result|escape:'html':'UTF-8':false}</div>
     {/if}
 
     <div id="jsonResult" class="error "></div>
@@ -31,8 +31,8 @@
                                     data-reference-number="{$referenceNumber|escape:'html'}">{if !empty($reservation->Title)}{$reservation->Title|escape:'html':'UTF-8':false}{else}{translate key='NoTitleLabel'}{/if}</span>
                             </td>
                             <td>
-                                <a href="{Pages::RESERVATION}?{QueryStringKeys::REFERENCE_NUMBER}={$referenceNumber}"
-                                    class="reservation link-primary" referenceNumber="{$referenceNumber}">
+                                <a href="{Pages::RESERVATION}?{QueryStringKeys::REFERENCE_NUMBER}={$referenceNumber|escape:'html'}"
+                                    class="reservation link-primary" referenceNumber="{$referenceNumber|escape:'html'}">
                                     {formatdate date=$reservation->StartDate->ToTimezone($Timezone) key=dashboard}
                                     - {formatdate date=$reservation->EndDate->ToTimezone($Timezone) key=dashboard}</a>
                             </td>
@@ -40,10 +40,10 @@
                                 {$reservation->OwnerFirstName|escape:'html':'UTF-8':false} {$reservation->OwnerLastName|escape:'html':'UTF-8':false}
                             </td>
                             <td>
-                                {$reservation->ResourceName}
+                                {$reservation->ResourceName|escape:'html':'UTF-8':false}
                             </td>
                             <td class="actions row{$smarty.foreach.invitations.index%2}">
-                                <input type="hidden" value="{$referenceNumber}" class="referenceNumber" />
+                                <input type="hidden" value="{$referenceNumber|escape:'html'}" class="referenceNumber" />
                                 <button value="{InvitationAction::Accept}"
                                     class="btn btn-primary btn-sm participationAction"><i
                                         class="bi bi-check-circle-fill me-1"></i>{translate key="Accept"}</button>

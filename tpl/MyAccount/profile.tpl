@@ -5,7 +5,7 @@
     <div id="profile-box" class="default-box card shadow col-12 col-sm-8 mx-auto">
 
         <form method="post" ajaxAction="{ProfileActions::Update}" id="form-profile" class="was-validated"
-            action="{$smarty.server.SCRIPT_NAME}" role="form" data-bv-submitbuttons='button[type="submit"]'
+            action="{$smarty.server.SCRIPT_NAME|escape:'html'}" role="form" data-bv-submitbuttons='button[type="submit"]'
             data-bv-onerror="enableButton" data-bv-onsuccess="enableButton" data-bv-live="enabled">
 
             <div class="card-body">
@@ -72,7 +72,7 @@
                     <div class="col-12 col-sm-6">
                         <div class="form-group">
                             <label class="reg fw-bold" for="lname">{translate key="LastName"}</label>
-                            {if $AllowNameChange} {$Language}
+                            {if $AllowNameChange}
                                 {textbox name="LAST_NAME" class="input" value="LastName" required="required" data-bv-notempty="true" data-bv-notempty-message="{translate key=LastNameRequired}"}
                             {else}
                                 <span>{$LastName|escape:'html':'UTF-8':false}</span>
