@@ -7,7 +7,7 @@
             <i class="bi bi-exclamation-triangle-fill fs-5"></i> {translate key=PasswordControlledExternallyError}
         </div>
     {else}
-        <form id="password-reset-form" method="post" action="{$smarty.server.SCRIPT_NAME}">
+        <form id="password-reset-form" method="post" action="{$smarty.server.SCRIPT_NAME|escape:'html'}">
             <div id="password-reset-box" class="default-box card shadow col-12 col-sm-8 mx-auto">
                 <div class="card-body">
                     <h1 class="text-center border-bottom mb-2">{translate key="ChangePassword"}</h1>
