@@ -17,7 +17,7 @@ function ResourceDisplay(opts) {
 
   function populateResourceList(resources) {
     $.each(resources, function (i, resource) {
-      elements.resourceList.append('<option value="' + resource.id + '">' + resource.name + '</option>');
+      elements.resourceList.append($('<option>').val(resource.id).text(HtmlDecode(resource.name)));
     });
 
     elements.resourceListBox.removeClass('no-show');
