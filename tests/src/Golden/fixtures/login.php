@@ -6,7 +6,7 @@ require_once(ROOT_DIR . 'lang/AvailableLanguage.php');
 // other login is enabled. The URLs of the other logins are the ones that the
 // page gets when it is opened with a redirect that has two parameters.
 return [
-    'TitleKey' => 'LogIn',
+    'Title' => 'LibreBooking - Log In',
     'LoggedIn' => false,
     'EnableCaptcha' => false,
     'Announcements' => [],

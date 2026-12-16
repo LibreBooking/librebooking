@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace LibreBooking\Tests\Golden;
 
 use PHPUnit\Framework\Attributes\DataProvider;
-use Resources;
 use SmartyRenderer;
 use TwigRenderer;
 
@@ -16,29 +15,12 @@ require_once(ROOT_DIR . 'lib/Common/namespace.php');
  */
 class ErrorAndWaitBoxGoldenTest extends GoldenTemplateTestCase
 {
-    private ?Resources $savedResources = null;
-
-    /** @var array<string, mixed> */
-    private array $savedServer = [];
-
     protected function setUp(): void
     {
         parent::setUp();
 
-        // Another test may have left a fake, which does not translate
-        $this->savedResources = Resources::GetInstance();
-        Resources::SetInstance(null);
-        $this->savedServer = $_SERVER;
         $_SERVER['HTTP_HOST'] = 'localhost:8080';
         $_SERVER['REQUEST_URI'] = '/Web/error.php';
-    }
-
-    protected function tearDown(): void
-    {
-        $_SERVER = $this->savedServer;
-        Resources::SetInstance($this->savedResources);
-
-        parent::tearDown();
     }
 
     /**
@@ -49,7 +31,7 @@ class ErrorAndWaitBoxGoldenTest extends GoldenTemplateTestCase
     {
         $_SERVER['REQUEST_URI'] = $address;
 
-        $this->assertEnginesMatch(templateName: 'error', vars: $vars + self::pageVariables());
+        $this->assertEnginesMatch(templateName: 'error', vars: $vars + self::errorVariables());
     }
 
     /**
@@ -74,7 +56,7 @@ class ErrorAndWaitBoxGoldenTest extends GoldenTemplateTestCase
         $_SERVER['HTTP_HOST'] = 'host"<i>';
         $_SERVER['REQUEST_URI'] = '/?a="><b>&c';
         $link = 'href="//host&quot;&lt;i&gt;/?a=&quot;&gt;&lt;b&gt;&amp;c"';
-        $vars = self::pageVariables();
+        $vars = self::errorVariables();
 
         $smarty = (new SmartyRenderer())->render(templateName: 'error.tpl', vars: $vars);
         $twig = (new TwigRenderer())->render(templateName: 'error.twig', vars: $vars);
@@ -100,11 +82,8 @@ class ErrorAndWaitBoxGoldenTest extends GoldenTemplateTestCase
     /**
      * @return array<string, mixed>
      */
-    private static function pageVariables(): array
+    private static function errorVariables(): array
     {
-        $header = require __DIR__ . '/fixtures/globalheader.php';
-        $footer = require __DIR__ . '/fixtures/globalfooter.php';
-
-        return ['ErrorMessage' => 'UnknownError'] + $header + $footer;
+        return ['ErrorMessage' => 'UnknownError'] + self::pageVariables();
     }
 }

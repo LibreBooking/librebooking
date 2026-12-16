@@ -9,7 +9,6 @@ use AvailableLanguage;
 use Date;
 use FakeValidator;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Resources;
 use SmartyRenderer;
 use TwigRenderer;
 
@@ -23,36 +22,13 @@ require_once(ROOT_DIR . 'tests/fakes/FakeValidator.php');
  */
 class LoginGoldenTest extends GoldenTemplateTestCase
 {
-    private ?Resources $savedResources = null;
-
-    /** @var array<string, mixed> */
-    private array $savedServer = [];
-
-    /** @var array<string, mixed> */
-    private array $savedCookies = [];
-
     private bool $isCaptchaCorrect = true;
 
     protected function setUp(): void
     {
         parent::setUp();
 
-        // Another test may have left a fake, which does not translate
-        $this->savedResources = Resources::GetInstance();
-        Resources::SetInstance(null);
-        $this->savedServer = $_SERVER;
-        $this->savedCookies = $_COOKIE;
         $_SERVER['SCRIPT_NAME'] = '/Web/index.php';
-        $_COOKIE = [];
-    }
-
-    protected function tearDown(): void
-    {
-        $_SERVER = $this->savedServer;
-        $_COOKIE = $this->savedCookies;
-        Resources::SetInstance($this->savedResources);
-
-        parent::tearDown();
     }
 
     protected function smartyRenderer(): SmartyRenderer
@@ -77,7 +53,7 @@ class LoginGoldenTest extends GoldenTemplateTestCase
     #[DataProvider('loginPages')]
     public function testLoginPage(array $vars): void
     {
-        $this->assertEnginesMatch(templateName: 'login', vars: $vars + self::pageVariables());
+        $this->assertEnginesMatch(templateName: 'login', vars: $vars + self::loginVariables());
     }
 
     /**
@@ -87,7 +63,7 @@ class LoginGoldenTest extends GoldenTemplateTestCase
     {
         return [
             'default settings' => [[]],
-            'title with an entity' => [['TitleKey' => '', 'Title' => 'A &amp; B']],
+            'title with an entity' => [['Title' => 'A &amp; B']],
             'shipped logo' => [['LogoSvg' => '<svg><linearGradient id="lb-logo-gradient"/><path fill="url(#lb-logo-gradient)"/></svg>']],
             'login error' => [['ShowLoginError' => true]],
             'login error with a message' => [[
@@ -141,7 +117,7 @@ class LoginGoldenTest extends GoldenTemplateTestCase
 
         $this->assertEnginesMatch(
             templateName: 'login',
-            vars: ['Announcements' => $announcements] + self::pageVariables()
+            vars: ['Announcements' => $announcements] + self::loginVariables()
         );
     }
 
@@ -149,7 +125,7 @@ class LoginGoldenTest extends GoldenTemplateTestCase
     public function testCaptcha(bool $isCorrect): void
     {
         $this->isCaptchaCorrect = $isCorrect;
-        $vars = ['EnableCaptcha' => true] + self::pageVariables();
+        $vars = ['EnableCaptcha' => true] + self::loginVariables();
 
         $this->assertEnginesMatch(templateName: 'login', vars: $vars);
 
@@ -170,7 +146,7 @@ class LoginGoldenTest extends GoldenTemplateTestCase
     public function testLanguageCookie(string $cookie, string $expected): void
     {
         $_COOKIE['language'] = $cookie;
-        $vars = self::pageVariables();
+        $vars = self::loginVariables();
 
         $this->assertEnginesMatch(templateName: 'login', vars: $vars);
         $this->assertStringContainsString(
@@ -193,7 +169,7 @@ class LoginGoldenTest extends GoldenTemplateTestCase
     public function testLinksToOtherLoginsAreEscapedByBothEngines(): void
     {
         $link = 'href="index.php?oauth=google&amp;redirect=schedule.php%3Fsid%3D1%26sd%3D2026-01-01"';
-        $vars = ['AllowGoogleLogin' => true] + self::pageVariables();
+        $vars = ['AllowGoogleLogin' => true] + self::loginVariables();
 
         $smarty = $this->smartyRenderer()->render(templateName: 'login.tpl', vars: $vars);
         $twig = $this->twigRenderer()->render(templateName: 'login.twig', vars: $vars);
@@ -229,12 +205,10 @@ class LoginGoldenTest extends GoldenTemplateTestCase
     /**
      * @return array<string, mixed>
      */
-    private static function pageVariables(): array
+    private static function loginVariables(): array
     {
         $login = require __DIR__ . '/fixtures/login.php';
-        $header = require __DIR__ . '/fixtures/globalheader.php';
-        $footer = require __DIR__ . '/fixtures/globalfooter.php';
 
-        return $login + $header + $footer;
+        return $login + self::pageVariables();
     }
 }
