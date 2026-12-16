@@ -1,0 +1,54 @@
+{% from 'Schedule/_slot_macros.twig' import slotCell %}
+
+{% set today = now() %}
+{# Guests can be allowed to book from the view page #}
+{% set guestCanBook = LoadViewOnly and AllowGuestBooking %}
+{% for date in BoundDates %}
+    {% set periods = DailyLayout.GetPeriods(date, true) %}
+    {% set slots = DailyLayout.GetPeriods(date, false) %}
+    {% if periods is not empty %}
+        <table class="reservations" data-min="{{ (slots|first).BeginDate().Timestamp() }}" data-max="{{ (slots|last).EndDate().Timestamp() }}">
+            <thead>
+                <tr{% if date.DateEquals(today) %} class="today"{% endif %}>
+                    <td class="resdate">{{ formatdate(date: date, key: 'schedule_daily') }}</td>
+                    {% for period in periods %}
+                        <td class="reslabel text-center" colspan="{{ period.Span() }}">{{ period.Label(date)|escape_once }}</td>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for resource in Resources %}
+                    {% set canBook = resource.CanBook or guestCanBook %}
+                    {% set href = CreateReservationPage ~ '?rid=' ~ resource.Id ~ '&sid=' ~ ScheduleId ~ '&rd=' ~ formatdate(date: date, key: 'url') %}
+                    <tr class="slots" data-resourceid="{{ resource.GetId() }}">
+                        <td class="resourcename"
+                            {% if resource.HasColor() %}style="background-color:{{ resource.GetColor() }} !important" {% endif %}>
+                            {% if canBook and DailyLayout.IsDateReservable(date) %}
+                                <span resourceId="{{ resource.Id }}"
+                                    class="d-sm-inline-block d-md-none resourceNameSelector bi bi-info-circle-fill"
+                                    data-show-event="click"
+                                    {% if resource.HasColor() %}style="color:{{ resource.GetTextColor() }} !important" {% endif %}></span>
+                                <a href="{{ href }}" resourceId="{{ resource.Id }}" class="resourceNameSelector"
+                                    {% if resource.HasColor() %}style="color:{{ resource.GetTextColor() }} !important"
+                                    {% endif %}>{{ resource.Name|escape_once }}</a>
+                            {% else %}
+                                <span resourceId="{{ resource.Id }}" class="resourceNameSelector"
+                                    {% if resource.HasColor() %}style="color:{{ resource.GetTextColor() }} !important"
+                                    {% endif %}>{{ resource.Name|escape_once }}</span>
+                            {% endif %}
+                        </td>
+                        {% for slot in slots %}
+                            {{ slotCell(
+                                type: DisplaySlotFactory.GetFunction(slot, canBook),
+                                slot: slot,
+                                href: href,
+                                slotRef: slot.BeginDate().Format('YmdHis') ~ resource.Id,
+                                resourceId: resource.Id,
+                            ) }}
+                        {% endfor %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% endif %}
+{% endfor %}
