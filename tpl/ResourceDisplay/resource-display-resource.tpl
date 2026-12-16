@@ -23,10 +23,10 @@
             <h4 class="card-title clearfix pb-5">
                 <div class="float-start">
                     {if $AvailableNow}
-                        <div class="text-success">{$ResourceName}:<i
+                        <div class="text-success">{$ResourceName|escape:'html':'UTF-8':false}:<i
                                 class="bi bi-check-circle-fill mx-1"></i>{translate key=Available}</div>
                     {else}
-                        <div class="text-warning">{$ResourceName}:<i
+                        <div class="text-warning">{$ResourceName|escape:'html':'UTF-8':false}:<i
                                 class="bi bi-exclamation-circle-fill mx-1"></i>{translate key=Unavailable}</div>
                     {/if}
                 </div>
@@ -62,8 +62,8 @@
 
                     {if $RequiresCheckin}
                         <form role="form" method="post" id="formCheckin"
-                            action="{$smarty.server.SCRIPT_NAME}?action=checkin" class="d-inline">
-                            <input type="hidden" {formname key=REFERENCE_NUMBER} value="{$CheckinReferenceNumber}" />
+                            action="{$smarty.server.SCRIPT_NAME|escape:'html'}?action=checkin" class="d-inline">
+                            <input type="hidden" {formname key=REFERENCE_NUMBER} value="{$CheckinReferenceNumber|escape:'html'}" />
                             <button type="submit" class="btn btn-sm btn-primary mt-2">
                                 <i class="bi bi-check-lg"></i> {translate key=CheckIn}
                             </button>
@@ -108,7 +108,7 @@
                                     </div>
                                     <div class="modal-body">
                                         <form role="form" method="post" id="formReserve"
-                                            action="{$smarty.server.SCRIPT_NAME}?action=reserve">
+                                            action="{$smarty.server.SCRIPT_NAME|escape:'html'}?action=reserve">
                                             <div class="row mt-3">
                                                 <div class="col-12">
                                                     <div id="validationErrors"
@@ -121,7 +121,7 @@
                                                                 <tr>
                                                                     {foreach from=$DailyLayout->GetPeriods($ReservationDate, true) item=period}
                                                                         <td class="reslabel" colspan="{$period->Span()}">
-                                                                            {$period->Label($ReservationDate)}
+                                                                            {$period->Label($ReservationDate)|escape:'html':'UTF-8':false}
                                                                         </td>
                                                                     {/foreach}
                                                                 </tr>
@@ -142,13 +142,11 @@
                                                                         {else}
                                                                             {assign var="class" value="unreservable"}
                                                                         {/if}
-                                                                        {if $slot->HasCustomColor()}
-                                                                            {assign var=color value='style="background-color:'|cat:$slot->Color()|cat:';color:'|cat:$slot->TextColor()|cat:';"'}
-                                                                        {/if}
-                                                                        <td colspan="{$slot->PeriodSpan()}" {$color}
+                                                                        <td colspan="{$slot->PeriodSpan()}"
+                                                                            {if $slot->HasCustomColor()}style="background-color:{$slot->Color()|escape:'html'};color:{$slot->TextColor()|escape:'html'};"{/if}
                                                                             data-begin="{$slot->Begin()}"
                                                                             data-end="{$slot->End()}" class="slot {$class}"
-                                                                            data-refnum="{$referenceNumber}">
+                                                                            data-refnum="{$referenceNumber|escape:'html'}">
                                                                             {$slot->Label($SlotLabelFactory)|escape:'html':'UTF-8':false|default:'&nbsp;'}
                                                                         </td>
                                                                     {/foreach}
@@ -240,7 +238,7 @@
                                                     data-bs-dismiss="modal" id="reserveCancel">{translate key=Cancel}</a>
                                             </div>
 
-                                            <input type="hidden" {formname key=PUBLIC_RESOURCE_ID} value="{$PublicResourceId}" />
+                                            <input type="hidden" {formname key=PUBLIC_RESOURCE_ID} value="{$PublicResourceId|escape:'html'}" />
                                             <input type="hidden" {formname key=SCHEDULE_ID} value="{$ScheduleId}" />
                                             <input type="hidden" {formname key=TIMEZONE} value="{$Timezone}" />
                                             <input type="hidden" {formname key=BEGIN_DATE} value="{$ReservationDate}" />

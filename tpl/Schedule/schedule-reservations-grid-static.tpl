@@ -1,4 +1,3 @@
-<!-- schedule-reservations-grid-static.tpl -->
 {function name=displaySlot}
     {call name=$DisplaySlotFactory->GetFunction($Slot, $AccessAllowed) Slot=$Slot Href=$Href SlotRef=$SlotRef ResourceId=$ResourceId}
 {/function}
@@ -19,7 +18,7 @@
                 <td class="resdate">{formatdate date=$date key="schedule_daily"}</td>
                 {foreach from=$periods.$ts item=period}
                     <td class="reslabel"
-                        colspan="{$period->Span()}">{$period->Label($date)}</td>
+                        colspan="{$period->Span()}">{$period->Label($date)|escape:'html':'UTF-8':false}</td>
                 {/foreach}
             </tr>
             </thead>
@@ -30,15 +29,15 @@
                 {assign var=href value="{$CreateReservationPage}?rid={$resource->Id}&sid={$ScheduleId}&rd={formatdate date=$date key=url}"}
                 <tr class="slots">
                     <td class="resourcename"
-                        {if $resource->HasColor()}style="background-color:{$resource->GetColor()} !important"{/if}>
+                        {if $resource->HasColor()}style="background-color:{$resource->GetColor()|escape:'html'} !important"{/if}>
                         {if $resource->CanAccess && $DailyLayout->IsDateReservable($date)}
-                            <a href="{$href}" resourceId="{$resource->Id}"
+                            <a href="{$href|escape:'html'}" resourceId="{$resource->Id}"
                                class="resourceNameSelector"
-                               {if $resource->HasColor()}style="color:{$resource->GetTextColor()} !important"{/if}>{$resource->Name}</a>
+                               {if $resource->HasColor()}style="color:{$resource->GetTextColor()|escape:'html'} !important"{/if}>{$resource->Name|escape:'html':'UTF-8':false}</a>
                         {else}
-                            <span resourceId="{$resource->Id}" resourceId="{$resource->Id}"
+                            <span resourceId="{$resource->Id}"
                                   class="resourceNameSelector"
-                                  {if $resource->HasColor()}style="color:{$resource->GetTextColor()} !important"{/if}>{$resource->Name}</span>
+                                  {if $resource->HasColor()}style="color:{$resource->GetTextColor()|escape:'html'} !important"{/if}>{$resource->Name|escape:'html':'UTF-8':false}</span>
                         {/if}
                     </td>
                     {foreach from=$slots item=slot}
