@@ -9,19 +9,19 @@
 {/function}
 
 {function name=displayMyReserved}
-    {call name=displayGeneralReserved Slot=$Slot Href=$Href SlotRef=$SlotRef OwnershipClass='mine' Draggable=true ResourceId=$ResourceId}
+    {call name=displayGeneralReserved Slot=$Slot SlotRef=$SlotRef OwnershipClass='mine' Draggable=true ResourceId=$ResourceId}
 {/function}
 
 {function name=displayAdminReserved}
-    {call name=displayGeneralReserved Slot=$Slot Href=$Href SlotRef=$SlotRef OwnershipClass='admin' Draggable=true ResourceId=$ResourceId}
+    {call name=displayGeneralReserved Slot=$Slot SlotRef=$SlotRef OwnershipClass='admin' Draggable=true ResourceId=$ResourceId}
 {/function}
 
 {function name=displayMyParticipating}
-    {call name=displayGeneralReserved Slot=$Slot Href=$Href SlotRef=$SlotRef OwnershipClass='participating' ResourceId=$ResourceId}
+    {call name=displayGeneralReserved Slot=$Slot SlotRef=$SlotRef OwnershipClass='participating' ResourceId=$ResourceId}
 {/function}
 
 {function name=displayReserved}
-    {call name=displayGeneralReserved Slot=$Slot Href=$Href SlotRef=$SlotRef OwnershipClass='' Draggable="{$CanViewAdmin}"
+    {call name=displayGeneralReserved Slot=$Slot SlotRef=$SlotRef OwnershipClass='' Draggable="{$CanViewAdmin}"
     ResourceId=$ResourceId}
 {/function}
 
@@ -33,7 +33,7 @@
 
 {function name=displayReservable}
     <td {$spantype|default:'col'}span="{$Slot->PeriodSpan()}" ref="{$SlotRef}" class="reservable clickres slot"
-        data-href="{$Href|escape:'html'}" data-start="{$Slot->BeginDate()->Format('Y-m-d H:i:s')|escape:url}"
+        data-start="{$Slot->BeginDate()->Format('Y-m-d H:i:s')|escape:url}"
         data-end="{$Slot->EndDate()->Format('Y-m-d H:i:s')|escape:url}" data-resourceId="{$ResourceId}">&nbsp;
     </td>
 {/function}

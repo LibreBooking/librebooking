@@ -186,10 +186,29 @@ class MonitorResourceDisplayGoldenTest extends GoldenTemplateTestCase
         );
 
         $this->assertStringContainsString('&lt;b&gt;', $output);
-        $this->assertStringContainsString('>' . self::ESCAPED_RESOURCE_NAME . '</a>', $output);
+        $this->assertStringContainsString('>' . self::ESCAPED_RESOURCE_NAME . '</span>', $output);
         $this->assertStringContainsString('>Early &amp; &lt;i&gt;late&lt;/i&gt;</td>', $output);
         $this->assertStringContainsString('resid="ref&quot;1"', $output);
-        $this->assertStringContainsString('href="reservation.php?rid=1&amp;sid=3&amp;rd=', $output);
+    }
+
+    /**
+     * Nobody makes a reservation from the monitor.
+     */
+    public function testMonitorGridHasNoLinks(): void
+    {
+        $vars = $this->monitorVariables(
+            format: self::FORMAT_GRID,
+            slots: [self::emptySlot()],
+            type: 'displayReservable'
+        );
+
+        $smarty = $this->smartyRenderer()->render(templateName: 'MonitorDisplay/monitor-display-schedule.tpl', vars: $vars);
+        $twig = $this->twigRenderer()->render(templateName: 'MonitorDisplay/monitor-display-schedule.twig', vars: $vars);
+
+        foreach ([$smarty, $twig] as $output) {
+            $this->assertStringContainsString('class="reservable ', $output);
+            $this->assertStringNotContainsString('href=', $output);
+        }
     }
 
     #[DataProvider('simplePages')]
@@ -321,8 +340,6 @@ class MonitorResourceDisplayGoldenTest extends GoldenTemplateTestCase
             ],
             'CanViewAdmin' => $canViewAdmin,
             'SlotLabelFactory' => self::labelFactory(),
-            'CreateReservationPage' => 'reservation.php',
-            'ScheduleId' => 3,
         ];
     }
 
@@ -372,6 +389,7 @@ class MonitorResourceDisplayGoldenTest extends GoldenTemplateTestCase
         $layout = $this->createStub(IDailyLayout::class);
         $layout->method('GetLayout')->willReturn($slots);
         $layout->method('GetPeriods')->willReturn($periods);
+        // The monitor must show plain text even on a reservable date
         $layout->method('IsDateReservable')->willReturn(true);
 
         return $layout;
