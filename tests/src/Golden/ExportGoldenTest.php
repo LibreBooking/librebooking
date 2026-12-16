@@ -8,6 +8,7 @@ use Date;
 use DateRange;
 use EmbeddedCalendarTitleFormatter;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use ReservationItemView;
 use ReservationListing;
 
@@ -71,6 +72,21 @@ class ExportGoldenTest extends GoldenTemplateTestCase
             templateName: "Export/embedded-calendar-$view",
             vars: self::calendar(view: $view, reservations: [])
         );
+    }
+
+    #[TestWith(['week'])]
+    #[TestWith(['month'])]
+    public function testWeekdayNamesStartWithTheFirstDayShown(string $view): void
+    {
+        $monday = self::date('2026-03-02 00:00');
+        $vars = ['Range' => new DateRange(begin: $monday, end: $monday->AddDays(7))]
+            + self::calendar(view: $view, reservations: []);
+
+        $this->assertEnginesMatch(templateName: "Export/embedded-calendar-$view", vars: $vars);
+
+        $output = $this->twigRenderer()->render(templateName: "Export/embedded-calendar-$view.twig", vars: $vars);
+        preg_match_all(pattern: '/"booked-weekday-name"[^>]*>\s*(\w+)/', subject: $output, matches: $names);
+        $this->assertSame(['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'], $names[1]);
     }
 
     /**

@@ -2,14 +2,15 @@
 {% block calendar %}
     <div class="booked-weekday-names">
         {% for day in 0..6 %}
+            {% set weekday = Range.GetBegin().AddDays(day).Weekday() %}
             <div class="booked-weekday-name" style="width:{{ Width }}">
-                {% if day == 0 %}{{ translate('DaySundayAbbr') }}{% endif %}
-                {% if day == 1 %}{{ translate('DayMondayAbbr') }}{% endif %}
-                {% if day == 2 %}{{ translate('DayTuesdayAbbr') }}{% endif %}
-                {% if day == 3 %}{{ translate('DayWednesdayAbbr') }}{% endif %}
-                {% if day == 4 %}{{ translate('DayThursdayAbbr') }}{% endif %}
-                {% if day == 5 %}{{ translate('DayFridayAbbr') }}{% endif %}
-                {% if day == 6 %}{{ translate('DaySaturdayAbbr') }}{% endif %}
+                {% if weekday == 0 %}{{ translate('DaySundayAbbr') }}{% endif %}
+                {% if weekday == 1 %}{{ translate('DayMondayAbbr') }}{% endif %}
+                {% if weekday == 2 %}{{ translate('DayTuesdayAbbr') }}{% endif %}
+                {% if weekday == 3 %}{{ translate('DayWednesdayAbbr') }}{% endif %}
+                {% if weekday == 4 %}{{ translate('DayThursdayAbbr') }}{% endif %}
+                {% if weekday == 5 %}{{ translate('DayFridayAbbr') }}{% endif %}
+                {% if weekday == 6 %}{{ translate('DaySaturdayAbbr') }}{% endif %}
             </div>
         {% endfor %}
     </div>
