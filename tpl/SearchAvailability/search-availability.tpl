@@ -123,7 +123,7 @@
                     </div>
                     <div class="form-group col-6">
                         <label for="resourceType" class="hidden">{translate key=ResourceType}</label>
-                        <select id="resourceType" {formname key=RESOURCE_TYPE_ID} {formname key=RESOURCE_TYPE_ID}
+                        <select id="resourceType" {formname key=RESOURCE_TYPE_ID}
                             class="form-select form-select-sm">
                             <option value="">- {translate key=ResourceType} -</option>
                             {object_html_options options=$ResourceTypes label='Name' key='Id' selected=$ResourceTypeIdFilter}

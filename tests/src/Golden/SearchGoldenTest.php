@@ -111,6 +111,7 @@ class SearchGoldenTest extends GoldenTemplateTestCase
         $this->assertStringContainsString('<option value="1">R&amp;D &lt;i&gt;1&lt;/i&gt;</option>', $output);
         $this->assertMatchesRegularExpression('/id="startTime"[^>]*data-default="23:00"/', $output);
         $this->assertMatchesRegularExpression('/id="endTime"[^>]*data-default="00:00"/', $output);
+        $this->assertMatchesRegularExpression('/<select id="resourceType" name=\'RESOURCE_TYPE_ID\'\s+class=/', $output);
     }
 
     public function testNoOpenings(): void
