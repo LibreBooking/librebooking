@@ -882,6 +882,27 @@ class DeleteResourceReservationAttributeValuesCommand extends SqlCommand
     }
 }
 
+class DeleteOrphanedResourceAttributeValuesCommand extends SqlCommand
+{
+    public function __construct()
+    {
+        parent::__construct(Queries::DELETE_ORPHANED_RESOURCE_ATTRIBUTE_VALUES);
+    }
+}
+
+class DeleteOrphanedScopeEntitiesCommand extends SqlCommand
+{
+    public function __construct(string $dimension)
+    {
+        [$table, $column] = match ($dimension) {
+            'resource' => ['resources', 'resource_id'],
+            default => throw new InvalidArgumentException('Unsupported scope dimension ' . $dimension),
+        };
+        parent::__construct(sprintf(Queries::DELETE_ORPHANED_SCOPE_ENTITIES, $table, $column));
+        $this->AddParameter(new Parameter(name: ParameterNames::ATTRIBUTE_SCOPE_DIMENSION, value: $dimension));
+    }
+}
+
 class DeleteEntityScopeCommand extends SqlCommand
 {
     public function __construct(string $dimension, int $entityId)

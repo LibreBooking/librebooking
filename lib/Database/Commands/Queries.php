@@ -246,6 +246,33 @@ class Queries
 		  ON `m`.`custom_attribute_id` = `s`.`custom_attribute_id` AND `m`.`case_no` = `s`.`case_no`
 		WHERE `s`.`dimension` = @scope_dimension AND `s`.`entity_id` = @entity_id';
 
+    public const DELETE_ORPHANED_RESOURCE_ATTRIBUTE_VALUES =
+        'DELETE `cav` FROM `custom_attribute_values` `cav`
+		LEFT JOIN `resources` `r` ON `r`.`resource_id` = `cav`.`entity_id`
+		WHERE `cav`.`attribute_category` = 4 AND `r`.`resource_id` IS NULL';
+
+    /**
+     * Removes the ids of entities that no longer exist from the limits of one
+     * dimension. A limit is the condition of one case of an attribute. If a
+     * limit still has ids of existing entities, all missing ids go, otherwise
+     * its highest id stays: an empty limit would apply everywhere. The table
+     * and id column of the dimension's entity are filled in with sprintf().
+     */
+    public const DELETE_ORPHANED_SCOPE_ENTITIES =
+        'DELETE `s` FROM `custom_attribute_scope` `s`
+		INNER JOIN (
+			SELECT `k`.`custom_attribute_id`, `k`.`case_no`,
+				SUM(`e`.`%2$s` IS NOT NULL) AS `existing`,
+				MAX(IF(`e`.`%2$s` IS NULL, `k`.`entity_id`, NULL)) AS `kept`
+			FROM `custom_attribute_scope` `k`
+			LEFT JOIN `%1$s` `e` ON `e`.`%2$s` = `k`.`entity_id`
+			WHERE `k`.`dimension` = @scope_dimension
+			GROUP BY `k`.`custom_attribute_id`, `k`.`case_no`) `m`
+		  ON `m`.`custom_attribute_id` = `s`.`custom_attribute_id` AND `m`.`case_no` = `s`.`case_no`
+		LEFT JOIN `%1$s` `e` ON `e`.`%2$s` = `s`.`entity_id`
+		WHERE `s`.`dimension` = @scope_dimension AND `e`.`%2$s` IS NULL
+			AND (`m`.`existing` > 0 OR `s`.`entity_id` <> `m`.`kept`)';
+
     public const DELETE_ATTRIBUTE_COLOR_RULES = 'DELETE FROM `reservation_color_rules` WHERE `custom_attribute_id` = @custom_attribute_id';
 
     public const DELETE_ACCOUNT_ACTIVATION = 'DELETE FROM `account_activation` WHERE `activation_code` = @activation_code';

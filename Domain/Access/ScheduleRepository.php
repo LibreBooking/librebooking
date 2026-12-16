@@ -1,5 +1,7 @@
 <?php
 
+use LibreBooking\Domain\Attribute\ScopeDimension;
+
 require_once(ROOT_DIR . 'Domain/ScheduleLayout.php');
 require_once(ROOT_DIR . 'Domain/Schedule.php');
 require_once(ROOT_DIR . 'Domain/SchedulePeriod.php');
@@ -275,7 +277,14 @@ class ScheduleRepository implements IScheduleRepository
 
     public function Delete(Schedule $schedule)
     {
-        ServiceLocator::GetDatabase()->Execute(new DeleteScheduleCommand($schedule->GetId()));
+        $scheduleId = (int)$schedule->GetId();
+
+        $db = ServiceLocator::GetDatabase();
+        $db->Execute(new DeleteScheduleCommand($scheduleId));
+        // the foreign key cascade deleted the schedule's hidden resources, but not their attribute data
+        $db->Execute(new DeleteOrphanedResourceAttributeValuesCommand());
+        $db->Execute(new DeleteOrphanedScopeEntitiesCommand(dimension: ScopeDimension::Resource->value));
+        $db->Execute(new DeleteEntityScopeCommand(dimension: ScopeDimension::Schedule->value, entityId: $scheduleId));
     }
 
     public function GetLayout($scheduleId, ILayoutFactory $layoutFactory)
