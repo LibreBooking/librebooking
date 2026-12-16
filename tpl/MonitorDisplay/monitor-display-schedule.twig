@@ -1,0 +1,23 @@
+<h1 id="scheduleName" class="text-center"></h1>
+
+{% if Format == 1 %}
+    {{ include('Schedule/schedule-reservations-grid-static.twig') }}
+{% else %}
+    {% for date in BoundDates %}
+        <div class="alert alert-light">
+            <div class="monitor-display-date fw-bold fs-5">{{ formatdate(date: date) }}</div>
+            {% for resource in Resources %}
+                <div class="monitor-display-resource-name fw-bold fs-6">{{ resource.Name|escape_once }}</div>
+                {% for slot in DailyLayout.GetLayout(date, resource.Id) %}
+                    {% if slot.IsReserved() %}
+                        <div class="reserved rounded-1 p-1 mb-1"{% if resource.HasColor() %} style="color:{{ resource.GetTextColor() }} !important;background-color:{{ resource.GetColor() }} !important;"{% endif %}>
+                            {{ formatdate(date: slot.BeginDate(), key: 'period_time') }} -
+                            {{ formatdate(date: slot.EndDate(), key: slot.BeginDate().DateEquals(slot.EndDate()) ? 'period_time' : 'short_reservation_date') }}
+                            {{ slot.Label(SlotLabelFactory)|escape_once }}
+                        </div>
+                    {% endif %}
+                {% endfor %}
+            {% endfor %}
+        </div>
+    {% endfor %}
+{% endif %}
