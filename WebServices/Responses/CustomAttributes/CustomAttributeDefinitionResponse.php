@@ -99,7 +99,8 @@ class ExampleCustomAttributeDefinitionResponse extends CustomAttributeDefinition
     {
         $this->id = 1;
         // Allowed values: CustomAttributeTypes::CHECKBOX, CustomAttributeTypes::MULTI_LINE_TEXTBOX,
-        // CustomAttributeTypes::SELECT_LIST, CustomAttributeTypes::SINGLE_LINE_TEXTBOX.
+        // CustomAttributeTypes::SELECT_LIST, CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
+        // CustomAttributeTypes::DATETIME.
         $this->type = CustomAttributeTypes::SINGLE_LINE_TEXTBOX;
         // Allowed values: CustomAttributeCategory::RESERVATION, CustomAttributeCategory::RESOURCE,
         // CustomAttributeCategory::RESOURCE_TYPE, CustomAttributeCategory::USER.
