@@ -2,12 +2,10 @@
     {if $Slot->IsPending()}
         {assign var=class value='pending'}
     {/if}
-    {if $Slot->HasCustomColor()}
-        {assign var=color value='style="background-color:'|cat:$Slot->Color()|cat:' !important;color:'|cat:$Slot->TextColor()|cat:' !important;"'}
-    {/if}
     <td {$spantype|default:'col'}span="{$Slot->PeriodSpan()}" class="reserved {$class} {$OwnershipClass} clickres slot"
-        resid="{$Slot->Id()}" {$color} {if $Draggable}draggable="true" {/if} data-resourceId="{$ResourceId}"
-        id="{$Slot->Id()}|{$Slot->Date()->Format('Ymd')}">{$Slot->Label($SlotLabelFactory)|escape:'html':'UTF-8':false}</td>
+        resid="{$Slot->Id()|escape:'html'}" {if $Slot->HasCustomColor()}style="background-color:{$Slot->Color()|escape:'html'} !important;color:{$Slot->TextColor()|escape:'html'} !important;"{/if}
+        {if $Draggable}draggable="true" {/if} data-resourceId="{$ResourceId}"
+        id="{$Slot->Id()|escape:'html'}|{$Slot->Date()->Format('Ymd')}">{$Slot->Label($SlotLabelFactory)|escape:'html':'UTF-8':false}</td>
 {/function}
 
 {function name=displayMyReserved}
@@ -29,13 +27,13 @@
 
 {function name=displayPastTime}
     <td {$spantype|default:'col'}span="{$Slot->PeriodSpan()}" ref="{$SlotRef}" class="pasttime slot"
-        draggable="{$CanViewAdmin}" resid="{$Slot->Id()}" data-resourceId="{$ResourceId}">
+        draggable="{$CanViewAdmin}" resid="{$Slot->Id()|escape:'html'}" data-resourceId="{$ResourceId}">
         {$Slot->Label($SlotLabelFactory)|escape:'html':'UTF-8':false}</td>
 {/function}
 
 {function name=displayReservable}
     <td {$spantype|default:'col'}span="{$Slot->PeriodSpan()}" ref="{$SlotRef}" class="reservable clickres slot"
-        data-href="{$Href}" data-start="{$Slot->BeginDate()->Format('Y-m-d H:i:s')|escape:url}"
+        data-href="{$Href|escape:'html'}" data-start="{$Slot->BeginDate()->Format('Y-m-d H:i:s')|escape:url}"
         data-end="{$Slot->EndDate()->Format('Y-m-d H:i:s')|escape:url}" data-resourceId="{$ResourceId}">&nbsp;
     </td>
 {/function}
@@ -54,18 +52,15 @@
 {if $Format == 1}
     {include file="Schedule/schedule-reservations-grid-static.tpl"}
 {else}
-    {assign var=TodaysDate value=Date::Now()}
     {foreach from=$BoundDates item=date}
         <div class="alert alert-light">
             <div class="monitor-display-date fw-bold fs-5">{formatdate date=$date}</div>
             {foreach from=$Resources item=resource name=resource_loop}
-                {if $resource->HasColor()}{assign var=style value="color:{$resource->GetTextColor()}!important;background-color:{$resource->GetColor()}
-    !important;"}{/if}
-                <div class="monitor-display-resource-name fw-bold fs-6">{$resource->Name}</div>
+                <div class="monitor-display-resource-name fw-bold fs-6">{$resource->Name|escape:'html':'UTF-8':false}</div>
                 {assign var=slots value=$DailyLayout->GetLayout($date, $resource->Id)}
                 {foreach from=$slots item=slot}
                     {if $slot->IsReserved()}
-                        <div class="reserved rounded-1 p-1 mb-1" style="{$style}">
+                        <div class="reserved rounded-1 p-1 mb-1"{if $resource->HasColor()} style="color:{$resource->GetTextColor()|escape:'html'} !important;background-color:{$resource->GetColor()|escape:'html'} !important;"{/if}>
                             {formatdate date=$slot->BeginDate() key=period_time} -
                             {assign var=slotformat value=period_time}
                             {if !$slot->BeginDate()->DateEquals($slot->EndDate())}

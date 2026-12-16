@@ -6,7 +6,7 @@
 
         <div id="login-box" class="col-12 default-box straight-top">
             <form role="form" name="loginForm" id="loginForm" class="form-horizontal" method="post"
-                action="{$smarty.server.SCRIPT_NAME}?action=login">
+                action="{$smarty.server.SCRIPT_NAME|escape:'html'}?action=login">
 
                 <div id="loginError" class="alert alert-danger col-12 no-show">
                     {translate key=LoginError}
@@ -40,7 +40,7 @@
 
         <div id="resource-list-box" class="col-12 default-box straight-top no-show">
             <form role="form" id="activateResourceDisplayForm" method="post"
-                action="{$smarty.server.SCRIPT_NAME}?action=activate">
+                action="{$smarty.server.SCRIPT_NAME|escape:'html'}?action=activate">
                 <h2><label for="resourceList">{translate key=ResourceDisplayPrompt}</label></h2>
                 <select id="resourceList" {formname key=RESOURCE_ID} class="form-control">
                     <option value="">-- {translate key=Resource} --</option>
@@ -53,6 +53,7 @@
 <div class="modal" id="waitModal" tabindex="-1" role="dialog" aria-labelledby="waitModalLabel" data-bs-backdrop="static"
     aria-hidden="true">
     {include file="wait-box.tpl" translateKey='Working'}
+
 </div>
 
 {include file="javascript-includes.tpl"}

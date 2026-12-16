@@ -14,7 +14,7 @@
                             <select class="form-select" title="{translate key=Schedules}" id="schedules">
                                 {foreach from=$Schedules item=schedule}
                                     <option value="{$schedule->GetId()}" {if $schedule->GetIsDefault()}selected="selected"
-                                        {/if}>{$schedule->GetName()}</option>
+                                        {/if}>{$schedule->GetName()|escape:'html':'UTF-8':false}</option>
                                 {/foreach}
                             </select>
                         </div>
@@ -25,7 +25,7 @@
                             <select class="form-select" title="{translate key=Resource}" id="resources">
                                 <option selected="selected" value="-1">-- {translate key=AllResources} --</option>
                                 {foreach from=$Resources item=resource}
-                                    <option value="{$resource->GetId()}">{$resource->GetName()}</option>
+                                    <option value="{$resource->GetId()}">{$resource->GetName()|escape:'html':'UTF-8':false}</option>
                                 {/foreach}
                             </select>
                         </div>
@@ -76,8 +76,8 @@
 <script type="text/javascript">
     $(function() {
         var monitorDisplay = new MonitorDisplay({
-            resourcesUrl: '{$smarty.server.SCRIPT_NAME}?dr=resources&sid=',
-            scheduleUrl:  '{$smarty.server.SCRIPT_NAME}?dr=schedule&sid=[sid]&rid=[rid]&format=[format]&d=[days]'
+            resourcesUrl: '{$smarty.server.SCRIPT_NAME|escape:'javascript'}?dr=resources&sid=',
+            scheduleUrl:  '{$smarty.server.SCRIPT_NAME|escape:'javascript'}?dr=schedule&sid=[sid]&rid=[rid]&format=[format]&d=[days]'
         });
         monitorDisplay.init();
     });

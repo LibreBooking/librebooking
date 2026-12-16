@@ -16,6 +16,7 @@
 <div class="modal" id="wait-modal" tabindex="-1" role="dialog" aria-labelledby="waitModalLabel"
         data-bs-backdrop="static" aria-hidden="true">
         {include file="wait-box.tpl" translateKey='Working'}
+
 </div>
 
 {include file="javascript-includes.tpl"}
@@ -26,13 +27,10 @@
 {control type="DatePickerSetupControl" ControlId="availabilityStartDate" MaxDate=$MaxFutureDate MinDate=$MinDate DefaultDate=$MinDate}
 
 <script type="text/javascript">
-        function getResourceId() {
-                return '{$PublicResourceId}';
-        }
         $(function() {
                 var resourceDisplay = new ResourceDisplay();
                 resourceDisplay.initDisplay({
-                        url: '{$smarty.server.SCRIPT_NAME}?dr=resource&rid={$PublicResourceId}&dr=display',
+                        url: '{$smarty.server.SCRIPT_NAME|escape:'javascript'}?dr=resource&rid={$PublicResourceId|unescape:'html'|escape:'url'}&dr=display',
                         userAutocompleteUrl: "ajax/autocomplete.php?type={AutoCompleteType::User}&as=1",
                         allowAutocomplete: {if $AllowAutocomplete}true{else}false{/if},
                 });
