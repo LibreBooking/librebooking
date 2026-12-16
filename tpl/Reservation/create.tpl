@@ -349,16 +349,16 @@
                     {if $TermsAccepted}
                     <div class="">
                         <i class="bi bi-check-square-fill me-1"></i>{translate key=IAccept}
-                        <a href="{$Terms->DisplayUrl()}" class="link-primary"
-                            target="_blank">{translate key=TheTermsOfService}</a>
+                        <a href="{$Terms->DisplayUrl()|escape:'html':'UTF-8':false}" class="link-primary"
+                            target="_blank" rel="noopener noreferrer">{translate key=TheTermsOfService}</a>
                     </div>
                     {else}
                     <div class="form-check">
                         <input class="form-check-input" type="checkbox" id="termsAndConditionsAcknowledgement"
                             {formname key=TOS_ACKNOWLEDGEMENT} {if $TermsAccepted}checked="checked" {/if} />
                         <label for="termsAndConditionsAcknowledgement">{translate key=IAccept}</label>
-                        <a href="{$Terms->DisplayUrl()}" class="link-primary"
-                            target="_blank">{translate key=TheTermsOfService}</a>
+                        <a href="{$Terms->DisplayUrl()|escape:'html':'UTF-8':false}" class="link-primary"
+                            target="_blank" rel="noopener noreferrer">{translate key=TheTermsOfService}</a>
                     </div>
                     {/if}
                 </div>
