@@ -95,6 +95,40 @@ class CalendarGoldenTest extends GoldenTemplateTestCase
         ];
     }
 
+    /**
+     * The personal calendar has a link to turn the subscription on or off.
+     */
+    #[DataProvider('subscriptionLinks')]
+    public function testSubscriptionLinkIsVisible(bool $isAllowed, string $expectedLink): void
+    {
+        $vars = [
+            'IsSubscriptionAllowed' => $isAllowed,
+            'IsSubscriptionEnabled' => true,
+            'SubscriptionUrl' => self::SUBSCRIPTION_URL,
+        ];
+        $name = 'Calendar/mycalendar.subscription';
+
+        $this->assertStringContainsString(
+            $expectedLink,
+            $this->smartyRenderer()->render(templateName: $name . '.tpl', vars: $vars)
+        );
+        $this->assertStringContainsString(
+            $expectedLink,
+            $this->twigRenderer()->render(templateName: $name . '.twig', vars: $vars)
+        );
+    }
+
+    /**
+     * @return array<string, array{bool, string}>
+     */
+    public static function subscriptionLinks(): array
+    {
+        return [
+            'turn off' => [true, '<a href="#" id="turnOffSubscription" class="link-primary">'],
+            'turn on' => [false, '<a href="#" id="turnOnSubscription" class="link-primary">'],
+        ];
+    }
+
     public function testNamesAndScriptValuesAreEscaped(): void
     {
         $vars = ['CalendarType' => "day'", 'TimeFormat' => "H 'h'"] + self::calendarVariables();

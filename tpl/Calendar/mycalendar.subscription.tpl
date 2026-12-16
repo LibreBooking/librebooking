@@ -1,6 +1,6 @@
 <div id="calendarSubscription" class="calendar-subscription text-end">
     {if $IsSubscriptionAllowed && $IsSubscriptionEnabled}
-        <a href="#" id="turnOffSubscription" class="link-primary d-none"><i class="bi bi-toggle-off"></i>
+        <a href="#" id="turnOffSubscription" class="link-primary"><i class="bi bi-toggle-off"></i>
             {translate key=TurnOffSubscription}
         </a>
         {if $IsSubscriptionEnabled}
