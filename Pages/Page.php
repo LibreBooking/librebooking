@@ -513,7 +513,17 @@ abstract class Page implements IPage
      */
     protected function GetFormIntList(string $key): array
     {
-        $value = $this->GetForm($key);
+        return self::IntList(value: $this->GetForm($key));
+    }
+
+    /**
+     * The integer values of a submitted value or list, such as one level of a
+     * nested form field. Values that are not integers are dropped.
+     *
+     * @return int[]
+     */
+    protected static function IntList(mixed $value): array
+    {
         $values = is_array($value) ? $value : [$value];
 
         $ints = [];

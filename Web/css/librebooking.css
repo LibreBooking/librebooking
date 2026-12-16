@@ -357,6 +357,23 @@ fieldset:disabled .btn {
   background-color: var(--primary);
 }
 
+/* Match the Select2 rule picker in the attribute dialog to .form-select-sm */
+.scopeRule .select2-selection--multiple {
+  min-height: calc(1.5em + 0.5rem + 2px);
+  font-size: 0.875rem;
+  border-radius: var(--bs-border-radius-sm);
+}
+
+.scopeRule .select2-selection--multiple .select2-selection__choice {
+  margin-top: 0.25rem;
+  line-height: 1.25;
+}
+
+.scopeRule .select2-selection--multiple .select2-search--inline .select2-search__field {
+  margin-top: 0.25rem;
+  font-size: inherit;
+}
+
 .ui-widget {
   font-family: inherit !important;
 }

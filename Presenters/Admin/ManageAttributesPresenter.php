@@ -2,6 +2,12 @@
 
 require_once(ROOT_DIR . 'Domain/Access/namespace.php');
 require_once(ROOT_DIR . 'Presenters/ActionPresenter.php');
+require_once(ROOT_DIR . 'lib/Common/Validators/namespace.php');
+
+use LibreBooking\Domain\Attribute\AttributeAccess;
+use LibreBooking\Domain\Attribute\AttributeCategory;
+use LibreBooking\Domain\Attribute\AttributeScope;
+use LibreBooking\Domain\Attribute\ScopeCondition;
 
 class ManageAttributesActions
 {
@@ -41,21 +47,21 @@ class ManageAttributesPresenter extends ActionPresenter
     public function AddAttribute()
     {
         $attributeName = $this->page->GetLabel();
-        $type = $this->page->GetType();
-        $scope = $this->page->GetCategory();
-        $regex = $this->page->GetValidationExpression();
-        $required = $this->page->GetIsRequired();
-        $possibleValues = $this->page->GetPossibleValues();
-        $sortOrder = $this->page->GetSortOrder();
-        $entityIds = $this->page->GetEntityIds();
-        $adminOnly = $this->page->GetIsAdminOnly();
 
         Log::Debug('Adding new attribute named: %s', $attributeName);
 
-        $attribute = CustomAttribute::Create($attributeName, $type, $scope, $regex, $required, $possibleValues, $sortOrder, $entityIds, $adminOnly);
-        $this->AddSecondaryEntities($attribute);
-        $attribute->WithIsPrivate($this->page->GetIsPrivate());
+        $attribute = CustomAttribute::Create(
+            label: $attributeName,
+            type: $this->page->GetType(),
+            category: $this->page->GetCategory(),
+            regex: $this->page->GetValidationExpression(),
+            required: $this->page->GetIsRequired(),
+            possibleValues: $this->page->GetPossibleValues(),
+            sortOrder: $this->page->GetSortOrder()
+        );
         $attribute->WithDescription($this->page->GetDescription());
+        $attribute->ChangeScope(scope: $this->ReadScope(category: $attribute->Definition()->category));
+        $attribute->ChangeAccess(access: $this->ReadAccess(current: $attribute->Access()));
 
         $this->attributeRepository->Add($attribute);
     }
@@ -70,21 +76,26 @@ class ManageAttributesPresenter extends ActionPresenter
     public function UpdateAttribute()
     {
         $attributeId = $this->page->GetAttributeId();
-        $attributeName = $this->page->GetLabel();
-        $regex = $this->page->GetValidationExpression();
-        $required = $this->page->GetIsRequired();
-        $possibleValues = $this->page->GetPossibleValues();
-        $sortOrder = $this->page->GetSortOrder();
-        $entityIds = $this->page->GetEntityIds();
-        $adminOnly = $this->page->GetIsAdminOnly();
 
         Log::Debug('Updating attribute with id: %s', $attributeId);
 
         $attribute = $this->attributeRepository->LoadById($attributeId);
-        $attribute->Update($attributeName, $regex, $required, $possibleValues, $sortOrder, $entityIds, $adminOnly);
-        $this->AddSecondaryEntities($attribute);
-        $attribute->WithIsPrivate($this->page->GetIsPrivate());
+        $scope = $this->ReadScope(category: $attribute->Definition()->category);
+        $access = $this->ReadAccess(current: $attribute->Access());
+
+        // Update() also takes the old entity ids and admin only; the scope and levels are set right after.
+        $attribute->Update(
+            label: $this->page->GetLabel(),
+            regex: $this->page->GetValidationExpression(),
+            required: $this->page->GetIsRequired(),
+            possibleValues: $this->page->GetPossibleValues(),
+            sortOrder: $this->page->GetSortOrder(),
+            entityIds: [],
+            adminOnly: false
+        );
         $attribute->WithDescription($this->page->GetDescription());
+        $attribute->ChangeScope(scope: $scope);
+        $attribute->ChangeAccess(access: $access);
 
         $this->attributeRepository->Update($attribute);
     }
@@ -101,15 +112,82 @@ class ManageAttributesPresenter extends ActionPresenter
         $this->page->BindAttributes($this->attributeRepository->GetByCategory($categoryId));
     }
 
-    private function AddSecondaryEntities(CustomAttribute $attribute)
+    protected function LoadValidators($action)
     {
-        if ($this->page->GetLimitAttributeScope()) {
-            $secondaryEntityIds = $this->page->GetSecondaryEntityIds();
-            $secondaryCategory = $this->page->GetSecondaryCategory();
+        if ($action !== ManageAttributesActions::AddAttribute && $action !== ManageAttributesActions::UpdateAttribute) {
+            return;
+        }
 
-            $attribute->WithSecondaryEntities($secondaryCategory, $secondaryEntityIds);
-        } else {
-            $attribute->WithSecondaryEntities(null, null);
+        $attribute = $action === ManageAttributesActions::UpdateAttribute
+            ? $this->attributeRepository->LoadById($this->page->GetAttributeId())
+            : null;
+        $category = $attribute?->Definition()->category ?? AttributeCategory::tryFrom((int)$this->page->GetCategory());
+        $current = $attribute?->Access() ?? new AttributeAccess();
+
+        $this->page->RegisterValidator('attributeScopeValidator', new AttributeFormValidator(
+            check: fn () => $this->ReadScope(category: $category ?? throw new InvalidArgumentException(message: 'Unknown category')),
+            messageKey: 'AttributeScopeInvalid'
+        ));
+        $this->page->RegisterValidator('attributeLevelsValidator', new AttributeFormValidator(
+            check: fn () => $this->ReadAccess(current: $current),
+            messageKey: 'AttributeLevelsInvalid'
+        ));
+    }
+
+    /**
+     * When the attribute is asked: always is an empty scope, when is the submitted cases.
+     *
+     * @throws InvalidArgumentException when the answer, a dimension, an id or the number of cases is not valid,
+     *                                  or when has no case, which would mean everywhere
+     */
+    private function ReadScope(AttributeCategory $category): AttributeScope
+    {
+        $ask = $this->page->GetAsk();
+        if ($ask === 'always') {
+            return new AttributeScope();
+        }
+        if ($ask !== 'when') {
+            throw new InvalidArgumentException(message: 'Ask must be always or when');
+        }
+
+        $cases = $this->page->GetScopeCases();
+        if ($cases === []) {
+            throw new InvalidArgumentException(message: 'When needs at least one rule with a chosen entity');
+        }
+
+        return AttributeScope::parse(cases: $cases, category: $category);
+    }
+
+    /**
+     * The submitted levels; a level that is not submitted keeps its current value.
+     *
+     * @throws InvalidArgumentException when a level is unknown or the pair is not allowed
+     */
+    private function ReadAccess(AttributeAccess $current): AttributeAccess
+    {
+        return $current->withLevels(viewLevel: $this->page->GetViewLevel(), editLevel: $this->page->GetEditLevel());
+    }
+}
+
+/**
+ * Fails with a message when a check of the attribute form throws InvalidArgumentException.
+ */
+class AttributeFormValidator extends ValidatorBase implements IValidator
+{
+    /**
+     * @param Closure(): mixed $check
+     */
+    public function __construct(private Closure $check, private string $messageKey)
+    {
+    }
+
+    public function Validate()
+    {
+        try {
+            ($this->check)();
+        } catch (InvalidArgumentException) {
+            $this->isValid = false;
+            $this->AddMessageKey($this->messageKey);
         }
     }
 }

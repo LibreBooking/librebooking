@@ -1,4 +1,4 @@
-{include file='globalheader.tpl' DataTable=true}
+{include file='globalheader.tpl' DataTable=true Select2=true}
 
 <div id="page-manage-attributes" class="admin-page">
     <h1 class="border-bottom mb-3">{translate key=CustomAttributes}</h1>
@@ -21,7 +21,7 @@
 
     <div class="modal fade" id="addAttributeDialog" tabindex="-1" role="dialog" aria-labelledby="addLabel"
         aria-hidden="true">
-        <div class="modal-dialog">
+        <div class="modal-dialog modal-xl">
             <form id="addAttributeForm" ajaxAction="{ManageAttributesActions::AddAttribute}" method="post">
                 <input type="hidden" {formname key=ATTRIBUTE_CATEGORY} id="addCategory" value="" />
 
@@ -31,123 +31,64 @@
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-hidden="true"></button>
                     </div>
                     <div class="modal-body">
-                        <div class="form-group mb-2">
-                            <label class="fw-bold" for="attributeType">{translate key=Type}</label>
-                            <select {formname key=ATTRIBUTE_TYPE} id="attributeType" class="form-select">
-                                <option value="{CustomAttributeTypes::SINGLE_LINE_TEXTBOX}">
-                                    {translate key=$Types[CustomAttributeTypes::SINGLE_LINE_TEXTBOX]}</option>
-                                <option value="{CustomAttributeTypes::MULTI_LINE_TEXTBOX}">
-                                    {translate key=$Types[CustomAttributeTypes::MULTI_LINE_TEXTBOX]}</option>
-                                <option value="{CustomAttributeTypes::SELECT_LIST}">
-                                    {translate key=$Types[CustomAttributeTypes::SELECT_LIST]}</option>
-                                <option value="{CustomAttributeTypes::CHECKBOX}">
-                                    {translate key=$Types[CustomAttributeTypes::CHECKBOX]}</option>
-                                <option value="{CustomAttributeTypes::DATETIME}">
-                                    {translate key=$Types[CustomAttributeTypes::DATETIME]}</option>
-                            </select>
-                        </div>
                         <div class="textBoxOptions">
-                            <div class="attributeLabel form-group mb-2">
-                                <label class="fw-bold" for="ATTRIBUTE_LABEL">{translate key=DisplayLabel}<i
-                                        class="bi bi-asterisk text-danger align-top form-control-feedback"
-                                        style="font-size: 0.5rem;"></i></label>
-                                {textbox name=ATTRIBUTE_LABEL class="required has-feedback"}
-                            </div>
-
-                            <div class="attributeDescription form-group mb-2">
-                                <label class="fw-bold" for="ATTRIBUTE_DESCRIPTION">{translate key=Description}</label>
-                                <textarea class="form-control" {formname key=ATTRIBUTE_DESCRIPTION} id="ATTRIBUTE_DESCRIPTION" rows="3"></textarea>
-                            </div>
-
-                            <div class="attributeValidationExpression form-group mb-2">
-                                <label class="fw-bold"
-                                    for="ATTRIBUTE_VALIDATION_EXPRESSION">{translate key=ValidationExpression}</label>
-                                {textbox name=ATTRIBUTE_VALIDATION_EXPRESSION}
-                            </div>
-
-                            <div class="attributePossibleValues form-group mb-2" style="display:none">
-                                <label for="ATTRIBUTE_POSSIBLE_VALUES">{translate key=PossibleValues} <span
-                                        class="note fw-bold">({translate key=CommaSeparated})</span></label>
-                                {textbox name=ATTRIBUTE_POSSIBLE_VALUES class="required has-feedback"}
-                            </div>
-
-                            <div class="attributeSortOrder form-group mb-2">
-                                <label class="fw-bold" for="ATTRIBUTE_SORT_ORDER">{translate key=SortOrder}</label>
-                                <input type="number" class="form-control" min="0" {formname key=ATTRIBUTE_SORT_ORDER}
-                                    maxlength=3 id="ATTRIBUTE_SORT_ORDER" />
-                            </div>
-
-                            <div class="attributeUnique form-group">
-                                <label for="addAttributeEntityId">{translate key=AppliesTo}</label>
-                                <a href="#" id="appliesTo" class="link-primary">{translate key=All}</a>
-                                <div class="appliesToId" id="addAttributeEntityId" style="display:none;"></div>
-                            </div>
-
-                            <div class="attributeRequired form-group">
-                                <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" {formname key=ATTRIBUTE_IS_REQUIRED}
-                                        id="attributeRequired" />
-                                    <label class="form-check-label"
-                                        for="attributeRequired">{translate key=Required}</label>
+                            <div class="row g-3">
+                                <div class="col-lg-6 form-group">
+                                    <label class="fw-bold" for="attributeType">{translate key=Type}</label>
+                                    <select {formname key=ATTRIBUTE_TYPE} id="attributeType" class="form-select form-select-sm">
+                                        <option value="{CustomAttributeTypes::SINGLE_LINE_TEXTBOX}">
+                                            {translate key=$Types[CustomAttributeTypes::SINGLE_LINE_TEXTBOX]}</option>
+                                        <option value="{CustomAttributeTypes::MULTI_LINE_TEXTBOX}">
+                                            {translate key=$Types[CustomAttributeTypes::MULTI_LINE_TEXTBOX]}</option>
+                                        <option value="{CustomAttributeTypes::SELECT_LIST}">
+                                            {translate key=$Types[CustomAttributeTypes::SELECT_LIST]}</option>
+                                        <option value="{CustomAttributeTypes::CHECKBOX}">
+                                            {translate key=$Types[CustomAttributeTypes::CHECKBOX]}</option>
+                                        <option value="{CustomAttributeTypes::DATETIME}">
+                                            {translate key=$Types[CustomAttributeTypes::DATETIME]}</option>
+                                    </select>
                                 </div>
-                            </div>
-
-                            <div class="attributeAdminOnly form-group">
-                                <div class="form-check">
-                                    <input class="form-check-input" type="checkbox"
-                                        {formname key=ATTRIBUTE_IS_ADMIN_ONLY} id="ATTRIBUTE_IS_ADMIN_ONLY" />
-                                    <label class="form-check-label"
-                                        for="ATTRIBUTE_IS_ADMIN_ONLY">{translate key=AdminOnly}</label>
-                                    <i class="attributeAdminOnlyHelp bi bi-question-circle-fill link-primary" tabindex="0" role="img"
-                                        aria-label="{translate key=AdminOnlyHelp}" data-bs-toggle="tooltip"
-                                        title="{translate key=AdminOnlyHelp}"></i>
+                                <div class="col-lg-6 attributeLabel form-group">
+                                    <label class="fw-bold" for="ATTRIBUTE_LABEL">{translate key=DisplayLabel}<i
+                                            class="bi bi-asterisk text-danger align-top form-control-feedback"
+                                            style="font-size: 0.5rem;"></i></label>
+                                    {textbox name=ATTRIBUTE_LABEL class="required has-feedback"}
                                 </div>
-                            </div>
-                            <div class="attributeIsPrivate form-group">
-                                <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" {formname key=ATTRIBUTE_IS_PRIVATE}
-                                        id='attributePrivate' />
-                                    <label class="form-check-label"
-                                        for="attributePrivate">{translate key=Private}</label>
-                                    <i class="bi bi-question-circle-fill link-primary" tabindex="0" role="img"
-                                        aria-label="{translate key=PrivateHelp}" data-bs-toggle="tooltip"
-                                        title="{translate key=PrivateHelp}"></i>
-                                </div>
-                            </div>
 
-                            <div class="secondaryEntities d-none form-group">
-                                <div class="form-check">
-                                    <input type="checkbox" class="limitScope form-check-input"
-                                        {formname key=ATTRIBUTE_LIMIT_SCOPE} id="attributeLimitScope" />
-                                    <label class="form-check-label"
-                                        for="attributeLimitScope">{translate key=LimitAttributeScope}</label>
-                                    <i class="bi bi-question-circle-fill link-primary" tabindex="0" role="img"
-                                        aria-label="{translate key=LimitAttributeScopeHelp}" data-bs-toggle="tooltip"
-                                        title="{translate key=LimitAttributeScopeHelp}"></i>
+                                <div class="col-12 attributeDescription form-group">
+                                    <label class="fw-bold" for="ATTRIBUTE_DESCRIPTION">{translate key=Description}</label>
+                                    <textarea class="form-control form-control-sm" {formname key=ATTRIBUTE_DESCRIPTION} id="ATTRIBUTE_DESCRIPTION" rows="3"></textarea>
                                 </div>
-                            </div>
-                            <div class="attributeSecondary d-none form-group">
-                                <label for="attributeSecondaryCategory"
-                                    class="visually-hidden">{translate key=Category}</label>
-                                <select class="secondaryAttributeCategory form-select"
-                                    {formname key=ATTRIBUTE_SECONDARY_CATEGORY} id="attributeSecondaryCategory">
-                                    <option value="{CustomAttributeCategory::USER}">{translate key=User}</option>
-                                    <option value="{CustomAttributeCategory::RESOURCE}">{translate key=Resource}
-                                    </option>
-                                    <option value="{CustomAttributeCategory::RESOURCE_TYPE}">
-                                        {translate key=ResourceType}</option>
-                                </select>
-                            </div>
-                            <div class="attributeSecondary d-none form-group">
-                                <label for="attributeSecondaryEntityDescription">{translate key=CollectFor}</label>
-                                <a href="#" class="secondaryPrompt link-primary"
-                                    id="attributeSecondaryEntityDescription">{translate key=All}</a>
 
+                                <div class="col-lg-6 attributeValidationExpression form-group">
+                                    <label class="fw-bold"
+                                        for="ATTRIBUTE_VALIDATION_EXPRESSION">{translate key=ValidationExpression}</label>
+                                    {textbox name=ATTRIBUTE_VALIDATION_EXPRESSION}
+                                </div>
+
+                                <div class="col-lg-6 attributePossibleValues form-group" style="display:none">
+                                    <label class="fw-bold" for="ATTRIBUTE_POSSIBLE_VALUES">{translate key=PossibleValues} <span
+                                            class="note fw-normal">({translate key=CommaSeparated})</span></label>
+                                    {textbox name=ATTRIBUTE_POSSIBLE_VALUES class="required has-feedback"}
+                                </div>
+
+                                <div class="col-lg-3 attributeSortOrder form-group">
+                                    <label class="fw-bold" for="ATTRIBUTE_SORT_ORDER">{translate key=SortOrder}</label>
+                                    <input type="number" class="form-control form-control-sm" min="0" {formname key=ATTRIBUTE_SORT_ORDER}
+                                        maxlength=3 id="ATTRIBUTE_SORT_ORDER" />
+                                </div>
+
+                                <div class="col-lg-3 attributeRequired form-group align-self-lg-end pb-lg-1">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" {formname key=ATTRIBUTE_IS_REQUIRED}
+                                            id="attributeRequired" />
+                                        <label class="form-check-label"
+                                            for="attributeRequired">{translate key=Required}</label>
+                                    </div>
+                                </div>
                             </div>
                         </div>
-
-                        <div id="entityChoices"></div>
-
+                        {include file="Admin/Attributes/attribute-scope-fields.tpl" prefix="add"}
                     </div>
                     <div class="modal-footer">
                         {cancel_button}
@@ -161,7 +102,7 @@
 
     <div class="modal fade" id="editAttributeDialog" tabindex="-1" role="dialog" aria-labelledby="editLabel"
         aria-hidden="true">
-        <div class="modal-dialog">
+        <div class="modal-dialog modal-xl">
             <form id="editAttributeForm" ajaxAction="{ManageAttributesActions::UpdateAttribute}" method="post">
                 <div class="modal-content">
                     <div class="modal-header">
@@ -169,123 +110,65 @@
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-hidden="true"></button>
                     </div>
                     <div class="modal-body">
-                        <div class="form-group mb-2">
-                            <label class="fw-bold">{translate key=Type}</label>
-                            <span class='editAttributeType'
-                                id="editType{CustomAttributeTypes::SINGLE_LINE_TEXTBOX}">{translate key=$Types[CustomAttributeTypes::SINGLE_LINE_TEXTBOX]}</span>
-                            <span class='editAttributeType'
-                                id="editType{CustomAttributeTypes::MULTI_LINE_TEXTBOX}">{translate key=$Types[CustomAttributeTypes::MULTI_LINE_TEXTBOX]}</span>
-                            <span class='editAttributeType'
-                                id="editType{CustomAttributeTypes::SELECT_LIST}">{translate key=$Types[CustomAttributeTypes::SELECT_LIST]}</span>
-                            <span class='editAttributeType'
-                                id="editType{CustomAttributeTypes::CHECKBOX}">{translate key=$Types[CustomAttributeTypes::CHECKBOX]}</span>
-                            <span class='editAttributeType'
-                                id="editType{CustomAttributeTypes::DATETIME}">{translate key=$Types[CustomAttributeTypes::DATETIME]}</span>
-                        </div>
                         <div class="textBoxOptions">
-                            <div class="form-group attributeLabel mb-2">
-                                <label class="fw-bold" for="editAttributeLabel">{translate key=DisplayLabel}<i
-                                        class="bi bi-asterisk text-danger align-top form-control-feedback"
-                                        style="font-size: 0.5rem;"></i></label>
-                                {textbox name=ATTRIBUTE_LABEL class="required has-feedback" id='editAttributeLabel'}
-                            </div>
-
-                            <div class="attributeDescription form-group mb-2">
-                                <label class="fw-bold" for="editAttributeDescription">{translate key=Description}</label>
-                                <textarea class="form-control" {formname key=ATTRIBUTE_DESCRIPTION} id="editAttributeDescription" rows="3"></textarea>
-                            </div>
-
-                            <div class="form-group attributeValidationExpression">
-                                <label class="fw-bold"
-                                    for="editAttributeRegex">{translate key=ValidationExpression}</label>
-                                {textbox name=ATTRIBUTE_VALIDATION_EXPRESSION id='editAttributeRegex'}
-                            </div>
-
-                            <div class="form-group attributePossibleValues has-feedback" style="display:none">
-                                <label for="editAttributePossibleValues">{translate key=PossibleValues} <span
-                                        class="note">({translate key=CommaSeparated}
-                                        )</span></label>
-                                {textbox name=ATTRIBUTE_POSSIBLE_VALUES class="required" id="editAttributePossibleValues"}
-                            </div>
-
-                            <div class="form-group attributeSortOrder mb-2">
-                                <label class="fw-bold" for="editAttributeSortOrder">{translate key=SortOrder}</label>
-                                <input type="number" class="form-control" min="0" {formname key=ATTRIBUTE_SORT_ORDER}
-                                    id="editAttributeSortOrder" />
-                            </div>
-
-                            <div class="form-group attributeUnique">
-                                <label for="editAttributeEntityId">{translate key=AppliesTo}</label>
-                                <a href="#" id="editAppliesTo" class="link-primary">{translate key=All}</a>
-                                <div class="appliesToId" id='editAttributeEntityId' style="display:none;"></div>
-                            </div>
-
-                            <div class="form-group attributeRequired">
-                                <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" {formname key=ATTRIBUTE_IS_REQUIRED}
-                                        id='editAttributeRequired' />
-                                    <label class="form-check-label"
-                                        for="editAttributeRequired">{translate key=Required}</label>
+                            <div class="row g-3">
+                                <div class="col-lg-6 form-group">
+                                    <label class="fw-bold">{translate key=Type}</label>
+                                    <div>
+                                        <span class='editAttributeType'
+                                            id="editType{CustomAttributeTypes::SINGLE_LINE_TEXTBOX}">{translate key=$Types[CustomAttributeTypes::SINGLE_LINE_TEXTBOX]}</span>
+                                        <span class='editAttributeType'
+                                            id="editType{CustomAttributeTypes::MULTI_LINE_TEXTBOX}">{translate key=$Types[CustomAttributeTypes::MULTI_LINE_TEXTBOX]}</span>
+                                        <span class='editAttributeType'
+                                            id="editType{CustomAttributeTypes::SELECT_LIST}">{translate key=$Types[CustomAttributeTypes::SELECT_LIST]}</span>
+                                        <span class='editAttributeType'
+                                            id="editType{CustomAttributeTypes::CHECKBOX}">{translate key=$Types[CustomAttributeTypes::CHECKBOX]}</span>
+                                        <span class='editAttributeType'
+                                            id="editType{CustomAttributeTypes::DATETIME}">{translate key=$Types[CustomAttributeTypes::DATETIME]}</span>
+                                    </div>
                                 </div>
-                            </div>
-
-                            <div class="form-group attributeAdminOnly">
-                                <div class="form-check">
-                                    <input class="form-check-input" type="checkbox"
-                                        {formname key=ATTRIBUTE_IS_ADMIN_ONLY} id="editAttributeAdminOnly" />
-                                    <label class="form-check-label"
-                                        for="editAttributeAdminOnly">{translate key=AdminOnly}</label>
-                                    <i class="attributeAdminOnlyHelp bi bi-question-circle-fill link-primary" tabindex="0" role="img"
-                                        aria-label="{translate key=AdminOnlyHelp}" data-bs-toggle="tooltip"
-                                        title="{translate key=AdminOnlyHelp}"></i>
+                                <div class="col-lg-6 form-group attributeLabel">
+                                    <label class="fw-bold" for="editAttributeLabel">{translate key=DisplayLabel}<i
+                                            class="bi bi-asterisk text-danger align-top form-control-feedback"
+                                            style="font-size: 0.5rem;"></i></label>
+                                    {textbox name=ATTRIBUTE_LABEL class="required has-feedback" id='editAttributeLabel'}
                                 </div>
-                            </div>
 
-                            <div class="form-group attributeIsPrivate">
-                                <div class="form-check">
-                                    <input class="form-check-input" type="checkbox" {formname key=ATTRIBUTE_IS_PRIVATE}
-                                        id='editAttributePrivate' />
-                                    <label class="form-check-label"
-                                        for="editAttributePrivate">{translate key=Private}</label>
-                                    <i class="bi bi-question-circle-fill link-primary" tabindex="0" role="img"
-                                        aria-label="{translate key=PrivateHelp}" data-bs-toggle="tooltip"
-                                        title="{translate key=PrivateHelp}"></i>
+                                <div class="col-12 attributeDescription form-group">
+                                    <label class="fw-bold" for="editAttributeDescription">{translate key=Description}</label>
+                                    <textarea class="form-control form-control-sm" {formname key=ATTRIBUTE_DESCRIPTION} id="editAttributeDescription" rows="3"></textarea>
                                 </div>
-                            </div>
 
-                            <div class="form-group secondaryEntities d-none">
-                                <div class="form-check">
-                                    <input type="checkbox" class="limitScope form-check-input"
-                                        {formname key=ATTRIBUTE_LIMIT_SCOPE} id="editAttributeLimitScope" />
-                                    <label class="form-check-label"
-                                        for="editAttributeLimitScope">{translate key=LimitAttributeScope}</label>
-                                    <i class="bi bi-question-circle-fill link-primary" tabindex="0" role="img"
-                                        aria-label="{translate key=LimitAttributeScopeHelp}" data-bs-toggle="tooltip"
-                                        title="{translate key=LimitAttributeScopeHelp}"></i>
+                                <div class="col-lg-6 form-group attributeValidationExpression">
+                                    <label class="fw-bold"
+                                        for="editAttributeRegex">{translate key=ValidationExpression}</label>
+                                    {textbox name=ATTRIBUTE_VALIDATION_EXPRESSION id='editAttributeRegex'}
                                 </div>
-                            </div>
 
-                            <div class="form-group attributeSecondary d-none">
-                                <label for="editAttributeSecondaryCategory"
-                                    class="visually-hidden">{translate key=Category}</label>
-                                <select class="secondaryAttributeCategory form-select"
-                                    {formname key=ATTRIBUTE_SECONDARY_CATEGORY} id="editAttributeSecondaryCategory">
-                                    <option value="{CustomAttributeCategory::USER}">{translate key=User}</option>
-                                    <option value="{CustomAttributeCategory::RESOURCE}">{translate key=Resource}
-                                    </option>
-                                    <option value="{CustomAttributeCategory::RESOURCE_TYPE}">
-                                        {translate key=ResourceType}</option>
-                                </select>
-                            </div>
+                                <div class="col-lg-6 form-group attributePossibleValues has-feedback" style="display:none">
+                                    <label class="fw-bold" for="editAttributePossibleValues">{translate key=PossibleValues} <span
+                                            class="note fw-normal">({translate key=CommaSeparated}
+                                            )</span></label>
+                                    {textbox name=ATTRIBUTE_POSSIBLE_VALUES class="required" id="editAttributePossibleValues"}
+                                </div>
 
-                            <div class="form-group attributeSecondary d-none">
-                                <label for="editAttributeSecondaryEntityDescription">{translate key=CollectFor}</label>
-                                <a href="#" class="secondaryPrompt link-primary"
-                                    id="editAttributeSecondaryEntityDescription">{translate key=All}</a>
-                                {*<input type="hidden" class="secondaryEntityIds" {formname key=ATTRIBUTE_SECONDARY_ENTITY_IDS} id="editAttributeSecondaryEntityIds"/>*}
+                                <div class="col-lg-3 form-group attributeSortOrder">
+                                    <label class="fw-bold" for="editAttributeSortOrder">{translate key=SortOrder}</label>
+                                    <input type="number" class="form-control form-control-sm" min="0" {formname key=ATTRIBUTE_SORT_ORDER}
+                                        id="editAttributeSortOrder" />
+                                </div>
+
+                                <div class="col-lg-3 form-group attributeRequired align-self-lg-end pb-lg-1">
+                                    <div class="form-check">
+                                        <input class="form-check-input" type="checkbox" {formname key=ATTRIBUTE_IS_REQUIRED}
+                                            id='editAttributeRequired' />
+                                        <label class="form-check-label"
+                                            for="editAttributeRequired">{translate key=Required}</label>
+                                    </div>
+                                </div>
                             </div>
                         </div>
-                        <div id="editEntityChoices"></div>
+                        {include file="Admin/Attributes/attribute-scope-fields.tpl" prefix="edit"}
                     </div>
                     <div class="modal-footer">
                         {cancel_button}
@@ -333,7 +216,7 @@
     {indicator id="indicator"}
 
     <input type="hidden" id="activeId" value="" />
-    {include file="javascript-includes.tpl" DataTable=true}
+    {include file="javascript-includes.tpl" DataTable=true Select2=true}
     {jsfile src="ajax-helpers.js"}
     {jsfile src="admin/attributes.js"}
 
@@ -347,7 +230,6 @@
                 selectList: '{CustomAttributeTypes::SELECT_LIST}',
                 date: '{CustomAttributeTypes::DATETIME}',
                 checkbox: '{CustomAttributeTypes::CHECKBOX}',
-                allText: "{translate key=All|escape:'javascript'}",
                 categories: {
                     reservation: {CustomAttributeCategory::RESERVATION},
                     resource: {CustomAttributeCategory::RESOURCE},
@@ -356,7 +238,10 @@
                 },
                 resourcesUrl: 'manage_resources.php?{QueryStringKeys::DATA_REQUEST}=all',
                 usersUrl: 'manage_users.php?{QueryStringKeys::DATA_REQUEST}=all',
-                resourceTypesUrl: 'manage_resource_types.php?{QueryStringKeys::DATA_REQUEST}=all'
+                resourceTypesUrl: 'manage_resource_types.php?{QueryStringKeys::DATA_REQUEST}=all',
+                groupsUrl: 'manage_groups.php?{QueryStringKeys::DATA_REQUEST}=all',
+                schedulesUrl: 'manage_schedules.php?{QueryStringKeys::DATA_REQUEST}=all',
+                texts: {$ScopeTexts}
             };
 
             var attributeManagement = new AttributeManagement(attributeOptions);
