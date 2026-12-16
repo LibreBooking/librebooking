@@ -1,8 +1,8 @@
 {include file='globalheader.tpl'}
 
 <div class="page-participation">
-    {if !empty($result)}
-        <div>{$result|escape:'html':'UTF-8':false}</div>
+    {if !empty($ActionResult)}
+        <div>{$ActionResult|escape:'html':'UTF-8':false}</div>
     {/if}
 
     <div id="jsonResult" class="error "></div>

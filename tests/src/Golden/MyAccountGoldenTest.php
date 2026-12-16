@@ -196,8 +196,22 @@ class MyAccountGoldenTest extends GoldenTemplateTestCase
                 self::reservation(title: ''),
                 self::reservation(title: '0'),
             ]]],
-            'result' => [['Reservations' => [], 'result' => 'A &amp; <b>B</b> is full']],
         ];
+    }
+
+    public function testErrorOfAnInvitationIsShown(): void
+    {
+        $vars = [
+            'ActionResult' => 'A &amp; <b>B</b> is full',
+            'Reservations' => [],
+            'Timezone' => self::TIMEZONE,
+        ] + self::pageVariables();
+
+        $this->assertEnginesMatch(templateName: 'MyAccount/participation', vars: $vars);
+        $this->assertStringContainsString(
+            '<div>A &amp; &lt;b&gt;B&lt;/b&gt; is full</div>',
+            $this->twigRenderer()->render(templateName: 'MyAccount/participation.twig', vars: $vars)
+        );
     }
 
     public function testInvitationIsEscapedByBothEngines(): void
