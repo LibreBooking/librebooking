@@ -2,6 +2,9 @@
 
 require_once(ROOT_DIR . 'Presenters/Credits/CheckoutPresenter.php');
 require_once(ROOT_DIR . 'Pages/SecurePage.php');
+require_once(ROOT_DIR . 'Domain/Values/Currency.php');
+
+use Booked\Currency;
 
 interface ICheckoutPage extends IActionPage
 {
@@ -124,7 +127,7 @@ class CheckoutPage extends ActionPage implements ICheckoutPage
         $this->Set('CreditCount', $cost->Count());
         $this->Set('CreditQuantity', $creditQuantity);
         $this->Set('Currency', $cost->Currency());
-        $this->Set('TotalUnformatted', $cost->GetTotal($creditQuantity));
+        $this->Set(var: 'StripeAmount', value: Currency::Create($cost->Currency())->ToStripe($total));
     }
 
     public function SetPayPalPayment($payment)

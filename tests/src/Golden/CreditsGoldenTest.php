@@ -175,7 +175,7 @@ class CreditsGoldenTest extends GoldenTemplateTestCase
             'CreditQuantity' => 3.0,
             'CreditCost' => '€19.99',
             'Total' => "€'59.97",
-            'TotalUnformatted' => 59.97,
+            'StripeAmount' => 5997,
         ] + self::pageVariables();
     }
 
