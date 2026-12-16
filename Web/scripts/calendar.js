@@ -249,6 +249,11 @@ function Calendar(opts) {
       rebindSubscriptionData(rid, sid, gid);
     });
 
+    function reloadSubscription() {
+      var filter = _options.eventsData;
+      rebindSubscriptionData(filter.rid, filter.sid, filter.gid);
+    }
+
     $('#subscriptionContainer').on('click', '#turnOffSubscription', function (e) {
       e.preventDefault();
       PerformAsyncAction(
@@ -257,9 +262,7 @@ function Calendar(opts) {
           return opts.subscriptionDisableUrl;
         },
         null,
-        function () {
-          return rebindSubscriptionData('', '', '');
-        }
+        reloadSubscription
       );
     });
 
@@ -271,9 +274,7 @@ function Calendar(opts) {
           return opts.subscriptionEnableUrl;
         },
         null,
-        function () {
-          return rebindSubscriptionData('', '', '');
-        }
+        reloadSubscription
       );
     });
 
