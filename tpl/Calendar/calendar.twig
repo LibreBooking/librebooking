@@ -1,0 +1,5 @@
+{{ include('Calendar/calendar-page-base.twig', {
+    pageUrl: pageUrl|default(constant('Pages::CALENDAR')),
+    pageIdSuffix: 'calendar',
+    subscriptionTemplate: 'Calendar/calendar.subscription.twig',
+}) }}
