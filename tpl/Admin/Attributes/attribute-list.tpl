@@ -97,7 +97,11 @@
         {else}
             entityIds: [],
             {/if}
-            entityDescriptions: ["{$attribute->EntityDescriptions()|join:'","'}"],
+            {if $attribute->EntityDescriptions()|count > 0}
+                entityDescriptions: ["{$attribute->EntityDescriptions()|join:'","'}"],
+            {else}
+                entityDescriptions: [],
+            {/if}
             adminOnly: {$attribute->AdminOnly()},
             {if $attribute->HasSecondaryEntities()}
                 secondaryEntityIds: ["{$attribute->SecondaryEntityIds()|join:'","'}"],

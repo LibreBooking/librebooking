@@ -257,11 +257,12 @@ function AttributeManagement(opts) {
     $('#editAttributeEntityId').val(selectedAttribute.entityId);
 
     selectedEntityChoices.empty();
-    if (selectedAttribute.entityDescriptions.length == 0) {
+    var isReservation = elements.attributeCategory.val() == options.categories.reservation;
+    if (!isReservation && selectedAttribute.entityDescriptions.length == 0) {
       elements.appliesTo.text(options.allText);
       elements.appliesToId.val('');
     } else {
-      if (elements.attributeCategory.val() == options.categories.reservation) {
+      if (isReservation) {
         $.each(selectedAttribute.secondaryEntityIds, function (i, id) {
           if (selectedAttribute.secondaryEntityDescriptions[i] != undefined) {
             var name = selectedAttribute.secondaryEntityDescriptions[i].replace(/"/g, '&quot;');
@@ -278,7 +279,7 @@ function AttributeManagement(opts) {
         });
       } else {
         $.each(selectedAttribute.entityIds, function (i, id) {
-          if (selectedAttribute.secondaryEntityDescriptions[i] != undefined) {
+          if (selectedAttribute.entityDescriptions[i] != undefined) {
             var name = selectedAttribute.entityDescriptions[i].replace(/"/g, '&quot;');
             selectedEntityChoices.append(
               $(
