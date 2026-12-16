@@ -1,0 +1,26 @@
+{% extends 'Export/embedded-calendar-container.twig' %}
+{% block calendar %}
+<div class="booked-calendar-agenda">
+    {% if Reservations.Reservations()|length == 0 %}
+        {{ translate('NoReservationsFound') }}
+    {% endif %}
+    {% set LastDate = date_min() %}
+    {% for r in Reservations.Reservations() %}
+        {% set color = r.GetColor() %}
+        {% if not r.StartDate().DateEquals(LastDate) %}
+            <div class="booked-agenda-date">
+                <a href="{{ ScheduleUrl }}{{ format_date(date: r.StartDate(), timezone: Timezone, key: 'url') }}"
+                   title="{{ translate('ViewCalendar') }}">{{ format_date(date: r.StartDate(), timezone: Timezone) }}</a>
+            </div>
+        {% endif %}
+        <a class="booked-calendar-event"
+           href="{{ ReservationUrl }}{{ r.ReferenceNumber() }}"
+           title="{{ translate('ViewReservation') }}"
+            {% if color %}style="background-color:{{ color }} !important;color:{{ r.GetTextColor() }} !important;border-color:{{ r.GetBorderColor() }} !important"{% endif %}>
+            {# raw: the formatter escapes the values and separates them with <br/> #}
+            {{ TitleFormatter.Format(r, r.StartDate())|raw }}
+        </a>
+        {% set LastDate = r.StartDate() %}
+    {% endfor %}
+</div>
+{% endblock %}
