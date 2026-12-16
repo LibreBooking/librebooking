@@ -54,28 +54,11 @@ class GlobalIncludesGoldenTest extends GoldenTemplateTestCase
 
     private const SESSION_TIMEOUT_SECONDS = 1800;
 
-    private ?Resources $savedResources = null;
-
-    /** @var array<string, mixed> */
-    private array $savedServer = [];
-
     protected function setUp(): void
     {
         parent::setUp();
 
-        // Another test may have left a fake, which does not translate
-        $this->savedResources = Resources::GetInstance();
-        Resources::SetInstance(null);
-        $this->savedServer = $_SERVER;
         $_SERVER['REQUEST_URI'] = '/Web/dashboard.php?name=a b&other="c"';
-    }
-
-    protected function tearDown(): void
-    {
-        $_SERVER = $this->savedServer;
-        Resources::SetInstance($this->savedResources);
-
-        parent::tearDown();
     }
 
     /**

@@ -10,7 +10,6 @@ use CustomAttributeTypes;
 use DashboardItem;
 use LBAttribute;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Resources;
 use SmartyRenderer;
 use TermsOfService;
 use TwigRenderer;
@@ -28,28 +27,11 @@ require_once(ROOT_DIR . 'Pages/Ajax/AutoCompletePage.php');
  */
 class RootPagesGoldenTest extends GoldenTemplateTestCase
 {
-    private ?Resources $savedResources = null;
-
-    /** @var array<string, mixed> */
-    private array $savedServer = [];
-
     protected function setUp(): void
     {
         parent::setUp();
 
-        // Another test may have left a fake, which does not translate
-        $this->savedResources = Resources::GetInstance();
-        Resources::SetInstance(null);
-        $this->savedServer = $_SERVER;
         $_SERVER['SCRIPT_NAME'] = '/Web/register.php';
-    }
-
-    protected function tearDown(): void
-    {
-        $_SERVER = $this->savedServer;
-        Resources::SetInstance($this->savedResources);
-
-        parent::tearDown();
     }
 
     public function testDashboard(): void
@@ -277,16 +259,5 @@ class RootPagesGoldenTest extends GoldenTemplateTestCase
         $registration = require __DIR__ . '/fixtures/register.php';
 
         return $registration + self::pageVariables();
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    private static function pageVariables(): array
-    {
-        $header = require __DIR__ . '/fixtures/globalheader.php';
-        $footer = require __DIR__ . '/fixtures/globalfooter.php';
-
-        return $header + $footer;
     }
 }

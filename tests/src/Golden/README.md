@@ -94,6 +94,12 @@ Limitations:
    A class of the legacy tree, such as `TwigRenderer` or `Resources`, is not
    in a namespace. Import each one that the test names with `use`.
 
+A template that is a complete page also needs the variables of the header and
+the footer: add `self::pageVariables()` to the ones of the test, as
+`RootPagesGoldenTest.php` does. The base class restores `$_SERVER`, `$_COOKIE`
+and `Resources` after each test. A test that has its own `setUp()` or
+`tearDown()` has to call the one of the base class.
+
 See `GlobalIncludesGoldenTest.php` for a test that renders a template with
 many sets of variables.
 

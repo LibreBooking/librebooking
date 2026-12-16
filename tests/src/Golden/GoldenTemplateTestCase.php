@@ -6,6 +6,7 @@ namespace LibreBooking\Tests\Golden;
 
 use LibreBooking\Common\Templating\HtmlNormalizer;
 use PHPUnit\Framework\TestCase;
+use Resources;
 use Smarty\Smarty;
 use SmartyRenderer;
 use TwigRenderer;
@@ -19,6 +20,52 @@ require_once(ROOT_DIR . 'lib/Common/namespace.php');
  */
 abstract class GoldenTemplateTestCase extends TestCase
 {
+    private ?Resources $savedResources = null;
+
+    /** @var array<string, mixed> */
+    private array $savedServer = [];
+
+    /** @var array<string, mixed> */
+    private array $savedCookies = [];
+
+    /**
+     * A test may change `$_SERVER` and `$_COOKIE`: tearDown() restores them.
+     */
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $this->savedServer = $_SERVER;
+        $this->savedCookies = $_COOKIE;
+        $_COOKIE = [];
+        // Another test may have left a fake, which does not translate
+        $this->savedResources = Resources::GetInstance();
+        Resources::SetInstance(null);
+    }
+
+    protected function tearDown(): void
+    {
+        $_SERVER = $this->savedServer;
+        $_COOKIE = $this->savedCookies;
+        Resources::SetInstance($this->savedResources);
+
+        parent::tearDown();
+    }
+
+    /**
+     * The variables that the header and the footer of a page need, for a
+     * signed-in administrator.
+     *
+     * @return array<string, mixed>
+     */
+    protected static function pageVariables(): array
+    {
+        $header = require __DIR__ . '/fixtures/globalheader.php';
+        $footer = require __DIR__ . '/fixtures/globalfooter.php';
+
+        return $header + $footer;
+    }
+
     /**
      * Creates the renderer that assertEnginesMatch() renders the Smarty
      * template with.
