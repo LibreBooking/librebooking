@@ -13,7 +13,7 @@
     <div id="dayDialog" class="card shadow bg-secondary-subtle position-absolute d-none p-0" style="z-index: 2000;">
         <div class="card-body">
             {if !isset($HideCreate)  || !$HideCreate}
-                <a href=" #" id="dayDialogCreate" class="link-success me-2"><i
+                <a href="#" id="dayDialogCreate" class="link-success me-2"><i
                         class="bi bi-check-lg me-1"></i>{translate key=CreateReservation}</a>
             {/if}
             <a href="#" id="dayDialogView" class="link-secondary me-2"><i
@@ -77,8 +77,8 @@
                 dayNamesShort: {js_array array=$DayNamesShort},
                 monthNames: {js_array array=$MonthNames},
                 monthNamesShort: {js_array array=$MonthNamesShort},
-                timeFormat: '{$TimeFormat}',
-                dayMonth: '{$DateFormat}',
+                timeFormat: '{$TimeFormat|escape:'javascript'}',
+                dayMonth: '{$DateFormat|escape:'javascript'}',
                 firstDay: {$FirstDay},
                 reservationUrl: '{$CreateReservationPage}?sid={$ScheduleId|escape:'javascript'}&rid={$ResourceId|escape:'javascript'}',
                 reservationUrlTemplate: '{$CreateReservationPage}?sid=[sid]&rid=[rid]',
@@ -93,10 +93,10 @@
                 getSubscriptionUrl: '{$pageUrl}?dr=subscription',
                 subscriptionEnableUrl: '{$pageUrl}?{QueryStringKeys::ACTION}={CalendarActions::ActionEnableSubscription}',
                 subscriptionDisableUrl: '{$pageUrl}?{QueryStringKeys::ACTION}={CalendarActions::ActionDisableSubscription}',
-                moveReservationUrl: "{$Path}ajax/reservation_move.php",
+                moveReservationUrl: "{$Path|escape:'javascript'}ajax/reservation_move.php",
                 returnTo: '{$pageUrl}',
-                autocompleteUrl: "{$Path}ajax/autocomplete.php?type={AutoCompleteType::User}",
-                showWeekNumbers: {if $ShowWeekNumbers}true{else}false{/if}
+                autocompleteUrl: "{$Path|escape:'javascript'}ajax/autocomplete.php?type={AutoCompleteType::User}",
+                showWeekNumbers: {if $ShowWeekNumbers}true{else}false{/if},
             };
 
             var calendar = new Calendar(options);

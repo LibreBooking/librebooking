@@ -3,17 +3,17 @@
 
         <div class="d-flex justify-content-center align-items-center">
             {if isset($GroupName) && $GroupName}
-                <span class="groupName fw-bold fs-5">{$GroupName}</span>
+                <span class="groupName fw-bold fs-5">{$GroupName|escape:'html':'UTF-8':false}</span>
             {else}
                 <div>{indicator id=loadingIndicator}</div>
                 <label class="visually-hidden" for="calendarFilter">{translate key="ChangeCalendar"}</label>
                 <select id="calendarFilter" class="form-select w-auto">
                     {foreach from=$filters->GetFilters() item=filter}
                         <option value="s{$filter->Id()}" class="schedule" {if $filter->Selected()}selected="selected" {/if}>
-                            {$filter->Name()}</option>
+                            {$filter->Name()|escape:'html':'UTF-8':false}</option>
                         {foreach from=$filter->GetFilters() item=subfilter}
                             <option value="r{$subfilter->Id()}" class="resource" {if $subfilter->Selected()}selected="selected"
-                                {/if}>{$subfilter->Name()}</option>
+                                {/if}>{$subfilter->Name()|escape:'html':'UTF-8':false}</option>
                         {/foreach}
                     {/foreach}
                 </select>
