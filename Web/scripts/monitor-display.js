@@ -17,7 +17,7 @@ function MonitorDisplay(opts) {
         elements.resources.empty();
         elements.resources.append(first);
         $.each(data, function (key, resource) {
-          elements.resources.append('<option value=' + resource.id + '>' + resource.name + '</option>');
+          elements.resources.append($('<option>').val(resource.id).text(HtmlDecode(resource.name)));
         });
 
         refreshDisplay();
@@ -54,7 +54,7 @@ function MonitorDisplay(opts) {
       null,
       function (data) {
         elements.schedulePlaceholder.html(data);
-        $('#scheduleName').html(elements.schedules.find('option:selected').text());
+        $('#scheduleName').text(elements.schedules.find('option:selected').text());
       }
     );
   }
