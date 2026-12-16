@@ -7,7 +7,7 @@
                 {translate key=Checkout}
             </h1>
             <script
-                src="https://www.paypal.com/sdk/js?client-id={$PayPalClientId}&intent=capture&currency={$Currency}&commit=true&disable-funding=credit">
+                src="https://www.paypal.com/sdk/js?client-id={$PayPalClientId|escape:'url'}&intent=capture&currency={$Currency|escape:'url'}&commit=true&disable-funding=credit">
             </script>
             <script src="https://checkout.stripe.com/checkout.js"></script>
 
@@ -21,7 +21,7 @@
                                 <div class="ms-2">
                                     {translate key=CreditsEachCost1} {$CreditCount} {translate key=CreditsEachCost2}
                                 </div>
-                                <div class="text-end">{$CreditCost}</div>
+                                <div class="text-end">{$CreditCost|escape:'html'}</div>
                             </div>
 
                             <div class="d-flex justify-content-between">
@@ -31,7 +31,7 @@
 
                             <div class="d-flex justify-content-between border-top fw-bold pt-2 mt-2">
                                 <div class="total ms-2">{translate key=Total}</div>
-                                <div class="text-end">{$Total}</div>
+                                <div class="text-end">{$Total|escape:'html'}</div>
                             </div>
                         </div>
 
@@ -56,7 +56,7 @@
 
                 {else}
                     <div class="alert alert-danger">
-                        {translate key=EmptyCart} <a href="{$ScriptUrl}/{Pages::CREDITS}#purchase"
+                        {translate key=EmptyCart} <a href="{$ScriptUrl|escape:'html'}/{Pages::CREDITS}#purchase"
                             class="alert-link">{translate key=BuyCredits}</a>
                     </div>
                 {/if}
@@ -65,7 +65,7 @@
                     <div class="alert alert-success">
                         <div>{translate key=Success}</div>
                         <div><em>{$CreditQuantity * $CreditCount}</em> {translate key=CreditsPurchased}</div>
-                        <div><a href="{$ScriptUrl}/{Pages::CREDITS}"
+                        <div><a href="{$ScriptUrl|escape:'html'}/{Pages::CREDITS}"
                                 class="alert-link">{translate key=ViewYourCredits}</a>
                         </div>
                     </div>
@@ -74,7 +74,7 @@
                 <div class="d-none mt-2" id="error">
                     <div class="alert alert-danger">
                         <div>{translate key=PurchaseFailed}</div>
-                        <div><a href="{$ScriptUrl}/{Pages::CREDITS}#purchase"
+                        <div><a href="{$ScriptUrl|escape:'html'}/{Pages::CREDITS}#purchase"
                                 class="alert-link">{translate key=TryAgain}</a></div>
                     </div>
                 </div>
@@ -88,8 +88,8 @@
                     $(function() {
                         {if $PayPalEnabled}
 
-                            var CREATE_PAYMENT_URL = '{$smarty.server.SCRIPT_NAME}?action=createPayPalPayment';
-                            var EXECUTE_PAYMENT_URL = '{$smarty.server.SCRIPT_NAME}?action=executePayPalPayment';
+                            var CREATE_PAYMENT_URL = '{$smarty.server.SCRIPT_NAME|escape:'javascript'}?action=createPayPalPayment';
+                            var EXECUTE_PAYMENT_URL = '{$smarty.server.SCRIPT_NAME|escape:'javascript'}?action=executePayPalPayment';
 
                             paypal.Buttons({
                                 createOrder: function(data, actions) {
@@ -156,13 +156,13 @@
 
                         {if $StripeEnabled}
 
-                            var executeStripePaymentUrl = '{$smarty.server.SCRIPT_NAME}?action=executeStripePayment';
+                            var executeStripePaymentUrl = '{$smarty.server.SCRIPT_NAME|escape:'javascript'}?action=executeStripePayment';
                             var handler = StripeCheckout.configure({
-                                key: '{$StripePublishableKey}',
+                                key: '{$StripePublishableKey|escape:'javascript'}',
                                 image: 'https://stripe.com/img/documentation/checkout/marketplace.png',
                                 zipCode: true,
                                 locale: 'auto',
-                                currency: '{$Currency}',
+                                currency: '{$Currency|escape:'javascript'}',
                                 email: '{$Email|unescape:'html'|escape:'javascript'}',
                                 token: function(token) {
                                     var data = {
@@ -184,7 +184,7 @@
 
                             document.getElementById('stripe-button').addEventListener('click', function(e) {
                                 handler.open({
-                                    name: '{translate key=BuyMoreCredits}', description: '{$Total}', amount: {$TotalUnformatted * 100}
+                                    name: '{{translate key=BuyMoreCredits}|escape:'javascript'}', description: '{$Total|escape:'javascript'}', amount: {$TotalUnformatted * 100}
                                 });
                                 e.preventDefault();
                             });
