@@ -18,7 +18,7 @@
                         <select id="resourceGroups" class="form-select form-select-sm" multiple="multiple"
                             {formname key=RESOURCE_ID multi=true} disabled="disabled">
                             {foreach from=$Resources item=resource}
-                                <option value="{$resource->GetId()}">{$resource->GetName()|escape}</option>
+                                <option value="{$resource->GetId()}">{$resource->GetName()|escape:'html':'UTF-8':false}</option>
                             {/foreach}
                         </select>
                     </div>
