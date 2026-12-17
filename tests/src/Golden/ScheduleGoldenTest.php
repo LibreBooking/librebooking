@@ -318,8 +318,80 @@ class ScheduleGoldenTest extends GoldenTemplateTestCase
     }
 
     /**
-     * There are two days, two resources and three slots: a past one, one that
-     * can be reserved and one that can not. The user has access to the first
+     * A resource has links and can be reserved only when the user can book it.
+     * Guests can book the resources that they can see, if that is allowed.
+     */
+    #[DataProvider('viewBookings')]
+    public function testViewBookingPermission(
+        string $template,
+        int $linksPerResource,
+        bool $isGuest,
+        bool $guestCanBook,
+        int $expectedBookable
+    ): void {
+        $vars = $this->viewVariables(template: $template, canBookFirst: !$isGuest)
+            + ($isGuest ? self::guestVariables(canBook: $guestCanBook) : [])
+            + $this->scheduleVariables();
+
+        $this->assertEnginesMatch(templateName: $template, vars: $vars);
+
+        $output = $this->twigRenderer()->render(templateName: $template . '.twig', vars: $vars);
+        $this->assertSame(
+            $expectedBookable * $linksPerResource,
+            substr_count(haystack: $output, needle: '<a href="' . $vars['CreateReservationPage'] . '?rid=')
+        );
+        // One slot or button on each of the two days
+        $this->assertSame(
+            $expectedBookable * 2,
+            substr_count(haystack: $output, needle: 'class="reservable clickres')
+        );
+        if ($isGuest) {
+            $this->assertStringNotContainsString('"reservation.php?rid=', $output);
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string, int, bool, bool, int}>
+     */
+    public static function viewBookings(): iterable
+    {
+        // The tall view has the names above and below the slots of each day
+        $linksPerResource = [self::TALL => 4, self::WIDE => 1, self::CONDENSED => 1, self::MOBILE => 2];
+        foreach ($linksPerResource as $template => $links) {
+            yield $template . ', user' => [$template, $links, false, false, 1];
+            yield $template . ', guest' => [$template, $links, true, false, 0];
+            yield $template . ', guest who can reserve' => [$template, $links, true, true, 2];
+        }
+    }
+
+    /**
+     * On touch screens the details of a resource open with a tap on its icon,
+     * also when the user can only see the resource.
+     */
+    #[DataProvider('viewsWithIcons')]
+    public function testViewOnlyResourceHasDetailsIcon(string $template, int $iconsPerResource): void
+    {
+        $vars = $this->viewVariables(template: $template, canBookFirst: false) + $this->scheduleVariables();
+
+        $output = $this->twigRenderer()->render(templateName: $template . '.twig', vars: $vars);
+
+        $this->assertSame(
+            2 * $iconsPerResource,
+            substr_count(haystack: $output, needle: 'data-show-event="click"')
+        );
+    }
+
+    /**
+     * @return array<string, array{string, int}>
+     */
+    public static function viewsWithIcons(): array
+    {
+        return ['tall' => [self::TALL, 4], 'mobile' => [self::MOBILE, 2]];
+    }
+
+    /**
+     * There are two days, three resources and three slots: a past one, one
+     * that can be reserved and one that can not. The user can book the first
      * resource.
      */
     #[DataProvider('viewsWithSlots')]
@@ -332,7 +404,7 @@ class ScheduleGoldenTest extends GoldenTemplateTestCase
         $this->assertSame(2, substr_count(haystack: $output, needle: 'class="pasttime slot"'));
         $this->assertSame(2, substr_count(haystack: $output, needle: 'class="reservable clickres slot"'));
         $this->assertSame(2, substr_count(haystack: $output, needle: 'class="unreservable slot"'));
-        $this->assertSame(6, substr_count(haystack: $output, needle: 'class="restricted slot"'));
+        $this->assertSame(12, substr_count(haystack: $output, needle: 'class="restricted slot"'));
     }
 
     /**
@@ -344,7 +416,8 @@ class ScheduleGoldenTest extends GoldenTemplateTestCase
     }
 
     /**
-     * There are two past days and two resources.
+     * There are two past days and three resources. The user can book the
+     * first resource.
      */
     #[DataProvider('pastButtons')]
     public function testCreateButtonForPastDates(bool $allowPast, int $expectedButtons): void
@@ -365,7 +438,7 @@ class ScheduleGoldenTest extends GoldenTemplateTestCase
      */
     public static function pastButtons(): array
     {
-        return ['user' => [false, 0], 'admin' => [true, 4]];
+        return ['user' => [false, 0], 'admin' => [true, 2]];
     }
 
     /**
@@ -442,12 +515,12 @@ class ScheduleGoldenTest extends GoldenTemplateTestCase
     }
 
     /**
-     * The views other than the standard grid use the access to a resource, not
-     * the permission to book it.
+     * The resources and slots for the views other than the standard grid. The
+     * user can see the first two resources.
      *
      * @return array<string, mixed>
      */
-    private function viewVariables(string $template): array
+    private function viewVariables(string $template, bool $canBookFirst = true): array
     {
         $periods = [
             self::period(begin: '08:00', end: '09:00', label: 'Early &amp; <i>late</i>'),
@@ -461,8 +534,9 @@ class ScheduleGoldenTest extends GoldenTemplateTestCase
             'DailyLayout' => $layout,
             'DisplaySlotFactory' => new DisplaySlotFactory(),
             'Resources' => [
-                new TestResourceDto(id: 1, name: self::RESOURCE_NAME, color: self::COLOR),
-                new TestResourceDto(id: 2, name: 'View &amp; <i>only</i>', canAccess: false),
+                new TestResourceDto(id: 1, name: self::RESOURCE_NAME, canBook: $canBookFirst, color: self::COLOR),
+                new TestResourceDto(id: 2, name: 'View &amp; <i>only</i>', canBook: false),
+                new TestResourceDto(id: 3, name: 'No access', canAccess: false, canBook: false, color: self::COLOR),
             ],
         ] + self::styleVariables(template: $template);
     }

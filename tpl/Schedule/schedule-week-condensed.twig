@@ -8,6 +8,8 @@
 
 {% block reservations %}
     {% set today = now() %}
+    {# Guests can be allowed to book from the view page #}
+    {% set guestCanBook = LoadViewOnly and AllowGuestBooking %}
     {% set columnWidth = 1 / (BoundDates|length + 1) * 100 %}
     {# Days without slots are not shown #}
     {% set days = [] %}
@@ -30,11 +32,12 @@
             </thead>
             <tbody>
                 {% for resource in Resources %}
+                    {% set canBook = resource.CanBook or (resource.CanAccess and guestCanBook) %}
                     <tr class="slots">
                         <td class="resourcename"
                             {% if resource.HasColor() %}style="background-color:{{ resource.GetColor() }} !important" {% endif %}>
-                            {% if resource.CanAccess %}
-                                <a href="{{ constant('Pages::RESERVATION') }}?rid={{ resource.Id }}&amp;sid={{ ScheduleId }}" resourceId="{{ resource.Id }}" class="resourceNameSelector"
+                            {% if canBook %}
+                                <a href="{{ CreateReservationPage }}?rid={{ resource.Id }}&amp;sid={{ ScheduleId }}" resourceId="{{ resource.Id }}" class="resourceNameSelector"
                                     {% if resource.HasColor() %}style="color:{{ resource.GetTextColor() }} !important"
                                     {% endif %}>{{ resource.Name|escape_once }}</a>
                             {% else %}
@@ -51,7 +54,7 @@
                                 data-href="{{ href }}" data-start="{{ start|url_encode }}"
                                 data-end="{{ start|url_encode }}">
 
-                                {% if today.LessThanOrEqual(day.date) or today.DateEquals(day.date) or AllowCreatePastReservationsButton %}
+                                {% if canBook and (today.LessThanOrEqual(day.date) or today.DateEquals(day.date) or AllowCreatePastReservationsButton) %}
                                     <div class="reservable clickres" ref="{{ href }}&amp;rd={{ urlDate }}"
                                         data-href="{{ href }}" data-start="{{ start|url_encode }}"
                                         data-end="{{ start|url_encode }}">
