@@ -265,7 +265,6 @@ class FormKeys
     public const SUBMIT = 'SUBMIT';
     public const SUMMARY = 'summary';
     public const SCHEDULE_ADMIN_GROUP_ID = 'adminGroupId';
-    public const SELECTED_COLUMNS = 'SELECTED_COLUMNS';
     public const SLACK_COMMAND = 'command';
     public const SLACK_TEXT = 'text';
     public const SLACK_TOKEN = 'token';

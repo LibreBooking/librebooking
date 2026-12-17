@@ -32,10 +32,6 @@ class GenerateReportPresenter extends ActionPresenter
      * @var IGroupViewRepository
      */
     private $groupRepo;
-    /**
-     * @var IUserRepository
-     */
-    private $userRepository;
 
     /**
      * @param IGenerateReportPage $page
@@ -44,7 +40,6 @@ class GenerateReportPresenter extends ActionPresenter
      * @param IResourceRepository $resourceRepo
      * @param IScheduleRepository $scheduleRepo
      * @param IGroupViewRepository $groupRepo
-     * @param IUserRepository $userRepository
      */
     public function __construct(
         IGenerateReportPage $page,
@@ -52,8 +47,7 @@ class GenerateReportPresenter extends ActionPresenter
         IReportingService $reportingService,
         IResourceRepository $resourceRepo,
         IScheduleRepository $scheduleRepo,
-        IGroupViewRepository $groupRepo,
-        IUserRepository $userRepository
+        IGroupViewRepository $groupRepo
     ) {
         parent::__construct($page);
         $this->page = $page;
@@ -62,13 +56,9 @@ class GenerateReportPresenter extends ActionPresenter
         $this->resourceRepo = $resourceRepo;
         $this->scheduleRepo = $scheduleRepo;
         $this->groupRepo = $groupRepo;
-        $this->userRepository = $userRepository;
 
         $this->AddAction(ReportActions::Generate, 'GenerateCustomReport');
-        $this->AddAction(ReportActions::PrintReport, 'PrintReport');
-        $this->AddAction(ReportActions::Csv, 'ExportToCsv');
         $this->AddAction(ReportActions::Save, 'SaveReport');
-        $this->AddAction(ReportActions::SaveColumns, 'SaveColumns');
     }
 
     public function PageLoad()
@@ -90,22 +80,10 @@ class GenerateReportPresenter extends ActionPresenter
         }
     }
 
-    public function PrintReport()
-    {
-        $this->BindReport();
-        $this->page->PrintReport();
-    }
-
     public function GenerateCustomReport()
     {
         $this->BindReport();
         $this->page->ShowResults();
-    }
-
-    public function ExportToCsv()
-    {
-        $this->BindReport();
-        $this->page->ShowCsv();
     }
 
     public function SaveReport()
@@ -122,13 +100,6 @@ class GenerateReportPresenter extends ActionPresenter
         $this->reportingService->Save($reportName, $userId, $usage, $selection, $groupBy, $range, $filter);
     }
 
-    public function SaveColumns()
-    {
-        $user = $this->userRepository->LoadById($this->user->UserId);
-        $user->ChangePreference(UserPreferences::REPORT_COLUMNS, $this->page->GetSelectedColumns());
-        $this->userRepository->Update($user);
-    }
-
     private function BindReport()
     {
         $usage = $this->GetUsage();
@@ -138,11 +109,11 @@ class GenerateReportPresenter extends ActionPresenter
         $filter = $this->GetFilter();
 
         $report = $this->reportingService->GenerateCustomReport($usage, $selection, $groupBy, $range, $filter, $this->user->Timezone);
-        $reportDefinition = new ReportDefinition($report, $this->user->Timezone);
 
-        $user = $this->userRepository->LoadById($this->user->UserId);
-
-        $this->page->BindReport($report, $reportDefinition, $user->GetPreference(UserPreferences::REPORT_COLUMNS));
+        $this->page->BindReport(
+            report: $report,
+            definition: new ReportDefinition(report: $report, timezone: $this->user->Timezone)
+        );
     }
 
     /**
