@@ -2,6 +2,7 @@
 
 require_once(ROOT_DIR . 'lib/Common/Helpers/StopWatch.php');
 
+use LibreBooking\Application\Attribute\AttributeViewerAccess;
 use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
 use LibreBooking\Domain\Attribute\AccessContext;
 use LibreBooking\Domain\Attribute\AttributeCheck;
@@ -326,21 +327,17 @@ class AttributeService implements IAttributeService
         $customAttributes = $this->GetByCategory(CustomAttributeCategory::RESERVATION);
         $subject = null;
         $access = [];
-        $resourceAdmin = null;
-        $accessFor = function (int $userId) use ($userSession, $requestedResourceIds, &$access, &$resourceAdmin): AccessContext {
-            $resourceAdmin ??= $this->IsAdminForOneOf(userSession: $userSession, requestedResourceIds: $requestedResourceIds);
-            return $access[$userId] ??= new AccessContext(
-                isOwner: $this->CanReserveFor(userSession: $userSession, requestedUserId: $userId),
-                // The authorization service can be a plugin, whose parameter
-                // names are its own: this call stays positional.
-                isAdmin: $resourceAdmin || $this->GetAuthorizationService()->IsAdminFor($userSession, $userId)
-            );
+        $resources = null;
+        $viewerAccess = new AttributeViewerAccess(authorizationService: $this->GetAuthorizationService());
+        $accessFor = function (int $userId) use ($userSession, $requestedResourceIds, $viewerAccess, &$access, &$resources): AccessContext {
+            $resources ??= $this->RequestedResources(userSession: $userSession, requestedResourceIds: $requestedResourceIds);
+            return $access[$userId] ??= $viewerAccess->forReservation(viewer: $userSession, ownerId: $userId, resources: $resources);
         };
 
         foreach ($customAttributes as $attribute) {
             $definition = $attribute->Definition();
             if (!$definition->scope->isEmpty()) {
-                $subject ??= $this->ReservationSubject(userSession: $userSession, requestedUserId: (int)$requestedUserId, requestedResourceIds: $requestedResourceIds);
+                $subject ??= $this->ReservationSubject(userSession: $userSession, reservationView: $reservationView, requestedUserId: (int)$requestedUserId, requestedResourceIds: $requestedResourceIds, access: $accessFor((int)$requestedUserId));
                 if (!$definition->scope->appliesTo(subject: $subject)) {
                     continue;
                 }
@@ -360,49 +357,74 @@ class AttributeService implements IAttributeService
         return $attributes;
     }
 
-    private function CanReserveFor(UserSession $userSession, $requestedUserId)
-    {
-        return $userSession->UserId == $requestedUserId || $this->GetAuthorizationService()->CanReserveFor($userSession, $requestedUserId);
-    }
-
     /**
-     * Whether the user administers one of the requested resources they may book.
+     * The requested resources the user may book.
      *
      * @param int[] $requestedResourceIds
+     * @return list<ResourceDto>
      */
-    private function IsAdminForOneOf(UserSession $userSession, array $requestedResourceIds): bool
+    private function AllowedResources(UserSession $userSession, array $requestedResourceIds): array
     {
         $allowed = $this->GetAllowedResources($userSession);
-        foreach ($requestedResourceIds as $id) {
-            if (isset($allowed[$id]) && $this->GetAuthorizationService()->CanEditForResource($userSession, $allowed[$id])) {
-                return true;
-            }
-        }
 
-        return false;
-    }
-
-    /**
-     * The reservation as the scope sees it: the owner when the user may book for them,
-     * and the requested resources the user may book, with their types and schedules.
-     *
-     * @param int[] $requestedResourceIds
-     */
-    private function ReservationSubject(UserSession $userSession, int $requestedUserId, array $requestedResourceIds): AttributeSubject
-    {
-        $allowed = $this->GetAllowedResources($userSession);
-        $resources = array_values(array_filter(
+        return array_values(array_filter(
             array: array_map(callback: static fn ($id) => $allowed[$id] ?? null, array: $requestedResourceIds),
             callback: static fn ($resource): bool => $resource !== null
         ));
+    }
 
-        $ownerId = $requestedUserId > 0 && $this->CanReserveFor(userSession: $userSession, requestedUserId: $requestedUserId) ? $requestedUserId : null;
+    /**
+     * Every requested resource, for who is admin for the reservation and
+     * for the scope of who may save it: the save decides both from all
+     * booked resources, so the form does too (see ReservationSubject).
+     *
+     * @param int[] $requestedResourceIds
+     * @return list<ResourceDto|BookableResource>
+     */
+    private function RequestedResources(UserSession $userSession, array $requestedResourceIds): array
+    {
+        $allowed = $this->GetAllowedResources($userSession);
+        $this->resourceRepository ??= new ResourceRepository();
+
+        return array_values(array_map(
+            callback: fn ($id): ResourceDto|BookableResource => $allowed[$id] ?? $this->resourceRepository->LoadById((int) $id),
+            array: $requestedResourceIds
+        ));
+    }
+
+    /**
+     * The reservation as the scope sees it. Who may save it (its owner, who
+     * may book for the owner, or an admin for it) gets the subject the save
+     * uses, so that a complete save clears only attributes the form shows:
+     * the owner with their groups and every resource of the reservation; for
+     * a new one only the requested resources they may book, so a resource
+     * id in the request cannot show attributes of other resources. Anyone
+     * else sees an existing reservation as it is stored, as the slot label
+     * does: its owner with their groups and all its resources; a new
+     * reservation gets no owner and only the requested resources they may
+     * book.
+     *
+     * @param int[] $requestedResourceIds
+     */
+    private function ReservationSubject(UserSession $userSession, ReservationView $reservationView, int $requestedUserId, array $requestedResourceIds, AccessContext $access): AttributeSubject
+    {
+        $maySave = $access->isOwner || $access->isAdmin;
+        $stored = !$maySave && !empty($reservationView->ReferenceNumber);
+        if ($stored) {
+            $requestedUserId = (int) $reservationView->OwnerId;
+            $requestedResourceIds = array_map(callback: static fn ($resource): int => (int) $resource->Id(), array: $reservationView->Resources);
+        }
+        $resources = ($maySave && !empty($reservationView->ReferenceNumber)) || $stored
+            ? $this->RequestedResources(userSession: $userSession, requestedResourceIds: $requestedResourceIds)
+            : $this->AllowedResources(userSession: $userSession, requestedResourceIds: $requestedResourceIds);
+
+        $ownerId = ($maySave || $stored) && $requestedUserId > 0 ? $requestedUserId : null;
 
         return AttributeSubject::forReservation(
             ownerId: $ownerId,
-            resourceIds: array_map(callback: static fn (ResourceDto $resource): int => (int)$resource->GetId(), array: $resources),
-            resourceTypeIds: array_values(array_filter(array: array_map(callback: static fn (ResourceDto $resource): ?int => $resource->GetResourceTypeId() === null ? null : (int)$resource->GetResourceTypeId(), array: $resources))),
-            scheduleIds: array_map(callback: static fn (ResourceDto $resource): int => (int)$resource->GetScheduleId(), array: $resources),
+            resourceIds: array_map(callback: static fn (ResourceDto|BookableResource $resource): int => (int)$resource->GetId(), array: $resources),
+            resourceTypeIds: array_values(array_filter(array: array_map(callback: static fn (ResourceDto|BookableResource $resource): ?int => $resource->GetResourceTypeId() === null ? null : (int)$resource->GetResourceTypeId(), array: $resources))),
+            scheduleIds: array_map(callback: static fn (ResourceDto|BookableResource $resource): int => (int)$resource->GetScheduleId(), array: $resources),
             ownerGroupIds: $ownerId === null ? [] : $this->GroupIds(userId: $ownerId)
         );
     }

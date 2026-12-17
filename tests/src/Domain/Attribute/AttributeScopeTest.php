@@ -213,4 +213,17 @@ class AttributeScopeTest extends TestBase
 
         AttributeScope::parse(cases: $cases, category: AttributeCategory::User);
     }
+
+    public function testAConditionOnAnUnknownDimensionCountsAsMet(): void
+    {
+        $scope = AttributeScope::single(conditions: [
+            new ScopeCondition(dimension: ScopeDimension::Group, ids: [7]),
+            new ScopeCondition(dimension: ScopeDimension::Resource, ids: [1]),
+        ]);
+        $subject = AttributeSubject::forReservation(ownerId: null, resourceIds: [1], resourceTypeIds: [], scheduleIds: []);
+
+        $this->assertFalse($scope->appliesTo(subject: $subject));
+        $this->assertTrue($scope->appliesTo(subject: $subject, unknown: [ScopeDimension::User, ScopeDimension::Group]));
+        $this->assertFalse($scope->appliesTo(subject: AttributeSubject::forReservation(ownerId: null, resourceIds: [2], resourceTypeIds: [], scheduleIds: []), unknown: [ScopeDimension::Group]));
+    }
 }

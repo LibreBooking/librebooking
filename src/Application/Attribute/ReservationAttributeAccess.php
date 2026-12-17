@@ -26,8 +26,11 @@ class ReservationAttributeAccess
      */
     private array $groupIds = [];
 
+    private readonly AttributeViewerAccess $viewerAccess;
+
     public function __construct(private readonly IUserRepository $userRepository)
     {
+        $this->viewerAccess = new AttributeViewerAccess();
     }
 
     /**
@@ -61,22 +64,16 @@ class ReservationAttributeAccess
     }
 
     /**
-     * The booker is the owner or may book for the owner: earlier rules reject
-     * anyone else. The booker is an admin when the booking context allows
-     * admin privileges and the booker is admin for the owner or resource
-     * admin of a booked resource.
+     * The booker's access to the reservation (see AttributeViewerAccess::forReservation).
+     * A resource display booking is booked by its owner with admin rights
+     * stripped, so it gets the same context as AttributeViewerAccess::forOwner.
      */
     public function access(ReservationSeries $series): AccessContext
     {
-        $user = $this->userRepository->LoadById($series->UserId());
-        $bookedBy = $this->userRepository->LoadById($series->BookedBy()->UserId);
-        // Repository roles must not restore privileges removed from the booking context.
-        $isAdminUser = false;
-        if ($series->BookedBy()->AllowAdminPrivileges) {
-            $isAdminUser = $bookedBy->IsAdminFor($user)
-                || $bookedBy->IsResourceAdminForOneOf($series->AllResources());
-        }
-
-        return new AccessContext(isOwner: true, isAdmin: $isAdminUser);
+        return $this->viewerAccess->forReservation(
+            viewer: $series->BookedBy(),
+            ownerId: (int) $series->UserId(),
+            resources: $series->AllResources(),
+        );
     }
 }

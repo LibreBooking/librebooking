@@ -25,7 +25,7 @@ class CalendarPage extends CommonCalendarPage implements ICommonCalendarPage
             $resourceService,
             $subscriptionService,
             $privacyFilter,
-            new SlotLabelFactory()
+            new SlotLabelFactory(user: ServiceLocator::GetServer()->GetUserSession())
         );
     }
 

@@ -327,6 +327,7 @@ class ReservationAttributesPresenterTest extends TestBase
     public function testIfTheAttributeIsPrivate_AndTheCurrentUserCanReserveForRequestedUser_ThenAddTheAttributes()
     {
         $this->page->_RequestedReferenceNumber = 'something';
+        $this->reservationRepository->_ReservationView->OwnerId = self::STORED_OWNER_ID;
 
         $this->authorizationService->_CanReserveFor = true;
 

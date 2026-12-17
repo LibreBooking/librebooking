@@ -42,7 +42,7 @@ class SlotLabelFactoryTest extends TestBase
     {
         $this->SetConfig('none');
 
-        $value = SlotLabelFactory::Create($this->reservation);
+        $value = SlotLabelFactory::Create(reservation: $this->reservation, viewer: $this->fakeUser);
 
         $this->assertEquals('', $value);
     }
@@ -51,7 +51,7 @@ class SlotLabelFactoryTest extends TestBase
     {
         $this->SetConfig('foo');
 
-        $value = SlotLabelFactory::Create($this->reservation);
+        $value = SlotLabelFactory::Create(reservation: $this->reservation, viewer: $this->fakeUser);
 
         $this->assertEquals('foo', $value);
     }
@@ -70,7 +70,7 @@ class SlotLabelFactoryTest extends TestBase
         $this->reservation->EndDate = Date::Now();
 
         $this->SetConfig('{name} + {title} - {description} {email} {phone} {organization} {position} {participants} {invitees}');
-        $value = SlotLabelFactory::Create($this->reservation);
+        $value = SlotLabelFactory::Create(reservation: $this->reservation, viewer: $this->fakeUser);
 
         $this->assertEquals(
             'first last + mytitle - mydescription myemail myphone myorg myposition p1, p2 i1, i2',
@@ -104,7 +104,7 @@ class SlotLabelFactoryTest extends TestBase
         // the attributes have to be defined: their rules decide who sees the values
         $attributeRepository = new FakeAttributeRepository();
         $attributeRepository->_CustomAttributes = [new FakeCustomAttribute(id: 1), new FakeCustomAttribute(id: 2)];
-        $factory = new SlotLabelFactory(attributeRepository: $attributeRepository);
+        $factory = new SlotLabelFactory(user: $this->fakeUser, attributeRepository: $attributeRepository);
 
         $value = $factory->Format(reservation: $this->reservation);
         $this->assertEquals('value1 value2', $value);
@@ -177,6 +177,62 @@ class SlotLabelFactoryTest extends TestBase
         $this->assertSame($expectedList, $list);
     }
 
+    public function testAResourceAdminOfTheReservationsResourceSeesAnAdminOnlyValue(): void
+    {
+        $authService = new FakeAuthorizationService();
+        $authService->_CanEditForResource = true;
+
+        $this->assertSame('admin', $this->AdminOnlyValue(viewer: $this->fakeUser, authService: $authService));
+    }
+
+    public function testAnAdminOnlyValueIsHiddenFromAViewerWhoseAdminRightsAreStripped(): void
+    {
+        $authService = new FakeAuthorizationService();
+        $authService->_CanReserveFor = true;
+        $authService->_IsAdminFor = true;
+        $authService->_CanEditForResource = true;
+
+        $this->assertSame('', $this->AdminOnlyValue(viewer: $this->fakeUser->WithoutAdminPrivileges(), authService: $authService));
+    }
+
+    public function testAPrivateValueIsShownToWhoMayBookForTheOwner(): void
+    {
+        $private = new FakeCustomAttribute(id: self::PRIVATE_ATTRIBUTE_ID);
+        $private->WithIsPrivate(isPrivate: true);
+        $authService = new FakeAuthorizationService();
+        $authService->_CanReserveFor = true;
+
+        $this->assertSame('v', $this->AttributeValue(attribute: $private, viewer: $this->fakeUser, authService: $authService));
+    }
+
+    private function AdminOnlyValue(UserSession $viewer, IAuthorizationService $authService): string
+    {
+        return $this->AttributeValue(
+            attribute: new FakeCustomAttribute(id: self::ADMIN_ONLY_ATTRIBUTE_ID, adminOnly: true),
+            viewer: $viewer,
+            authService: $authService,
+            value: 'admin'
+        );
+    }
+
+    /**
+     * The {attN} label of the attribute's value, on a reservation owned by OWNER_ID
+     * of resource 1 unless a test sets another.
+     */
+    private function AttributeValue(CustomAttribute $attribute, UserSession $viewer, IAuthorizationService $authService, string $value = 'v'): string
+    {
+        $attributeRepository = new FakeAttributeRepository();
+        $attributeRepository->_CustomAttributes = [$attribute];
+        $this->reservation->Attributes = new CustomAttributes();
+        $this->reservation->Attributes->Add($attribute->Id(), $value);
+        $this->reservation->OwnerId = self::OWNER_ID;
+        $this->reservation->ResourceId ??= 1;
+        $this->reservation->ParticipantIds = [$viewer->UserId];
+        $factory = new SlotLabelFactory(user: $viewer, authorizationService: $authService, attributeRepository: $attributeRepository);
+
+        return $factory->Format(reservation: $this->reservation, format: '{att' . $attribute->Id() . '}');
+    }
+
     public function testTheConfiguredAuthorizationPluginDecidesWhenNoServiceIsGiven(): void
     {
         // by the built-in rules an application admin sees a private value;
@@ -208,7 +264,7 @@ class SlotLabelFactoryTest extends TestBase
 
         $attributeRepository = new FakeAttributeRepository();
         $attributeRepository->_CustomAttributes = [];
-        $factory = new SlotLabelFactory(attributeRepository: $attributeRepository);
+        $factory = new SlotLabelFactory(user: $this->fakeUser, attributeRepository: $attributeRepository);
 
         $this->assertSame('[]', $factory->Format(reservation: $this->reservation, format: '[{att1}]'));
     }
@@ -224,7 +280,7 @@ class SlotLabelFactoryTest extends TestBase
         $this->reservation->Attributes = $attributes;
 
         $this->SetConfig('{reservationAttributes}');
-        $factory = new SlotLabelFactory(null, null, $attributeRepository);
+        $factory = new SlotLabelFactory(user: $this->fakeUser, attributeRepository: $attributeRepository);
 
         $this->assertEquals('fakeCustomAttribute1: 1, fakeCustomAttribute2: 2', $factory->Format($this->reservation));
     }
@@ -240,16 +296,28 @@ class SlotLabelFactoryTest extends TestBase
         $this->assertSame('', $this->AttributesLabel(attribute: $limited));
     }
 
-    public function testAnAttributeLimitedToResourcesFollowsTheBookedResource(): void
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function attributeFormats(): array
+    {
+        return [
+            'one value' => ['{att1}', 'v'],
+            'the list of values' => ['{reservationAttributes}', 'fakeCustomAttribute1: v'],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('attributeFormats')]
+    public function testAnAttributeLimitedToResourcesFollowsTheBookedResource(string $format, string $shown): void
     {
         $limited = new FakeCustomAttribute(id: 1);
         $limited->WithSecondaryEntities(category: CustomAttributeCategory::RESOURCE, entityIds: [5]);
         $this->reservation->ResourceId = 5;
 
-        $this->assertSame('fakeCustomAttribute1: v', $this->AttributesLabel(attribute: $limited));
+        $this->assertSame($shown, $this->AttributesLabel(attribute: $limited, format: $format));
 
         $this->reservation->ResourceId = 6;
-        $this->assertSame('', $this->AttributesLabel(attribute: $limited));
+        $this->assertSame('', $this->AttributesLabel(attribute: $limited, format: $format));
     }
 
     public function testATwoCaseAttributeAppliesOnlyWhereOneOfItsCasesApplies(): void
@@ -278,9 +346,9 @@ class SlotLabelFactoryTest extends TestBase
     }
 
     /**
-     * The {reservationAttributes} label of the reservation, owned by OWNER_ID, with the value v.
+     * The {reservationAttributes} (or another) label of the reservation, owned by OWNER_ID, with the value v.
      */
-    private function AttributesLabel(CustomAttribute $attribute): string
+    private function AttributesLabel(CustomAttribute $attribute, string $format = '{reservationAttributes}'): string
     {
         $attributeRepository = new FakeAttributeRepository();
         $attributeRepository->_CustomAttributes = [$attribute];
@@ -290,7 +358,7 @@ class SlotLabelFactoryTest extends TestBase
         $this->reservation->ParticipantIds = [$this->fakeUser->UserId];
         $factory = new SlotLabelFactory(user: $this->fakeUser, authorizationService: new FakeAuthorizationService(), attributeRepository: $attributeRepository);
 
-        return $factory->Format(reservation: $this->reservation, format: '{reservationAttributes}');
+        return $factory->Format(reservation: $this->reservation, format: $format);
     }
 
     public function testHidesUserDetails()

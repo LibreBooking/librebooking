@@ -71,7 +71,7 @@ class ScheduleSlotDetailsResponse extends RestResponse
 
         $this->slotSpan = $slot->PeriodSpan();
         $this->isReserved = $slot->IsReserved();
-        $this->label = $slot->Label();
+        $this->label = $slot->Label(factory: new SlotLabelFactory(user: $user));
         $this->isReservable = $slot->IsReservable();
         $this->color = $slot->Color();
         $this->startDateTime = $slot->BeginDate()->ToIso();

@@ -82,6 +82,7 @@ class MonitorDisplayScheduleTemplateTest extends TestBase
         $page->assign('BoundDates', [Date::Parse(self::DAY, self::TIMEZONE)]);
         $page->assign('DailyLayout', $dailyLayout);
         $page->assign('DisplaySlotFactory', $slotFactory);
+        $page->assign('SlotLabelFactory', new NullSlotLabelFactory());
         $page->assign('Resources', [new TestResourceDto()]);
         $page->assign('ScheduleId', 1);
 

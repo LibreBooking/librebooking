@@ -52,7 +52,7 @@ class CalendarPresenterTest extends TestBase
             $this->resourceService,
             $this->subscriptionService,
             $this->privacyFilter,
-            new SlotLabelFactory()
+            new SlotLabelFactory(user: $this->fakeUser)
         );
     }
 
@@ -302,7 +302,7 @@ class CalendarPresenterTest extends TestBase
             $this->resourceService,
             $this->subscriptionService,
             $this->privacyFilter,
-            new SlotLabelFactory(),
+            new SlotLabelFactory(user: $this->fakeUser),
             reservationPage: Pages::VIEW_RESERVATION,
         );
 

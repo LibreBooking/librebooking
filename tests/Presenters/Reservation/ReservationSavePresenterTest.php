@@ -43,6 +43,10 @@ class ReservationSavePresenterTest extends TestBase
     public function setUp(): void
     {
         parent::setup();
+        // the booker may book for the owner, as the earlier rules make sure
+        $authorization = new FakeAuthorizationService();
+        $authorization->_CanReserveFor = true;
+        $this->fakePluginManager->authorizationPlugin = $authorization;
 
         $this->user = $this->fakeServer->UserSession;
 

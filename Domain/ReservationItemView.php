@@ -109,9 +109,10 @@ interface IReservedItemView
     public function IsOwner($userId);
 
     /**
+     * @param UserSession $viewer who sees the label
      * @return string
      */
-    public function GetLabel();
+    public function GetLabel(UserSession $viewer);
 
     /**
      * @return int
@@ -1059,9 +1060,9 @@ class ReservationItemView implements IReservedItemView
         return $this->IsUserOwner($userId);
     }
 
-    public function GetLabel()
+    public function GetLabel(UserSession $viewer)
     {
-        return SlotLabelFactory::Create($this);
+        return SlotLabelFactory::Create(reservation: $this, viewer: $viewer);
     }
 }
 
@@ -1354,7 +1355,7 @@ class BlackoutItemView extends ReservationItemView
         return false;
     }
 
-    public function GetLabel()
+    public function GetLabel(UserSession $viewer)
     {
         return $this->GetTitle();
     }

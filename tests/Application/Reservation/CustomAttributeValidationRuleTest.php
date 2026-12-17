@@ -49,6 +49,8 @@ class CustomAttributeValidationRuleTest extends TestBase
      */
     private $booker;
 
+    private FakeAuthorizationService $authorization;
+
     public function setUp(): void
     {
         parent::setup();
@@ -68,9 +70,12 @@ class CustomAttributeValidationRuleTest extends TestBase
         $this->bookedBy->_SetIsAdminForUser(false);
 
         // the booker is read when the rule runs, so a test may replace it
-        $this->userRepository->expects($this->exactly(2))
-                             ->method('LoadById')
+        $this->userRepository->method('LoadById')
                              ->willReturnCallback(fn ($userId) => $userId === $this->user->Id() ? $this->user : $this->booker);
+        // the booker may book for the owner, as the earlier rules make sure
+        $this->authorization = new FakeAuthorizationService();
+        $this->authorization->_CanReserveFor = true;
+        $this->fakePluginManager->authorizationPlugin = $this->authorization;
 
         $this->rule = new CustomAttributeValidationRule(attributeService: new AttributeService($this->attributeRepository), userRepository: $this->userRepository);
     }
@@ -188,7 +193,7 @@ class CustomAttributeValidationRuleTest extends TestBase
     public function testAnAdminMayLeaveARequiredValueEmpty(): void
     {
         $this->givenAttributes($this->requiredAttribute());
-        $this->bookedBy->_IsAdminForUser = true;
+        $this->authorization->_IsAdminFor = true;
 
         $result = $this->rule->Validate($this->reservation, null);
 
@@ -198,7 +203,8 @@ class CustomAttributeValidationRuleTest extends TestBase
     public function testAResourceAdminIsAnAdmin(): void
     {
         $this->givenAttributes($this->requiredAttribute());
-        $this->bookedBy->_IsResourceAdmin = true;
+        $this->authorization->_CanEditForResource = true;
+        $this->reservation->WithResource(new FakeBookableResource(1));
 
         $result = $this->rule->Validate($this->reservation, null);
 
@@ -211,6 +217,8 @@ class CustomAttributeValidationRuleTest extends TestBase
         $resource = new FakeBookableResource(1);
         $resource->SetScheduleAdminGroupId(50);
         $this->reservation->WithResource($resource);
+        // the built-in rules: the booker's schedule admin groups decide
+        $this->fakePluginManager->authorizationPlugin = $this->BuiltInAuthorization();
 
         $otherGroupAdmin = new User();
         $otherGroupAdmin->WithGroups([new UserGroup(groupId: 51, groupName: 'other schedule', roleLevel: RoleLevel::SCHEDULE_ADMIN)]);
@@ -224,9 +232,39 @@ class CustomAttributeValidationRuleTest extends TestBase
         $this->userRepository = $this->createMock('IUserRepository');
         $this->userRepository->method('LoadById')->willReturnCallback(fn ($userId) => $userId === $this->user->Id() ? $this->user : $this->booker);
         $this->userRepository->method('LoadGroups')->willReturn([]);
+        $this->fakePluginManager->authorizationPlugin = $this->BuiltInAuthorization();
         $rule = new CustomAttributeValidationRule(attributeService: new AttributeService($this->attributeRepository), userRepository: $this->userRepository);
 
         $this->assertTrue($rule->Validate($this->reservation, null)->IsValid());
+    }
+
+    public function testABookerWithStrippedAdminRightsMustFillARequiredValue(): void
+    {
+        $this->givenAttributes($this->requiredAttribute());
+        $this->authorization->_IsAdminFor = true;
+        $this->authorization->_CanEditForResource = true;
+        $session = new FakeUserSession(isAdmin: true, timezone: 'America/New_York', userId: $this->bookedBy->Id());
+        $this->reservation->WithBookedBy($session->WithoutAdminPrivileges());
+
+        $this->assertFalse($this->rule->Validate($this->reservation, null)->IsValid());
+    }
+
+    public function testADisplayBookingActsAsOwnerWithoutAdminRights(): void
+    {
+        // the resource display books for the person booking, with their
+        // admin rights stripped; nobody else may book for them
+        $this->givenAttributes($this->requiredAttribute());
+        $this->authorization->_CanReserveFor = false;
+        $this->authorization->_IsAdminFor = true;
+        $this->authorization->_CanEditForResource = true;
+        $this->reservation->WithOwnerId($this->bookedBy->Id());
+        $session = new FakeUserSession(isAdmin: true, timezone: 'America/New_York', userId: $this->bookedBy->Id());
+        $this->reservation->WithBookedBy($session->WithoutAdminPrivileges());
+
+        $this->assertFalse($this->rule->Validate($this->reservation, null)->IsValid(), 'a required value must be given');
+
+        $this->reservation->WithAttributeValue(new AttributeValue(attributeId: 1, value: 'cc-1'));
+        $this->assertTrue($this->rule->Validate($this->reservation, null)->IsValid(), 'the owner may give it');
     }
 
     public function testAnAdminOnlyAttributeIsNotCheckedForOthers(): void
@@ -238,6 +276,19 @@ class CustomAttributeValidationRuleTest extends TestBase
         $result = $this->rule->Validate($this->reservation, null);
 
         $this->assertTrue($result->IsValid());
+    }
+
+    /**
+     * The built-in rules over the user repository, where the booker may book for the owner.
+     */
+    private function BuiltInAuthorization(): IAuthorizationService
+    {
+        return new class (userRepository: $this->userRepository) extends AuthorizationService {
+            public function CanReserveFor(UserSession $reserver, $reserveForId)
+            {
+                return true;
+            }
+        };
     }
 
     private function requiredAttribute(): CustomAttribute

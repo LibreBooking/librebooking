@@ -42,9 +42,15 @@ final class ScopeCase
         return null;
     }
 
-    public function appliesTo(AttributeSubject $subject): bool
+    /**
+     * @param ScopeDimension[] $unknown dimensions not known yet, whose conditions count as met
+     */
+    public function appliesTo(AttributeSubject $subject, array $unknown = []): bool
     {
         foreach ($this->conditions as $condition) {
+            if (in_array(needle: $condition->dimension, haystack: $unknown, strict: true)) {
+                continue;
+            }
             if (array_intersect($condition->ids, $subject->ids(dimension: $condition->dimension)) === []) {
                 return false;
             }

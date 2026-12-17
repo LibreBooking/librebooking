@@ -12,6 +12,7 @@ use EmptyReservationSlot;
 use IDailyLayout;
 use IReservationSlot;
 use LBAttribute;
+use NullUserSession;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ReservationItemView;
 use ReservationListItem;
@@ -400,7 +401,7 @@ class MonitorResourceDisplayGoldenTest extends GoldenTemplateTestCase
      */
     private static function labelFactory(): SlotLabelFactory
     {
-        return new class () extends SlotLabelFactory {
+        return new class (user: new NullUserSession()) extends SlotLabelFactory {
             public function Format(ReservationItemView $reservation, $format = null, bool $hideUser = false)
             {
                 return $reservation->Title;

@@ -473,7 +473,14 @@ class AttributeServiceTest extends TestBase
         $resource2 = new TestResourceDto($resourceId2);
         $resource3 = new TestResourceDto(id: $resourceId3, resourceTypeId: $resourceTypeId1);
 
+        // the owner may not book resource 2: a new reservation cannot be
+        // saved with it, so a requested id does not show its attributes
         $this->resourceService->_AllResources = [$resource1, $resource3];
+        $resourceRepository = $this->createStub(IResourceRepository::class);
+        $resourceRepository->method('LoadById')->willReturnCallback(static fn ($id): BookableResource => new FakeBookableResource($id));
+        $this->attributeService = new AttributeService(attributeRepository: $this->attributeRepository, resourceRepository: $resourceRepository);
+        $this->attributeService->SetAuthorizationService($this->authorizationService);
+        $this->attributeService->SetResourceService($this->resourceService);
 
         $unrestricted = new CustomAttribute(1, 'unrestricted', CustomAttributeTypes::CHECKBOX, CustomAttributeCategory::RESERVATION, null, false, null, 0);
 
@@ -486,8 +493,8 @@ class AttributeServiceTest extends TestBase
         $forResource1 = new CustomAttribute(4, 'forResource1', CustomAttributeTypes::CHECKBOX, CustomAttributeCategory::RESERVATION, null, false, null, 0);
         $forResource1->WithSecondaryEntities(CustomAttributeCategory::RESOURCE, [$resourceId1]);
 
-        $resource2IsNotAllowed = new CustomAttribute(5, 'forResource2', CustomAttributeTypes::CHECKBOX, CustomAttributeCategory::RESERVATION, null, false, null, 0);
-        $resource2IsNotAllowed->WithSecondaryEntities(CustomAttributeCategory::RESOURCE, [$resourceId2]);
+        $forResource2 = new CustomAttribute(5, 'forResource2', CustomAttributeTypes::CHECKBOX, CustomAttributeCategory::RESERVATION, null, false, null, 0);
+        $forResource2->WithSecondaryEntities(CustomAttributeCategory::RESOURCE, [$resourceId2]);
 
         $forOtherResource = new CustomAttribute(6, 'forOtherResource', CustomAttributeTypes::CHECKBOX, CustomAttributeCategory::RESERVATION, null, false, null, 0);
         $forOtherResource->WithSecondaryEntities(CustomAttributeCategory::RESOURCE, [300]);
@@ -498,7 +505,7 @@ class AttributeServiceTest extends TestBase
         $forOtherResourceType = new CustomAttribute(8, 'forResourceType2', CustomAttributeTypes::CHECKBOX, CustomAttributeCategory::RESERVATION, null, false, null, 0);
         $forOtherResourceType->WithSecondaryEntities(CustomAttributeCategory::RESOURCE_TYPE, [$resourceTypeId2]);
 
-        $this->attributeRepository->_CustomAttributes = [$unrestricted, $forUser, $notForUser, $forResource1, $resource2IsNotAllowed, $forOtherResource, $forResourceType1, $forOtherResourceType];
+        $this->attributeRepository->_CustomAttributes = [$unrestricted, $forUser, $notForUser, $forResource1, $forResource2, $forOtherResource, $forResourceType1, $forOtherResourceType];
 
         /** @var LBAttribute[] $attributes */
         $attributes = $this->attributeService->GetReservationAttributes($this->fakeUser, new ReservationView(), $requestedUserId, [$resourceId1, $resourceId2, $resourceId3]);
@@ -508,6 +515,13 @@ class AttributeServiceTest extends TestBase
         $this->assertEquals($forUser->Id(), $attributes[1]->Id());
         $this->assertEquals($forResource1->Id(), $attributes[2]->Id());
         $this->assertEquals($forResourceType1->Id(), $attributes[3]->Id());
+
+        // a stored reservation that has resource 2: the save applies its attributes, so the form shows them
+        $stored = new ReservationView();
+        $stored->ReferenceNumber = 'ref';
+        $stored->OwnerId = $requestedUserId;
+        $existing = $this->attributeService->GetReservationAttributes($this->fakeUser, $stored, $requestedUserId, [$resourceId1, $resourceId2, $resourceId3]);
+        $this->assertContains($forResource2->Id(), array_map(callback: static fn ($attribute): int => $attribute->Id(), array: $existing));
     }
 
     public function testANewReservationShowsOnlyUnscopedAttributes(): void
@@ -650,6 +664,42 @@ class AttributeServiceTest extends TestBase
         ));
     }
 
+    public function testTheFormDecidesAdminFromEveryRequestedResourceAsTheSaveDoes(): void
+    {
+        // the save checks every booked resource, also one the booker may not book
+        $resourceRepository = $this->createStub(IResourceRepository::class);
+        $resourceRepository->method('LoadById')->willReturnCallback(static fn ($id): BookableResource => new FakeBookableResource($id));
+        $this->attributeService = new AttributeService(attributeRepository: $this->attributeRepository, resourceRepository: $resourceRepository);
+        $this->attributeService->SetResourceService($this->resourceService);
+        $this->attributeRepository->_CustomAttributes = [$this->AdminLevelReservationAttribute()];
+        $this->resourceService->_AllResources = [new TestResourceDto(id: 1)];
+        $this->ResourceAdminOf(resourceIds: [2]);
+
+        $this->assertCount(1, $this->attributeService->GetReservationAttributes(
+            userSession: $this->fakeUser,
+            reservationView: new ReservationView(),
+            requestedUserId: 0,
+            requestedResourceIds: [1, 2]
+        ));
+    }
+
+    public function testABookerWithStrippedAdminRightsDoesNotSeeThem(): void
+    {
+        // the resource display books with a session whose admin rights are
+        // stripped; saving treats that booker as no admin, so the form does
+        $this->attributeRepository->_CustomAttributes = [$this->AdminLevelReservationAttribute()];
+        $this->resourceService->_AllResources = [new TestResourceDto(id: 1)];
+        $this->authorizationService->_IsAdminFor = true;
+        $this->authorizationService->_CanEditForResource = true;
+
+        $this->assertCount(0, $this->attributeService->GetReservationAttributes(
+            userSession: $this->fakeUser->WithoutAdminPrivileges(),
+            reservationView: new ReservationView(),
+            requestedUserId: 0,
+            requestedResourceIds: [1]
+        ));
+    }
+
     public function testAScheduleAdminOfTheResourcesScheduleSeesThem(): void
     {
         $scheduleAdminGroupId = 7;
@@ -684,6 +734,22 @@ class AttributeServiceTest extends TestBase
 
         $this->assertSame([], $forOwner);
         $this->assertCount(1, $forRequestedUser);
+    }
+
+    public function testAnExistingReservationIsShownWithItsOwnersGroupsToWhoMayNotSaveIt(): void
+    {
+        $this->attributeRepository->_CustomAttributes = [$this->GroupAttribute(category: AttributeCategory::Reservation, groupId: 7)];
+        $this->WithGroups(groupIds: [2 => [7]]);
+        // a participant: neither the owner nor someone who may book for the owner
+        $this->authorizationService->_CanReserveFor = false;
+        $reservation = new ReservationView();
+        $reservation->ReferenceNumber = 'ref';
+        $reservation->OwnerId = 2;
+
+        $attributes = $this->attributeService->GetReservationAttributes(userSession: $this->fakeUser, reservationView: $reservation);
+
+        $this->assertCount(1, $attributes);
+        $this->assertSame([], $this->attributeService->GetReservationAttributes(userSession: $this->fakeUser, reservationView: new ReservationView()), 'a new reservation');
     }
 
     public function testATwoCaseReservationAttributeAppliesOnlyWhereOneOfItsCasesApplies(): void
