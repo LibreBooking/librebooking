@@ -278,18 +278,18 @@ class ScheduleGoldenTest extends GoldenTemplateTestCase
     }
 
     /**
-     * There are two days, two resources and two slots. The user can book the
-     * first resource.
+     * There are two days, three resources and two slots. The user can book the
+     * first resource and has no access to the last one.
      *
      * @return array<string, array{bool, bool, bool, int, int, int}>
      */
     public static function bookings(): array
     {
         return [
-            'user' => [true, false, false, 2, 4, 4],
-            'user, date is not reservable' => [false, false, false, 0, 4, 4],
-            'guest' => [true, true, false, 0, 0, 8],
-            'guest who can reserve' => [true, true, true, 4, 8, 0],
+            'user' => [true, false, false, 2, 4, 8],
+            'user, date is not reservable' => [false, false, false, 0, 4, 8],
+            'guest' => [true, true, false, 0, 0, 12],
+            'guest who can reserve' => [true, true, true, 4, 8, 4],
         ];
     }
 
@@ -666,6 +666,7 @@ class ScheduleGoldenTest extends GoldenTemplateTestCase
                 maxConcurrentReservations: 1
             ),
             new TestResourceDto(id: 2, name: 'View only', canBook: false, maxConcurrentReservations: 3),
+            new TestResourceDto(id: 3, name: 'No access', canAccess: false, canBook: false),
         ];
     }
 

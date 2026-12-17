@@ -18,7 +18,7 @@
             </thead>
             <tbody>
                 {% for resource in Resources %}
-                    {% set canBook = resource.CanBook or guestCanBook %}
+                    {% set canBook = resource.CanBook or (resource.CanAccess and guestCanBook) %}
                     {% set href = CreateReservationPage ~ '?rid=' ~ resource.Id ~ '&sid=' ~ ScheduleId ~ '&rd=' ~ formatdate(date: date, key: 'url') %}
                     <tr class="slots" data-resourceid="{{ resource.GetId() }}">
                         <td class="resourcename"
