@@ -138,11 +138,8 @@ class ReportingServiceTest extends TestBase
         $to = 'email';
         $user = $this->fakeUser;
 
-        $cols = 'cols';
+        $this->rs->SendReport(report: $report, definition: $def, toAddress: $to, reportUser: $user);
 
-        $expectedMessage = new ReportEmailMessage($report, $def, $to, $user, $cols);
-
-        $this->rs->SendReport($report, $def, $to, $user, $cols);
         $this->assertInstanceOf('ReportEmailMessage', $this->fakeEmailService->_LastMessage);
     }
 

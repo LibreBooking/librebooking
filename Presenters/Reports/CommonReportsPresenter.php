@@ -19,19 +19,14 @@ class CommonReportsPresenter extends ActionPresenter
      * @var ICommonReportsPage
      */
     private $page;
-    /**
-     * @var IUserRepository
-     */
-    private $userRepository;
 
-    public function __construct(ICommonReportsPage $page, UserSession $user, IReportingService $service, IUserRepository $userRepository)
+    public function __construct(ICommonReportsPage $page, UserSession $user, IReportingService $service)
     {
         parent::__construct($page);
 
         $this->service = $service;
         $this->user = $user;
         $this->page = $page;
-        $this->userRepository = $userRepository;
 
         $this->AddAction(ReportActions::Generate, 'GenerateReport');
         $this->AddAction(ReportActions::Email, 'EmailReport');
@@ -80,9 +75,12 @@ class CommonReportsPresenter extends ActionPresenter
 
         if ($report != null) {
             Log::Debug('Loading saved report for userId: %s, reportId %s', $userId, $reportId);
-
-            $user = $this->userRepository->LoadById($userId);
-            $this->service->SendReport($report, new ReportDefinition($report, $this->user->Timezone), $this->page->GetEmailAddress(), $this->user, $user->GetPreference(UserPreferences::REPORT_COLUMNS));
+            $this->service->SendReport(
+                report: $report,
+                definition: new ReportDefinition(report: $report, timezone: $this->user->Timezone),
+                toAddress: $this->page->GetEmailAddress(),
+                reportUser: $this->user
+            );
         }
     }
 

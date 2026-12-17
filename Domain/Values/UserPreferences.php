@@ -3,7 +3,6 @@
 class UserPreferences
 {
     public const RESERVATION_COLOR = 'ReservationColor';
-    public const REPORT_COLUMNS = 'ReportColumns';
     public const CALENDAR_FILTER = 'CalendarFilter';
 
     private $preferences = [];

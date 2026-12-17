@@ -34,10 +34,9 @@ class CommonReportsPage extends ActionPage implements ICommonReportsPage
         parent::__construct('CommonReports', 1);
 
         $this->presenter = new CommonReportsPresenter(
-            $this,
-            ServiceLocator::GetServer()->GetUserSession(),
-            new ReportingService(new ReportingRepository()),
-            new UserRepository()
+            page: $this,
+            user: ServiceLocator::GetServer()->GetUserSession(),
+            service: new ReportingService(new ReportingRepository())
         );
     }
 
