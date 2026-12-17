@@ -87,7 +87,7 @@ class UserDetailsPopupPresenterTest extends TestBase
         $this->privacyFilter->_CanViewUser = true;
         $visible = new FakeCustomAttribute(id: 1);
         $adminOnly = new FakeCustomAttribute(id: 2, adminOnly: true);
-        $this->attributeService->_ByCategory[CustomAttributeCategory::USER] = [$adminOnly, $visible];
+        $this->attributeService->_ByCategory[AttributeCategory::User->value] = [$adminOnly, $visible];
 
         $this->presenter->PageLoad($this->fakeUser);
 
@@ -98,7 +98,7 @@ class UserDetailsPopupPresenterTest extends TestBase
     {
         $this->privacyFilter->_CanViewUser = true;
         $attributes = [new FakeCustomAttribute(id: 1), new FakeCustomAttribute(id: 2, adminOnly: true)];
-        $this->attributeService->_ByCategory[CustomAttributeCategory::USER] = $attributes;
+        $this->attributeService->_ByCategory[AttributeCategory::User->value] = $attributes;
 
         $this->presenter->PageLoad(new FakeUserSession(isAdmin: true));
 
@@ -114,7 +114,7 @@ class UserDetailsPopupPresenterTest extends TestBase
         $owner = self::UserAttribute(id: 2, viewLevel: AttributeAccessLevel::Owner);
         $inGroup = self::UserAttribute(id: 3, viewLevel: AttributeAccessLevel::Everyone, scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Group, ids: [7])]));
         $otherGroup = self::UserAttribute(id: 4, viewLevel: AttributeAccessLevel::Everyone, scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Group, ids: [8])]));
-        $this->attributeService->_ByCategory[CustomAttributeCategory::USER] = [$everyone, $owner, $inGroup, $otherGroup];
+        $this->attributeService->_ByCategory[AttributeCategory::User->value] = [$everyone, $owner, $inGroup, $otherGroup];
 
         $this->presenter->PageLoad(new FakeUserSession(userId: 6));
         $this->assertSame([$everyone, $inGroup], $this->BoundDefinitions(), 'another user');

@@ -6,6 +6,8 @@ use LibreBooking\Domain\Attribute\AccessContext;
 require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Reservation/namespace.php');
 
+use LibreBooking\Domain\Attribute\AttributeCategory;
+
 interface IResourceService
 {
     /**
@@ -231,7 +233,7 @@ class ResourceService implements IResourceService
     {
         // the schedule filter checks each resource with the viewer's access to it
         return $this->FilterAttributes(
-            category: CustomAttributeCategory::RESOURCE,
+            category: AttributeCategory::Resource,
             viewer: AttributeViewerAccess::forSomeResource(viewer: $viewer)
         );
     }
@@ -239,7 +241,7 @@ class ResourceService implements IResourceService
     public function GetResourceTypeAttributes(?UserSession $viewer)
     {
         return $this->FilterAttributes(
-            category: CustomAttributeCategory::RESOURCE_TYPE,
+            category: AttributeCategory::ResourceType,
             viewer: (new AttributeViewerAccess())->forResourceType(viewer: $viewer)
         );
     }
@@ -247,7 +249,7 @@ class ResourceService implements IResourceService
     /**
      * @return list<CustomAttribute>
      */
-    private function FilterAttributes(int $category, AccessContext $viewer): array
+    private function FilterAttributes(AttributeCategory $category, AccessContext $viewer): array
     {
         return AttributeFilter::Offered(definitions: $this->_attributeService->GetByCategory($category), viewer: $viewer);
     }

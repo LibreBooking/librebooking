@@ -7,12 +7,12 @@ namespace LibreBooking\Application\Attribute;
 use BookableResource;
 use ColumnNames;
 use CustomAttribute;
-use CustomAttributeCategory;
 use CustomAttributes;
 use IResourceRepository;
 use IUserRepository;
 use LibreBooking\Domain\Attribute\AccessContext;
 use LibreBooking\Domain\Attribute\AttributeAccessLevel;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 use LibreBooking\Domain\Attribute\AttributeSubject;
 use UserGroup;
 use UserSession;
@@ -40,10 +40,10 @@ class ReportAttributeVisibility
      * The attribute list columns of a report row, by attribute category.
      */
     public const LIST_COLUMNS = [
-        ColumnNames::ATTRIBUTE_LIST => CustomAttributeCategory::RESERVATION,
-        ColumnNames::USER_ATTRIBUTE_LIST => CustomAttributeCategory::USER,
-        ColumnNames::RESOURCE_ATTRIBUTE_LIST => CustomAttributeCategory::RESOURCE,
-        ColumnNames::RESOURCE_TYPE_ATTRIBUTE_LIST => CustomAttributeCategory::RESOURCE_TYPE,
+        ColumnNames::ATTRIBUTE_LIST => AttributeCategory::Reservation,
+        ColumnNames::USER_ATTRIBUTE_LIST => AttributeCategory::User,
+        ColumnNames::RESOURCE_ATTRIBUTE_LIST => AttributeCategory::Resource,
+        ColumnNames::RESOURCE_TYPE_ATTRIBUTE_LIST => AttributeCategory::ResourceType,
     ];
 
     private AttributeViewerAccess $viewerAccess;
@@ -101,7 +101,7 @@ class ReportAttributeVisibility
 
             $visible = [];
             foreach (CustomAttributes::Parse($row[$column])->All() as $attributeId => $value) {
-                $attribute = $this->definitions[$category][(int) $attributeId] ?? null;
+                $attribute = $this->definitions[$category->value][(int) $attributeId] ?? null;
                 // the rules of an attribute that is not defined any more are not known
                 if ($attribute !== null && $this->canView(attribute: $attribute, category: $category, row: $row)) {
                     $visible[] = $attributeId . '=' . $value;
@@ -116,7 +116,7 @@ class ReportAttributeVisibility
     /**
      * @param array<string, mixed> $row
      */
-    private function canView(CustomAttribute $attribute, int $category, array $row): bool
+    private function canView(CustomAttribute $attribute, AttributeCategory $category, array $row): bool
     {
         if ($attribute->Scope()->isEmpty() && $attribute->Access()->viewLevel === AttributeAccessLevel::Everyone) {
             return true;
@@ -132,15 +132,15 @@ class ReportAttributeVisibility
         return $attribute->Access()->canView(context: $this->accessFor(category: $category, ownerId: $ownerId, resource: $resource));
     }
 
-    private function subjectFor(int $category, ?int $ownerId, ?BookableResource $resource): AttributeSubject
+    private function subjectFor(AttributeCategory $category, ?int $ownerId, ?BookableResource $resource): AttributeSubject
     {
         $ownerGroupIds = $ownerId === null ? [] : $this->groupIdsOf(userId: $ownerId);
 
         return match ($category) {
-            CustomAttributeCategory::USER => AttributeSubject::forUser(userId: $ownerId, groupIds: $ownerGroupIds),
-            CustomAttributeCategory::RESOURCE => $resource?->AttributeSubject() ?? AttributeSubject::forResource(resourceId: null, resourceTypeId: null, scheduleId: null),
-            CustomAttributeCategory::RESOURCE_TYPE => AttributeSubject::forResourceType(resourceTypeId: empty($resource?->GetResourceTypeId()) ? null : (int) $resource->GetResourceTypeId()),
-            default => AttributeSubject::forReservation(
+            AttributeCategory::User => AttributeSubject::forUser(userId: $ownerId, groupIds: $ownerGroupIds),
+            AttributeCategory::Resource => $resource?->AttributeSubject() ?? AttributeSubject::forResource(resourceId: null, resourceTypeId: null, scheduleId: null),
+            AttributeCategory::ResourceType => AttributeSubject::forResourceType(resourceTypeId: empty($resource?->GetResourceTypeId()) ? null : (int) $resource->GetResourceTypeId()),
+            AttributeCategory::Reservation => AttributeSubject::forReservation(
                 ownerId: $ownerId,
                 resourceIds: $resource === null ? [] : [(int) $resource->GetId()],
                 resourceTypeIds: empty($resource?->GetResourceTypeId()) ? [] : [(int) $resource->GetResourceTypeId()],
@@ -150,25 +150,25 @@ class ReportAttributeVisibility
         };
     }
 
-    private function accessFor(int $category, ?int $ownerId, ?BookableResource $resource): AccessContext
+    private function accessFor(AttributeCategory $category, ?int $ownerId, ?BookableResource $resource): AccessContext
     {
         // keyed by what decides the access: the owner, the resource, both, or nothing
-        $key = $category . '|' . match ($category) {
-            CustomAttributeCategory::USER => $ownerId,
-            CustomAttributeCategory::RESOURCE => $resource?->GetId(),
-            CustomAttributeCategory::RESOURCE_TYPE => '',
-            default => $ownerId . '|' . $resource?->GetId(),
+        $key = $category->value . '|' . match ($category) {
+            AttributeCategory::User => $ownerId,
+            AttributeCategory::Resource => $resource?->GetId(),
+            AttributeCategory::ResourceType => '',
+            AttributeCategory::Reservation => $ownerId . '|' . $resource?->GetId(),
         };
 
         return $this->access[$key] ??= match ($category) {
-            CustomAttributeCategory::USER => $ownerId === null
+            AttributeCategory::User => $ownerId === null
                 ? AccessContext::nobody()
                 : $this->viewerAccess->forUser(viewer: $this->viewer, userId: $ownerId),
-            CustomAttributeCategory::RESOURCE => $resource === null
+            AttributeCategory::Resource => $resource === null
                 ? AccessContext::nobody()
                 : $this->viewerAccess->forResource(viewer: $this->viewer, resource: $resource),
-            CustomAttributeCategory::RESOURCE_TYPE => $this->viewerAccess->forResourceType(viewer: $this->viewer),
-            default => $this->viewerAccess->forReservation(viewer: $this->viewer, ownerId: $ownerId, resources: $resource === null ? [] : [$resource]),
+            AttributeCategory::ResourceType => $this->viewerAccess->forResourceType(viewer: $this->viewer),
+            AttributeCategory::Reservation => $this->viewerAccess->forReservation(viewer: $this->viewer, ownerId: $ownerId, resources: $resource === null ? [] : [$resource]),
         };
     }
 

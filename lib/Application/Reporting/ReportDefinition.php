@@ -4,6 +4,8 @@ require_once(ROOT_DIR . 'lib/Application/Reporting/ChartColumnDefinition.php');
 require_once(ROOT_DIR . 'lib/Application/Reporting/ReportColumn.php');
 require_once(ROOT_DIR . 'lib/Common/Helpers/String.php');
 
+use LibreBooking\Domain\Attribute\AttributeCategory;
+
 interface IReportDefinition
 {
     /**
@@ -138,10 +140,10 @@ class ReportDefinition implements IReportDefinition
             }
 
             if (BookedStringHelper::Contains($key, 'attribute')) {
-                $this->AddCustomAttributes(CustomAttributeCategory::RESERVATION, $reservationAttributes, $formattedRow, $key, $column);
-                $this->AddCustomAttributes(CustomAttributeCategory::USER, $userAttributes, $formattedRow, $key, $column);
-                $this->AddCustomAttributes(CustomAttributeCategory::RESOURCE, $resourceAttributes, $formattedRow, $key, $column);
-                $this->AddCustomAttributes(CustomAttributeCategory::RESOURCE_TYPE, $resourceTypeAttributes, $formattedRow, $key, $column);
+                $this->AddCustomAttributes(AttributeCategory::Reservation->value, $reservationAttributes, $formattedRow, $key, $column);
+                $this->AddCustomAttributes(AttributeCategory::User->value, $userAttributes, $formattedRow, $key, $column);
+                $this->AddCustomAttributes(AttributeCategory::Resource->value, $resourceAttributes, $formattedRow, $key, $column);
+                $this->AddCustomAttributes(AttributeCategory::ResourceType->value, $resourceTypeAttributes, $formattedRow, $key, $column);
             } else {
                 $formattedRow[] = new ReportCell(
                     $column->GetData($row[$key]),
@@ -156,7 +158,7 @@ class ReportDefinition implements IReportDefinition
     }
 
     /**
-     * @param CustomAttributeCategory|int $category
+     * @param int $category
      * @param CustomAttributes|null $attributes
      * @param array $formattedRow
      * @param string $key

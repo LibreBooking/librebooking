@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace LibreBooking\Tests\Golden;
 
 use CustomAttribute;
-use CustomAttributeCategory;
-use CustomAttributeTypes;
 use Date;
 use FakeValidator;
+use LibreBooking\Domain\Attribute\AttributeCategory;
+use LibreBooking\Domain\Attribute\AttributeType;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ReservationItemView;
 use SmartyRenderer;
@@ -108,8 +108,8 @@ class MyAccountGoldenTest extends GoldenTemplateTestCase
         return ['definition' => new CustomAttribute(
             id: 1,
             label: 'Size &amp; color',
-            type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
-            category: CustomAttributeCategory::USER,
+            type: AttributeType::SingleLineText->value,
+            category: AttributeCategory::User->value,
             regex: '',
             required: true,
             possibleValues: '',

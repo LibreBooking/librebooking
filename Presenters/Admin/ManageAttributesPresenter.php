@@ -99,14 +99,10 @@ class ManageAttributesPresenter extends ActionPresenter
 
     public function HandleDataRequest($dataRequest)
     {
-        $categoryId = $this->page->GetRequestedCategory();
+        $category = AttributeCategory::tryFrom((int) $this->page->GetRequestedCategory()) ?? AttributeCategory::Reservation;
 
-        if (empty($categoryId)) {
-            $categoryId = CustomAttributeCategory::RESERVATION;
-        }
-
-        $this->page->SetCategory($categoryId);
-        $this->page->BindAttributes($this->attributeRepository->GetByCategory($categoryId));
+        $this->page->SetCategory($category->value);
+        $this->page->BindAttributes($this->attributeRepository->GetByCategory($category));
     }
 
     protected function LoadValidators($action)

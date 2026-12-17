@@ -84,7 +84,7 @@ class AttributeFilterTest extends TestBase
     {
         $filter = AttributeFilter::Create(
             entityColumn: self::COLUMN,
-            category: AttributeCategory::User->value,
+            category: AttributeCategory::User,
             values: [3 => ' ', 7 => 'x', 8 => 'x'],
             definitions: [
                 self::Attribute(id: 3, type: AttributeType::SingleLineText),

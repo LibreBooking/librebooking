@@ -107,7 +107,7 @@ class ManageUsersPresenterTest extends TestBase
 
         $this->resourceRepo->_ResourceList = $resourceList;
 
-        $this->attributeService->_ByCategory[CustomAttributeCategory::USER] = $attributeList;
+        $this->attributeService->_ByCategory[AttributeCategory::User->value] = $attributeList;
 
         $groups = [new GroupItemView(1, 'gn')];
         $groupList = new PageableData($groups);
@@ -128,7 +128,7 @@ class ManageUsersPresenterTest extends TestBase
     public function testTheListShowsEachUserTheAttributesThatApplyToThem(): void
     {
         $everywhere = FakeAttributeService::UserAttribute(id: 1);
-        $forUser1 = new CustomAttribute(id: 2, label: 'user 1', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::USER, regex: null, required: false, possibleValues: null, sortOrder: 0, entityIds: [1]);
+        $forUser1 = new CustomAttribute(id: 2, label: 'user 1', type: AttributeType::SingleLineText->value, category: AttributeCategory::User->value, regex: null, required: false, possibleValues: null, sortOrder: 0, entityIds: [1]);
         // user 1, or a member of group 7
         $twoCases = CustomAttribute::FromDefinition(definition: new AttributeDefinition(
             id: 3,
@@ -140,7 +140,7 @@ class ManageUsersPresenterTest extends TestBase
                 new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::Group, ids: [7])]),
             ]),
         ));
-        $this->attributeService->_ByCategory[CustomAttributeCategory::USER] = [$everywhere, $forUser1, $twoCases];
+        $this->attributeService->_ByCategory[AttributeCategory::User->value] = [$everywhere, $forUser1, $twoCases];
         $users = [];
         foreach ([1 => [], 2 => ['7'], 3 => ['8']] as $userId => $groupIds) {
             $users[] = $user = new UserItemView();
@@ -171,7 +171,7 @@ class ManageUsersPresenterTest extends TestBase
             category: AttributeCategory::User,
             access: new AttributeAccess(viewLevel: AttributeAccessLevel::Admin, editLevel: AttributeAccessLevel::Admin),
         ));
-        $this->attributeService->_ByCategory[CustomAttributeCategory::USER] = [$everyone, $adminOnly];
+        $this->attributeService->_ByCategory[AttributeCategory::User->value] = [$everyone, $adminOnly];
         $user = new UserItemView();
         $user->Id = 5;
         $user->Attributes->Add(1, 'open');
@@ -563,12 +563,12 @@ class ManageUsersPresenterTest extends TestBase
     private function ImportUsersWithColourAttribute(string $label, string $possibleValues, array $csvRows): array
     {
         $this->fakeUser->IsAdmin = true;
-        $this->attributeService->_ByCategory[CustomAttributeCategory::USER] = [
+        $this->attributeService->_ByCategory[AttributeCategory::User->value] = [
             new CustomAttribute(
                 id: 7,
                 label: $label,
-                type: CustomAttributeTypes::SELECT_LIST,
-                category: CustomAttributeCategory::USER,
+                type: AttributeType::Select->value,
+                category: AttributeCategory::User->value,
                 regex: null,
                 required: false,
                 possibleValues: $possibleValues,
@@ -639,7 +639,7 @@ class ManageUsersPresenterTest extends TestBase
     public function testChangesAttribute(): void
     {
         $this->fakeUser->IsAdmin = true;
-        $this->attributeService->_ByCategory[CustomAttributeCategory::USER] = [
+        $this->attributeService->_ByCategory[AttributeCategory::User->value] = [
             FakeAttributeService::UserAttribute(id: 5),
             FakeAttributeService::UserAttribute(id: 6),
         ];
@@ -659,7 +659,7 @@ class ManageUsersPresenterTest extends TestBase
     public function testTheAdminDialogClearsASubmittedBlank(): void
     {
         $this->fakeUser->IsAdmin = true;
-        $this->attributeService->_ByCategory[CustomAttributeCategory::USER] = [FakeAttributeService::UserAttribute(id: 5)];
+        $this->attributeService->_ByCategory[AttributeCategory::User->value] = [FakeAttributeService::UserAttribute(id: 5)];
         $this->userRepo->_User = new FakeUser(9);
         $this->userRepo->_User->WithAttributeValues(values: AttributeValues::fromArray(values: [5 => 'old']));
         $this->page->_UserId = 9;
@@ -1040,7 +1040,7 @@ class ManageUsersPresenterTest extends TestBase
         $user = new FakeUser();
         $this->userRepo->_User = $user;
         $attribute = FakeAttributeService::UserAttribute(id: 1);
-        $this->attributeService->_ByCategory[CustomAttributeCategory::USER] = [$attribute];
+        $this->attributeService->_ByCategory[AttributeCategory::User->value] = [$attribute];
 
         $this->presenter->ShowUpdate();
 
@@ -1059,7 +1059,7 @@ class ManageUsersPresenterTest extends TestBase
         $forUser2 = self::LimitedUserAttribute(id: 3, dimension: ScopeDimension::User, ids: [2]);
         $forGroup7 = self::LimitedUserAttribute(id: 4, dimension: ScopeDimension::Group, ids: [7]);
         $forGroup8 = self::LimitedUserAttribute(id: 5, dimension: ScopeDimension::Group, ids: [8]);
-        $this->attributeService->_ByCategory[CustomAttributeCategory::USER] = [$everywhere, $forUser1, $forUser2, $forGroup7, $forGroup8];
+        $this->attributeService->_ByCategory[AttributeCategory::User->value] = [$everywhere, $forUser1, $forUser2, $forGroup7, $forGroup8];
 
         $this->presenter->ShowUpdate();
 
@@ -1069,7 +1069,7 @@ class ManageUsersPresenterTest extends TestBase
     public function testTheImportGivesANewUserTheDefaultGroupsForItsAttributes(): void
     {
         $this->fakeUser->IsAdmin = true;
-        $this->attributeService->_ByCategory[CustomAttributeCategory::USER] = [
+        $this->attributeService->_ByCategory[AttributeCategory::User->value] = [
             self::LimitedUserAttribute(id: 7, dimension: ScopeDimension::Group, ids: [7]),
         ];
         $this->attributeService->_DefaultGroupIds = [7];

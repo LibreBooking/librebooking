@@ -44,30 +44,28 @@ class FakeAttributeService implements IAttributeService
     public array $_ValidatedSubjects = [];
 
     /**
-     * @param $category CustomAttributeCategory|int
      * @param $entityIds array|int[]|int
      * @return IEntityAttributeList
      */
-    public function GetAttributes($category, $entityIds = [])
+    public function GetAttributes(AttributeCategory $category, $entityIds = [])
     {
         return $this->_EntityAttributeList;
     }
 
     /**
-     * @param $category int|CustomAttributeCategory
      * @param array<int, string|null> $attributeValues
      * @param $entityIds int[]
      * @param bool $isAdmin
      * @return AttributeServiceValidationResult
      */
-    public function Validate($category, $attributeValues, $entityIds = [], $isAdmin = false, ?AttributeSubject $subject = null)
+    public function Validate(AttributeCategory $category, $attributeValues, $entityIds = [], $isAdmin = false, ?AttributeSubject $subject = null)
     {
         $this->_ValidatedSubjects[] = $subject;
 
         return $this->_ValidationResult;
     }
 
-    public function Check(int $category, AttributeSubject $subject, AccessContext $access, SubmittedAttributeValues $submitted, ?AttributeValues $stored = null): AttributeServiceValidationResult
+    public function Check(AttributeCategory $category, AttributeSubject $subject, AccessContext $access, SubmittedAttributeValues $submitted, ?AttributeValues $stored = null): AttributeServiceValidationResult
     {
         return $this->_ValidationResult;
     }
@@ -75,7 +73,7 @@ class FakeAttributeService implements IAttributeService
     /**
      * Applies the real edit rule to the definitions in $_ByCategory.
      */
-    public function ApplyEdit(int $category, AttributeSubject $subject, AccessContext $access, AttributeValues $stored, SubmittedAttributeValues $submitted): AttributeValues
+    public function ApplyEdit(AttributeCategory $category, AttributeSubject $subject, AccessContext $access, AttributeValues $stored, SubmittedAttributeValues $submitted): AttributeValues
     {
         return AttributeEdit::apply(
             definitions: array_map(callback: static fn (CustomAttribute $attribute): AttributeDefinition => $attribute->Definition(), array: $this->GetByCategory($category)),
@@ -155,8 +153,8 @@ class FakeAttributeService implements IAttributeService
         return new CustomAttribute(
             id: $id,
             label: "attribute {$id}",
-            type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
-            category: CustomAttributeCategory::RESOURCE,
+            type: AttributeType::SingleLineText->value,
+            category: AttributeCategory::Resource->value,
             regex: null,
             required: false,
             possibleValues: null,
@@ -173,8 +171,8 @@ class FakeAttributeService implements IAttributeService
         return new CustomAttribute(
             id: $id,
             label: "attribute {$id}",
-            type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
-            category: CustomAttributeCategory::RESOURCE_TYPE,
+            type: AttributeType::SingleLineText->value,
+            category: AttributeCategory::ResourceType->value,
             regex: null,
             required: false,
             possibleValues: null,
@@ -183,12 +181,11 @@ class FakeAttributeService implements IAttributeService
     }
 
     /**
-     * @param $category int|CustomAttributeCategory
      * @return array|CustomAttribute[]
      */
-    public function GetByCategory($category)
+    public function GetByCategory(AttributeCategory $category)
     {
-        return $this->_ByCategory[$category] ?? [];
+        return $this->_ByCategory[$category->value] ?? [];
     }
 
     /**

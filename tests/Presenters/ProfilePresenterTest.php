@@ -39,7 +39,7 @@ class ProfilePresenterTest extends TestBase
         $this->userRepository = new FakeUserRepository();
         $this->userRepository->_User = new FakeUser($this->fakeUser->UserId);
         $this->attributeService = new FakeAttributeService();
-        $this->attributeService->_ByCategory[CustomAttributeCategory::USER] = [
+        $this->attributeService->_ByCategory[AttributeCategory::User->value] = [
             FakeAttributeService::UserAttribute(id: self::TEXT_ATTRIBUTE_ID),
             FakeAttributeService::UserAttribute(id: self::ADMIN_ATTRIBUTE_ID, editLevel: AttributeAccessLevel::Admin),
             FakeAttributeService::UserAttribute(id: self::CHECKBOX_ATTRIBUTE_ID, type: AttributeType::Checkbox),
@@ -82,7 +82,7 @@ class ProfilePresenterTest extends TestBase
 
     public function testAUserWhoLeftTheGroupKeepsTheValue(): void
     {
-        $this->attributeService->_ByCategory[CustomAttributeCategory::USER][] = $this->GroupSevenAttribute();
+        $this->attributeService->_ByCategory[AttributeCategory::User->value][] = $this->GroupSevenAttribute();
         $this->userRepository->_User->WithGroups([new UserGroup(groupId: 8, groupName: 'other')]);
         $this->Stored(values: [4 => 'kept']);
         $this->page->method('GetAttributeValues')->willReturn(SubmittedAttributeValues::fromArray(values: [4 => 'changed']));

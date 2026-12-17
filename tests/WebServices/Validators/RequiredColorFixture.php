@@ -5,6 +5,8 @@ declare(strict_types=1);
 /**
  * A required Color select list shared by the user and resource tests.
  */
+use LibreBooking\Domain\Attribute\AttributeType;
+
 final class RequiredColorFixture
 {
     private const int ATTRIBUTE_ID = 60;
@@ -24,7 +26,7 @@ final class RequiredColorFixture
             new CustomAttribute(
                 id: self::ATTRIBUTE_ID,
                 label: self::LABEL,
-                type: CustomAttributeTypes::SELECT_LIST,
+                type: AttributeType::Select->value,
                 category: $category,
                 regex: null,
                 required: true,

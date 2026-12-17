@@ -14,7 +14,7 @@ class ReportColumns implements IReportColumns
     }
 
     /**
-     * @param $attributeTypeId int|CustomAttributeCategory
+     * @param $attributeTypeId int
      * @param $attributeId int
      * @param $label string
      */

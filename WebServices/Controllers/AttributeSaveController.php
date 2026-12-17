@@ -8,6 +8,7 @@ use LibreBooking\Domain\Attribute\AttributeCategory;
 use LibreBooking\Domain\Attribute\AttributeDefinitionMapper;
 use LibreBooking\Domain\Attribute\AttributeScope;
 use LibreBooking\Domain\Attribute\ScopeCondition;
+use LibreBooking\Domain\Attribute\AttributeType;
 
 interface IAttributeSaveController
 {
@@ -322,16 +323,16 @@ class AttributeSaveController implements IAttributeSaveController
             $errors[] = 'label is required';
         }
 
-        $types = [CustomAttributeTypes::CHECKBOX, CustomAttributeTypes::MULTI_LINE_TEXTBOX, CustomAttributeTypes::SELECT_LIST, CustomAttributeTypes::SINGLE_LINE_TEXTBOX, CustomAttributeTypes::DATETIME];
+        $types = [AttributeType::Checkbox->value, AttributeType::MultiLineText->value, AttributeType::Select->value, AttributeType::SingleLineText->value, AttributeType::DateTime->value];
         if ($stored === null || $request->type !== null) {
             if (!in_array(needle: $request->type, haystack: $types)) {
                 $errors[] = sprintf(
                     'type is invalid. Allowed values for type: %s (checkbox), %s (multi line), %s (select list), %s (single line), %s (datetime)',
-                    CustomAttributeTypes::CHECKBOX,
-                    CustomAttributeTypes::MULTI_LINE_TEXTBOX,
-                    CustomAttributeTypes::SELECT_LIST,
-                    CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
-                    CustomAttributeTypes::DATETIME
+                    AttributeType::Checkbox->value,
+                    AttributeType::MultiLineText->value,
+                    AttributeType::Select->value,
+                    AttributeType::SingleLineText->value,
+                    AttributeType::DateTime->value
                 );
             } elseif ($stored !== null && (int)$request->type !== $stored->Type()) {
                 $errors[] = 'type cannot be changed';
@@ -339,15 +340,15 @@ class AttributeSaveController implements IAttributeSaveController
         }
         $type = $stored?->Type() ?? $request->type;
 
-        $categories = [CustomAttributeCategory::RESERVATION, CustomAttributeCategory::RESOURCE, CustomAttributeCategory::RESOURCE_TYPE, CustomAttributeCategory::USER];
+        $categories = [AttributeCategory::Reservation->value, AttributeCategory::Resource->value, AttributeCategory::ResourceType->value, AttributeCategory::User->value];
         if ($stored === null || $request->categoryId !== null) {
             if (!in_array(needle: $request->categoryId, haystack: $categories)) {
                 $errors[] = sprintf(
                     'categoryId is invalid. Allowed values for category: %s (reservation), %s (resource), %s (resource type), %s (user)',
-                    CustomAttributeCategory::RESERVATION,
-                    CustomAttributeCategory::RESOURCE,
-                    CustomAttributeCategory::RESOURCE_TYPE,
-                    CustomAttributeCategory::USER
+                    AttributeCategory::Reservation->value,
+                    AttributeCategory::Resource->value,
+                    AttributeCategory::ResourceType->value,
+                    AttributeCategory::User->value
                 );
             } elseif ($stored !== null && (int)$request->categoryId !== $stored->Category()) {
                 $errors[] = 'categoryId cannot be changed';
@@ -357,28 +358,28 @@ class AttributeSaveController implements IAttributeSaveController
         $category = AttributeCategory::tryFrom((int)$categoryId);
 
         if (!empty($request->secondaryCategoryId) &&
-                $request->secondaryCategoryId != CustomAttributeCategory::USER &&
-                $request->secondaryCategoryId != CustomAttributeCategory::RESOURCE &&
-                $request->secondaryCategoryId != CustomAttributeCategory::RESOURCE_TYPE
+                $request->secondaryCategoryId != AttributeCategory::User->value &&
+                $request->secondaryCategoryId != AttributeCategory::Resource->value &&
+                $request->secondaryCategoryId != AttributeCategory::ResourceType->value
         ) {
             $errors[] = sprintf(
                 'secondaryCategoryId is invalid. Allowed values for secondary category: %s (resource), %s (resource type), %s (user)',
-                CustomAttributeCategory::RESOURCE,
-                CustomAttributeCategory::RESOURCE_TYPE,
-                CustomAttributeCategory::USER
+                AttributeCategory::Resource->value,
+                AttributeCategory::ResourceType->value,
+                AttributeCategory::User->value
             );
         }
 
         $hasOptions = $request->possibleValues === null ? $stored !== null && $stored->PossibleValueList() !== [] : !empty($request->possibleValues);
-        if ($type == CustomAttributeTypes::SELECT_LIST && !$hasOptions) {
+        if ($type == AttributeType::Select->value && !$hasOptions) {
             $errors[] = 'possibleValues is required when the type is a select list';
         }
 
-        if ($type != CustomAttributeTypes::SELECT_LIST && !empty($request->possibleValues)) {
+        if ($type != AttributeType::Select->value && !empty($request->possibleValues)) {
             $errors[] = 'possibleValues is only valid when the type is a select list';
         }
 
-        if ($categoryId == CustomAttributeCategory::RESERVATION && !empty($request->appliesToIds)) {
+        if ($categoryId == AttributeCategory::Reservation->value && !empty($request->appliesToIds)) {
             $errors[] = 'appliesToId is not valid when the type is reservation';
         }
 

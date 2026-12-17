@@ -11,16 +11,16 @@ use LibreBooking\Domain\Attribute\AttributeEdit;
 use LibreBooking\Domain\Attribute\AttributeErrorReason;
 use LibreBooking\Domain\Attribute\AttributeSubject;
 use LibreBooking\Domain\Attribute\AttributeValues;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 interface IAttributeService
 {
     /**
      * @abstract
-     * @param $category CustomAttributeCategory|int
      * @param $entityIds array|int[]|int
      * @return IEntityAttributeList
      */
-    public function GetAttributes($category, $entityIds = []);
+    public function GetAttributes(AttributeCategory $category, $entityIds = []);
 
     /**
      * Adapter onto Check() for a single entity (none for a new one); $isAdmin
@@ -28,7 +28,6 @@ interface IAttributeService
      * value equal to the stored value of the user, resource or resource type
      * is not type-checked.
      *
-     * @param $category int|CustomAttributeCategory
      * @param array<int, string|null> $attributeValues submitted values by attribute id
      * @param $entityIds int[]
      * @param bool $isAdmin
@@ -38,33 +37,29 @@ interface IAttributeService
      *                                       save changes or creates
      * @return AttributeServiceValidationResult
      */
-    public function Validate($category, $attributeValues, $entityIds = [], $isAdmin = false, ?AttributeSubject $subject = null);
+    public function Validate(AttributeCategory $category, $attributeValues, $entityIds = [], $isAdmin = false, ?AttributeSubject $subject = null);
 
     /**
      * Checks submitted values against the attributes of a category
      * (see LibreBooking\Domain\Attribute\AttributeCheck).
      *
-     * @param int $category
      * @param AttributeValues|null $stored the stored values; a submitted value
      *                                     equal to its stored value is kept
      *                                     without a type check
      */
-    public function Check(int $category, AttributeSubject $subject, AccessContext $access, SubmittedAttributeValues $submitted, ?AttributeValues $stored = null): AttributeServiceValidationResult;
+    public function Check(AttributeCategory $category, AttributeSubject $subject, AccessContext $access, SubmittedAttributeValues $submitted, ?AttributeValues $stored = null): AttributeServiceValidationResult;
 
     /**
      * The values a save stores: the edit rule (see
      * LibreBooking\Domain\Attribute\AttributeEdit) over the attributes of a
      * category.
-     *
-     * @param int $category
      */
-    public function ApplyEdit(int $category, AttributeSubject $subject, AccessContext $access, AttributeValues $stored, SubmittedAttributeValues $submitted): AttributeValues;
+    public function ApplyEdit(AttributeCategory $category, AttributeSubject $subject, AccessContext $access, AttributeValues $stored, SubmittedAttributeValues $submitted): AttributeValues;
 
     /**
-     * @param $category int|CustomAttributeCategory
      * @return array|CustomAttribute[]
      */
-    public function GetByCategory($category);
+    public function GetByCategory(AttributeCategory $category);
 
     /**
      * @param $attributeId int
@@ -183,7 +178,7 @@ class AttributeService implements IAttributeService
         $this->resourceService = $resourceService;
     }
 
-    public function GetAttributes($category, $entityIds = [])
+    public function GetAttributes(AttributeCategory $category, $entityIds = [])
     {
         if (!is_array($entityIds) && !empty($entityIds)) {
             $entityIds = [$entityIds];
@@ -205,7 +200,7 @@ class AttributeService implements IAttributeService
         }
         $stopwatch->Stop();
 
-        Log::Debug('Took %d seconds to load custom attributes for category %s', $stopwatch->GetTotalSeconds(), $category);
+        Log::Debug('Took %d seconds to load custom attributes for category %s', $stopwatch->GetTotalSeconds(), $category->name);
 
         return $attributeList;
     }
@@ -215,7 +210,7 @@ class AttributeService implements IAttributeService
      * single entity being edited (none for a new one), and $isAdmin decides
      * both edit rights and whether required values may be left empty.
      */
-    public function Validate($category, $attributeValues, $entityIds = [], $isAdmin = false, ?AttributeSubject $subject = null)
+    public function Validate(AttributeCategory $category, $attributeValues, $entityIds = [], $isAdmin = false, ?AttributeSubject $subject = null)
     {
         $entityIds = is_array($entityIds) ? $entityIds : [$entityIds];
         $entityId = empty(reset($entityIds)) ? null : (int) reset($entityIds);
@@ -225,19 +220,19 @@ class AttributeService implements IAttributeService
             $submitted[(int) $id] = $value === null ? null : trim((string) $value);
         }
 
-        $subject ??= match ((int) $category) {
-            CustomAttributeCategory::USER => $entityId === null ? $this->NewUserSubject() : AttributeSubject::forUser(userId: $entityId, groupIds: $this->GroupIds(userId: $entityId)),
-            CustomAttributeCategory::RESOURCE => $entityId === null ? AttributeSubject::forResource(resourceId: null, resourceTypeId: null, scheduleId: null) : $this->ResourceSubject(resourceId: $entityId),
-            CustomAttributeCategory::RESOURCE_TYPE => AttributeSubject::forResourceType(resourceTypeId: $entityId),
-            default => AttributeSubject::forReservation(ownerId: null, resourceIds: [], resourceTypeIds: [], scheduleIds: []),
+        $subject ??= match ($category) {
+            AttributeCategory::User => $entityId === null ? $this->NewUserSubject() : AttributeSubject::forUser(userId: $entityId, groupIds: $this->GroupIds(userId: $entityId)),
+            AttributeCategory::Resource => $entityId === null ? AttributeSubject::forResource(resourceId: null, resourceTypeId: null, scheduleId: null) : $this->ResourceSubject(resourceId: $entityId),
+            AttributeCategory::ResourceType => AttributeSubject::forResourceType(resourceTypeId: $entityId),
+            AttributeCategory::Reservation => AttributeSubject::forReservation(ownerId: null, resourceIds: [], resourceTypeIds: [], scheduleIds: []),
         };
 
         return $this->Check(
-            category: (int) $category,
+            category: $category,
             subject: $subject,
             access: new AccessContext(isOwner: true, isAdmin: (bool) $isAdmin),
             submitted: SubmittedAttributeValues::fromArray(values: $submitted),
-            stored: $this->StoredValues(category: (int) $category, entityId: $entityId),
+            stored: $this->StoredValues(category: $category, entityId: $entityId),
         );
     }
 
@@ -245,9 +240,9 @@ class AttributeService implements IAttributeService
      * The values an existing user, resource or resource type has, so that an
      * unchanged value is kept as the save keeps it, even if it no longer fits.
      */
-    private function StoredValues(int $category, ?int $entityId): ?AttributeValues
+    private function StoredValues(AttributeCategory $category, ?int $entityId): ?AttributeValues
     {
-        $categories = [CustomAttributeCategory::USER, CustomAttributeCategory::RESOURCE, CustomAttributeCategory::RESOURCE_TYPE];
+        $categories = [AttributeCategory::User, AttributeCategory::Resource, AttributeCategory::ResourceType];
         if ($entityId === null || !in_array(needle: $category, haystack: $categories, strict: true)) {
             return null;
         }
@@ -255,7 +250,7 @@ class AttributeService implements IAttributeService
         return $this->attributeRepository->GetEntityValues($category, [$entityId])[$entityId] ?? null;
     }
 
-    public function Check(int $category, AttributeSubject $subject, AccessContext $access, SubmittedAttributeValues $submitted, ?AttributeValues $stored = null): AttributeServiceValidationResult
+    public function Check(AttributeCategory $category, AttributeSubject $subject, AccessContext $access, SubmittedAttributeValues $submitted, ?AttributeValues $stored = null): AttributeServiceValidationResult
     {
         $attributes = [];
         foreach ($this->attributeRepository->GetByCategory($category) as $attribute) {
@@ -278,7 +273,7 @@ class AttributeService implements IAttributeService
         return new AttributeServiceValidationResult(isValid: $errors === [], errors: $errors, invalidAttributes: $invalidAttributes);
     }
 
-    public function ApplyEdit(int $category, AttributeSubject $subject, AccessContext $access, AttributeValues $stored, SubmittedAttributeValues $submitted): AttributeValues
+    public function ApplyEdit(AttributeCategory $category, AttributeSubject $subject, AccessContext $access, AttributeValues $stored, SubmittedAttributeValues $submitted): AttributeValues
     {
         return AttributeEdit::apply(
             definitions: array_map(callback: static fn (CustomAttribute $attribute): AttributeDefinition => $attribute->Definition(), array: $this->attributeRepository->GetByCategory($category)),
@@ -289,7 +284,7 @@ class AttributeService implements IAttributeService
         );
     }
 
-    public function GetByCategory($category)
+    public function GetByCategory(AttributeCategory $category)
     {
         return $this->attributeRepository->GetByCategory($category);
     }
@@ -318,7 +313,7 @@ class AttributeService implements IAttributeService
         $checkStoredOwner = !empty($ownerId) && $requestedUserId != $ownerId;
 
         $attributes = [];
-        $customAttributes = $this->GetByCategory(CustomAttributeCategory::RESERVATION);
+        $customAttributes = $this->GetByCategory(AttributeCategory::Reservation);
         $subject = null;
         $access = [];
         $resources = null;

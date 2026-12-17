@@ -28,10 +28,8 @@ class AttributeFilter
      * @param array<int, string> $values attribute id => filter value (blank = no filter)
      * @param iterable<CustomAttribute> $definitions of $category; ids not in it are ignored
      */
-    public static function Create(string $entityColumn, AttributeCategory|int $category, array $values, iterable $definitions): ?ISqlFilter
+    public static function Create(string $entityColumn, AttributeCategory $category, array $values, iterable $definitions): ?ISqlFilter
     {
-        $category = is_int($category) ? AttributeCategory::from($category) : $category;
-
         $filtering = self::Filtering(values: $values, definitions: $definitions, category: $category);
         if ($filtering === []) {
             return null;

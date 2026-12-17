@@ -6,10 +6,10 @@ namespace LibreBooking\Tests\Application\Attribute;
 
 use ColumnNames;
 use CustomAttribute;
-use CustomAttributeCategory;
 use LibreBooking\Application\Attribute\AttributeScopeSummary;
 use Resources;
 use TestBase;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 class AttributeScopeSummaryTest extends TestBase
 {
@@ -28,7 +28,7 @@ class AttributeScopeSummaryTest extends TestBase
 
     public function testSummaryForAlways(): void
     {
-        $attribute = self::Attribute(category: CustomAttributeCategory::RESERVATION, scope: '', descriptions: '');
+        $attribute = self::Attribute(category: AttributeCategory::Reservation->value, scope: '', descriptions: '');
 
         $this->assertSame(
             'Always collected. Visible to everyone, changeable by the person booking.',
@@ -39,7 +39,7 @@ class AttributeScopeSummaryTest extends TestBase
     public function testSummaryForOneCase(): void
     {
         $attribute = self::Attribute(
-            category: CustomAttributeCategory::RESERVATION,
+            category: AttributeCategory::Reservation->value,
             scope: '0:resource:1!sep!0:resource:2!sep!0:schedule:3',
             descriptions: 'Room A!sep!Room B!sep!Main'
         );
@@ -56,7 +56,7 @@ class AttributeScopeSummaryTest extends TestBase
     public function testSummaryForTwoCases(): void
     {
         $attribute = self::Attribute(
-            category: CustomAttributeCategory::RESERVATION,
+            category: AttributeCategory::Reservation->value,
             scope: '0:resource:1!sep!0:schedule:3!sep!1:group:4',
             descriptions: 'Room A!sep!Main!sep!External',
             viewLevel: 'owner',
@@ -74,12 +74,12 @@ class AttributeScopeSummaryTest extends TestBase
     {
         $summary = new AttributeScopeSummary();
         $resource = self::Attribute(
-            category: CustomAttributeCategory::RESOURCE,
+            category: AttributeCategory::Resource->value,
             scope: '0:resource_type:5!sep!0:schedule:3',
             descriptions: 'Projector!sep!Main'
         );
         $user = self::Attribute(
-            category: CustomAttributeCategory::USER,
+            category: AttributeCategory::User->value,
             scope: '0:group:4',
             descriptions: 'Staff',
             viewLevel: 'owner',
@@ -100,7 +100,7 @@ class AttributeScopeSummaryTest extends TestBase
     public function testSummaryShowsDeletedEntitiesById(): void
     {
         $attribute = self::Attribute(
-            category: CustomAttributeCategory::RESOURCE_TYPE,
+            category: AttributeCategory::ResourceType->value,
             scope: '0:resource_type:5!sep!0:resource_type:7',
             descriptions: 'Projector!sep!'
         );

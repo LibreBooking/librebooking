@@ -29,14 +29,14 @@ class LegacyAttributeFields
     }
 
     /**
-     * @return int|null the CustomAttributeCategory value of a reservation attribute's scope condition
+     * @return int|null the AttributeCategory value of a reservation attribute's scope condition
      */
     public static function SecondaryCategory(CustomAttribute $attribute): ?int
     {
         return match (self::SecondaryCondition(attribute: $attribute)?->dimension) {
-            ScopeDimension::User => CustomAttributeCategory::USER,
-            ScopeDimension::Resource => CustomAttributeCategory::RESOURCE,
-            ScopeDimension::ResourceType => CustomAttributeCategory::RESOURCE_TYPE,
+            ScopeDimension::User => AttributeCategory::User->value,
+            ScopeDimension::Resource => AttributeCategory::Resource->value,
+            ScopeDimension::ResourceType => AttributeCategory::ResourceType->value,
             default => null,
         };
     }
@@ -83,7 +83,7 @@ class LegacyAttributeFields
     /**
      * Limits a reservation attribute to users, resources or resource types.
      *
-     * @param int|string|null $category a CustomAttributeCategory value; null, or one without entities, clears the scope
+     * @param int|string|null $category an AttributeCategory value; null, or one without entities, clears the scope
      * @param string|int[]|null $entityIds comma-separated ids or a list; none clears the scope
      */
     public static function SetSecondaryEntities(CustomAttribute $attribute, mixed $category, mixed $entityIds): void

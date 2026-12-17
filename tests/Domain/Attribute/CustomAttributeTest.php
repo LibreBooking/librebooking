@@ -10,6 +10,8 @@ use LibreBooking\Domain\Attribute\AttributeScope;
 use LibreBooking\Domain\Attribute\ScopeCase;
 use LibreBooking\Domain\Attribute\ScopeCondition;
 use LibreBooking\Domain\Attribute\ScopeDimension;
+use LibreBooking\Domain\Attribute\AttributeType;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 class CustomAttributeTest extends TestBase
@@ -30,8 +32,8 @@ class CustomAttributeTest extends TestBase
         );
 
         $this->assertSame(7, $attribute->Id());
-        $this->assertSame(CustomAttributeTypes::SELECT_LIST, $attribute->Type());
-        $this->assertSame(CustomAttributeCategory::RESOURCE, $attribute->Category());
+        $this->assertSame(AttributeType::Select->value, $attribute->Type());
+        $this->assertSame(AttributeCategory::Resource->value, $attribute->Category());
         $this->assertTrue($attribute->Required());
         $this->assertSame('red,green', $attribute->PossibleValues());
         $this->assertSame(['red', 'green'], $attribute->PossibleValueList());
@@ -68,8 +70,8 @@ class CustomAttributeTest extends TestBase
     {
         $attribute = CustomAttribute::Create(
             label: 'Colour',
-            type: CustomAttributeTypes::SELECT_LIST,
-            category: CustomAttributeCategory::USER,
+            type: AttributeType::Select->value,
+            category: AttributeCategory::User->value,
             regex: null,
             required: false,
             possibleValues: 'red,green',
@@ -90,7 +92,7 @@ class CustomAttributeTest extends TestBase
 
     public function testMapsEntityIdsAndAdminOnlyOntoScopeAndLevels(): void
     {
-        $attribute = CustomAttribute::Create(label: 'Badge', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::USER, regex: null, required: false, possibleValues: null, sortOrder: 1, entityIds: [4, 2], adminOnly: true);
+        $attribute = CustomAttribute::Create(label: 'Badge', type: AttributeType::SingleLineText->value, category: AttributeCategory::User->value, regex: null, required: false, possibleValues: null, sortOrder: 1, entityIds: [4, 2], adminOnly: true);
 
         $definition = $attribute->Definition();
         $this->assertSame([2, 4], $definition->scope->singleCase()?->condition(dimension: \LibreBooking\Domain\Attribute\ScopeDimension::User)?->ids);
@@ -123,7 +125,7 @@ class CustomAttributeTest extends TestBase
 
     public function testChangeScopeRejectsADimensionTheCategoryDoesNotHave(): void
     {
-        $attribute = CustomAttribute::Create(label: 'Badge', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::USER, regex: null, required: false, possibleValues: null, sortOrder: 1);
+        $attribute = CustomAttribute::Create(label: 'Badge', type: AttributeType::SingleLineText->value, category: AttributeCategory::User->value, regex: null, required: false, possibleValues: null, sortOrder: 1);
 
         $this->expectException(InvalidArgumentException::class);
 
@@ -132,7 +134,7 @@ class CustomAttributeTest extends TestBase
 
     public function testChangeScopeCannotTakeMoreCasesThanTheColumnNumbers(): void
     {
-        $attribute = CustomAttribute::Create(label: 'Badge', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::USER, regex: null, required: false, possibleValues: null, sortOrder: 1);
+        $attribute = CustomAttribute::Create(label: 'Badge', type: AttributeType::SingleLineText->value, category: AttributeCategory::User->value, regex: null, required: false, possibleValues: null, sortOrder: 1);
         $case = new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [1])]);
 
         $this->expectException(InvalidArgumentException::class);
@@ -142,7 +144,7 @@ class CustomAttributeTest extends TestBase
 
     public function testChangeScopeAndAccessReplaceThem(): void
     {
-        $attribute = CustomAttribute::Create(label: 'Room setup', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESERVATION, regex: null, required: false, possibleValues: null, sortOrder: 1);
+        $attribute = CustomAttribute::Create(label: 'Room setup', type: AttributeType::SingleLineText->value, category: AttributeCategory::Reservation->value, regex: null, required: false, possibleValues: null, sortOrder: 1);
         $scope = $this->twoCases();
         $access = new AttributeAccess(viewLevel: AttributeAccessLevel::Owner, editLevel: AttributeAccessLevel::Admin);
 
@@ -155,7 +157,7 @@ class CustomAttributeTest extends TestBase
 
     public function testAnAttributeIsLimitedToEntitiesWhenEveryCaseNamesThem(): void
     {
-        $user = CustomAttribute::Create(label: 'Badge', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::USER, regex: null, required: false, possibleValues: null, sortOrder: 1);
+        $user = CustomAttribute::Create(label: 'Badge', type: AttributeType::SingleLineText->value, category: AttributeCategory::User->value, regex: null, required: false, possibleValues: null, sortOrder: 1);
         $this->assertFalse($user->LimitedToEntities(), 'no limit');
         $user->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [3])]));
         $this->assertTrue($user->LimitedToEntities(), 'single users');
@@ -167,7 +169,7 @@ class CustomAttributeTest extends TestBase
         ]));
         $this->assertFalse($user->LimitedToEntities(), 'single users or a group');
 
-        $reservation = CustomAttribute::Create(label: 'Room setup', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESERVATION, regex: null, required: false, possibleValues: null, sortOrder: 1);
+        $reservation = CustomAttribute::Create(label: 'Room setup', type: AttributeType::SingleLineText->value, category: AttributeCategory::Reservation->value, regex: null, required: false, possibleValues: null, sortOrder: 1);
         $reservation->ChangeScope(scope: $this->twoCases());
         $this->assertTrue($reservation->LimitedToEntities(), 'a user, or a resource');
         $reservation->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Schedule, ids: [1])]));

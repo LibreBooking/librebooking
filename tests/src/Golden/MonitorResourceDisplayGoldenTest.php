@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace LibreBooking\Tests\Golden;
 
 use CustomAttribute;
-use CustomAttributeCategory;
-use CustomAttributeTypes;
 use Date;
 use EmptyReservationSlot;
 use IDailyLayout;
 use IReservationSlot;
+use LibreBooking\Domain\Attribute\AttributeCategory;
+use LibreBooking\Domain\Attribute\AttributeType;
 use NullUserSession;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ReservationItemView;
@@ -281,8 +281,8 @@ class MonitorResourceDisplayGoldenTest extends GoldenTemplateTestCase
                 'Attributes' => [new CustomAttribute(
                     id: 1,
                     label: 'Size &amp; color',
-                    type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
-                    category: CustomAttributeCategory::RESERVATION,
+                    type: AttributeType::SingleLineText->value,
+                    category: AttributeCategory::Reservation->value,
                     regex: '',
                     required: true,
                     possibleValues: '',

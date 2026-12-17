@@ -8,6 +8,7 @@ require_once(ROOT_DIR . 'lib/Application/Schedule/namespace.php');
 
 use LibreBooking\Domain\Attribute\AttributeValues;
 use LibreBooking\Domain\Attribute\AttributeValue;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 class ReservationRepositoryTest extends TestBase
 {
@@ -121,7 +122,7 @@ class ReservationRepositoryTest extends TestBase
         );
 
         $insertReservationAccessory = new AddReservationAccessoryCommand($accessory->AccessoryId, $accessory->QuantityReserved, $seriesId);
-        $insertReservationAttribute = new AddAttributeValueCommand($attribute->attributeId, $attribute->value, $seriesId, CustomAttributeCategory::RESERVATION);
+        $insertReservationAttribute = new AddAttributeValueCommand($attribute->attributeId, $attribute->value, $seriesId, AttributeCategory::Reservation->value);
 
         $insertParticipant1 = $this->GetAddUserCommand(
             $reservationId,
@@ -525,12 +526,12 @@ class ReservationRepositoryTest extends TestBase
         $getReservation = new GetReservationByIdCommand($reservationId);
         $getInstances = new GetReservationSeriesInstances($seriesId);
         $getResources = new GetReservationResourcesCommand($seriesId);
-        $getResourceAttributes1 = new GetAttributeValuesCommand($resourceId, CustomAttributeCategory::RESOURCE);
-        $getResourceAttributes2 = new GetAttributeValuesCommand($resourceId1, CustomAttributeCategory::RESOURCE);
-        $getResourceAttributes3 = new GetAttributeValuesCommand($resourceId2, CustomAttributeCategory::RESOURCE);
+        $getResourceAttributes1 = new GetAttributeValuesCommand($resourceId, AttributeCategory::Resource->value);
+        $getResourceAttributes2 = new GetAttributeValuesCommand($resourceId1, AttributeCategory::Resource->value);
+        $getResourceAttributes3 = new GetAttributeValuesCommand($resourceId2, AttributeCategory::Resource->value);
         $getParticipants = new GetReservationSeriesParticipantsCommand($seriesId);
         $getAccessories = new GetReservationAccessoriesCommand($seriesId);
-        $getAttributeValues = new GetAttributeValuesCommand($seriesId, CustomAttributeCategory::RESERVATION);
+        $getAttributeValues = new GetAttributeValuesCommand($seriesId, AttributeCategory::Reservation->value);
         $getAttachments = new GetReservationAttachmentsCommand($seriesId);
         $getReminders = new GetReservationReminders($seriesId);
         $getGuests = new GetReservationSeriesGuestsCommand($seriesId);
@@ -1171,17 +1172,17 @@ class ReservationRepositoryTest extends TestBase
         $seriesId = $series->SeriesId();
         $this->repository->Update($series);
 
-        $addNewCommand = new AddAttributeValueCommand(4, '4abc', $seriesId, CustomAttributeCategory::RESERVATION);
+        $addNewCommand = new AddAttributeValueCommand(4, '4abc', $seriesId, AttributeCategory::Reservation->value);
         $removeOldCommand = new RemoveAttributeValueCommand(1, $seriesId);
         $removeUpdated = new RemoveAttributeValueCommand(2, $seriesId);
-        $addUpdated = new AddAttributeValueCommand(2, '22abc', $seriesId, CustomAttributeCategory::RESERVATION);
+        $addUpdated = new AddAttributeValueCommand(2, '22abc', $seriesId, AttributeCategory::Reservation->value);
 
         $this->assertTrue($this->db->ContainsCommand($addNewCommand));
         $this->assertTrue($this->db->ContainsCommand($removeOldCommand));
         $this->assertTrue($this->db->ContainsCommand($addUpdated));
         $this->assertTrue($this->db->ContainsCommand($removeUpdated));
         $this->assertFalse($this->db->ContainsCommand(new RemoveAttributeValueCommand(3, $seriesId)), 'an unchanged value is not rewritten');
-        $this->assertFalse($this->db->ContainsCommand(new AddAttributeValueCommand(3, '3abc', $seriesId, CustomAttributeCategory::RESERVATION)));
+        $this->assertFalse($this->db->ContainsCommand(new AddAttributeValueCommand(3, '3abc', $seriesId, AttributeCategory::Reservation->value)));
         $commands = array_map(callback: get_class(...), array: $this->db->_Commands);
         $this->assertLessThan(
             array_search(needle: 'AddAttributeValueCommand', haystack: $commands, strict: true),

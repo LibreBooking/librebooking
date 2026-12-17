@@ -5,12 +5,13 @@ declare(strict_types=1);
 use LibreBooking\Domain\Attribute\AttributeScope;
 use LibreBooking\Domain\Attribute\ScopeCondition;
 use LibreBooking\Domain\Attribute\ScopeDimension;
+use LibreBooking\Domain\Attribute\AttributeType;
 
 class ReservationColorRuleTest extends TestBase
 {
     public function testAMissingCheckboxValueSatisfiesANoRule(): void
     {
-        $rule = self::Rule(type: CustomAttributeTypes::CHECKBOX, requiredValue: '0');
+        $rule = self::Rule(type: AttributeType::Checkbox->value, requiredValue: '0');
 
         $this->assertTrue($rule->IsSatisfiedBy(self::Reservation(value: null)));
         $this->assertTrue($rule->IsSatisfiedBy(self::Reservation(value: '0')));
@@ -19,7 +20,7 @@ class ReservationColorRuleTest extends TestBase
 
     public function testANoRuleMatchesOnlyWhereTheAttributeApplies(): void
     {
-        $rule = self::Rule(type: CustomAttributeTypes::CHECKBOX, requiredValue: '0');
+        $rule = self::Rule(type: AttributeType::Checkbox->value, requiredValue: '0');
         $rule->Scope = AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Resource, ids: [4])]);
         $onResource = static function (int $resourceId): ReservationItemView {
             $reservation = self::Reservation(value: null);
@@ -34,7 +35,7 @@ class ReservationColorRuleTest extends TestBase
 
     public function testAYesRuleNeedsATickedCheckbox(): void
     {
-        $rule = self::Rule(type: CustomAttributeTypes::CHECKBOX, requiredValue: '1');
+        $rule = self::Rule(type: AttributeType::Checkbox->value, requiredValue: '1');
 
         $this->assertTrue($rule->IsSatisfiedBy(self::Reservation(value: '1')));
         $this->assertFalse($rule->IsSatisfiedBy(self::Reservation(value: null)));
@@ -42,7 +43,7 @@ class ReservationColorRuleTest extends TestBase
 
     public function testOtherTypesNeedTheValue(): void
     {
-        $rule = self::Rule(type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, requiredValue: 'x');
+        $rule = self::Rule(type: AttributeType::SingleLineText->value, requiredValue: 'x');
 
         $this->assertTrue($rule->IsSatisfiedBy(self::Reservation(value: 'x')));
         $this->assertFalse($rule->IsSatisfiedBy(self::Reservation(value: null)));

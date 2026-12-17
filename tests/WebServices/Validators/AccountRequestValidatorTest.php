@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 require_once(ROOT_DIR . 'WebServices/Validators/AccountRequestValidator.php');
 
+use LibreBooking\Domain\Attribute\AttributeType;
 use LibreBooking\Domain\Attribute\AttributeValues;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 class AccountRequestValidatorTest extends TestBase
 {
@@ -190,7 +192,7 @@ class AccountRequestValidatorTest extends TestBase
 
     public function testUpdateChecksAttributesLimitedToTheSessionUser()
     {
-        $validator = new AccountRequestValidator(attributeService: $this->AttributeServiceWithBadgeFor(entityId: 1, category: CustomAttributeCategory::USER), userRepository: $this->userRepository);
+        $validator = new AccountRequestValidator(attributeService: $this->AttributeServiceWithBadgeFor(entityId: 1, category: AttributeCategory::User->value), userRepository: $this->userRepository);
         $request = UpdateAccountRequest::Example();
         $request->customAttributes = [new AttributeValueRequest(attributeId: 1, attributeValue: 'note')];
 
@@ -201,7 +203,7 @@ class AccountRequestValidatorTest extends TestBase
 
     public function testUpdateCountsTheStoredValuesItDoesNotSend()
     {
-        $validator = new AccountRequestValidator(attributeService: $this->AttributeServiceWithBadgeFor(entityId: 1, category: CustomAttributeCategory::USER), userRepository: $this->userRepository);
+        $validator = new AccountRequestValidator(attributeService: $this->AttributeServiceWithBadgeFor(entityId: 1, category: AttributeCategory::User->value), userRepository: $this->userRepository);
         $this->userRepository->_User->WithAttributeValues(values: AttributeValues::fromArray(values: [50 => 'B-1']));
         $request = UpdateAccountRequest::Example();
         $request->customAttributes = [new AttributeValueRequest(attributeId: 1, attributeValue: 'note')];
@@ -219,8 +221,8 @@ class AccountRequestValidatorTest extends TestBase
     {
         $repository = new FakeAttributeRepository();
         $repository->_CustomAttributes = [
-            new CustomAttribute(id: 1, label: 'Note', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: $category, regex: null, required: false, possibleValues: null, sortOrder: 0),
-            new CustomAttribute(id: 50, label: 'Badge', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: $category, regex: null, required: true, possibleValues: null, sortOrder: 1, entityIds: [$entityId]),
+            new CustomAttribute(id: 1, label: 'Note', type: AttributeType::SingleLineText->value, category: $category, regex: null, required: false, possibleValues: null, sortOrder: 0),
+            new CustomAttribute(id: 50, label: 'Badge', type: AttributeType::SingleLineText->value, category: $category, regex: null, required: true, possibleValues: null, sortOrder: 1, entityIds: [$entityId]),
         ];
 
         return new AttributeService($repository);

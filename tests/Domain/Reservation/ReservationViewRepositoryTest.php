@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use LibreBooking\Domain\Attribute\AttributeValue;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 class ReservationViewRepositoryTest extends TestBase
 {
@@ -84,7 +85,7 @@ class ReservationViewRepositoryTest extends TestBase
         $getReservationResources = new GetReservationResourcesCommand($seriesId);
         $getParticipants = new GetReservationParticipantsCommand($reservationId);
         $getAccessories = new GetReservationAccessoriesCommand($seriesId);
-        $getAttributes = new GetAttributeValuesCommand($seriesId, CustomAttributeCategory::RESERVATION);
+        $getAttributes = new GetAttributeValuesCommand($seriesId, AttributeCategory::Reservation->value);
         $getAttachments = new GetReservationAttachmentsCommand($seriesId);
         $getReminders = new GetReservationReminders($seriesId);
         $getGuests = new GetReservationGuestsCommand($reservationId);

@@ -46,10 +46,10 @@ class CustomReport implements IReport
                     continue;
                 }
 
-                $definitions[$category] = [];
+                $definitions[$category->value] = [];
                 foreach ($attributeRepository->GetByCategory($category) as $attribute) {
-                    $definitions[$category][$attribute->Id()] = $attribute;
-                    $this->cols->AddAttribute(attributeTypeId: $category, attributeId: $attribute->Id(), label: $attribute->Label());
+                    $definitions[$category->value][$attribute->Id()] = $attribute;
+                    $this->cols->AddAttribute(attributeTypeId: $category->value, attributeId: $attribute->Id(), label: $attribute->Label());
                 }
             }
         }

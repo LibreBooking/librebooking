@@ -2,6 +2,8 @@
 
 require_once(ROOT_DIR . 'Presenters/Reservation/ReservationAttributesPrintPresenter.php');
 
+use LibreBooking\Domain\Attribute\AttributeType;
+
 interface IReservationAttributesPrintPage
 {
     /**
@@ -55,7 +57,7 @@ class ReservationAttributesPrintPage extends Page implements IReservationAttribu
         $userSession = ServiceLocator::GetServer()->GetUserSession();
         $this->presenter->PageLoad($userSession);
         $this->Set('ReadOnly', BooleanConverter::ConvertValue($this->GetIsReadOnly()));
-        $this->Set('CustomAttributeTypeDateTime', CustomAttributeTypes::DATETIME);
+        $this->Set('CustomAttributeTypeDateTime', AttributeType::DateTime->value);
         header('Content-Type: application/json');
         $this->Display('Ajax/reservation/reservation_attributes_print.tpl');
     }

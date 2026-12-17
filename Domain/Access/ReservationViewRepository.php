@@ -16,6 +16,8 @@ require_once(ROOT_DIR . 'Domain/AccessoryReservation.php');
 require_once(ROOT_DIR . 'Domain/ReservationItemView.php');
 require_once(ROOT_DIR . 'Domain/ReservationAccessoryView.php');
 
+use LibreBooking\Domain\Attribute\AttributeCategory;
+
 interface IReservationViewRepository
 {
     /**
@@ -561,7 +563,7 @@ class ReservationViewRepository implements IReservationViewRepository
     {
         $getAttributes = new GetAttributeValuesCommand(
             $reservationView->SeriesId,
-            CustomAttributeCategory::RESERVATION
+            AttributeCategory::Reservation->value
         );
 
         $reader = ServiceLocator::GetDatabase()->Query($getAttributes);

@@ -56,14 +56,14 @@ class LibreBookingExtensionTest extends TestCase
 
     /**
      * A Smarty template reads a class constant directly, as in
-     * {if $type == CustomAttributeTypes::CHECKBOX}. A Twig template cannot.
+     * {if $statusId == ResourceStatus::UNAVAILABLE}. A Twig template cannot.
      * It uses Twig's built-in constant() function instead.
      */
     public function testTwigConstantFunctionResolvesAClassConstant(): void
     {
-        $environment = $this->environmentWithTemplate(source: "{{ constant('CustomAttributeTypes::CHECKBOX') }}");
+        $environment = $this->environmentWithTemplate(source: "{{ constant('ResourceStatus::UNAVAILABLE') }}");
 
-        $this->assertSame((string) CustomAttributeTypes::CHECKBOX, $environment->render(name: self::TEMPLATE));
+        $this->assertSame((string) ResourceStatus::UNAVAILABLE, $environment->render(name: self::TEMPLATE));
     }
 
     /**
