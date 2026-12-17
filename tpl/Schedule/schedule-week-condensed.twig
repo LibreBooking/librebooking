@@ -1,0 +1,70 @@
+{#
+    The condensed view: a row for each resource and a column for each day.
+    schedule.js adds the reservations.
+#}
+{% extends 'Schedule/schedule.twig' %}
+
+{% block legend %}{% endblock %}
+
+{% block reservations %}
+    {% set today = now() %}
+    {% set columnWidth = 1 / (BoundDates|length + 1) * 100 %}
+    {# Days without slots are not shown #}
+    {% set days = [] %}
+    {% for date in BoundDates %}
+        {% set periods = DailyLayout.GetPeriods(date, false) %}
+        {% if periods is not empty %}
+            {% set days = days|merge([{date: date, periods: periods}]) %}
+        {% endif %}
+    {% endfor %}
+    <div id="reservations">
+        <table class="reservations condensed w-100" cellpadding="0">
+            <thead>
+                <tr>
+                    <td style="width:{{ columnWidth }}%">&nbsp;</td>
+                    {% for day in days %}
+                        <td class="resdate-custom resdate {{ day.date.DateEquals(today) ? 'today' }}" style="width:{{ columnWidth }}%">
+                            {{ formatdate(date: day.date, key: 'schedule_daily') }}</td>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for resource in Resources %}
+                    <tr class="slots">
+                        <td class="resourcename"
+                            {% if resource.HasColor() %}style="background-color:{{ resource.GetColor() }} !important" {% endif %}>
+                            {% if resource.CanAccess %}
+                                <a href="{{ constant('Pages::RESERVATION') }}?rid={{ resource.Id }}&amp;sid={{ ScheduleId }}" resourceId="{{ resource.Id }}" class="resourceNameSelector"
+                                    {% if resource.HasColor() %}style="color:{{ resource.GetTextColor() }} !important"
+                                    {% endif %}>{{ resource.Name|escape_once }}</a>
+                            {% else %}
+                                <span resourceId="{{ resource.Id }}" class="resourceNameSelector"
+                                    {% if resource.HasColor() %}style="color:{{ resource.GetTextColor() }} !important"
+                                    {% endif %}>{{ resource.Name|escape_once }}</span>
+                            {% endif %}
+                        </td>
+                        {% for day in days %}
+                            {% set urlDate = formatdate(date: day.date, key: 'url') %}
+                            {% set href = CreateReservationPage ~ '?rid=' ~ resource.Id ~ '&sid=' ~ ScheduleId ~ '&rd=' ~ urlDate %}
+                            {% set start = day.date.Format('Y-m-d H:i:s') %}
+                            <td style="vertical-align: top;" class="" ref="{{ href }}&amp;rd={{ urlDate }}"
+                                data-href="{{ href }}" data-start="{{ start|url_encode }}"
+                                data-end="{{ start|url_encode }}">
+
+                                {% if today.LessThanOrEqual(day.date) or today.DateEquals(day.date) or AllowCreatePastReservationsButton %}
+                                    <div class="reservable clickres" ref="{{ href }}&amp;rd={{ urlDate }}"
+                                        data-href="{{ href }}" data-start="{{ start|url_encode }}"
+                                        data-end="{{ start|url_encode }}">
+                                        <i class="bi bi-plus-circle-fill pe-none"></i> {{ translate('CreateReservation') }}
+                                        <input type="hidden" class="href" value="{{ href }}" />
+                                    </div>
+                                {% endif %}
+                                <div class="reservations" data-min="{{ (day.periods|first).BeginDate().Timestamp() }}" data-max="{{ (day.periods|last).EndDate().Timestamp() }}" data-resourceid="{{ resource.Id }}"></div>
+                            </td>
+                        {% endfor %}
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endblock %}
