@@ -1,4 +1,3 @@
-<!-- schedule-days-horizontal.tpl -->
 {extends file="Schedule/schedule.tpl"}
 
 {function name=displaySlot}
@@ -45,7 +44,7 @@
                     {assign var=ts value=$date->Timestamp()}
                     {assign var=datePeriods value=$periods[$ts]}
                     {foreach from=$datePeriods item=period}
-                        <td class="reslabel" colspan="{$period->Span()}">{$period->Label($date)}</td>
+                        <td class="reslabel" colspan="{$period->Span()}">{$period->Label($date)|escape:'html':'UTF-8':false}</td>
                     {/foreach}
                 {/foreach}
             </tr>
@@ -57,14 +56,14 @@
                 {assign var=href value="{Pages::RESERVATION}?rid={$resource->Id}&sid={$ScheduleId}"}
                 <tr class="slots">
                     <td class="resourcename"
-                        {if $resource->HasColor()}style="background-color:{$resource->GetColor()} !important"{/if}>
+                        {if $resource->HasColor()}style="background-color:{$resource->GetColor()|escape:'html'} !important"{/if}>
                         {if $resource->CanAccess}
-                            <a href="{$href}" resourceId="{$resource->Id}"
+                            <a href="{$href|escape:'html'}" resourceId="{$resource->Id}"
                                class="resourceNameSelector"
-                               {if $resource->HasColor()}style="color:{$resource->GetTextColor()} !important"{/if}>{$resource->Name}</a>
+                               {if $resource->HasColor()}style="color:{$resource->GetTextColor()|escape:'html'} !important"{/if}>{$resource->Name|escape:'html':'UTF-8':false}</a>
                         {else}
-                            <span resourceId="{$resourceId}" resourceId="{$resourceId}" class="resourceNameSelector"
-                                  {if $resource->HasColor()}style="color:{$resource->GetTextColor()} !important"{/if}>{$resource->Name}</span>
+                            <span resourceId="{$resourceId}" class="resourceNameSelector"
+                                  {if $resource->HasColor()}style="color:{$resource->GetTextColor()|escape:'html'} !important"{/if}>{$resource->Name|escape:'html':'UTF-8':false}</span>
                         {/if}
                     </td>
                     {foreach from=$BoundDates item=date}

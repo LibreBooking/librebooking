@@ -1,4 +1,3 @@
-<!--- schedule-flipped.tpl --->
 {function name=displaySlotTall}
     {call name=$DisplaySlotFactory->GetFunction($Slot, $AccessAllowed) Slot=$Slot Href=$Href SlotRef=$SlotRef ResourceId=$ResourceId}
 {/function}
@@ -17,18 +16,18 @@
                 {assign var=resourceId value=$resource->Id}
                 {assign var=href value="{Pages::RESERVATION}?rid={$resource->Id}&sid={$ScheduleId}"}
                 <td class="resourcename" resourceId="{$resource->Id}"
-                    {if $resource->HasColor()}style="background-color:{$resource->GetColor()} !important" {/if}>
+                    {if $resource->HasColor()}style="background-color:{$resource->GetColor()|escape:'html'} !important" {/if}>
                     {if $resource->CanAccess}
                         <span resourceId="{$resourceId}" class="d-sm-inline-block d-md-none resourceNameSelector bi bi-info-circle-fill"
-                            data-show-event="click" {if $resource->HasColor()}style="color:{$resource->GetTextColor()} !important"
+                            data-show-event="click" {if $resource->HasColor()}style="color:{$resource->GetTextColor()|escape:'html'} !important"
                             {/if}></span>
-                        <a href="{$href}" resourceId="{$resourceId}" class="resourceNameSelector"
-                            {if $resource->HasColor()}style="color:{$resource->GetTextColor()} !important" {/if}>{$resource->Name}</a>
+                        <a href="{$href|escape:'html'}" resourceId="{$resourceId}" class="resourceNameSelector"
+                            {if $resource->HasColor()}style="color:{$resource->GetTextColor()|escape:'html'} !important" {/if}>{$resource->Name|escape:'html':'UTF-8':false}</a>
 
                     {else}
                         <span resourceId="{$resourceId}" class="resourceNameSelector"
-                            {if $resource->HasColor()}style="color:{$resource->GetTextColor()} !important"
-                            {/if}>{$resource->Name}</span>
+                            {if $resource->HasColor()}style="color:{$resource->GetTextColor()|escape:'html'} !important"
+                            {/if}>{$resource->Name|escape:'html':'UTF-8':false}</span>
                     {/if}
                 </td>
             {/foreach}
@@ -55,10 +54,9 @@
                 {$smarty.capture.resources}
             </thead>
             <tbody>
-                <!-- tall -->
                 {foreach from=$periods.$ts item=period name=period_loop}
                     <tr class="slots" id="{$period->Id()}">
-                        <td class="reslabel">{$period->Label($date)}</td>
+                        <td class="reslabel">{$period->Label($date)|escape:'html':'UTF-8':false}</td>
                         {foreach from=$Resources item=resource name=resource_loop}
                             {assign var=resourceId value=$resource->Id}
                             {assign var=slotRef value="{$period->BeginDate()->Format('YmdHis')}{$resourceId}"}
