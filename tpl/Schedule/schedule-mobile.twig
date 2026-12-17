@@ -1,0 +1,55 @@
+{#
+    The view for phones: the resources of each day below each other.
+    schedule.js adds the reservations.
+#}
+{% extends 'Schedule/schedule.twig' %}
+
+{% block legend %}{% endblock %}
+
+{% block reservations %}
+    {% set today = now() %}
+    <table class="reservations mobile" border="1" cellpadding="0" style="width:100%;">
+
+        {% for date in BoundDates %}
+            {% set periods = DailyLayout.GetPeriods(date, false) %}
+            {% if periods is not empty %}
+                {% set urlDate = formatdate(date: date, key: 'url') %}
+                {% set start = date.Format('Y-m-d H:i:s') %}
+                <tr>
+                    <td class="resdate {{ date.DateEquals(today) ? 'today' }}" colspan="2">{{ formatdate(date: date, key: 'schedule_daily') }}</td>
+                </tr>
+                {% for resource in Resources %}
+                    {% set query = '?rid=' ~ resource.Id ~ '&sid=' ~ ScheduleId ~ '&rd=' ~ urlDate %}
+                    {% set href = CreateReservationPage ~ query %}
+                    <tr>
+                        <td class="resourcename" {% if resource.HasColor() %}style="background-color:{{ resource.GetColor() }} !important"
+                            {% endif %}>
+                            {% if resource.CanAccess %}
+                                <i resourceId="{{ resource.Id }}" class="resourceNameSelector bi bi-info-circle-fill" data-show-event="click"
+                                    {% if resource.HasColor() %}style="color:{{ resource.GetTextColor() }} !important" {% endif %}></i>
+                                <a href="{{ constant('Pages::RESERVATION') ~ query }}" resourceId="{{ resource.Id }}"
+                                    {% if resource.HasColor() %}style="color:{{ resource.GetTextColor() }} !important"
+                                    {% endif %}>{{ resource.Name|escape_once }}</a>
+                            {% else %}
+                                <i resourceId="{{ resource.Id }}" class="resourceNameSelector bi bi-info-circle-fill"
+                                    {% if resource.HasColor() %}style="color:{{ resource.GetTextColor() }} !important" {% endif %}></i>
+                                <span {% if resource.HasColor() %}style="color:{{ resource.GetTextColor() }} !important"
+                                    {% endif %}>{{ resource.Name|escape_once }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="" data-href="{{ href }}" data-start="{{ start|url_encode }}"
+                            data-resourceId="{{ resource.Id }}">
+                            <div class="reservable clickres" ref="{{ href }}&amp;rd={{ urlDate }}" data-href="{{ href }}"
+                                data-start="{{ start|url_encode }}"
+                                data-end="{{ start|url_encode }}">
+                                <i class="bi bi-plus-circle-fill"></i> {{ translate('CreateReservation') }}
+                                <input type="hidden" class="href" value="{{ href }}" />
+                            </div>
+                            <div class="reservations" data-min="{{ (periods|first).BeginDate().Timestamp() }}" data-max="{{ (periods|last).EndDate().Timestamp() }}" data-resourceid="{{ resource.Id }}"></div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            {% endif %}
+        {% endfor %}
+    </table>
+{% endblock %}

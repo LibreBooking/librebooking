@@ -1,0 +1,64 @@
+{# The tall view: a row for each slot and a column for each resource #}
+{% extends 'Schedule/schedule.twig' %}
+
+{% block reservations %}
+    {% from 'Schedule/_slot_macros.twig' import slotCell %}
+
+    {% set today = now() %}
+
+    {# Above and below the slots of each day #}
+    {% set resourceRow %}
+        <tr>
+            <td class="resourcename">&nbsp;</td>
+            {% for resource in Resources %}
+                <td class="resourcename" resourceId="{{ resource.Id }}"
+                    {% if resource.HasColor() %}style="background-color:{{ resource.GetColor() }} !important" {% endif %}>
+                    {% if resource.CanAccess %}
+                        <span resourceId="{{ resource.Id }}" class="d-sm-inline-block d-md-none resourceNameSelector bi bi-info-circle-fill"
+                            data-show-event="click" {% if resource.HasColor() %}style="color:{{ resource.GetTextColor() }} !important"
+                            {% endif %}></span>
+                        <a href="{{ constant('Pages::RESERVATION') }}?rid={{ resource.Id }}&amp;sid={{ ScheduleId }}" resourceId="{{ resource.Id }}" class="resourceNameSelector"
+                            {% if resource.HasColor() %}style="color:{{ resource.GetTextColor() }} !important" {% endif %}>{{ resource.Name|escape_once }}</a>
+
+                    {% else %}
+                        <span resourceId="{{ resource.Id }}" class="resourceNameSelector"
+                            {% if resource.HasColor() %}style="color:{{ resource.GetTextColor() }} !important"
+                            {% endif %}>{{ resource.Name|escape_once }}</span>
+                    {% endif %}
+                </td>
+            {% endfor %}
+        </tr>
+    {% endset %}
+
+    {% for date in BoundDates %}
+        {% set periods = DailyLayout.GetPeriods(date, false) %}
+        {% if periods is not empty %}
+            <table class="reservations reservations-tall" border="1" cellpadding="0" width="100%" data-min="{{ (periods|first).BeginDate().Timestamp() }}"
+                data-max="{{ (periods|last).EndDate().Timestamp() }}">
+                <thead>
+                    <tr{% if date.DateEquals(today) %} class="today"{% endif %}>
+                        <td class="resdate" colspan="{{ Resources|length + 1 }}">{{ formatdate(date: date, key: 'schedule_daily') }}</td>
+                    </tr>
+                    {{ resourceRow }}
+                </thead>
+                <tbody>
+                    {% for period in periods %}
+                        <tr class="slots" id="{{ period.Id() }}">
+                            <td class="reslabel">{{ period.Label(date)|escape_once }}</td>
+                            {% for resource in Resources %}
+                                {{ slotCell(
+                                    type: DisplaySlotFactory.GetFunction(period, resource.CanAccess),
+                                    slot: period,
+                                    href: CreateReservationPage ~ '?rid=' ~ resource.Id ~ '&sid=' ~ ScheduleId ~ '&rd=' ~ formatdate(date: date, key: 'url'),
+                                    slotRef: period.BeginDate().Format('YmdHis') ~ resource.Id,
+                                    resourceId: resource.Id,
+                                ) }}
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+                {{ resourceRow }}
+            </table>
+        {% endif %}
+    {% endfor %}
+{% endblock %}

@@ -13,6 +13,7 @@ use DateRange;
 use DisplaySlotFactory;
 use IDailyLayout;
 use LBAttribute;
+use NonSchedulePeriod;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ResourceType;
 use Schedule;
@@ -30,11 +31,22 @@ require_once(ROOT_DIR . 'Pages/Ajax/AutoCompletePage.php');
 require_once(ROOT_DIR . 'tests/fakes/TestResourceDto.php');
 
 /**
- * The schedule page with the standard grid, also as the page for guests.
+ * The schedule page with the standard grid and with the other views, also as
+ * the page for guests.
  */
 class ScheduleGoldenTest extends GoldenTemplateTestCase
 {
     private const TEMPLATE = 'Schedule/schedule';
+
+    private const TALL = 'Schedule/schedule-flipped';
+
+    private const WIDE = 'Schedule/schedule-days-horizontal';
+
+    private const CONDENSED = 'Schedule/schedule-week-condensed';
+
+    private const MOBILE = 'Schedule/schedule-mobile';
+
+    private const PHONE = ['IsMobile' => true, 'PopupMonths' => 1];
 
     private const TIMEZONE = 'UTC';
 
@@ -81,7 +93,7 @@ class ScheduleGoldenTest extends GoldenTemplateTestCase
 
         return [
             'standard' => [[]],
-            'phone' => [['IsMobile' => true, 'PopupMonths' => 1]],
+            'phone' => [self::PHONE],
             'tablet' => [['IsMobile' => true, 'IsTablet' => true]],
             'another style is active' => [['ScheduleStyle' => ScheduleStyle::Wide->value]],
             'one schedule' => [['Schedules' => [self::schedule(id: 3)]]],
@@ -306,6 +318,174 @@ class ScheduleGoldenTest extends GoldenTemplateTestCase
     }
 
     /**
+     * There are two days, two resources and three slots: a past one, one that
+     * can be reserved and one that can not. The user has access to the first
+     * resource.
+     */
+    #[DataProvider('viewsWithSlots')]
+    public function testViewSlots(string $template): void
+    {
+        $vars = $this->viewVariables(template: $template) + $this->scheduleVariables();
+
+        $output = $this->twigRenderer()->render(templateName: $template . '.twig', vars: $vars);
+
+        $this->assertSame(2, substr_count(haystack: $output, needle: 'class="pasttime slot"'));
+        $this->assertSame(2, substr_count(haystack: $output, needle: 'class="reservable clickres slot"'));
+        $this->assertSame(2, substr_count(haystack: $output, needle: 'class="unreservable slot"'));
+        $this->assertSame(6, substr_count(haystack: $output, needle: 'class="restricted slot"'));
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function viewsWithSlots(): array
+    {
+        return ['tall' => [self::TALL], 'wide' => [self::WIDE]];
+    }
+
+    /**
+     * There are two past days and two resources.
+     */
+    #[DataProvider('pastButtons')]
+    public function testCreateButtonForPastDates(bool $allowPast, int $expectedButtons): void
+    {
+        $vars = [
+            'AllowCreatePastReservationsButton' => $allowPast,
+            'BoundDates' => [self::date('00:00')->AddDays(-2), self::date('00:00')->AddDays(-1)],
+        ] + $this->viewVariables(template: self::CONDENSED) + $this->scheduleVariables();
+
+        $this->assertEnginesMatch(templateName: self::CONDENSED, vars: $vars);
+
+        $output = $this->twigRenderer()->render(templateName: self::CONDENSED . '.twig', vars: $vars);
+        $this->assertSame($expectedButtons, substr_count(haystack: $output, needle: '<div class="reservable clickres"'));
+    }
+
+    /**
+     * @return array<string, array{bool, int}>
+     */
+    public static function pastButtons(): array
+    {
+        return ['user' => [false, 0], 'admin' => [true, 4]];
+    }
+
+    /**
+     * The first day has no slots.
+     */
+    #[DataProvider('viewTemplates')]
+    public function testViewSkipsDayWithoutPeriods(string $template): void
+    {
+        $periods = [self::period(begin: '11:00', end: '12:00')];
+        $layout = $this->createStub(IDailyLayout::class);
+        $layout->method('GetPeriods')->willReturnCallback(
+            static fn (Date $displayDate): array => $displayDate->DateEquals(self::date('00:00')) ? [] : $periods
+        );
+        $vars = ['DailyLayout' => $layout] + $this->viewVariables(template: $template) + $this->scheduleVariables();
+
+        $this->assertEnginesMatch(templateName: $template, vars: $vars);
+
+        $output = $this->twigRenderer()->render(templateName: $template . '.twig', vars: $vars);
+        $this->assertSame(1, preg_match_all(pattern: '/class="(resdate-custom )?resdate/', subject: $output));
+        $this->assertStringNotContainsString('rd=' . self::DAY, $output);
+        $this->assertStringContainsString('rd=2026-03-07', $output);
+    }
+
+    #[DataProvider('viewTemplates')]
+    public function testViewWithoutAnyPeriods(string $template): void
+    {
+        $vars = self::styleVariables(template: $template) + $this->scheduleVariables(periods: []);
+
+        $this->assertEnginesMatch(templateName: $template, vars: $vars);
+        $this->assertStringNotContainsString(
+            'class="resdate',
+            $this->twigRenderer()->render(templateName: $template . '.twig', vars: $vars)
+        );
+    }
+
+    #[DataProvider('viewTemplates')]
+    public function testViewValuesAreEscapedByBothEngines(string $template, bool $hasLabels, string $expectedHref): void
+    {
+        $vars = $this->viewVariables(template: $template) + $this->scheduleVariables();
+        $outputs = [
+            $this->smartyRenderer()->render(templateName: $template . '.tpl', vars: $vars),
+            $this->twigRenderer()->render(templateName: $template . '.twig', vars: $vars),
+        ];
+
+        foreach ($outputs as $output) {
+            $this->assertStringContainsString('>Room &amp; &lt;i&gt;Lab&lt;/i&gt;</a>', $output);
+            $this->assertStringContainsString('>View &amp; &lt;i&gt;only&lt;/i&gt;</span>', $output);
+            $this->assertStringContainsString('<a href="' . $expectedHref . '"', $output);
+            $this->assertStringContainsString(
+                'data-href="reservation.php?rid=1&amp;sid=3&amp;rd=2026-03-06"',
+                $output
+            );
+            $this->assertStringNotContainsString('&sid=3', $output);
+            $this->assertStringNotContainsString('&rd=', $output);
+            if ($hasLabels) {
+                $this->assertStringContainsString('>Early &amp; &lt;i&gt;late&lt;/i&gt;</td>', $output);
+            }
+        }
+    }
+
+    /**
+     * @return array<string, array{string, bool, string}>
+     */
+    public static function viewTemplates(): array
+    {
+        $href = 'reservation.php?rid=1&amp;sid=3';
+
+        return [
+            'tall' => [self::TALL, true, $href],
+            'wide' => [self::WIDE, true, $href],
+            'condensed' => [self::CONDENSED, false, $href],
+            'mobile' => [self::MOBILE, false, $href . '&amp;rd=2026-03-06'],
+        ];
+    }
+
+    /**
+     * The views other than the standard grid use the access to a resource, not
+     * the permission to book it.
+     *
+     * @return array<string, mixed>
+     */
+    private function viewVariables(string $template): array
+    {
+        $periods = [
+            self::period(begin: '08:00', end: '09:00', label: 'Early &amp; <i>late</i>'),
+            self::period(begin: '11:00', end: '12:00'),
+            new NonSchedulePeriod(begin: self::date('12:00'), end: self::date('13:00')),
+        ];
+        $layout = $this->createStub(IDailyLayout::class);
+        $layout->method('GetPeriods')->willReturn($periods);
+
+        return [
+            'DailyLayout' => $layout,
+            'DisplaySlotFactory' => new DisplaySlotFactory(),
+            'Resources' => [
+                new TestResourceDto(id: 1, name: self::RESOURCE_NAME, color: self::COLOR),
+                new TestResourceDto(id: 2, name: 'View &amp; <i>only</i>', canAccess: false),
+            ],
+        ] + self::styleVariables(template: $template);
+    }
+
+    /**
+     * The style and the device for which a schedule page shows a view. Phones
+     * have the mobile view for every style except the tall one.
+     *
+     * @return array<string, mixed>
+     */
+    private static function styleVariables(string $template): array
+    {
+        $style = match ($template) {
+            self::TALL => ScheduleStyle::Tall,
+            self::WIDE => ScheduleStyle::Wide,
+            self::CONDENSED => ScheduleStyle::CondensedWeek,
+            default => ScheduleStyle::Standard,
+        };
+
+        return ['ScheduleStyle' => $style->value] + ($template === self::MOBILE ? self::PHONE : []);
+    }
+
+    /**
      * The variables of SchedulePage.
      *
      * @param list<SchedulePeriod>|null $periods
@@ -359,6 +539,7 @@ class ScheduleGoldenTest extends GoldenTemplateTestCase
             'DailyLayout' => $layout,
             'DisplaySlotFactory' => $factory,
             'CreateReservationPage' => 'reservation.php',
+            'AllowCreatePastReservationsButton' => false,
             'LoadViewOnly' => false,
             'OwnerId' => null,
             'ParticipantId' => null,
