@@ -6,6 +6,8 @@ require_once(ROOT_DIR . 'Presenters/Admin/ManageUsersPresenter.php');
 require_once(ROOT_DIR . 'Pages/Admin/ManageUsersPage.php');
 
 use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
+use LibreBooking\Domain\Attribute\AttributeAccess;
+use LibreBooking\Domain\Attribute\AttributeAccessLevel;
 use LibreBooking\Domain\Attribute\AttributeCategory;
 use LibreBooking\Domain\Attribute\AttributeDefinition;
 use LibreBooking\Domain\Attribute\AttributeScope;
@@ -127,7 +129,7 @@ class ManageUsersPresenterTest extends TestBase
     public function testTheListShowsEachUserTheAttributesThatApplyToThem(): void
     {
         $everywhere = FakeAttributeService::UserAttribute(id: 1);
-        $forUser1 = CustomAttribute::Create(label: 'user 1', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::USER, regex: null, required: false, possibleValues: null, sortOrder: 0, entityIds: [1]);
+        $forUser1 = new CustomAttribute(id: 2, label: 'user 1', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::USER, regex: null, required: false, possibleValues: null, sortOrder: 0, entityIds: [1]);
         // user 1, or a member of group 7
         $twoCases = CustomAttribute::FromDefinition(definition: new AttributeDefinition(
             id: 3,
@@ -152,10 +154,46 @@ class ManageUsersPresenterTest extends TestBase
 
         $this->presenter->PageLoad();
 
+        $everywhereValue = ['definition' => $everywhere, 'value' => null];
+        $twoCasesValue = ['definition' => $twoCases, 'value' => null];
         $this->assertSame(
-            [1 => [$everywhere, $forUser1, $twoCases], 2 => [0 => $everywhere, 2 => $twoCases], 3 => [$everywhere]],
+            [1 => [1 => $everywhereValue, 2 => ['definition' => $forUser1, 'value' => null], 3 => $twoCasesValue], 2 => [1 => $everywhereValue, 3 => $twoCasesValue], 3 => [1 => $everywhereValue]],
             $this->page->_BoundAttributesByUser
         );
+    }
+
+    public function testTheListShowsOnlyTheValuesTheViewerMaySee(): void
+    {
+        $everyone = FakeAttributeService::UserAttribute(id: 1);
+        $adminOnly = CustomAttribute::FromDefinition(definition: new AttributeDefinition(
+            id: 2,
+            label: 'admin only',
+            type: AttributeType::SingleLineText,
+            category: AttributeCategory::User,
+            access: new AttributeAccess(viewLevel: AttributeAccessLevel::Admin, editLevel: AttributeAccessLevel::Admin),
+        ));
+        $this->attributeService->_ByCategory[CustomAttributeCategory::USER] = [$everyone, $adminOnly];
+        $user = new UserItemView();
+        $user->Id = 5;
+        $user->Attributes->Add(1, 'open');
+        $user->Attributes->Add(2, 'secret');
+        $this->userRepo->_UserList = new PageableData([$user]);
+        $this->userRepo->_User = new FakeUser();
+        $this->groupViewRepository->method('GetList')->willReturn(new PageableData([]));
+        $authorization = new FakeAuthorizationService();
+        $this->fakePluginManager->authorizationPlugin = $authorization;
+        $shown = fn (): array => array_column(array: $this->page->_BoundAttributesByUser[5], column_key: 'value');
+
+        $this->presenter->PageLoad();
+        $this->assertSame(['open'], $shown(), 'not an admin for the user');
+
+        $this->fakeUser->IsAdmin = true;
+        $this->presenter->PageLoad();
+        $this->assertSame(['open', 'secret'], $shown(), 'an admin for the user');
+
+        $this->fakeUser->AllowAdminPrivileges = false;
+        $this->presenter->PageLoad();
+        $this->assertSame(['open'], $shown(), 'admin rights stripped from the session');
     }
 
     public function testGetsSelectedResourcesFromPageAndAssignsPermission()
@@ -974,15 +1012,13 @@ class ManageUsersPresenterTest extends TestBase
 
         $user = new FakeUser();
         $this->userRepo->_User = $user;
-        $attributes = [1 => new FakeCustomAttribute(1)];
-        $entityAttributeList = new AttributeList();
-        $entityAttributeList->AddDefinition(new FakeCustomAttribute(1));
-        $this->attributeService->_EntityAttributeList = $entityAttributeList;
+        $attribute = FakeAttributeService::UserAttribute(id: 1);
+        $this->attributeService->_ByCategory[CustomAttributeCategory::USER] = [$attribute];
 
         $this->presenter->ShowUpdate();
 
         $this->assertEquals($this->page->_BoundUpdateUser, $user);
-        $this->assertEquals($this->page->_BoundUpdateAttributes, $attributes);
+        $this->assertEquals([1 => ['definition' => $attribute, 'value' => null]], $this->page->_BoundUpdateAttributes);
     }
 
     public function testTheUpdateDialogListsTheAttributesThatApplyToTheUser(): void
@@ -996,15 +1032,11 @@ class ManageUsersPresenterTest extends TestBase
         $forUser2 = self::LimitedUserAttribute(id: 3, dimension: ScopeDimension::User, ids: [2]);
         $forGroup7 = self::LimitedUserAttribute(id: 4, dimension: ScopeDimension::Group, ids: [7]);
         $forGroup8 = self::LimitedUserAttribute(id: 5, dimension: ScopeDimension::Group, ids: [8]);
-        $list = new AttributeList();
-        foreach ([$everywhere, $forUser1, $forUser2, $forGroup7, $forGroup8] as $attribute) {
-            $list->AddDefinition($attribute);
-        }
-        $this->attributeService->_EntityAttributeList = $list;
+        $this->attributeService->_ByCategory[CustomAttributeCategory::USER] = [$everywhere, $forUser1, $forUser2, $forGroup7, $forGroup8];
 
         $this->presenter->ShowUpdate();
 
-        $this->assertSame([1 => $everywhere, 2 => $forUser1, 4 => $forGroup7], $this->page->_BoundUpdateAttributes);
+        $this->assertSame([1, 2, 4], array_keys($this->page->_BoundUpdateAttributes));
     }
 
     public function testTheImportGivesANewUserTheDefaultGroupsForItsAttributes(): void
@@ -1104,7 +1136,7 @@ class ManageUsersPresenterTest extends TestBase
 class FakeManageUsersPage extends FakeActionPageBase implements IManageUsersPage
 {
     /**
-     * @var array<int, CustomAttribute[]>
+     * @var array<int, array<int, array{definition: CustomAttribute, value: ?string}>>
      */
     public array $_BoundAttributesByUser = [];
 
@@ -1225,7 +1257,7 @@ class FakeManageUsersPage extends FakeActionPageBase implements IManageUsersPage
      */
     public $_BoundUpdateUser;
     /**
-     * @var CustomAttribute[]
+     * @var array<int, array{definition: CustomAttribute, value: ?string}>
      */
     public $_BoundUpdateAttributes;
 

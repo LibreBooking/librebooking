@@ -11,7 +11,6 @@ use Date;
 use EmptyReservationSlot;
 use IDailyLayout;
 use IReservationSlot;
-use LBAttribute;
 use NullUserSession;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ReservationItemView;
@@ -279,7 +278,7 @@ class MonitorResourceDisplayGoldenTest extends GoldenTemplateTestCase
             'reservation form with terms and an attribute' => [[
                 'AllowReservations' => true,
                 'Terms' => self::terms(),
-                'Attributes' => [new LBAttribute(new CustomAttribute(
+                'Attributes' => [new CustomAttribute(
                     id: 1,
                     label: 'Size &amp; color',
                     type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
@@ -288,7 +287,7 @@ class MonitorResourceDisplayGoldenTest extends GoldenTemplateTestCase
                     required: true,
                     possibleValues: '',
                     sortOrder: 1
-                ))],
+                )],
             ]],
         ];
     }

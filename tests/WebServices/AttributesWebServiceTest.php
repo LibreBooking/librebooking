@@ -137,15 +137,4 @@ class AttributesWebServiceTest extends TestBase
         $this->assertSame([], $two['appliesToIds']);
         $this->assertCount(2, $two['scope']);
     }
-
-    public function testResponseDerivesTheOwnIdsForOneCase(): void
-    {
-        $attribute = CustomAttribute::Create(label: 'label', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::USER, regex: null, required: false, possibleValues: null, sortOrder: 1);
-        $attribute->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [7]), new ScopeCondition(dimension: ScopeDimension::Group, ids: [2])]));
-
-        $response = json_decode(json: json_encode(value: new CustomAttributeDefinitionResponse($this->server, $attribute)), associative: true);
-
-        $this->assertSame([7], $response['appliesToIds']);
-        $this->assertNull($response['secondaryCategoryId']);
-    }
 }

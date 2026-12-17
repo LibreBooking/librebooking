@@ -14,6 +14,9 @@ use LibreBooking\Domain\Attribute\AttributeEdit;
 use LibreBooking\Domain\Attribute\AttributeSubject;
 use LibreBooking\Domain\Attribute\AttributeType;
 use LibreBooking\Domain\Attribute\AttributeValues;
+use LibreBooking\Domain\Attribute\ScopeDimension;
+use LibreBooking\Domain\Attribute\ScopeCondition;
+use LibreBooking\Domain\Attribute\AttributeScope;
 
 class ManageReservationsPresenterTest extends TestBase
 {
@@ -79,8 +82,8 @@ class ManageReservationsPresenterTest extends TestBase
         $searchedResourceStatusId = 292;
         $searchedResourceStatusReasonId = 4292;
         $customAttributes = [self::ReservationAttribute(id: 1)];
-        /** @var LBAttribute[] $attributes */
-        $attributes = [new LBAttribute($customAttributes[0], 'value')];
+        /** @var list<array{definition: CustomAttribute, value: ?string}> $attributes */
+        $attributes = [['definition' => $customAttributes[0], 'value' => 'value']];
 
         $this->resourceRepository->expects($this->once())
             ->method('GetStatusReasons')
@@ -225,9 +228,71 @@ class ManageReservationsPresenterTest extends TestBase
         $this->fakeUser->AllowAdminPrivileges = false;
         $this->ExpectLoadFilteredPaging(format: null, expectedPageNumber: 3, expectedPageSize: 20);
 
-        $this->page->expects($this->once())->method('SetAttributeFilters')->with([new LBAttribute($everyone)]);
+        $this->page->expects($this->once())->method('SetAttributeFilters')->with([['definition' => $everyone, 'value' => null]]);
 
         $this->presenter->PageLoad('America/Chicago');
+    }
+
+    public function testTheListShowsOnlyTheValuesTheViewerMaySee()
+    {
+        $everyone = self::ReservationAttribute(id: 1);
+        $adminOnly = self::ReservationAttribute(id: 2, viewLevel: AttributeAccessLevel::Admin);
+        $forOtherResource = self::ReservationAttribute(id: 3);
+        $forOtherResource->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Resource, ids: [99])]));
+        $reservation = new ReservationItemView(referenceNumber: 'ref-1', resourceId: 10, userId: 20, attribute_list: '1=open!sep!2=secret!sep!3=elsewhere');
+        $this->page->method('GetFormat')->willReturn(null);
+        $this->page->method('GetAttributeFilters')->willReturn([]);
+        $this->resourceRepository->method('GetStatusReasons')->willReturn([]);
+        $this->attributeService->method('GetByCategory')->willReturn([$everyone, $adminOnly, $forOtherResource]);
+        $this->reservationsService->method('LoadFiltered')->willReturn(new PageableData([$reservation]));
+        $authorization = new FakeAuthorizationService();
+        $this->fakePluginManager->authorizationPlugin = $authorization;
+        $bound = new stdClass();
+        $this->page->method('BindAttributesByReservation')->willReturnCallback(
+            static function (array $attributes) use ($bound): void {
+                $bound->values = array_column(array: $attributes[0], column_key: 'value');
+            }
+        );
+
+        $this->presenter->PageLoad('America/Chicago');
+        $this->assertSame(['open'], $bound->values, 'not an admin for the reservation');
+
+        $authorization->_CanEditForResource = true;
+        $this->presenter->PageLoad('America/Chicago');
+        $this->assertSame(['open', 'secret'], $bound->values, 'an admin of its resource');
+    }
+
+    public function testEachRowOfAReservationShowsTheValuesOfItsOwnResource()
+    {
+        $forResource1 = self::ReservationAttribute(id: 1);
+        $forResource1->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Resource, ids: [1])]));
+        $adminOnly = self::ReservationAttribute(id: 2, viewLevel: AttributeAccessLevel::Admin);
+        $values = '1=on resource 1!sep!2=secret';
+        $rows = [
+            new ReservationItemView(referenceNumber: 'ref-1', resourceId: 1, userId: 20, attribute_list: $values),
+            new ReservationItemView(referenceNumber: 'ref-1', resourceId: 2, userId: 20, attribute_list: $values),
+        ];
+        $this->page->method('GetFormat')->willReturn(null);
+        $this->page->method('GetAttributeFilters')->willReturn([]);
+        $this->resourceRepository->method('GetStatusReasons')->willReturn([]);
+        $this->attributeService->method('GetByCategory')->willReturn([$forResource1, $adminOnly]);
+        $this->reservationsService->method('LoadFiltered')->willReturn(new PageableData($rows));
+        $this->fakePluginManager->authorizationPlugin = new class () extends FakeAuthorizationService {
+            public function CanEditForResource(UserSession $userSession, IResource $resource)
+            {
+                return $resource->GetId() == 2;
+            }
+        };
+        $bound = new stdClass();
+        $this->page->method('BindAttributesByReservation')->willReturnCallback(
+            static function (array $attributes) use ($bound): void {
+                $bound->values = array_map(callback: static fn (array $row): array => array_column(array: $row, column_key: 'value'), array: $attributes);
+            }
+        );
+
+        $this->presenter->PageLoad('America/Chicago');
+
+        $this->assertSame([0 => ['on resource 1'], 1 => ['secret']], $bound->values);
     }
 
     public function testPageLoadRequestsCurrentPage()

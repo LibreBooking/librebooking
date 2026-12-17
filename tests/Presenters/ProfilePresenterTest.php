@@ -106,7 +106,7 @@ class ProfilePresenterTest extends TestBase
 
         $this->userRepository->_User->WithGroups([new UserGroup(groupId: 7, groupName: 'members')]);
         $page = $this->createMock(IProfilePage::class);
-        $page->expects($this->once())->method('SetAttributes')->with([new LBAttribute($groupAttribute)]);
+        $page->expects($this->once())->method('SetAttributes')->with([['definition' => $groupAttribute, 'value' => null, 'readonly' => false]]);
         (new ProfilePresenter($page, $this->userRepository, $this->attributeService))->PageLoad();
     }
 
@@ -137,7 +137,29 @@ class ProfilePresenterTest extends TestBase
         $this->attributeService->_EntityAttributeList = $list;
         $page = $this->createMock(IProfilePage::class);
         $page->expects($this->once())->method('SetAttributes')->with($this->callback(
-            static fn (array $attributes): bool => array_map(callback: static fn (LBAttribute $a): string => $a->Label(), array: $attributes) === ['everyone', 'owner']
+            static fn (array $attributes): bool => array_map(callback: static fn (array $a): string => $a['definition']->Label(), array: $attributes) === ['everyone', 'owner']
+        ));
+
+        (new ProfilePresenter($page, $this->userRepository, $this->attributeService))->PageLoad();
+    }
+
+    public function testAValueTheOwnerMayNotChangeIsShownReadOnly(): void
+    {
+        $list = new AttributeList();
+        foreach ([AttributeAccessLevel::Owner, AttributeAccessLevel::Admin] as $i => $editLevel) {
+            $list->addDefinition(CustomAttribute::FromDefinition(definition: new AttributeDefinition(
+                id: $i + 1,
+                label: $editLevel->value,
+                type: AttributeType::SingleLineText,
+                category: AttributeCategory::User,
+                required: true,
+                access: new AttributeAccess(viewLevel: AttributeAccessLevel::Everyone, editLevel: $editLevel),
+            )));
+        }
+        $this->attributeService->_EntityAttributeList = $list;
+        $page = $this->createMock(IProfilePage::class);
+        $page->expects($this->once())->method('SetAttributes')->with($this->callback(
+            static fn (array $attributes): bool => array_column(array: $attributes, column_key: 'readonly') === [false, true]
         ));
 
         (new ProfilePresenter($page, $this->userRepository, $this->attributeService))->PageLoad();

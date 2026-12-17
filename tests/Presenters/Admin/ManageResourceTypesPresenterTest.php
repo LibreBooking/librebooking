@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 require_once(ROOT_DIR . 'Presenters/Admin/ManageResourceTypesPresenter.php');
 
+use LibreBooking\Domain\Attribute\AttributeAccess;
+use LibreBooking\Domain\Attribute\AttributeAccessLevel;
 use LibreBooking\Domain\Attribute\AttributeCategory;
 use LibreBooking\Domain\Attribute\AttributeDefinition;
 use LibreBooking\Domain\Attribute\AttributeScope;
@@ -71,7 +73,7 @@ class ManageResourceTypesPresenterTest extends TestBase
         $this->page
                 ->expects($this->once())
         ->method('BindAttributeList')
-        ->with($this->equalTo($attributes), $this->equalTo([1 => $attributes]));
+        ->with($this->equalTo($attributes), $this->equalTo([1 => [1 => ['definition' => $attributes[0], 'value' => null]]]));
 
         $this->presenter->PageLoad();
     }
@@ -95,10 +97,45 @@ class ManageResourceTypesPresenterTest extends TestBase
 
         $this->page->expects($this->once())->method('BindAttributeList')->with(
             [$everywhere, $twoCases],
-            [1 => [$everywhere, $twoCases], 2 => [$everywhere, $twoCases], 3 => [$everywhere]]
+            [
+                1 => [1 => ['definition' => $everywhere, 'value' => null], 2 => ['definition' => $twoCases, 'value' => null]],
+                2 => [1 => ['definition' => $everywhere, 'value' => null], 2 => ['definition' => $twoCases, 'value' => null]],
+                3 => [1 => ['definition' => $everywhere, 'value' => null]],
+            ]
         );
 
         $this->presenter->PageLoad();
+    }
+
+    public function testTheListShowsOnlyTheValuesTheViewerMaySee(): void
+    {
+        $type = new ResourceType(id: 1, name: 'one', description: '');
+        $type->ChangeAttributeValues(values: AttributeValues::fromArray(values: [1 => 'open', 2 => 'secret']));
+        $everyone = FakeAttributeService::ResourceTypeAttribute(id: 1);
+        $adminOnly = CustomAttribute::FromDefinition(definition: new AttributeDefinition(
+            id: 2,
+            label: 'admin only',
+            type: AttributeType::SingleLineText,
+            category: AttributeCategory::ResourceType,
+            access: new AttributeAccess(viewLevel: AttributeAccessLevel::Admin, editLevel: AttributeAccessLevel::Admin),
+        ));
+        $this->resourceRepository->method('GetResourceTypes')->willReturn([$type]);
+        $this->attributeService->method('GetByCategory')->willReturn([$everyone, $adminOnly]);
+        $bound = new stdClass();
+        $this->page->method('BindAttributeList')->willReturnCallback(
+            static function (array $attributeList, array $attributesByType) use ($bound): void {
+                $bound->values = array_column(array: $attributesByType[1], column_key: 'value');
+            }
+        );
+
+        $this->fakeUser->IsAdmin = false;
+        $this->fakeUser->IsResourceAdmin = false;
+        $this->presenter->PageLoad();
+        $this->assertSame(['open'], $bound->values, 'neither an application nor a resource admin');
+
+        $this->fakeUser->IsResourceAdmin = true;
+        $this->presenter->PageLoad();
+        $this->assertSame(['open', 'secret'], $bound->values, 'a resource admin');
     }
 
     public function testAddsNewResourceType()
@@ -206,6 +243,38 @@ class ManageResourceTypesPresenterTest extends TestBase
 
         $this->assertSame('value', $type->GetAttributeValue(5));
         $this->assertSame('other', $type->GetAttributeValue(6));
+    }
+
+    public function testTheInlineEditorChangesNothingForWhoIsNoResourceTypeAdmin(): void
+    {
+        $id = 9919;
+        $type = new ResourceType($id, 'name', 'description');
+        $type->WithAttributeValues(values: AttributeValues::fromArray(values: [5 => 'old', 6 => 'other']));
+        $attributeService = new FakeAttributeService();
+        $attributeService->_ByCategory[AttributeCategory::ResourceType->value] = [
+            FakeAttributeService::ResourceTypeAttribute(id: 5),
+            FakeAttributeService::ResourceTypeAttribute(id: 6),
+        ];
+        $this->fakeUser->IsResourceAdmin = false;
+        $this->fakeUser->IsGroupAdmin = true;
+        $this->attributeService->method('ApplyEdit')->willReturnCallback($attributeService->ApplyEdit(...));
+
+        $this->page->method('GetId')->willReturn($id);
+        $this->page->method('GetName')->willReturn(FormKeys::ATTRIBUTE_PREFIX . '5');
+        $this->page->method('GetValue')->willReturn('value');
+
+        $this->resourceRepository->expects($this->once())
+            ->method('LoadResourceType')
+            ->with($this->equalTo($id))
+            ->willReturn($type);
+
+        $this->resourceRepository->expects($this->once())
+            ->method('UpdateResourceType')
+            ->with($this->identicalTo($type));
+
+        $this->presenter->ChangeAttribute();
+
+        $this->assertSame('old', $type->GetAttributeValue(5));
     }
 
     /**

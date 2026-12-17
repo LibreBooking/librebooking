@@ -1,5 +1,7 @@
 <?php
 
+use LibreBooking\Domain\Attribute\AttributeValue;
+
 require_once(ROOT_DIR . 'Domain/Values/ReservationUserLevel.php');
 require_once(ROOT_DIR . 'Domain/Values/ReservationStatus.php');
 require_once(ROOT_DIR . 'Domain/Values/CustomAttributes.php');
@@ -566,9 +568,8 @@ class ReservationViewRepository implements IReservationViewRepository
 
         while ($row = $reader->GetRow()) {
             $reservationView->AddAttribute(new AttributeValue(
-                $row[ColumnNames::ATTRIBUTE_ID],
-                $row[ColumnNames::ATTRIBUTE_VALUE],
-                $row[ColumnNames::ATTRIBUTE_LABEL]
+                attributeId: (int) $row[ColumnNames::ATTRIBUTE_ID],
+                value: (string) $row[ColumnNames::ATTRIBUTE_VALUE]
             ));
         }
 

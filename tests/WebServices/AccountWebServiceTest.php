@@ -9,6 +9,7 @@ use LibreBooking\Domain\Attribute\AttributeAccessLevel;
 use LibreBooking\Domain\Attribute\AttributeCategory;
 use LibreBooking\Domain\Attribute\AttributeDefinition;
 use LibreBooking\Domain\Attribute\AttributeType;
+use LibreBooking\Domain\Attribute\AttributeValues;
 
 class AccountWebServiceTest extends TestBase
 {
@@ -145,6 +146,7 @@ class AccountWebServiceTest extends TestBase
         $session->IsAdmin = true;
         $this->server->SetSession($session);
         $this->controller->_User = new FakeUser($userId);
+        $entityValues = [];
         foreach (AttributeAccessLevel::cases() as $i => $viewLevel) {
             $this->controller->_Attributes->AddDefinition(CustomAttribute::FromDefinition(definition: new AttributeDefinition(
                 id: $i + 1,
@@ -153,8 +155,9 @@ class AccountWebServiceTest extends TestBase
                 category: AttributeCategory::User,
                 access: new AttributeAccess(viewLevel: $viewLevel, editLevel: AttributeAccessLevel::Admin),
             )));
-            $this->controller->_Attributes->AddValue(new AttributeEntityValue(attributeId: $i + 1, entityId: $userId, value: $viewLevel->value));
+            $entityValues[$i + 1] = $viewLevel->value;
         }
+        $this->controller->_Attributes->AddValues(entityId: $userId, values: AttributeValues::fromArray(values: $entityValues));
 
         $this->service->GetAccount();
 

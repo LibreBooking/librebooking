@@ -22,7 +22,7 @@ interface IUserDetailsPopupPage
     public function SetCanViewUser($canView);
 
     /**
-     * @param CustomAttribute[] $attributes
+     * @param array<int, array{definition: CustomAttribute, value: ?string}> $attributes the visible attributes with their values
      */
     public function BindAttributes($attributes);
 
@@ -61,7 +61,7 @@ class UserDetailsPopupPage extends Page implements IUserDetailsPopupPage
     }
 
     /**
-     * @param CustomAttribute[] $attributes
+     * @param array<int, array{definition: CustomAttribute, value: ?string}> $attributes the visible attributes with their values
      */
     public function BindAttributes($attributes)
     {
@@ -120,11 +120,12 @@ class UserDetailsPopupPresenter
         if ($this->privacyFilter->CanViewUser($currentUser, null, $user->Id())) {
             $this->page->SetCanViewUser(true);
             $userId = (int) $user->Id();
-            $this->page->BindAttributes(array_values(CustomAttribute::VisibleTo(
+            $this->page->BindAttributes(CustomAttribute::VisibleValues(
                 attributes: $this->attributeService->GetByCategory(CustomAttributeCategory::USER),
                 subject: $user->AttributeSubject(),
                 viewer: (new AttributeViewerAccess())->forUser(viewer: $currentUser, userId: $userId),
-            )));
+                values: $user->AttributeValues(),
+            ));
             $this->page->BindUser($user);
         } else {
             $this->page->SetCanViewUser(false);

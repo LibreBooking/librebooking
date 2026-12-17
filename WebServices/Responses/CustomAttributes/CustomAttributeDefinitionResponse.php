@@ -1,6 +1,7 @@
 <?php
 
 require_once(ROOT_DIR . 'lib/WebService/namespace.php');
+require_once(ROOT_DIR . 'WebServices/Responses/CustomAttributes/LegacyAttributeFields.php');
 
 use LibreBooking\Domain\Attribute\ScopeCondition;
 
@@ -99,11 +100,11 @@ class CustomAttributeDefinitionResponse extends RestResponse
         $this->required = $attribute->Required();
         $this->type = $attribute->Type();
         $this->sortOrder = $attribute->SortOrder();
-        $this->appliesToIds = $attribute->EntityIds();
-        $this->isPrivate = $attribute->IsPrivate();
-        $this->adminOnly = $attribute->AdminOnly();
-        $this->secondaryCategoryId = $attribute->SecondaryCategory();
-        $this->secondaryEntityIds = $attribute->SecondaryEntityIds();
+        $this->appliesToIds = LegacyAttributeFields::EntityIds(attribute: $attribute);
+        $this->isPrivate = LegacyAttributeFields::IsPrivate(attribute: $attribute);
+        $this->adminOnly = LegacyAttributeFields::AdminOnly(attribute: $attribute);
+        $this->secondaryCategoryId = LegacyAttributeFields::SecondaryCategory(attribute: $attribute);
+        $this->secondaryEntityIds = LegacyAttributeFields::SecondaryEntityIds(attribute: $attribute);
         $this->description = $attribute->Description();
         $this->viewLevel = $attribute->Access()->viewLevel->value;
         $this->editLevel = $attribute->Access()->editLevel->value;

@@ -234,18 +234,17 @@ class ScheduleResourceFilter implements IScheduleResourceFilter
 
     /**
      * @param array<int, array{CustomAttribute, string}> $filters
-     * @param LBAttribute[] $visible the entity's attributes that apply and the viewer may see
+     * @param list<array{definition: CustomAttribute, value: ?string}> $visible the entity's attributes that apply and the viewer may see
      */
     private static function AllMatch(array $filters, array $visible): bool
     {
         $values = [];
         foreach ($visible as $attribute) {
-            $values[$attribute->Id()] = $attribute->Value();
+            $values[$attribute['definition']->Id()] = $attribute['value'];
         }
 
         foreach ($filters as $id => [$definition, $filterValue]) {
-            $value = $values[$id] ?? null;
-            if (!AttributeFilter::Matches(definition: $definition, value: $value === null ? null : (string) $value, filterValue: $filterValue)) {
+            if (!AttributeFilter::Matches(definition: $definition, value: $values[$id] ?? null, filterValue: $filterValue)) {
                 return false;
             }
         }

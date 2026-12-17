@@ -2,30 +2,30 @@
 
 require_once(ROOT_DIR . 'Controls/Control.php');
 
+/**
+ * Shows one attribute: its definition (`attribute`, a CustomAttribute) and a
+ * value (`value`, a string or null). The caller decides that the viewer may
+ * see the value.
+ */
 class AttributeControl extends Control
 {
+    private const TEMPLATES = [
+        CustomAttributeTypes::CHECKBOX => 'Checkbox.tpl',
+        CustomAttributeTypes::MULTI_LINE_TEXTBOX => 'MultiLineTextbox.tpl',
+        CustomAttributeTypes::SELECT_LIST => 'SelectList.tpl',
+        CustomAttributeTypes::SINGLE_LINE_TEXTBOX => 'SingleLineTextbox.tpl',
+        CustomAttributeTypes::DATETIME => 'Date.tpl',
+    ];
+
     public function PageLoad()
     {
-        $templates[CustomAttributeTypes::CHECKBOX] = 'Checkbox.tpl';
-        $templates[CustomAttributeTypes::MULTI_LINE_TEXTBOX] = 'MultiLineTextbox.tpl';
-        $templates[CustomAttributeTypes::SELECT_LIST] = 'SelectList.tpl';
-        $templates[CustomAttributeTypes::SINGLE_LINE_TEXTBOX] = 'SingleLineTextbox.tpl';
-        $templates[CustomAttributeTypes::DATETIME] = 'Date.tpl';
-
-        /** @var Attribute|CustomAttribute $attribute */
+        /** @var CustomAttribute $attribute */
         $attribute = $this->Get('attribute');
+        $value = $this->Get('value');
+        $this->Set('value', $value === null ? null : (string) $value);
 
-        if (is_a($attribute, 'CustomAttribute')) {
-            $attributeVal = $this->Get('value');
-            $attribute = new LBAttribute($attribute, $attributeVal);
-            $this->Set('attribute', $attribute);
-        }
-
-        $prefix = $this->Get('namePrefix');
-        $idPrefix = $this->Get('idPrefix');
-
-        $this->Set('attributeName', sprintf('%s%s[%s]', $prefix, FormKeys::ATTRIBUTE_PREFIX, $attribute->Id()));
-        $this->Set('attributeId', sprintf('%s%s%s', $idPrefix, FormKeys::ATTRIBUTE_PREFIX, $attribute->Id()));
-        $this->Display('Controls/Attributes/' . $templates[$attribute->Type()]);
+        $this->Set('attributeName', sprintf('%s%s[%s]', $this->Get('namePrefix'), FormKeys::ATTRIBUTE_PREFIX, $attribute->Id()));
+        $this->Set('attributeId', sprintf('%s%s%s', $this->Get('idPrefix'), FormKeys::ATTRIBUTE_PREFIX, $attribute->Id()));
+        $this->Display('Controls/Attributes/' . self::TEMPLATES[$attribute->Type()]);
     }
 }

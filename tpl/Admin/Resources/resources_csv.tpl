@@ -83,7 +83,7 @@
     "{$resource->GetPeakCreditsPerSlot()}",
     "{$resource->GetMaxConcurrentReservations()}"
     {foreach from=$AttributeList item=attribute name=attributeLoop}
-        ,"{$resource->GetAttributeValue($attribute->Id())|escape_csv}"
+        ,"{$AttributesByResource[$resource->GetResourceId()][$attribute->Id()].value|escape_csv}"
     {/foreach}
     {linebreak}
 {/foreach}

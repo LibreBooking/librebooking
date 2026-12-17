@@ -89,10 +89,9 @@ class AttributeRepositoryDatabaseTest extends DatabaseTestCase
                 regex: null,
                 required: false,
                 possibleValues: null,
-                sortOrder: 1,
-                entityIds: [2, 3],
-                adminOnly: false
+                sortOrder: 1
             );
+            $attribute->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [2, 3])]));
             $this->repository->Update(attribute: $attribute);
         }
 

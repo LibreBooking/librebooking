@@ -8,7 +8,7 @@ class FakeAttributeList implements IEntityAttributeList
     private $_entityAttributes = [];
 
     /**
-     * @param array|Attribute[] $attributes
+     * @param list<array{definition: CustomAttribute, value: ?string}> $attributes
      */
     public function __construct($attributes = [])
     {
@@ -34,7 +34,7 @@ class FakeAttributeList implements IEntityAttributeList
 
     /**
      * @param $entityId int|null
-     * @return array|LBAttribute[]
+     * @return list<array{definition: CustomAttribute, value: ?string}>
      */
     public function GetAttributes($entityId, \LibreBooking\Domain\Attribute\AccessContext $viewer, ?\LibreBooking\Domain\Attribute\AttributeSubject $subject = null): array
     {

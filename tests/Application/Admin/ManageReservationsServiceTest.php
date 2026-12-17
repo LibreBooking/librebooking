@@ -7,6 +7,7 @@ require_once(ROOT_DIR . 'lib/Application/Admin/namespace.php');
 use LibreBooking\Application\Attribute\ReservationAttributeAccess;
 use LibreBooking\Domain\Attribute\AttributeAccessLevel;
 use LibreBooking\Domain\Attribute\AttributeValues;
+use LibreBooking\Domain\Attribute\AttributeValue;
 
 class ManageReservationsServiceTest extends TestBase
 {

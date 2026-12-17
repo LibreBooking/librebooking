@@ -63,7 +63,7 @@ class UserResponse extends RestResponse
 
         if (!empty($attributeValues)) {
             foreach ($attributeValues as $av) {
-                $this->customAttributes[] = new CustomAttributeResponse($server, $av->Id(), $av->Label(), $av->Value());
+                $this->customAttributes[] = new CustomAttributeResponse(server: $server, id: $av['definition']->Id(), label: $av['definition']->Label(), value: $av['value']);
             }
         }
 

@@ -156,11 +156,9 @@ interface IManageResourcesPage extends IUpdateResourcePage, IActionPage, IPageab
     public function BindAdminGroups($adminGroups);
 
     /**
-     * @param $attributeList CustomAttribute[]
-     */
-    /**
      * @param CustomAttribute[] $attributeList
-     * @param array<int, CustomAttribute[]> $attributesByResource the attributes that apply to each listed resource, by resource id
+     * @param array<int, array<int, array{definition: CustomAttribute, value: ?string}>> $attributesByResource
+     *        the values each listed resource shows the viewer, by resource id, then attribute id
      */
     public function BindAttributeList($attributeList, array $attributesByResource);
 
@@ -199,8 +197,8 @@ interface IManageResourcesPage extends IUpdateResourcePage, IActionPage, IPageab
     public function GetNewStatusReason();
 
     /**
-     * @param LBAttribute[] $attributeFilters
-     * @param LBAttribute[] $bulkEditAttributes the attributes the bulk edit offers
+     * @param list<array{definition: CustomAttribute, value: ?string}> $attributeFilters
+     * @param list<array{definition: CustomAttribute, value: ?string}> $bulkEditAttributes the attributes the bulk edit offers
      */
     public function BindAttributeFilters($attributeFilters, array $bulkEditAttributes);
 
@@ -670,9 +668,6 @@ class ManageResourcesPage extends ActionPage implements IManageResourcesPage
         $this->presenter->ProcessDataRequest($dataRequest);
     }
 
-    /**
-     * @param $attributeList CustomAttribute[]
-     */
     public function BindAttributeList($attributeList, array $attributesByResource)
     {
         $this->Set('AttributeList', $attributeList);

@@ -8,7 +8,6 @@ use CustomAttribute;
 use CustomAttributeCategory;
 use CustomAttributeTypes;
 use DashboardItem;
-use LBAttribute;
 use PHPUnit\Framework\Attributes\DataProvider;
 use SmartyRenderer;
 use TermsOfService;
@@ -171,6 +170,13 @@ class RootPagesGoldenTest extends GoldenTemplateTestCase
                 self::attribute(id: 4, type: CustomAttributeTypes::CHECKBOX),
                 self::attribute(id: 5, type: CustomAttributeTypes::DATETIME),
             ]]],
+            'read-only attributes' => [['Attributes' => [
+                self::attribute(id: 1, type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, readonly: true),
+                self::attribute(id: 2, type: CustomAttributeTypes::MULTI_LINE_TEXTBOX, readonly: true),
+                self::attribute(id: 3, type: CustomAttributeTypes::SELECT_LIST, readonly: true),
+                self::attribute(id: 4, type: CustomAttributeTypes::CHECKBOX, readonly: true),
+                self::attribute(id: 5, type: CustomAttributeTypes::DATETIME, readonly: true),
+            ]]],
         ];
     }
 
@@ -237,9 +243,12 @@ class RootPagesGoldenTest extends GoldenTemplateTestCase
         );
     }
 
-    private static function attribute(int $id, int $type): LBAttribute
+    /**
+     * @return array{definition: CustomAttribute, value: ?string, readonly: bool}
+     */
+    private static function attribute(int $id, int $type, bool $readonly = false): array
     {
-        return new LBAttribute(new CustomAttribute(
+        return ['definition' => new CustomAttribute(
             id: $id,
             label: 'Size &amp; color',
             type: $type,
@@ -248,7 +257,7 @@ class RootPagesGoldenTest extends GoldenTemplateTestCase
             required: true,
             possibleValues: 'small,large',
             sortOrder: $id
-        ));
+        ), 'value' => null, 'readonly' => $readonly];
     }
 
     /**

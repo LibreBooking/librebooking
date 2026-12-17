@@ -214,7 +214,7 @@ class RegisterPresenterTest extends TestBase
         $this->assertEquals($v['emailformat'], new EmailValidator($this->email));
         $this->assertEquals($v['uniqueemail'], new UniqueEmailValidator(new UserRepository(), $this->email));
         $this->assertEquals($v['uniqueusername'], new UniqueUserNameValidator(new UserRepository(), $this->login));
-        $this->assertEquals($v['additionalattributes'], new AttributeValidator($this->attributeService, CustomAttributeCategory::USER, [new AttributeValue(1, '2')]));
+        $this->assertEquals($v['additionalattributes'], new AttributeValidator($this->attributeService, CustomAttributeCategory::USER, [1 => '2']));
         $this->assertEquals($v['requiredEmailDomain'], new RequiredEmailDomainValidator($this->email));
         $this->assertEquals($v['termsOfService'], new TermsOfServiceValidator($this->termsOfServiceRepository, $this->acknowledgedTerms));
     }
@@ -258,7 +258,7 @@ class RegisterPresenterTest extends TestBase
     public function testLoadsCustomAttributes()
     {
         $attributes = [new FakeCustomAttribute(1), new FakeCustomAttribute(2)];
-        $expectedAttributes = [new LBAttribute($attributes[0]), new LBAttribute($attributes[1])];
+        $expectedAttributes = [['definition' => $attributes[0], 'value' => null, 'readonly' => false], ['definition' => $attributes[1], 'value' => null, 'readonly' => false]];
 
         $this->ExpectAttributeServiceCalled($expectedAttributes);
 
@@ -283,7 +283,27 @@ class RegisterPresenterTest extends TestBase
 
         $this->presenter->PageLoad();
 
-        $this->assertSame(['everyone', 'owner'], array_map(callback: static fn (LBAttribute $a): string => $a->Label(), array: $this->page->_Attributes));
+        $this->assertSame(['everyone', 'owner'], array_map(callback: static fn (array $a): string => $a['definition']->Label(), array: $this->page->_Attributes));
+    }
+
+    public function testAValueTheRegistrantMayNotChangeIsShownReadOnly(): void
+    {
+        $list = new AttributeList();
+        foreach ([AttributeAccessLevel::Owner, AttributeAccessLevel::Admin] as $i => $editLevel) {
+            $list->addDefinition(CustomAttribute::FromDefinition(definition: new AttributeDefinition(
+                id: $i + 1,
+                label: $editLevel->value,
+                type: AttributeType::SingleLineText,
+                category: AttributeCategory::User,
+                required: true,
+                access: new AttributeAccess(viewLevel: AttributeAccessLevel::Everyone, editLevel: $editLevel),
+            )));
+        }
+        $this->attributeService->method('GetAttributes')->willReturn($list);
+
+        $this->presenter->PageLoad();
+
+        $this->assertSame([false, true], array_column(array: $this->page->_Attributes, column_key: 'readonly'));
     }
 
     public function testRegistersAttributeValuesAsTheOwner(): void
@@ -315,7 +335,7 @@ class RegisterPresenterTest extends TestBase
         $presenter = new RegistrationPresenter($this->page, $this->fakeReg, $this->captcha, $attributeService, $this->termsOfServiceRepository);
 
         $presenter->PageLoad();
-        $this->assertEquals([new LBAttribute($forDefaultGroup)], $this->page->_Attributes);
+        $this->assertEquals([['definition' => $forDefaultGroup, 'value' => null, 'readonly' => false]], $this->page->_Attributes);
 
         $this->page->_AttributeValues = [3 => ''];
         $this->page->_Action = RegisterActions::Register;

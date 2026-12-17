@@ -77,12 +77,12 @@ interface ISearchAvailabilityPage extends IActionPage, IRepeatOptionsComposite
     public function GetResourceTypeAttributeValues();
 
     /**
-     * @param LBAttribute[] $attributes
+     * @param CustomAttribute[] $attributes
      */
     public function SetResourceAttributes($attributes);
 
     /**
-     * @param LBAttribute[] $attributes
+     * @param CustomAttribute[] $attributes
      */
     public function SetResourceTypeAttributes($attributes);
 

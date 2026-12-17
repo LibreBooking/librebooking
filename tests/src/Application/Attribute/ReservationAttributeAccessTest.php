@@ -14,7 +14,6 @@ use FakeUser;
 use FakeUserRepository;
 use FakeUserSession;
 use IResourceRepository;
-use LBAttribute;
 use LibreBooking\Application\Attribute\ReservationAttributeAccess;
 use LibreBooking\Domain\Attribute\AccessContext;
 use LibreBooking\Domain\Attribute\AttributeScope;
@@ -189,7 +188,7 @@ class ReservationAttributeAccessTest extends TestBase
         $subject = $this->Access()->subject(series: $this->series);
         $this->assertTrue($forOwnersGroup->Definition()->scope->appliesTo(subject: $subject), 'the save applies the group attribute');
         $this->assertTrue($forResource11->Definition()->scope->appliesTo(subject: $subject), 'the save applies the resource attribute');
-        $this->assertSame([1, 2], array_map(callback: static fn (LBAttribute $attribute): int => $attribute->Id(), array: $shown));
+        $this->assertSame([1, 2], array_map(callback: static fn (array $attribute): int => $attribute['definition']->Id(), array: $shown));
     }
 
     private function Access(): ReservationAttributeAccess

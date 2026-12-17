@@ -7,6 +7,7 @@ use LibreBooking\Domain\Attribute\AttributeAccessLevel;
 use LibreBooking\Domain\Attribute\AttributeCategory;
 use LibreBooking\Domain\Attribute\AttributeDefinition;
 use LibreBooking\Domain\Attribute\AttributeType;
+use LibreBooking\Domain\Attribute\AttributeValues;
 
 require_once(ROOT_DIR . 'lib/Application/Schedule/namespace.php');
 
@@ -178,12 +179,7 @@ class ScheduleResourceFilterTest extends TestBase
     {
         $checkbox = self::Attribute(id: 1, type: AttributeType::Checkbox, category: AttributeCategory::Resource);
         $text = self::Attribute(id: 2, type: AttributeType::MultiLineText, category: AttributeCategory::Resource);
-        $this->GivenAttributes(category: CustomAttributeCategory::RESOURCE, attributes: [$checkbox, $text], values: [
-            new AttributeEntityValue(attributeId: 1, entityId: 4, value: '1'),
-            new AttributeEntityValue(attributeId: 2, entityId: 4, value: 'Something else'),
-            new AttributeEntityValue(attributeId: 2, entityId: 1, value: 'something'),
-            new AttributeEntityValue(attributeId: 2, entityId: 3, value: 'something'),
-        ]);
+        $this->GivenAttributes(category: CustomAttributeCategory::RESOURCE, attributes: [$checkbox, $text], values: [4 => [1 => '1', 2 => 'Something else'], 1 => [2 => 'something'], 3 => [2 => 'something']]);
 
         $filter = new ScheduleResourceFilter(resourceAttributes: [1 => '1', 2 => 'SOMETHING']);
 
@@ -196,11 +192,7 @@ class ScheduleResourceFilterTest extends TestBase
     {
         $checkbox = self::Attribute(id: 1, type: AttributeType::Checkbox, category: AttributeCategory::ResourceType);
         $text = self::Attribute(id: 2, type: AttributeType::MultiLineText, category: AttributeCategory::ResourceType);
-        $this->GivenAttributes(category: CustomAttributeCategory::RESOURCE_TYPE, attributes: [$checkbox, $text], values: [
-            new AttributeEntityValue(attributeId: 1, entityId: 4, value: '1'),
-            new AttributeEntityValue(attributeId: 2, entityId: 4, value: 'something'),
-            new AttributeEntityValue(attributeId: 2, entityId: 100, value: 'something'),
-        ]);
+        $this->GivenAttributes(category: CustomAttributeCategory::RESOURCE_TYPE, attributes: [$checkbox, $text], values: [4 => [1 => '1', 2 => 'something'], 100 => [2 => 'something']]);
 
         $filter = new ScheduleResourceFilter(resourceTypeAttributes: [1 => '1', 2 => 'something']);
 
@@ -217,10 +209,7 @@ class ScheduleResourceFilterTest extends TestBase
     public function testAMissingValueCountsAsNoForACheckbox()
     {
         $checkbox = self::Attribute(id: 1, type: AttributeType::Checkbox, category: AttributeCategory::Resource);
-        $this->GivenAttributes(category: CustomAttributeCategory::RESOURCE, attributes: [$checkbox], values: [
-            new AttributeEntityValue(attributeId: 1, entityId: 1, value: '1'),
-            new AttributeEntityValue(attributeId: 1, entityId: 2, value: '0'),
-        ]);
+        $this->GivenAttributes(category: CustomAttributeCategory::RESOURCE, attributes: [$checkbox], values: [1 => [1 => '1'], 2 => [1 => '0']]);
 
         $filter = new ScheduleResourceFilter(resourceAttributes: [1 => '0']);
 
@@ -258,10 +247,7 @@ class ScheduleResourceFilterTest extends TestBase
     public function testAnAdminLevelValueFiltersOnlyWhereTheViewerMaySeeIt(Closure $viewer, array $adminOf, array $withValue, array $expected): void
     {
         $adminOnly = self::Attribute(id: 1, type: AttributeType::SingleLineText, category: AttributeCategory::Resource, viewLevel: AttributeAccessLevel::Admin);
-        $this->GivenAttributes(category: CustomAttributeCategory::RESOURCE, attributes: [$adminOnly], values: array_map(
-            callback: static fn (int $resourceId): AttributeEntityValue => new AttributeEntityValue(attributeId: 1, entityId: $resourceId, value: 'secret'),
-            array: $withValue,
-        ));
+        $this->GivenAttributes(category: CustomAttributeCategory::RESOURCE, attributes: [$adminOnly], values: array_fill_keys(keys: $withValue, value: [1 => 'secret']));
         $this->fakePluginManager->authorizationPlugin = new class ($adminOf) extends FakeAuthorizationService {
             /**
              * @param list<int> $adminOf
@@ -315,7 +301,7 @@ class ScheduleResourceFilterTest extends TestBase
 
     /**
      * @param CustomAttribute[] $attributes
-     * @param AttributeEntityValue[] $values
+     * @param array<int, array<int, string>> $values by entity id, then attribute id
      */
     private function GivenAttributes(int $category, array $attributes, array $values): void
     {
@@ -323,8 +309,8 @@ class ScheduleResourceFilterTest extends TestBase
         foreach ($attributes as $attribute) {
             $list->AddDefinition($attribute);
         }
-        foreach ($values as $value) {
-            $list->AddValue($value);
+        foreach ($values as $entityId => $entityValues) {
+            $list->AddValues(entityId: $entityId, values: AttributeValues::fromArray(values: $entityValues));
         }
         $this->attributeService->method('GetAttributes')->with($this->equalTo($category), $this->isNull())->willReturn($list);
         $this->attributeService->method('GetByCategory')->with($this->equalTo($category))->willReturn($attributes);

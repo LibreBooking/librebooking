@@ -29,7 +29,7 @@ interface IAttributeService
      * is not type-checked.
      *
      * @param $category int|CustomAttributeCategory
-     * @param $attributeValues AttributeValue[]|array
+     * @param array<int, string|null> $attributeValues submitted values by attribute id
      * @param $entityIds int[]
      * @param bool $isAdmin
      * @param AttributeSubject|null $subject checks against this subject
@@ -77,7 +77,8 @@ interface IAttributeService
      * @param ReservationView $reservationView
      * @param int $requestedUserId
      * @param int[] $requestedResourceIds
-     * @return LBAttribute[]
+     * @return list<array{definition: CustomAttribute, value: ?string, readonly: bool}> the attributes the form shows, with the values it may fill in;
+     *                                                                        readonly when the user may see but not change it
      */
     public function GetReservationAttributes(UserSession $userSession, ReservationView $reservationView, $requestedUserId = 0, $requestedResourceIds = []): array;
 
@@ -199,8 +200,8 @@ class AttributeService implements IAttributeService
             $attributeList->AddDefinition($attribute);
         }
 
-        foreach ($values as $value) {
-            $attributeList->AddValue($value);
+        foreach ($values as $entityId => $entityValues) {
+            $attributeList->AddValues(entityId: $entityId, values: $entityValues);
         }
         $stopwatch->Stop();
 
@@ -220,8 +221,8 @@ class AttributeService implements IAttributeService
         $entityId = empty(reset($entityIds)) ? null : (int) reset($entityIds);
 
         $submitted = [];
-        foreach ($attributeValues as $value) {
-            $submitted[(int) $value->AttributeId] = $value->Value;
+        foreach ($attributeValues as $id => $value) {
+            $submitted[(int) $id] = $value === null ? null : trim((string) $value);
         }
 
         $subject ??= match ((int) $category) {
@@ -251,14 +252,7 @@ class AttributeService implements IAttributeService
             return null;
         }
 
-        $values = [];
-        foreach ($this->attributeRepository->GetEntityValues($category, [$entityId]) as $value) {
-            if ((int) $value->EntityId === $entityId) {
-                $values[(int) $value->AttributeId] = (string) $value->Value;
-            }
-        }
-
-        return AttributeValues::fromArray(values: $values);
+        return $this->attributeRepository->GetEntityValues($category, [$entityId])[$entityId] ?? null;
     }
 
     public function Check(int $category, AttributeSubject $subject, AccessContext $access, SubmittedAttributeValues $submitted, ?AttributeValues $stored = null): AttributeServiceValidationResult
@@ -343,15 +337,17 @@ class AttributeService implements IAttributeService
                 }
             }
 
-            if (!$definition->access->canView(context: $accessFor((int)$requestedUserId))) {
+            $viewer = $accessFor((int)$requestedUserId);
+            if (!$definition->access->canView(context: $viewer)) {
                 continue;
             }
 
             $showStoredValue = !$checkStoredOwner || $definition->access->canView(context: $accessFor((int)$ownerId));
-            $attributes[] = new LBAttribute(
-                attributeDefinition: $attribute,
-                value: $showStoredValue ? $reservationView->GetAttributeValue(attributeId: $attribute->Id()) : null
-            );
+            $attributes[] = [
+                'definition' => $attribute,
+                'value' => $showStoredValue ? $reservationView->GetAttributeValue(attributeId: $attribute->Id()) : null,
+                'readonly' => !$definition->access->canEdit(context: $viewer),
+            ];
         }
 
         return $attributes;

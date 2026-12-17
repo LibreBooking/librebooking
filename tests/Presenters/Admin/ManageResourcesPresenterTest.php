@@ -27,6 +27,8 @@ class ManageResourcesPresenterTest extends TestBase
 
     private FakeAttributeService $attributeService;
 
+    private ResourceFilterValues $filterValues;
+
     public function setUp(): void
     {
         parent::setup();
@@ -42,7 +44,8 @@ class ManageResourcesPresenterTest extends TestBase
 
         $this->page->method('GetPageNumber')->willReturn(3);
         $this->page->method('GetPageSize')->willReturn(20);
-        $this->page->method('GetFilterValues')->willReturn(new ResourceFilterValues());
+        $this->filterValues = new ResourceFilterValues();
+        $this->page->method('GetFilterValues')->willReturn($this->filterValues);
         $this->resourceRepository->method('GetResourceTypes')->willReturn([]);
         $this->resourceRepository->method('GetStatusReasons')->willReturn([]);
         $this->resourceRepository->method('GetResourceGroups')->willReturn(new ResourceGroupTree());
@@ -137,14 +140,64 @@ class ManageResourcesPresenterTest extends TestBase
 
         $this->page->expects($this->once())->method('BindAttributeList')->with(
             [$everywhere, $forResource1, $twoCases],
-            [1 => [$everywhere, $forResource1, $twoCases], 2 => [0 => $everywhere, 2 => $twoCases], 3 => [$everywhere]]
+            [
+                1 => [1 => ['definition' => $everywhere, 'value' => null], 2 => ['definition' => $forResource1, 'value' => null], 3 => ['definition' => $twoCases, 'value' => null]],
+                2 => [1 => ['definition' => $everywhere, 'value' => null], 3 => ['definition' => $twoCases, 'value' => null]],
+                3 => [1 => ['definition' => $everywhere, 'value' => null]],
+            ]
         );
         $this->page->expects($this->once())->method('BindAttributeFilters')->with(
-            [new LBAttribute($everywhere), new LBAttribute($forResource1), new LBAttribute($twoCases)],
-            [new LBAttribute($everywhere), new LBAttribute($twoCases)]
+            [['definition' => $everywhere, 'value' => null], ['definition' => $forResource1, 'value' => null], ['definition' => $twoCases, 'value' => null]],
+            [['definition' => $everywhere, 'value' => null], ['definition' => $twoCases, 'value' => null]]
         );
 
         $this->presenter->PageLoad();
+    }
+
+    public function testTheBulkEditorDoesNotTakeTheFilterValues(): void
+    {
+        $building = FakeAttributeService::ResourceAttribute(id: 1);
+        $this->attributeService->_ByCategory[AttributeCategory::Resource->value] = [$building];
+        $this->resourceRepository->method('GetList')->willReturn(new PageableData([]));
+        $this->filterValues->SetAttributes(values: [1 => 'North']);
+
+        $this->page->expects($this->once())->method('BindAttributeFilters')->with(
+            [['definition' => $building, 'value' => 'North']],
+            [['definition' => $building, 'value' => null]]
+        );
+
+        $this->presenter->PageLoad();
+    }
+
+    public function testTheListShowsOnlyTheValuesTheViewerMaySee(): void
+    {
+        $everyone = FakeAttributeService::ResourceAttribute(id: 1);
+        $adminOnly = CustomAttribute::FromDefinition(definition: new AttributeDefinition(
+            id: 2,
+            label: 'admin only',
+            type: AttributeType::SingleLineText,
+            category: AttributeCategory::Resource,
+            access: new AttributeAccess(viewLevel: AttributeAccessLevel::Admin, editLevel: AttributeAccessLevel::Admin),
+        ));
+        $this->attributeService->_ByCategory[CustomAttributeCategory::RESOURCE] = [$everyone, $adminOnly];
+        $resource = new FakeBookableResource(5);
+        $resource->ChangeAttributeValues(values: AttributeValues::fromArray(values: [1 => 'open', 2 => 'secret']));
+        $this->resourceRepository->method('GetList')->willReturn(new PageableData([$resource]));
+        $authorization = new FakeAuthorizationService();
+        $this->fakePluginManager->authorizationPlugin = $authorization;
+        $bound = new stdClass();
+        $this->page->method('BindAttributeList')->willReturnCallback(
+            static function (array $attributeList, array $attributesByResource) use ($bound): void {
+                $bound->values = array_column(array: $attributesByResource[5], column_key: 'value');
+            }
+        );
+
+        $this->presenter->PageLoad();
+        $this->assertSame(['open'], $bound->values, 'may not edit the resource');
+
+        $authorization->_CanEditForResource = true;
+        $this->presenter->PageLoad();
+        $this->assertSame(['open', 'secret'], $bound->values, 'may edit the resource');
     }
 
     public function testAdminLevelFiltersAreOfferedOnlyToWhoMayEditResources(): void
@@ -162,7 +215,7 @@ class ManageResourcesPresenterTest extends TestBase
         $offered = new stdClass();
         $this->page->method('BindAttributeFilters')->willReturnCallback(
             static function (array $attributeFilters) use ($offered): void {
-                $offered->ids = array_map(callback: static fn (LBAttribute $filter): int => $filter->Id(), array: $attributeFilters);
+                $offered->ids = array_map(callback: static fn (array $filter): int => $filter['definition']->Id(), array: $attributeFilters);
             }
         );
         $viewer = new FakeUserSession();
@@ -284,6 +337,9 @@ class ManageResourcesPresenterTest extends TestBase
 
     public function testChangesAttribute(): void
     {
+        $authorization = new FakeAuthorizationService();
+        $authorization->_CanEditForResource = true;
+        $this->fakePluginManager->authorizationPlugin = $authorization;
         $resourceId = 7;
         $this->attributeService->_ByCategory[CustomAttributeCategory::RESOURCE] = [
             FakeAttributeService::ResourceAttribute(id: 5),
@@ -308,6 +364,22 @@ class ManageResourcesPresenterTest extends TestBase
 
         $this->assertSame('value', $resource->GetAttributeValue(5));
         $this->assertSame('other', $resource->GetAttributeValue(6));
+    }
+
+    public function testTheInlineEditorChangesNothingForWhoMayNotEditTheResource(): void
+    {
+        $this->fakePluginManager->authorizationPlugin = new FakeAuthorizationService();
+        $this->attributeService->_ByCategory[AttributeCategory::Resource->value] = [FakeAttributeService::ResourceAttribute(id: 5)];
+        $resource = new FakeBookableResource(7);
+        $resource->WithAttributeValues(values: AttributeValues::fromArray(values: [5 => 'old']));
+        $this->page->method('GetResourceId')->willReturn(7);
+        $this->page->method('GetName')->willReturn(FormKeys::ATTRIBUTE_PREFIX . '5');
+        $this->page->method('GetValue')->willReturn('value');
+        $this->resourceRepository->method('LoadById')->willReturn($resource);
+
+        $this->presenter->ChangeAttribute();
+
+        $this->assertSame('old', $resource->GetAttributeValue(5));
     }
 
     public function testBulkUpdateSkipsAResourceOutsideTheScope(): void

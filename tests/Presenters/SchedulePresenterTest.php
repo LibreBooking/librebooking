@@ -216,7 +216,7 @@ class SchedulePresenterTest extends TestBase
         $offered = FakeAttributeService::ResourceAttribute(id: 1);
         $filter = new ScheduleResourceFilter(scheduleId: 3, resourceAttributes: [1 => 'a', 2 => 'hidden'], resourceTypeAttributes: [5 => 'b']);
 
-        (new SchedulePageBuilder())->BindResourceFilter(page: new FakeSchedulePage(), filter: $filter, resourceCustomAttributes: [new LBAttribute(attributeDefinition: $offered, value: null)], resourceTypeCustomAttributes: []);
+        (new SchedulePageBuilder())->BindResourceFilter(page: new FakeSchedulePage(), filter: $filter, resourceCustomAttributes: [$offered], resourceTypeCustomAttributes: []);
 
         $this->assertSame([1 => 'a'], $filter->ResourceAttributes);
         $this->assertSame([], $filter->ResourceTypeAttributes);
@@ -1154,14 +1154,14 @@ class FakeSchedulePage implements ISchedulePage
     }
 
     /**
-     * @param LBAttribute[] $attributes
+     * @param list<array{definition: CustomAttribute, value: ?string}> $attributes
      */
     public function SetResourceCustomAttributes($attributes)
     {
     }
 
     /**
-     * @param LBAttribute[] $attributes
+     * @param list<array{definition: CustomAttribute, value: ?string}> $attributes
      */
     public function SetResourceTypeCustomAttributes($attributes)
     {

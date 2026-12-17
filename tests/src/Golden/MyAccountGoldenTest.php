@@ -9,7 +9,6 @@ use CustomAttributeCategory;
 use CustomAttributeTypes;
 use Date;
 use FakeValidator;
-use LBAttribute;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ReservationItemView;
 use SmartyRenderer;
@@ -83,17 +82,39 @@ class MyAccountGoldenTest extends GoldenTemplateTestCase
                 'RequireOrganization' => true,
                 'RequirePosition' => true,
             ]],
-            'attribute' => [['Attributes' => [new LBAttribute(new CustomAttribute(
-                id: 1,
-                label: 'Size &amp; color',
-                type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
-                category: CustomAttributeCategory::USER,
-                regex: '',
-                required: true,
-                possibleValues: '',
-                sortOrder: 1
-            ))]]],
+            'attribute' => [['Attributes' => [self::attribute(readonly: false)]]],
+            'read-only attribute' => [['Attributes' => [self::attribute(readonly: true)]]],
         ];
+    }
+
+    public function testAReadOnlyAttributeIsShownWithoutAField(): void
+    {
+        $output = $this->twigRenderer()->render(
+            templateName: 'MyAccount/profile.twig',
+            vars: ['Attributes' => [self::attribute(readonly: true)]] + self::profileVariables()
+        );
+
+        $this->assertStringContainsString('blue &amp; green', $output);
+        $this->assertStringNotContainsString('psiattribute[1]', $output);
+    }
+
+    /**
+     * A required attribute with a value.
+     *
+     * @return array{definition: CustomAttribute, value: ?string, readonly: bool}
+     */
+    private static function attribute(bool $readonly): array
+    {
+        return ['definition' => new CustomAttribute(
+            id: 1,
+            label: 'Size &amp; color',
+            type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
+            category: CustomAttributeCategory::USER,
+            regex: '',
+            required: true,
+            possibleValues: '',
+            sortOrder: 1
+        ), 'value' => 'blue & green', 'readonly' => $readonly];
     }
 
     public function testFormShowsTheProfile(): void

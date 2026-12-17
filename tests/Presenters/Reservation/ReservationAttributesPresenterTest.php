@@ -2,6 +2,13 @@
 
 declare(strict_types=1);
 
+use LibreBooking\Domain\Attribute\AttributeScope;
+use LibreBooking\Domain\Attribute\ScopeCondition;
+use LibreBooking\Domain\Attribute\ScopeDimension;
+use LibreBooking\Domain\Attribute\AttributeAccess;
+use LibreBooking\Domain\Attribute\AttributeAccessLevel;
+use LibreBooking\Domain\Attribute\AttributeValue;
+
 require_once(ROOT_DIR . 'Presenters/Reservation/ReservationAttributesPresenter.php');
 
 class ReservationAttributesPresenterTest extends TestBase
@@ -138,10 +145,10 @@ class ReservationAttributesPresenterTest extends TestBase
 
         $attributeWithoutSecondaryEntity = new FakeCustomAttribute(1);
         $attributeWithSecondaryEntityOfRequestedUser = new FakeCustomAttribute(2);
-        $attributeWithSecondaryEntityOfRequestedUser->WithSecondaryEntities(CustomAttributeCategory::USER, [$requestedUserId]);
+        $attributeWithSecondaryEntityOfRequestedUser->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [$requestedUserId])]));
 
         $attributeWithSecondaryEntityOfAnotherUser = new FakeCustomAttribute(3);
-        $attributeWithSecondaryEntityOfAnotherUser->WithSecondaryEntities(CustomAttributeCategory::USER, [1212]);
+        $attributeWithSecondaryEntityOfAnotherUser->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [1212])]));
 
         $attributes = [
             $attributeWithoutSecondaryEntity,
@@ -161,8 +168,8 @@ class ReservationAttributesPresenterTest extends TestBase
         $this->presenter->PageLoad($this->fakeUser);
 
         $this->assertCount(2, $this->page->_Attributes);
-        $this->assertEquals($attributeWithoutSecondaryEntity->Id(), $this->page->_Attributes[0]->Id());
-        $this->assertEquals($attributeWithSecondaryEntityOfRequestedUser->Id(), $this->page->_Attributes[1]->Id());
+        $this->assertEquals($attributeWithoutSecondaryEntity->Id(), $this->page->_Attributes[0]['definition']->Id());
+        $this->assertEquals($attributeWithSecondaryEntityOfRequestedUser->Id(), $this->page->_Attributes[1]['definition']->Id());
     }
 
     public function testForSecondaryUserAttributes_DoNotShowIfTheCurrentUserCanBookForRequestedUser()
@@ -171,7 +178,7 @@ class ReservationAttributesPresenterTest extends TestBase
 
         $attributeWithoutSecondaryEntity = new FakeCustomAttribute(1);
         $attributeWithSecondaryEntityOfRequestedUser = new FakeCustomAttribute(2);
-        $attributeWithSecondaryEntityOfRequestedUser->WithSecondaryEntities(CustomAttributeCategory::USER, [$requestedUserId]);
+        $attributeWithSecondaryEntityOfRequestedUser->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [$requestedUserId])]));
 
         $attributes = [
             $attributeWithoutSecondaryEntity,
@@ -190,7 +197,7 @@ class ReservationAttributesPresenterTest extends TestBase
         $this->presenter->PageLoad($this->fakeUser);
 
         $this->assertCount(1, $this->page->_Attributes);
-        $this->assertEquals($attributeWithoutSecondaryEntity->Id(), $this->page->_Attributes[0]->Id());
+        $this->assertEquals($attributeWithoutSecondaryEntity->Id(), $this->page->_Attributes[0]['definition']->Id());
     }
 
     public function testWhenExistingReservationIsRequested_ThenLoadValuesForAttributes()
@@ -215,11 +222,11 @@ class ReservationAttributesPresenterTest extends TestBase
         $this->presenter->PageLoad($this->fakeUser);
 
         $this->assertCount(2, $this->page->_Attributes);
-        $this->assertEquals(1, $this->page->_Attributes[0]->Id());
-        $this->assertEquals(2, $this->page->_Attributes[1]->Id());
+        $this->assertEquals(1, $this->page->_Attributes[0]['definition']->Id());
+        $this->assertEquals(2, $this->page->_Attributes[1]['definition']->Id());
 
-        $this->assertEquals('value1', $this->page->_Attributes[0]->Value());
-        $this->assertEquals('value2', $this->page->_Attributes[1]->Value());
+        $this->assertEquals('value1', $this->page->_Attributes[0]['value']);
+        $this->assertEquals('value2', $this->page->_Attributes[1]['value']);
     }
 
     public function testIfCannotViewDetails_ThenDoNotAddAnyAttributes()
@@ -257,7 +264,7 @@ class ReservationAttributesPresenterTest extends TestBase
         $this->authorizationService->_CanReserveFor = false;
 
         $privateAttribute = new FakeCustomAttribute(id: self::PRIVATE_ATTRIBUTE_ID);
-        $privateAttribute->WithIsPrivate(isPrivate: true);
+        $privateAttribute->ChangeAccess(access: new AttributeAccess(viewLevel: AttributeAccessLevel::Owner, editLevel: AttributeAccessLevel::Owner));
         $this->attributeRepository->method('GetByCategory')
             ->willReturn([$privateAttribute, new FakeCustomAttribute(id: self::PUBLIC_ATTRIBUTE_ID)]);
 
@@ -265,7 +272,7 @@ class ReservationAttributesPresenterTest extends TestBase
 
         $this->assertSame(self::STORED_OWNER_ID, $this->privacyFilter->_LastViewDetailsOwnerId);
         $this->assertCount(1, $this->page->_Attributes);
-        $this->assertSame(self::PUBLIC_ATTRIBUTE_ID, $this->page->_Attributes[0]->Id());
+        $this->assertSame(self::PUBLIC_ATTRIBUTE_ID, $this->page->_Attributes[0]['definition']->Id());
     }
 
     public function testSomeoneWhoCanBookForTheOwnerMayAskForAnotherUsersAttributes(): void
@@ -278,10 +285,7 @@ class ReservationAttributesPresenterTest extends TestBase
         $this->reservationAuthorization->method('CanEdit')->willReturn(true);
 
         $attributeOfRequestedUser = new FakeCustomAttribute(id: self::PRIVATE_ATTRIBUTE_ID);
-        $attributeOfRequestedUser->WithSecondaryEntities(
-            category: CustomAttributeCategory::USER,
-            entityIds: [self::REQUESTED_USER_ID]
-        );
+        $attributeOfRequestedUser->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [self::REQUESTED_USER_ID])]));
         $this->attributeRepository->method('GetByCategory')->willReturn([$attributeOfRequestedUser]);
 
         $this->presenter->PageLoad(userSession: $this->fakeUser);
@@ -307,7 +311,7 @@ class ReservationAttributesPresenterTest extends TestBase
         $this->page->_RequestedReferenceNumber = 'something';
 
         $privateAttribute = new FakeCustomAttribute(1);
-        $privateAttribute->WithIsPrivate(true);
+        $privateAttribute->ChangeAccess(access: new AttributeAccess(viewLevel: AttributeAccessLevel::Owner, editLevel: AttributeAccessLevel::Owner));
 
         $attributes = [
             $privateAttribute,
@@ -332,7 +336,7 @@ class ReservationAttributesPresenterTest extends TestBase
         $this->authorizationService->_CanReserveFor = true;
 
         $privateAttribute = new FakeCustomAttribute(1);
-        $privateAttribute->WithIsPrivate(true);
+        $privateAttribute->ChangeAccess(access: new AttributeAccess(viewLevel: AttributeAccessLevel::Owner, editLevel: AttributeAccessLevel::Owner));
 
         $attributes = [
             $privateAttribute,
@@ -353,7 +357,7 @@ class ReservationAttributesPresenterTest extends TestBase
 class FakeReservationAttributesPage implements IReservationAttributesPage
 {
     /**
-     * @var LBAttribute[]
+     * @var list<array{definition: CustomAttribute, value: ?string}>
      */
     public $_Attributes;
 
@@ -376,7 +380,7 @@ class FakeReservationAttributesPage implements IReservationAttributesPage
     }
 
     /**
-     * @param LBAttribute[] $attributes
+     * @param list<array{definition: CustomAttribute, value: ?string}> $attributes
      */
     public function SetAttributes($attributes)
     {

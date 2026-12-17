@@ -9,6 +9,8 @@ use LibreBooking\Domain\Attribute\AttributeType;
 use LibreBooking\Domain\Attribute\ScopeCase;
 use LibreBooking\Domain\Attribute\ScopeCondition;
 use LibreBooking\Domain\Attribute\ScopeDimension;
+use LibreBooking\Domain\Attribute\AttributeAccess;
+use LibreBooking\Domain\Attribute\AttributeAccessLevel;
 
 class SlotLabelFactoryTest extends TestBase
 {
@@ -147,7 +149,7 @@ class SlotLabelFactoryTest extends TestBase
         string $expectedList
     ): void {
         $private = new FakeCustomAttribute(id: self::PRIVATE_ATTRIBUTE_ID);
-        $private->WithIsPrivate(isPrivate: true);
+        $private->ChangeAccess(access: new AttributeAccess(viewLevel: AttributeAccessLevel::Owner, editLevel: AttributeAccessLevel::Owner));
         $adminOnly = new FakeCustomAttribute(id: self::ADMIN_ONLY_ATTRIBUTE_ID, adminOnly: true);
         $public = new FakeCustomAttribute(id: self::PUBLIC_ATTRIBUTE_ID);
         $attributeRepository = new FakeAttributeRepository();
@@ -198,7 +200,7 @@ class SlotLabelFactoryTest extends TestBase
     public function testAPrivateValueIsShownToWhoMayBookForTheOwner(): void
     {
         $private = new FakeCustomAttribute(id: self::PRIVATE_ATTRIBUTE_ID);
-        $private->WithIsPrivate(isPrivate: true);
+        $private->ChangeAccess(access: new AttributeAccess(viewLevel: AttributeAccessLevel::Owner, editLevel: AttributeAccessLevel::Owner));
         $authService = new FakeAuthorizationService();
         $authService->_CanReserveFor = true;
 
@@ -238,7 +240,7 @@ class SlotLabelFactoryTest extends TestBase
         // by the built-in rules an application admin sees a private value;
         // the plugin denies it
         $private = new FakeCustomAttribute(id: self::PRIVATE_ATTRIBUTE_ID);
-        $private->WithIsPrivate(isPrivate: true);
+        $private->ChangeAccess(access: new AttributeAccess(viewLevel: AttributeAccessLevel::Owner, editLevel: AttributeAccessLevel::Owner));
         $attributeRepository = new FakeAttributeRepository();
         $attributeRepository->_CustomAttributes = [$private];
 
@@ -288,7 +290,7 @@ class SlotLabelFactoryTest extends TestBase
     public function testAnAttributeLimitedToUsersFollowsTheOwnerNotTheViewer(): void
     {
         $limited = new FakeCustomAttribute(id: 1);
-        $limited->WithSecondaryEntities(category: CustomAttributeCategory::USER, entityIds: [self::OWNER_ID]);
+        $limited->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [self::OWNER_ID])]));
 
         $this->assertSame('fakeCustomAttribute1: v', $this->AttributesLabel(attribute: $limited));
 
@@ -311,7 +313,7 @@ class SlotLabelFactoryTest extends TestBase
     public function testAnAttributeLimitedToResourcesFollowsTheBookedResource(string $format, string $shown): void
     {
         $limited = new FakeCustomAttribute(id: 1);
-        $limited->WithSecondaryEntities(category: CustomAttributeCategory::RESOURCE, entityIds: [5]);
+        $limited->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Resource, ids: [5])]));
         $this->reservation->ResourceId = 5;
 
         $this->assertSame($shown, $this->AttributesLabel(attribute: $limited, format: $format));

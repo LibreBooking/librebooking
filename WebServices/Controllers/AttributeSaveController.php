@@ -1,6 +1,7 @@
 <?php
 
 require_once(ROOT_DIR . 'Presenters/Admin/ManageAttributesPresenter.php');
+require_once(ROOT_DIR . 'WebServices/Responses/CustomAttributes/LegacyAttributeFields.php');
 
 use LibreBooking\Domain\Attribute\AttributeAccess;
 use LibreBooking\Domain\Attribute\AttributeCategory;
@@ -207,7 +208,7 @@ class AttributeSaveController implements IAttributeSaveController
                 $attribute->SetAdminOnly(adminOnly: $request->adminOnly);
             }
             if ($request->isPrivate !== null) {
-                $attribute->WithIsPrivate($request->isPrivate);
+                LegacyAttributeFields::SetPrivate(attribute: $attribute, isPrivate: $request->isPrivate);
             }
         }
     }
@@ -221,9 +222,10 @@ class AttributeSaveController implements IAttributeSaveController
     {
         $dimension = $attribute->Definition()->category->ownDimension();
         if ($dimension === null) {
-            $attribute->WithSecondaryEntities(
-                category: $request->secondaryCategoryId ?? $attribute->SecondaryCategory(),
-                entityIds: $request->secondaryEntityIds ?? $attribute->SecondaryEntityIds()
+            LegacyAttributeFields::SetSecondaryEntities(
+                attribute: $attribute,
+                category: $request->secondaryCategoryId ?? LegacyAttributeFields::SecondaryCategory(attribute: $attribute),
+                entityIds: $request->secondaryEntityIds ?? LegacyAttributeFields::SecondaryEntityIds(attribute: $attribute)
             );
 
             return;
@@ -245,11 +247,11 @@ class AttributeSaveController implements IAttributeSaveController
             return array_values(array_filter(array: $list, callback: static fn (int $id): bool => $id > 0));
         };
         $unchanged = [
-            'appliesToIds' => static fn (): bool => $ids($request->appliesToIds) === $ids($stored->EntityIds()),
-            'secondaryCategoryId' => static fn (): bool => (int)$request->secondaryCategoryId === (int)$stored->SecondaryCategory(),
-            'secondaryEntityIds' => static fn (): bool => $ids($request->secondaryEntityIds) === $ids($stored->SecondaryEntityIds()),
-            'adminOnly' => static fn (): bool => (bool)(int)$request->adminOnly === (bool)$stored->AdminOnly(), // as SetAdminOnly reads it
-            'isPrivate' => static fn (): bool => BooleanConverter::ConvertValue($request->isPrivate) === $stored->IsPrivate(),
+            'appliesToIds' => static fn (): bool => $ids($request->appliesToIds) === $ids(LegacyAttributeFields::EntityIds(attribute: $stored)),
+            'secondaryCategoryId' => static fn (): bool => (int)$request->secondaryCategoryId === (int)LegacyAttributeFields::SecondaryCategory(attribute: $stored),
+            'secondaryEntityIds' => static fn (): bool => $ids($request->secondaryEntityIds) === $ids(LegacyAttributeFields::SecondaryEntityIds(attribute: $stored)),
+            'adminOnly' => static fn (): bool => (bool)(int)$request->adminOnly === (bool)LegacyAttributeFields::AdminOnly(attribute: $stored), // as SetAdminOnly reads it
+            'isPrivate' => static fn (): bool => BooleanConverter::ConvertValue($request->isPrivate) === LegacyAttributeFields::IsPrivate(attribute: $stored),
         ];
 
         return array_keys(array_filter(
@@ -276,11 +278,11 @@ class AttributeSaveController implements IAttributeSaveController
         $errors = [];
         // The old fields give one case with a single condition: the own one, or the secondary one of a reservation.
         $cases = $stored->Scope()->cases;
-        $expressible = $cases === [] || (count($cases) === 1 && count($cases[0]->conditions) === 1 && ($stored->EntityIds() !== [] || $stored->SecondaryCategory() !== null));
+        $expressible = $cases === [] || (count($cases) === 1 && count($cases[0]->conditions) === 1 && (LegacyAttributeFields::EntityIds(attribute: $stored) !== [] || LegacyAttributeFields::SecondaryCategory(attribute: $stored) !== null));
         if (!$expressible) {
             $errors[] = sprintf('the scope of this attribute cannot be expressed in %s. Send it as scope', implode(separator: ', ', array: $fields));
         }
-        if (in_array(needle: 'secondaryEntityIds', haystack: $changed, strict: true) && $request->secondaryCategoryId === null && $stored->SecondaryCategory() === null) {
+        if (in_array(needle: 'secondaryEntityIds', haystack: $changed, strict: true) && $request->secondaryCategoryId === null && LegacyAttributeFields::SecondaryCategory(attribute: $stored) === null) {
             $errors[] = 'secondaryEntityIds needs secondaryCategoryId: the attribute has no secondary category';
         }
 

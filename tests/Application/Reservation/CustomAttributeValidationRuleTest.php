@@ -2,7 +2,10 @@
 
 declare(strict_types=1);
 
-use LibreBooking\Domain\Attribute\AttributeValue as TypedAttributeValue;
+use LibreBooking\Domain\Attribute\AttributeScope;
+use LibreBooking\Domain\Attribute\ScopeCondition;
+use LibreBooking\Domain\Attribute\ScopeDimension;
+use LibreBooking\Domain\Attribute\AttributeValue;
 use LibreBooking\Domain\Attribute\AttributeValues;
 
 require_once(ROOT_DIR . 'Domain/namespace.php');
@@ -126,7 +129,7 @@ class CustomAttributeValidationRuleTest extends TestBase
         $colour = new CustomAttribute(id: 1, label: 'Colour', type: CustomAttributeTypes::SELECT_LIST, category: CustomAttributeCategory::RESERVATION, regex: null, required: true, possibleValues: 'red,blue', sortOrder: 0);
         $this->givenAttributes($colour);
         // stored before the option was removed; this save does not change it
-        $this->reservation->WithAttributeValues(AttributeValues::fromList(values: [new TypedAttributeValue(attributeId: 1, value: 'green')]));
+        $this->reservation->WithAttributeValues(AttributeValues::fromList(values: [new AttributeValue(attributeId: 1, value: 'green')]));
 
         $result = $this->rule->Validate($this->reservation, null);
 
@@ -137,7 +140,7 @@ class CustomAttributeValidationRuleTest extends TestBase
     {
         $colour = new CustomAttribute(id: 1, label: 'Colour', type: CustomAttributeTypes::SELECT_LIST, category: CustomAttributeCategory::RESERVATION, regex: null, required: false, possibleValues: 'red,blue', sortOrder: 0);
         $this->givenAttributes($colour);
-        $this->reservation->WithAttributeValues(AttributeValues::fromList(values: [new TypedAttributeValue(attributeId: 1, value: 'green')]));
+        $this->reservation->WithAttributeValues(AttributeValues::fromList(values: [new AttributeValue(attributeId: 1, value: 'green')]));
         $this->reservation->WithAttributeValue(new AttributeValue(attributeId: 1, value: 'yellow'));
 
         $result = $this->rule->Validate($this->reservation, null);
@@ -149,30 +152,30 @@ class CustomAttributeValidationRuleTest extends TestBase
      * The scope of a required attribute, the booked resources (id => type id)
      * and whether the attribute is checked. The owner is user 1.
      *
-     * @return array<string, array{int, int[], array<int, ?int>, bool}>
+     * @return array<string, array{ScopeDimension, list<int>, array<int, ?int>, bool}>
      */
     public static function scopes(): array
     {
         return [
-            'another user' => [CustomAttributeCategory::USER, [123], [], false],
-            'the owner' => [CustomAttributeCategory::USER, [1], [], true],
-            'a resource not booked' => [CustomAttributeCategory::RESOURCE, [99], [1 => null], false],
-            'one of the booked resources' => [CustomAttributeCategory::RESOURCE, [2], [1 => null, 2 => null], true],
-            'a resource type not booked' => [CustomAttributeCategory::RESOURCE_TYPE, [7], [1 => 3], false],
-            'a booked resource type' => [CustomAttributeCategory::RESOURCE_TYPE, [3], [1 => 3], true],
-            'a resource without type does not hide the type of another' => [CustomAttributeCategory::RESOURCE_TYPE, [3], [1 => null, 2 => 3], true],
+            'another user' => [ScopeDimension::User, [123], [], false],
+            'the owner' => [ScopeDimension::User, [1], [], true],
+            'a resource not booked' => [ScopeDimension::Resource, [99], [1 => null], false],
+            'one of the booked resources' => [ScopeDimension::Resource, [2], [1 => null, 2 => null], true],
+            'a resource type not booked' => [ScopeDimension::ResourceType, [7], [1 => 3], false],
+            'a booked resource type' => [ScopeDimension::ResourceType, [3], [1 => 3], true],
+            'a resource without type does not hide the type of another' => [ScopeDimension::ResourceType, [3], [1 => null, 2 => 3], true],
         ];
     }
 
     /**
-     * @param int[] $entityIds
+     * @param list<int> $entityIds
      * @param array<int, ?int> $resources
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('scopes')]
-    public function testARequiredAttributeIsCheckedWhereItsScopeApplies(int $category, array $entityIds, array $resources, bool $checked): void
+    public function testARequiredAttributeIsCheckedWhereItsScopeApplies(ScopeDimension $dimension, array $entityIds, array $resources, bool $checked): void
     {
         $attribute = $this->requiredAttribute();
-        $attribute->WithSecondaryEntities(category: $category, entityIds: $entityIds);
+        $attribute->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: $dimension, ids: $entityIds)]));
         $this->givenAttributes($attribute);
         foreach ($resources as $resourceId => $resourceTypeId) {
             $resource = new FakeBookableResource($resourceId);

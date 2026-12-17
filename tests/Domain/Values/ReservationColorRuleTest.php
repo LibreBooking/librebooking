@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+use LibreBooking\Domain\Attribute\AttributeScope;
+use LibreBooking\Domain\Attribute\ScopeCondition;
+use LibreBooking\Domain\Attribute\ScopeDimension;
+
 class ReservationColorRuleTest extends TestBase
 {
     public function testAMissingCheckboxValueSatisfiesANoRule(): void
@@ -11,6 +15,21 @@ class ReservationColorRuleTest extends TestBase
         $this->assertTrue($rule->IsSatisfiedBy(self::Reservation(value: null)));
         $this->assertTrue($rule->IsSatisfiedBy(self::Reservation(value: '0')));
         $this->assertFalse($rule->IsSatisfiedBy(self::Reservation(value: '1')));
+    }
+
+    public function testANoRuleMatchesOnlyWhereTheAttributeApplies(): void
+    {
+        $rule = self::Rule(type: CustomAttributeTypes::CHECKBOX, requiredValue: '0');
+        $rule->Scope = AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Resource, ids: [4])]);
+        $onResource = static function (int $resourceId): ReservationItemView {
+            $reservation = self::Reservation(value: null);
+            $reservation->ResourceId = $resourceId;
+
+            return $reservation;
+        };
+
+        $this->assertTrue($rule->IsSatisfiedBy($onResource(4)));
+        $this->assertFalse($rule->IsSatisfiedBy($onResource(5)));
     }
 
     public function testAYesRuleNeedsATickedCheckbox(): void

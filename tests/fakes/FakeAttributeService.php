@@ -19,7 +19,7 @@ use LibreBooking\Domain\Attribute\ScopeDimension;
 class FakeAttributeService implements IAttributeService
 {
     /**
-     * @var LBAttribute[]
+     * @var list<array{definition: CustomAttribute, value: ?string, readonly: bool}>
      */
     public $_ReservationAttributes = [];
 
@@ -50,7 +50,7 @@ class FakeAttributeService implements IAttributeService
 
     /**
      * @param $category int|CustomAttributeCategory
-     * @param $attributeValues AttributeValue[]|array
+     * @param array<int, string|null> $attributeValues
      * @param $entityIds int[]
      * @param bool $isAdmin
      * @return AttributeServiceValidationResult
@@ -105,7 +105,7 @@ class FakeAttributeService implements IAttributeService
     }
 
     /**
-     * A reservation attribute that applies to every reservation; limit it with WithSecondaryEntities().
+     * A reservation attribute that applies to every reservation; limit it with ChangeScope().
      */
     public static function ReservationAttribute(
         int $id,
@@ -198,7 +198,7 @@ class FakeAttributeService implements IAttributeService
      * @param UserSession $userSession
      * @param ReservationView $reservationView
      * @param int $requestedUserId
-     * @return LBAttribute[]
+     * @return list<array{definition: CustomAttribute, value: ?string, readonly: bool}>
      */
     public function GetReservationAttributes(UserSession $userSession, ReservationView $reservationView, $requestedUserId = 0, $requestedResourceIds = []): array
     {

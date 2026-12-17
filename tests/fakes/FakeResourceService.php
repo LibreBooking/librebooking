@@ -67,7 +67,7 @@ class FakeResourceService implements IResourceService
     }
 
     /**
-     * @return LBAttribute[]
+     * @return list<CustomAttribute>
      */
     public function GetResourceAttributes(?UserSession $viewer): array
     {
@@ -75,7 +75,7 @@ class FakeResourceService implements IResourceService
     }
 
     /**
-     * @return LBAttribute[]
+     * @return list<CustomAttribute>
      */
     public function GetResourceTypeAttributes(?UserSession $viewer): array
     {

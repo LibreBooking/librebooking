@@ -6,6 +6,7 @@ require_once(ROOT_DIR . 'Presenters/ActionPresenter.php');
 require_once(ROOT_DIR . 'lib/Application/Admin/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Reservation/namespace.php');
+require_once(ROOT_DIR . 'lib/Application/Schedule/SlotLabelFactory.php');
 require_once(ROOT_DIR . 'lib/Application/Admin/ReservationImportCsv.php');
 require_once(ROOT_DIR . 'lib/Application/Admin/CsvImportResult.php');
 require_once(ROOT_DIR . 'lib/FileSystem/namespace.php');
@@ -172,7 +173,7 @@ class ManageReservationsPresenter extends ActionPresenter
 
         $attributeFilters = [];
         foreach ($filterAttributes as $attribute) {
-            $attributeFilters[] = new LBAttribute(attributeDefinition: $attribute, value: $filters[$attribute->Id()] ?? null);
+            $attributeFilters[] = ['definition' => $attribute, 'value' => $filters[$attribute->Id()] ?? null];
         }
 
         $this->page->SetStartDate($startDate);
@@ -225,6 +226,9 @@ class ManageReservationsPresenter extends ActionPresenter
         /** @var ReservationItemView[] $reservationList */
         $reservationList = $reservations->Results();
         $this->page->BindReservations($reservationList);
+        $this->page->BindAttributesByReservation(
+            $this->VisibleAttributes(reservations: $reservationList, attributes: $reservationAttributes, viewer: $session)
+        );
         $this->page->BindPageInfo($reservations->PageInfo());
 
         $seriesIds = [];
@@ -238,6 +242,33 @@ class ManageReservationsPresenter extends ActionPresenter
         } else {
             $this->page->ShowPage();
         }
+    }
+
+    /**
+     * The values each listed reservation shows the viewer: those whose
+     * attribute applies to it and that the viewer may see on it (see
+     * AttributeViewerAccess::forReservation, with the listed resource).
+     *
+     * @param ReservationItemView[] $reservations
+     * @param CustomAttribute[] $attributes
+     * @return array<array-key, array<int, array{definition: CustomAttribute, value: ?string}>>
+     *         by the key of the row in $reservations (the list has a row
+     *         per resource of a reservation), then attribute id
+     */
+    private function VisibleAttributes(array $reservations, array $attributes, UserSession $viewer): array
+    {
+        $viewerAccess = new AttributeViewerAccess();
+        $visible = [];
+        foreach ($reservations as $rowKey => $reservation) {
+            $visible[$rowKey] = CustomAttribute::VisibleValues(
+                attributes: $attributes,
+                subject: $reservation->AttributeSubject(),
+                viewer: $viewerAccess->forReservationItem(viewer: $viewer, reservation: $reservation),
+                values: $reservation->AttributeValues(),
+            );
+        }
+
+        return $visible;
     }
 
     private function GetDate($dateString, $timezone, $defaultDays)
@@ -395,8 +426,8 @@ class ManageReservationsPresenter extends ActionPresenter
             return;
         }
 
-        $attributeId = $inlineAttribute->AttributeId;
-        $attributeValue = $inlineAttribute->Value;
+        $attributeId = array_key_first($inlineAttribute);
+        $attributeValue = $inlineAttribute[$attributeId];
         Log::Debug(
             'Updating reservation attribute. UserId=%s, AttributeId=%s, AttributeValue=%s, ReferenceNumber=%s',
             $userSession->UserId,
@@ -417,9 +448,9 @@ class ManageReservationsPresenter extends ActionPresenter
     }
 
     /**
-     * @return AttributeValue|null null when the submitted attribute name or value is not usable
+     * @return array<int, string>|null the value by attribute id; null when the submitted attribute name or value is not usable
      */
-    private function GetInlineAttributeValue(): ?AttributeValue
+    private function GetInlineAttributeValue(): ?array
     {
         return AttributeFormParser::GetInlineAttributeValue(
             name: $this->page->GetName(),

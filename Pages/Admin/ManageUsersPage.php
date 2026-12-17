@@ -88,11 +88,9 @@ interface IManageUsersPage extends IPageable, IActionPage
     public function GetLanguage();
 
     /**
-     * @param $attributeList CustomAttribute[]
-     */
-    /**
      * @param CustomAttribute[] $attributeList
-     * @param array<int, CustomAttribute[]> $attributesByUser the attributes that apply to each listed user, by user id
+     * @param array<int, array<int, array{definition: CustomAttribute, value: ?string}>> $attributesByUser
+     *        the values each listed user shows the viewer, by user id, then attribute id
      */
     public function BindAttributeList($attributeList, array $attributesByUser);
 
@@ -169,7 +167,7 @@ interface IManageUsersPage extends IPageable, IActionPage
 
     /**
      * @param User $user
-     * @param CustomAttribute[] $attributes
+     * @param array<int, array{definition: CustomAttribute, value: ?string}> $attributes the visible attributes with their values
      */
     public function ShowUserUpdate(User $user, $attributes);
 }

@@ -3,7 +3,6 @@
 
 use LibreBooking\Application\Attribute\AttributeViewerAccess;
 use LibreBooking\Domain\Attribute\AccessContext;
-use LibreBooking\Domain\Attribute\AttributeSubject;
 
 class SlotLabelFactory
 {
@@ -192,20 +191,6 @@ class SlotLabelFactory
     }
 
     /**
-     * The reservation as an attribute scope sees it: its owner with their groups and the slot's resource.
-     */
-    private static function ReservationSubject(ReservationItemView $reservation): AttributeSubject
-    {
-        return AttributeSubject::forReservation(
-            ownerId: empty($reservation->OwnerId) ? null : (int) $reservation->OwnerId,
-            resourceIds: empty($reservation->ResourceId) ? [] : [(int) $reservation->ResourceId],
-            resourceTypeIds: empty($reservation->ResourceTypeId) ? [] : [(int) $reservation->ResourceTypeId],
-            scheduleIds: empty($reservation->ScheduleId) ? [] : [(int) $reservation->ScheduleId],
-            ownerGroupIds: $reservation->OwnerGroupIds(),
-        );
-    }
-
-    /**
      * @return CustomAttribute[] indexed by attribute id
      */
     private function ReservationAttributes(): array
@@ -229,7 +214,7 @@ class SlotLabelFactory
     private function CanViewAttribute(CustomAttribute $attribute, ReservationItemView $reservation): bool
     {
         $definition = $attribute->Definition();
-        if (!$definition->scope->appliesTo(subject: self::ReservationSubject(reservation: $reservation))) {
+        if (!$definition->scope->appliesTo(subject: $reservation->AttributeSubject())) {
             return false;
         }
 

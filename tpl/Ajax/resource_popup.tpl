@@ -67,14 +67,14 @@
                 {if $Attributes|default:array()|count > 0}
                     {foreach from=$Attributes item=attribute}
                         <div>
-                            {control type="AttributeControl" attribute=$attribute readonly=true}
+                            {control type="AttributeControl" attribute=$attribute.definition value=$attribute.value readonly=true}
                         </div>
                     {/foreach}
                 {/if}
                 {if $ResourceTypeAttributes && $ResourceTypeAttributes|default:array()|count > 0}
                     {foreach from=$ResourceTypeAttributes item=attribute}
                         <div>
-                            {control type="AttributeControl" attribute=$attribute readonly=true}
+                            {control type="AttributeControl" attribute=$attribute.definition value=$attribute.value readonly=true}
                         </div>
                     {/foreach}
                 {/if}

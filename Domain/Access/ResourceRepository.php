@@ -9,7 +9,7 @@ require_once(ROOT_DIR . 'Domain/Values/ResourceStatus.php');
 require_once(ROOT_DIR . 'Domain/Values/AccountStatus.php');
 require_once(ROOT_DIR . 'Domain/Values/AccountStatus.php');
 
-use LibreBooking\Domain\Attribute\AttributeValue as TypedAttributeValue;
+use LibreBooking\Domain\Attribute\AttributeValue;
 use LibreBooking\Domain\Attribute\AttributeValues;
 use LibreBooking\Domain\Attribute\ScopeDimension;
 
@@ -241,7 +241,7 @@ class ResourceRepository implements IResourceRepository
 
             $values = [];
             while ($attributeRow = $attributeReader->GetRow()) {
-                $values[] = new TypedAttributeValue(
+                $values[] = new AttributeValue(
                     attributeId: (int) $attributeRow[ColumnNames::ATTRIBUTE_ID],
                     value: (string) $attributeRow[ColumnNames::ATTRIBUTE_VALUE],
                 );
@@ -666,7 +666,7 @@ class ResourceRepository implements IResourceRepository
 
             $values = [];
             while ($attributeRow = $attributeReader->GetRow()) {
-                $values[] = new TypedAttributeValue(
+                $values[] = new AttributeValue(
                     attributeId: (int) $attributeRow[ColumnNames::ATTRIBUTE_ID],
                     value: (string) $attributeRow[ColumnNames::ATTRIBUTE_VALUE],
                 );

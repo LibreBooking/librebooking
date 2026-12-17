@@ -227,7 +227,6 @@ class SmartyPage extends Smarty
         $this->registerPlugin('function', 'vendor_js', $this->IncludeVendorJavascriptFile(...));
         $this->registerPlugin('function', 'vendor_css', $this->IncludeVendorCssFile(...));
         $this->registerPlugin('function', 'indicator', $this->DisplayIndicator(...));
-        $this->registerPlugin('function', 'read_only_attribute', $this->ReadOnlyAttribute(...));
         $this->registerPlugin('function', 'csrf_token', $this->CSRFToken(...));
         $this->registerPlugin('function', 'cancel_button', $this->CancelButton(...));
         $this->registerPlugin('function', 'update_button', $this->UpdateButton(...));
@@ -893,21 +892,6 @@ class SmartyPage extends Smarty
         $class = $params['class'] ?? 'indicator';
 
         return "<span id=\"$id\" class=\"spinner-border $size $class $show\"></span>";
-    }
-
-    public function ReadOnlyAttribute(array $params, Template $template): string
-    {
-        $attrVal = $params['value'];
-        $attribute = $params['attribute'];
-        if ($attribute->Type() == CustomAttributeTypes::CHECKBOX) {
-            if ($attrVal == 1) {
-                return Resources::GetInstance()->GetString('Yes');
-            } else {
-                return Resources::GetInstance()->GetString('No');
-            }
-        } else {
-            return (string) $attrVal;
-        }
     }
 
     public function CSRFToken(array $params, Template $template): string

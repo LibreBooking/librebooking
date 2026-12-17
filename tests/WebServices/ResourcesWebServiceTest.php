@@ -10,6 +10,7 @@ use LibreBooking\Domain\Attribute\AttributeAccessLevel;
 use LibreBooking\Domain\Attribute\AttributeCategory;
 use LibreBooking\Domain\Attribute\AttributeDefinition;
 use LibreBooking\Domain\Attribute\AttributeType;
+use LibreBooking\Domain\Attribute\AttributeValues;
 
 class ResourcesWebServiceTest extends TestBase
 {
@@ -55,6 +56,7 @@ class ResourcesWebServiceTest extends TestBase
         $resourceId = 8282;
         $resource = new FakeBookableResource($resourceId);
         $attributes = new AttributeList();
+        $entityValues = [];
         foreach ([1 => AttributeAccessLevel::Everyone, 2 => AttributeAccessLevel::Admin] as $id => $viewLevel) {
             $attributes->AddDefinition(CustomAttribute::FromDefinition(definition: new AttributeDefinition(
                 id: $id,
@@ -63,8 +65,9 @@ class ResourcesWebServiceTest extends TestBase
                 category: AttributeCategory::Resource,
                 access: new AttributeAccess(viewLevel: $viewLevel, editLevel: AttributeAccessLevel::Admin),
             )));
-            $attributes->AddValue(new AttributeEntityValue(attributeId: $id, entityId: $resourceId, value: $viewLevel->value));
+            $entityValues[$id] = $viewLevel->value;
         }
+        $attributes->AddValues(entityId: $resourceId, values: AttributeValues::fromArray(values: $entityValues));
         $this->repository->method('LoadById')->willReturn($resource);
         $this->repository->method('GetUserResourceIdList')->willReturn([$resourceId]);
         $this->repository->method('GetUserResourceList')->willReturn([$resource]);

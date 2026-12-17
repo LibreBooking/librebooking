@@ -9,6 +9,9 @@ require_once(ROOT_DIR . 'lib/Application/Reservation/namespace.php');
 use LibreBooking\Application\Attribute\ReservationAttributeAccess;
 use LibreBooking\Domain\Attribute\AttributeAccessLevel;
 use LibreBooking\Domain\Attribute\AttributeValues;
+use LibreBooking\Domain\Attribute\AttributeScope;
+use LibreBooking\Domain\Attribute\ScopeCondition;
+use LibreBooking\Domain\Attribute\ScopeDimension;
 
 class ReservationSavePresenterTest extends TestBase
 {
@@ -167,7 +170,7 @@ class ReservationSavePresenterTest extends TestBase
     public function testACreateStoresOnlyTheValuesTheBookerMayEditThatApply(): void
     {
         $limited = FakeAttributeService::ReservationAttribute(id: 3);
-        $limited->WithSecondaryEntities(category: CustomAttributeCategory::RESOURCE, entityIds: [99]);
+        $limited->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Resource, ids: [99])]));
         $this->attributeService->_ByCategory[CustomAttributeCategory::RESERVATION] = [
             FakeAttributeService::ReservationAttribute(id: 1),
             FakeAttributeService::ReservationAttribute(id: 2, editLevel: AttributeAccessLevel::Admin),

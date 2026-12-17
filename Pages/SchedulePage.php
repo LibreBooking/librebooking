@@ -138,12 +138,12 @@ interface ISchedulePage extends IActionPage
     public function SetResourceTypes($resourceTypes);
 
     /**
-     * @param LBAttribute[] $attributes
+     * @param list<array{definition: CustomAttribute, value: ?string}> $attributes the attributes offered, with the filter values
      */
     public function SetResourceCustomAttributes($attributes);
 
     /**
-     * @param LBAttribute[] $attributes
+     * @param list<array{definition: CustomAttribute, value: ?string}> $attributes the attributes offered, with the filter values
      */
     public function SetResourceTypeCustomAttributes($attributes);
 

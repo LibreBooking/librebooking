@@ -1,11 +1,12 @@
 <?php
 
 use LibreBooking\Domain\Attribute\AttributeCategory;
-use LibreBooking\Domain\Attribute\AttributeValue as TypedAttributeValue;
+use LibreBooking\Domain\Attribute\AttributeValue;
 use LibreBooking\Domain\Attribute\AttributeValues;
 use LibreBooking\Domain\Attribute\ScopeDimension;
 
 require_once(ROOT_DIR . 'Domain/User.php');
+require_once(ROOT_DIR . 'Domain/Access/AttributeValueWriter.php');
 require_once(ROOT_DIR . 'Domain/Values/AccountStatus.php');
 require_once(ROOT_DIR . 'Domain/Values/FullName.php');
 require_once(ROOT_DIR . 'Domain/Values/UserPreferences.php');
@@ -827,7 +828,7 @@ class UserRepository implements IUserRepository, IAccountActivationRepository
 
         $values = [];
         while ($attributeRow = $attributeReader->GetRow()) {
-            $values[] = new TypedAttributeValue(
+            $values[] = new AttributeValue(
                 attributeId: (int) $attributeRow[ColumnNames::ATTRIBUTE_ID],
                 value: (string) $attributeRow[ColumnNames::ATTRIBUTE_VALUE],
             );
@@ -1109,6 +1110,11 @@ class UserItemView
     public function GetAttributeValue($attributeId)
     {
         return $this->Attributes->Get($attributeId);
+    }
+
+    public function AttributeValues(): AttributeValues
+    {
+        return AttributeValues::fromArray(values: $this->Attributes->All());
     }
 }
 

@@ -106,10 +106,13 @@ class RegistrationPresenter extends ActionPresenter
         $this->BounceIfNotAllowingRegistration();
 
         $attributes = $this->attributeService->GetAttributes(CustomAttributeCategory::USER);
-        $this->page->SetAttributes($attributes->GetAttributes(
-            entityId: null,
-            viewer: AttributeViewerAccess::forOwner(),
-            subject: $this->attributeService->NewUserSubject(),
+        $this->page->SetAttributes(AttributeList::WithReadOnly(
+            attributes: $attributes->GetAttributes(
+                entityId: null,
+                viewer: AttributeViewerAccess::forOwner(),
+                subject: $this->attributeService->NewUserSubject(),
+            ),
+            editor: AttributeViewerAccess::forOwner(),
         ));
 
         $this->page->SetCaptchaImageUrl($this->captchaService->GetImageUrl());
@@ -145,18 +148,6 @@ class RegistrationPresenter extends ActionPresenter
         $plugin->HandleSelfRegistration($user, $this->page, $context);
     }
 
-
-    /**
-     * @return AttributeValue[]
-     */
-    private function AttributeValuesToValidate(): array
-    {
-        $attributes = [];
-        foreach ($this->page->GetAttributeValues() as $id => $value) {
-            $attributes[] = new AttributeValue(attributeId: $id, value: $value);
-        }
-        return $attributes;
-    }
 
     private function BounceIfNotAllowingRegistration()
     {
@@ -225,7 +216,7 @@ class RegistrationPresenter extends ActionPresenter
         $this->page->RegisterValidator('uniqueemail', new UniqueEmailValidator(new UserRepository(), $this->page->GetEmail()));
         $this->page->RegisterValidator('uniqueusername', new UniqueUserNameValidator(new UserRepository(), $this->page->GetLoginName()));
         $this->page->RegisterValidator('captcha', new CaptchaValidator($this->page->GetCaptcha(), $this->captchaService));
-        $this->page->RegisterValidator('additionalattributes', new AttributeValidator(service: $this->attributeService, category: CustomAttributeCategory::USER, attributes: $this->AttributeValuesToValidate()));
+        $this->page->RegisterValidator('additionalattributes', new AttributeValidator(service: $this->attributeService, category: CustomAttributeCategory::USER, attributes: iterator_to_array(iterator: $this->page->GetAttributeValues())));
         $this->page->RegisterValidator('requiredEmailDomain', new RequiredEmailDomainValidator($this->page->GetEmail()));
         $this->page->RegisterValidator('termsOfService', new TermsOfServiceValidator($this->termsRepository, $this->page->GetTermsOfServiceAcknowledgement()));
 

@@ -68,7 +68,7 @@ class ResourceDetailsPage extends Page implements IResourceDetailsPage
 
     /**
      * @param ResourceType $resourceType
-     * @param LBAttribute[] $attributes
+     * @param list<array{definition: CustomAttribute, value: ?string}> $attributes
      */
     public function BindResourceType(ResourceType $resourceType, $attributes)
     {
@@ -85,13 +85,13 @@ interface IResourceDetailsPage
     public function BindResource(BookableResource $resource);
 
     /**
-     * @param LBAttribute[] $attributes
+     * @param list<array{definition: CustomAttribute, value: ?string}> $attributes
      */
     public function BindAttributes($attributes);
 
     /**
      * @param ResourceType $resourceType
-     * @param LBAttribute[] $attributes
+     * @param list<array{definition: CustomAttribute, value: ?string}> $attributes
      */
     public function BindResourceType(ResourceType $resourceType, $attributes);
 

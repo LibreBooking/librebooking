@@ -51,17 +51,18 @@ class UserItemResponse extends RestResponse
         $this->currentCredits = $user->CurrentCreditCount;
         $this->reservationColor = $user->ReservationColor;
 
-        $visible = CustomAttribute::VisibleTo(
+        $visible = CustomAttribute::VisibleValues(
             attributes: $attributes,
             subject: AttributeSubject::forUser(userId: (int) $userId, groupIds: array_map(callback: intval(...), array: $user->GroupIds)),
             viewer: $viewer,
+            values: $user->AttributeValues(),
         );
         foreach ($visible as $attribute) {
             $this->customAttributes[] = new CustomAttributeResponse(
                 server: $server,
-                id: $attribute->Id(),
-                label: $attribute->Label(),
-                value: $user->GetAttributeValue($attribute->Id()),
+                id: $attribute['definition']->Id(),
+                label: $attribute['definition']->Label(),
+                value: $attribute['value'],
             );
         }
 

@@ -5,8 +5,8 @@ require_once(ROOT_DIR . 'Domain/Access/namespace.php');
 require_once(ROOT_DIR . 'Presenters/ActionPresenter.php');
 require_once(ROOT_DIR . 'Pages/Admin/ManageResourceTypesPage.php');
 
+use LibreBooking\Application\Attribute\AttributeViewerAccess;
 use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
-use LibreBooking\Domain\Attribute\AccessContext;
 use LibreBooking\Domain\Attribute\AttributeSubject;
 
 class ManageResourceTypesActions
@@ -62,9 +62,15 @@ class ManageResourceTypesPresenter extends ActionPresenter
         //		}
 
         $attributeList = $this->attributeService->GetByCategory(CustomAttributeCategory::RESOURCE_TYPE);
+        $viewer = (new AttributeViewerAccess())->forResourceType(viewer: ServiceLocator::GetServer()->GetUserSession());
         $attributesByType = [];
         foreach ($types as $type) {
-            $attributesByType[$type->Id()] = CustomAttribute::ApplyingTo(attributes: $attributeList, subject: AttributeSubject::forResourceType(resourceTypeId: (int) $type->Id()));
+            $attributesByType[$type->Id()] = CustomAttribute::VisibleValues(
+                attributes: $attributeList,
+                subject: AttributeSubject::forResourceType(resourceTypeId: (int) $type->Id()),
+                viewer: $viewer,
+                values: $type->AttributeValues(),
+            );
         }
         $this->page->BindAttributeList(attributeList: $attributeList, attributesByType: $attributesByType);
 
@@ -98,9 +104,9 @@ class ManageResourceTypesPresenter extends ActionPresenter
     }
 
     /**
-     * @return AttributeValue|null null when the submitted attribute name or value is not usable
+     * @return array<int, string>|null the value by attribute id; null when the submitted attribute name or value is not usable
      */
-    private function GetInlineAttributeValue(): ?AttributeValue
+    private function GetInlineAttributeValue(): ?array
     {
         return AttributeFormParser::GetInlineAttributeValue(
             name: $this->page->GetName(),
@@ -121,14 +127,14 @@ class ManageResourceTypesPresenter extends ActionPresenter
 
         $type = $this->resourceRepository->LoadResourceType($id);
 
-        Log::Debug('Changing attributes. ResourceTypeId=%s, AttributeId=%s, Value=%s', $id, $attributeValue->AttributeId, $attributeValue->Value);
+        Log::Debug('Changing attributes. ResourceTypeId=%s, AttributeId=%s, Value=%s', $id, array_key_first($attributeValue), reset($attributeValue));
 
         $type->ChangeAttributeValues(values: $this->attributeService->ApplyEdit(
             category: CustomAttributeCategory::RESOURCE_TYPE,
             subject: AttributeSubject::forResourceType(resourceTypeId: empty($id) ? null : (int) $id),
-            access: AccessContext::admin(),
+            access: (new AttributeViewerAccess())->forResourceType(viewer: ServiceLocator::GetServer()->GetUserSession()),
             stored: $type->AttributeValues(),
-            submitted: SubmittedAttributeValues::fromArray(values: [(int) $attributeValue->AttributeId => $attributeValue->Value]),
+            submitted: SubmittedAttributeValues::fromArray(values: $attributeValue),
         ));
         $this->resourceRepository->UpdateResourceType($type);
     }

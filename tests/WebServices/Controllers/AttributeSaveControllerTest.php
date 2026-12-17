@@ -63,7 +63,7 @@ class AttributeSaveControllerTest extends TestBase
             $request->appliesToIds,
             $request->adminOnly
         );
-        $expected->WithIsPrivate($request->isPrivate);
+        LegacyAttributeFields::SetPrivate(attribute: $expected, isPrivate: $request->isPrivate);
         $this->assertEquals($expected, $this->attributeRepository->_Added);
     }
 
@@ -626,8 +626,8 @@ class AttributeSaveControllerTest extends TestBase
         $this->assertTrue($this->controller->Create($request, $this->session)->WasSuccessful());
         $added = $this->attributeRepository->_Added;
         $this->assertEquals(AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Resource, ids: [3, 7])]), $added->Scope());
-        $this->assertSame([3, 7], $added->EntityIds());
-        $this->assertSame(1, $added->AdminOnly());
+        $this->assertSame([3, 7], LegacyAttributeFields::EntityIds(attribute: $added));
+        $this->assertSame(1, LegacyAttributeFields::AdminOnly(attribute: $added));
         $this->assertEquals(new AttributeAccess(viewLevel: AttributeAccessLevel::Admin, editLevel: AttributeAccessLevel::Admin), $added->Access());
     }
 
@@ -641,7 +641,7 @@ class AttributeSaveControllerTest extends TestBase
         $this->assertTrue($this->controller->Create($request, $this->session)->WasSuccessful());
         $added = $this->attributeRepository->_Added;
         $this->assertEquals(AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::ResourceType, ids: [5, 6])]), $added->Scope());
-        $this->assertTrue($added->IsPrivate());
+        $this->assertTrue(LegacyAttributeFields::IsPrivate(attribute: $added));
     }
 
     #[DataProvider('scopesTheOldFieldsCannotExpress')]
@@ -750,7 +750,7 @@ class AttributeSaveControllerTest extends TestBase
 
         $this->assertTrue($this->controller->Update(1, $request, $this->session)->WasSuccessful());
         $this->assertEquals($scope, $this->attributeRepository->_Updated->Scope());
-        $this->assertSame(1, $this->attributeRepository->_Updated->AdminOnly());
+        $this->assertSame(1, LegacyAttributeFields::AdminOnly(attribute: $this->attributeRepository->_Updated));
     }
 
     private function NewRequest(int $type = CustomAttributeTypes::SINGLE_LINE_TEXTBOX, int $category = CustomAttributeCategory::USER): CustomAttributeRequest

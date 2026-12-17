@@ -7,6 +7,7 @@ require_once(ROOT_DIR . 'Domain/Access/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Schedule/namespace.php');
 
 use LibreBooking\Domain\Attribute\AttributeValues;
+use LibreBooking\Domain\Attribute\AttributeValue;
 
 class ReservationRepositoryTest extends TestBase
 {
@@ -79,7 +80,7 @@ class ReservationRepositoryTest extends TestBase
         $reservation->ChangeParticipants($participantIds);
         $reservation->ChangeInvitees($inviteeIds);
         $reservation->AddAccessory($accessory);
-        $reservation->ChangeAttributeValues(values: AttributeValues::fromArray(values: [$attribute->AttributeId => $attribute->Value]));
+        $reservation->ChangeAttributeValues(values: AttributeValues::fromArray(values: [$attribute->attributeId => $attribute->value]));
         $reservation->AddAttachment($attachment);
         $reservation->AllowParticipation($allowParticipation);
 
@@ -120,7 +121,7 @@ class ReservationRepositoryTest extends TestBase
         );
 
         $insertReservationAccessory = new AddReservationAccessoryCommand($accessory->AccessoryId, $accessory->QuantityReserved, $seriesId);
-        $insertReservationAttribute = new AddAttributeValueCommand($attribute->AttributeId, $attribute->Value, $seriesId, CustomAttributeCategory::RESERVATION);
+        $insertReservationAttribute = new AddAttributeValueCommand($attribute->attributeId, $attribute->value, $seriesId, CustomAttributeCategory::RESERVATION);
 
         $insertParticipant1 = $this->GetAddUserCommand(
             $reservationId,

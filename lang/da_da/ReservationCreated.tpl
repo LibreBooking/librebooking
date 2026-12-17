@@ -108,7 +108,7 @@ Beskrivelse: {$Description|nl2br}
 {if $Attributes|default:array()|count > 0}
 	<br/>
 	{foreach from=$Attributes item=attribute}
-		<div>{control type="AttributeControl" attribute=$attribute readonly=true}</div>
+		<div>{control type="AttributeControl" attribute=$attribute.definition value=$attribute.value readonly=true}</div>
 	{/foreach}
 {/if}
 

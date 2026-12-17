@@ -42,7 +42,7 @@ class ManageReservationColorsPresenterTest extends TestBase
         $offered = [];
         $this->page->method('SetAttributes')->willReturnCallback(
             static function (array $attributes) use (&$offered): void {
-                $offered[] = array_map(callback: static fn (LBAttribute $attribute): int => $attribute->Id(), array: $attributes);
+                $offered[] = array_map(callback: static fn (CustomAttribute $attribute): int => $attribute->Id(), array: $attributes);
             }
         );
 

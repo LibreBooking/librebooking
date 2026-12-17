@@ -10,6 +10,9 @@ use LibreBooking\Application\Attribute\ReservationAttributeAccess;
 use LibreBooking\Domain\Attribute\AttributeAccessLevel;
 use LibreBooking\Domain\Attribute\AttributeType;
 use LibreBooking\Domain\Attribute\AttributeValues;
+use LibreBooking\Domain\Attribute\AttributeScope;
+use LibreBooking\Domain\Attribute\ScopeCondition;
+use LibreBooking\Domain\Attribute\ScopeDimension;
 
 class ReservationUpdatePresenterTest extends TestBase
 {
@@ -212,7 +215,7 @@ class ReservationUpdatePresenterTest extends TestBase
     public function testAnUpdateKeepsAValueWhoseAttributeNoLongerApplies(): void
     {
         $limited = FakeAttributeService::ReservationAttribute(id: 3);
-        $limited->WithSecondaryEntities(category: CustomAttributeCategory::RESOURCE, entityIds: [99]);
+        $limited->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Resource, ids: [99])]));
         $this->attributeService->_ByCategory[CustomAttributeCategory::RESERVATION][] = $limited;
 
         // the series was on resource 99; the update books other resources

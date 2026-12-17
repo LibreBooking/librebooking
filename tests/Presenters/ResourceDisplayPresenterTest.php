@@ -394,7 +394,7 @@ class ResourceDisplayPresenterTest extends TestBase
 
         $this->presenter->DisplayResource(resourcePublicId: 'publicId', startDate: null);
 
-        $this->assertEquals([new LBAttribute(attributeDefinition: $ownerLevel, value: null), new LBAttribute(attributeDefinition: $forAGroup, value: null)], $this->page->_Attributes, 'the owner level one and the one for a group, not the admin only, the one of another resource or the optional one');
+        $this->assertEquals([$ownerLevel, $forAGroup], $this->page->_Attributes, 'the owner level one and the one for a group, not the admin only, the one of another resource or the optional one');
     }
 
     private function RequiredReservationAttribute(int $id, AttributeAccess $access, ?AttributeScope $scope = null): CustomAttribute

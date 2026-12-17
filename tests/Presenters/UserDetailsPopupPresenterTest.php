@@ -91,7 +91,7 @@ class UserDetailsPopupPresenterTest extends TestBase
 
         $this->presenter->PageLoad($this->fakeUser);
 
-        $this->assertSame([$visible], $this->page->_Attributes);
+        $this->assertSame([$visible], $this->BoundDefinitions());
     }
 
     public function testAdminOnlyAttributesAreShownToAdministrators(): void
@@ -102,7 +102,7 @@ class UserDetailsPopupPresenterTest extends TestBase
 
         $this->presenter->PageLoad(new FakeUserSession(isAdmin: true));
 
-        $this->assertSame($attributes, $this->page->_Attributes);
+        $this->assertSame($attributes, $this->BoundDefinitions());
     }
 
     public function testTheUserPopupAppliesScopeAndViewLevel(): void
@@ -117,10 +117,18 @@ class UserDetailsPopupPresenterTest extends TestBase
         $this->attributeService->_ByCategory[CustomAttributeCategory::USER] = [$everyone, $owner, $inGroup, $otherGroup];
 
         $this->presenter->PageLoad(new FakeUserSession(userId: 6));
-        $this->assertSame([$everyone, $inGroup], $this->page->_Attributes, 'another user');
+        $this->assertSame([$everyone, $inGroup], $this->BoundDefinitions(), 'another user');
 
         $this->presenter->PageLoad(new FakeUserSession(userId: 5));
-        $this->assertSame([$everyone, $owner, $inGroup], $this->page->_Attributes, 'the user');
+        $this->assertSame([$everyone, $owner, $inGroup], $this->BoundDefinitions(), 'the user');
+    }
+
+    /**
+     * @return list<CustomAttribute>
+     */
+    private function BoundDefinitions(): array
+    {
+        return array_values(array_map(callback: static fn (array $attribute): CustomAttribute => $attribute['definition'], array: $this->page->_Attributes ?? []));
     }
 
     private static function UserAttribute(int $id, AttributeAccessLevel $viewLevel, AttributeScope $scope = new AttributeScope()): CustomAttribute
@@ -149,7 +157,7 @@ class FakeUserDetailsPopupPage implements IUserDetailsPopupPage
     public $_User;
 
     /**
-     * @var CustomAttribute[]
+     * @var array<int, array{definition: CustomAttribute, value: ?string}>|null
      */
     public $_Attributes;
 
@@ -164,7 +172,7 @@ class FakeUserDetailsPopupPage implements IUserDetailsPopupPage
     }
 
     /**
-     * @param CustomAttribute[] $attributes
+     * @param array<int, array{definition: CustomAttribute, value: ?string}> $attributes
      */
     public function BindAttributes($attributes)
     {

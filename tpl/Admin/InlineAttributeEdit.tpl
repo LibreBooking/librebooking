@@ -34,7 +34,7 @@
     {/if}
 
     <div class="updateCustomAttribute mb-0 d-inline-block">
-        <label class="inline fw-bold">{$attribute->Label()}{include file='Controls/Attributes/Description.tpl'}</label>
+        <label class="inline fw-bold">{$attribute->Label()|escape:'html':'UTF-8':false}{include file='Controls/Attributes/Description.tpl'}</label>
 
         {if $type == CustomAttributeTypes::DATETIME}
             <a class="update changeAttributeDateTime link-primary"

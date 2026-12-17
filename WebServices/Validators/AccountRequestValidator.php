@@ -110,15 +110,12 @@ class AccountRequestValidator implements IAccountRequestValidator
 
         $attributes = [];
         foreach ($request->GetCustomAttributes() as $attribute) {
-            $attributes[] = new AttributeValue($attribute->attributeId, $attribute->attributeValue);
+            $attributes[(int) $attribute->attributeId] = (string) ($attribute->attributeValue ?? '');
         }
         if ($userId !== null && $attributes !== []) {
             // An update keeps the values it does not send, so they count as sent.
-            $sent = array_map(callback: static fn (AttributeValue $value): int => (int) $value->AttributeId, array: $attributes);
             foreach ($this->userRepository->LoadById($userId)->AttributeValues()->all() as $id => $value) {
-                if (!in_array(needle: $id, haystack: $sent, strict: true)) {
-                    $attributes[] = new AttributeValue($id, $value->value);
-                }
+                $attributes[$id] ??= $value->value;
             }
         }
         $validators[] = new AttributeValidator(service: $this->attributeService, category: CustomAttributeCategory::USER, attributes: $attributes, entityId: $userId);

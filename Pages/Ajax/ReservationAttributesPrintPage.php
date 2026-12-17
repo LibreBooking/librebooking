@@ -15,7 +15,7 @@ interface IReservationAttributesPrintPage
     public function GetRequestedReferenceNumber();
 
     /**
-     * @param LBAttribute[] $attributes
+     * @param list<array{definition: CustomAttribute, value: ?string}> $attributes
      */
     public function SetAttributes($attributes);
 
@@ -56,11 +56,12 @@ class ReservationAttributesPrintPage extends Page implements IReservationAttribu
         $this->presenter->PageLoad($userSession);
         $this->Set('ReadOnly', BooleanConverter::ConvertValue($this->GetIsReadOnly()));
         $this->Set('CustomAttributeTypeDateTime', CustomAttributeTypes::DATETIME);
+        header('Content-Type: application/json');
         $this->Display('Ajax/reservation/reservation_attributes_print.tpl');
     }
 
     /**
-     * @param LBAttribute[] $attributes
+     * @param list<array{definition: CustomAttribute, value: ?string}> $attributes
      */
     public function SetAttributes($attributes)
     {

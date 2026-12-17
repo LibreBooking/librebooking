@@ -13,6 +13,7 @@ use LibreBooking\Domain\Attribute\AttributeScope;
 use LibreBooking\Domain\Attribute\AttributeType;
 use LibreBooking\Domain\Attribute\ScopeCondition;
 use LibreBooking\Domain\Attribute\ScopeDimension;
+use LibreBooking\Domain\Attribute\AttributeValues;
 
 class UsersWebServiceTest extends TestBase
 {
@@ -325,10 +326,12 @@ class UsersWebServiceTest extends TestBase
         $userId = 999;
         $user = new FakeUser($userId);
         $attributes = new AttributeList();
+        $entityValues = [];
         foreach (self::UserAttributes() as $attribute) {
             $attributes->AddDefinition($attribute);
-            $attributes->AddValue(new AttributeEntityValue(attributeId: $attribute->Id(), entityId: $userId, value: $attribute->Label()));
+            $entityValues[$attribute->Id()] = $attribute->Label();
         }
+        $attributes->AddValues(entityId: $userId, values: AttributeValues::fromArray(values: $entityValues));
         $this->attributeService->method('GetAttributes')->willReturn($attributes);
         $this->userRepositoryFactory->method('Create')->willReturn($this->userRepository);
         $this->userRepository->method('LoadById')->willReturn($user);

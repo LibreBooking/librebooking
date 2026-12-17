@@ -70,29 +70,20 @@ class ReservationEmailTemplateContext
 
     /**
      * @param AccessContext $recipient who the email goes to, for the reservation
-     * @return list<LBAttribute> the attributes that apply to the reservation and
-     *                           that the recipient may see, with their values
+     * @return list<array{definition: CustomAttribute, value: ?string}> the attributes that apply to the
+     *         reservation and that the recipient may see, with their values
      */
     public function ReservationAttributes(AccessContext $recipient): array
     {
-        $attributeValues = [];
-        $visible = CustomAttribute::VisibleTo(
+        return array_values(CustomAttribute::VisibleValues(
             attributes: $this->attributeRepository->GetByCategory(CustomAttributeCategory::RESERVATION),
             subject: ReservationAttributeAccess::seriesSubject(
                 series: $this->reservationSeries,
                 ownerGroupIds: UserGroup::Ids(groups: $this->reservationOwner->Groups())
             ),
             viewer: $recipient,
-        );
-
-        foreach ($visible as $attribute) {
-            $attributeValues[] = new LBAttribute(
-                attributeDefinition: $attribute,
-                value: $this->reservationSeries->GetAttributeValue($attribute->Id())
-            );
-        }
-
-        return $attributeValues;
+            values: $this->reservationSeries->AttributeValues(),
+        ));
     }
 
     public function CreatedBy(): ?FullName
@@ -116,7 +107,7 @@ class ReservationEmailTemplateContext
      *   description: string|null,
      *   resourceAdministrator: string,
      *   image: string|null,
-     *   attributes: list<LBAttribute>,
+     *   attributes: list<array{definition: CustomAttribute, value: ?string}>,
      *   attributeRows: list<array{label: string, displayValue: string}>
      * }>
      *
@@ -146,7 +137,7 @@ class ReservationEmailTemplateContext
      *   description: string|null,
      *   resourceAdministrator: string,
      *   image: string|null,
-     *   attributes: list<LBAttribute>,
+     *   attributes: list<array{definition: CustomAttribute, value: ?string}>,
      *   attributeRows: list<array{label: string, displayValue: string}>
      * }>
      */
@@ -172,7 +163,7 @@ class ReservationEmailTemplateContext
      *   description: string|null,
      *   resourceAdministrator: string,
      *   image: string|null,
-     *   attributes: list<LBAttribute>,
+     *   attributes: list<array{definition: CustomAttribute, value: ?string}>,
      *   attributeRows: list<array{label: string, displayValue: string}>
      * }>
      */
@@ -204,7 +195,7 @@ class ReservationEmailTemplateContext
      *   description: string|null,
      *   resourceAdministrator: string,
      *   image: string|null,
-     *   attributes: list<LBAttribute>,
+     *   attributes: list<array{definition: CustomAttribute, value: ?string}>,
      *   attributeRows: list<array{label: string, displayValue: string}>
      * }
      */
@@ -212,18 +203,16 @@ class ReservationEmailTemplateContext
     {
         $resourceImage = self::BuildResourceImageUrl(image: $resource->GetImage());
 
-        $resourceAttributeValues = [];
-        $visible = CustomAttribute::VisibleTo(attributes: $resourceAttributeDefinitions, subject: $resource->AttributeSubject(), viewer: $viewer);
-        foreach ($visible as $attribute) {
-            $resourceAttributeValues[] = new LBAttribute(
-                attributeDefinition: $attribute,
-                value: $resource->GetAttributeValue($attribute->Id())
-            );
-        }
+        $resourceAttributeValues = array_values(CustomAttribute::VisibleValues(
+            attributes: $resourceAttributeDefinitions,
+            subject: $resource->AttributeSubject(),
+            viewer: $viewer,
+            values: $resource->AttributeValues(),
+        ));
 
         usort(
             $resourceAttributeValues,
-            static fn (LBAttribute $left, LBAttribute $right): int => strcasecmp($left->Label(), $right->Label())
+            static fn (array $left, array $right): int => strcasecmp($left['definition']->Label(), $right['definition']->Label())
         );
 
         return [
@@ -242,7 +231,7 @@ class ReservationEmailTemplateContext
     }
 
     /**
-     * @param list<LBAttribute> $attributes
+     * @param list<array{definition: CustomAttribute, value: ?string}> $attributes
      * @return list<array{label: string, displayValue: string}>
      */
     private function AttributeRows(array $attributes): array
@@ -253,9 +242,10 @@ class ReservationEmailTemplateContext
 
         foreach ($attributes as $attribute) {
             $rows[] = [
-                'label' => $attribute->Label(),
+                'label' => $attribute['definition']->Label(),
                 'displayValue' => $this->AttributeDisplayValue(
-                    attribute: $attribute,
+                    attribute: $attribute['definition'],
+                    value: $attribute['value'],
                     resources: $resources,
                     dateFormat: $dateFormat
                 ),
@@ -265,10 +255,8 @@ class ReservationEmailTemplateContext
         return $rows;
     }
 
-    private function AttributeDisplayValue(LBAttribute $attribute, Resources $resources, string $dateFormat): string
+    private function AttributeDisplayValue(CustomAttribute $attribute, ?string $value, Resources $resources, string $dateFormat): string
     {
-        $value = $attribute->Value();
-
         if ($value === null || $value === '') {
             return '';
         }
@@ -280,20 +268,14 @@ class ReservationEmailTemplateContext
         }
 
         if ($attribute->Type() == CustomAttributeTypes::DATETIME) {
-            if ($value instanceof Date) {
-                return $value->Format($dateFormat);
-            }
-
-            if (is_string($value)) {
-                try {
-                    return Date::Parse($value)->Format($dateFormat);
-                } catch (Exception $e) {
-                    return $value;
-                }
+            try {
+                return Date::Parse($value)->Format($dateFormat);
+            } catch (Exception $e) {
+                return $value;
             }
         }
 
-        return strval($value);
+        return $value;
     }
 
     private function ScheduleName(BookableResource $resource): string

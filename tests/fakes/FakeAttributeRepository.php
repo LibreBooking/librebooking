@@ -17,7 +17,7 @@ class FakeAttributeRepository implements IAttributeRepository
     public $_CustomAttributes;
 
     /**
-     * @var AttributeEntityValue[]
+     * @var array<int, \LibreBooking\Domain\Attribute\AttributeValues> by entity id
      */
     public $_EntityValues = [];
 
@@ -103,7 +103,7 @@ class FakeAttributeRepository implements IAttributeRepository
     /**
      * @param int|CustomAttributeCategory $category
      * @param array|int[] $entityIds if null is passed, get all entity values
-     * @return array|AttributeEntityValue[]
+     * @return array<int, \LibreBooking\Domain\Attribute\AttributeValues> by entity id
      */
     public function GetEntityValues($category, $entityIds = null)
     {

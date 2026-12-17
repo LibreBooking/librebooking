@@ -48,14 +48,14 @@ interface IResourceService
 
     /**
      * @param UserSession|null $viewer who filters
-     * @return LBAttribute[] the resource attributes the viewer may filter by:
+     * @return list<CustomAttribute> the resource attributes the viewer may filter by:
      *                       those whose values it may see on some resource
      */
     public function GetResourceAttributes(?UserSession $viewer);
 
     /**
      * @param UserSession|null $viewer who filters
-     * @return LBAttribute[] the resource type attributes the viewer may filter by
+     * @return list<CustomAttribute> the resource type attributes the viewer may filter by
      */
     public function GetResourceTypeAttributes(?UserSession $viewer);
 
@@ -245,16 +245,11 @@ class ResourceService implements IResourceService
     }
 
     /**
-     * @return LBAttribute[]
+     * @return list<CustomAttribute>
      */
     private function FilterAttributes(int $category, AccessContext $viewer): array
     {
-        $attributes = [];
-        foreach (AttributeFilter::Offered(definitions: $this->_attributeService->GetByCategory($category), viewer: $viewer) as $attribute) {
-            $attributes[] = new LBAttribute($attribute);
-        }
-
-        return $attributes;
+        return AttributeFilter::Offered(definitions: $this->_attributeService->GetByCategory($category), viewer: $viewer);
     }
 
     public function GetResource($resourceId)

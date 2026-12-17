@@ -1,5 +1,7 @@
 <?php
 
+use LibreBooking\Domain\Attribute\AttributeScope;
+
 class ReservationColorRule
 {
     public $Id;
@@ -9,6 +11,16 @@ class ReservationColorRule
     public $RequiredValue = 'a specific value';
     public $ComparisonType;
     public $Color = 'a32ca3';
+
+    /**
+     * Where the attribute applies; a checkbox rule for "no" matches only there.
+     */
+    public ?AttributeScope $Scope = null;
+
+    public function IsCheckboxNoRule(): bool
+    {
+        return $this->AttributeType == CustomAttributeTypes::CHECKBOX && (string) $this->RequiredValue === '0';
+    }
 
     /**
      * @param int $attributeId
@@ -42,13 +54,14 @@ class ReservationColorRule
     }
 
     /**
-     * A checkbox rule for "no" is satisfied by no stored value as well as 0.
+     * A checkbox rule for "no" is satisfied by no stored value as well as 0,
+     * where the attribute applies.
      */
     public function IsSatisfiedBy(ReservationItemView $reservation)
     {
         $value = $reservation->Attributes->Get($this->AttributeId);
-        if ($this->AttributeType == CustomAttributeTypes::CHECKBOX && (string) $this->RequiredValue === '0') {
-            return (string) $value !== '1';
+        if ($this->IsCheckboxNoRule()) {
+            return (string) $value !== '1' && ($this->Scope === null || $this->Scope->appliesTo(subject: $reservation->AttributeSubject()));
         }
         if (!empty($value)) {
             return $value == $this->RequiredValue;

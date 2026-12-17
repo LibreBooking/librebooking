@@ -205,38 +205,11 @@ abstract class ReservationEmailMessage extends EmailMessage
 
     /**
      * @param Reservation $currentInstance
-     * @param LBAttribute[] $attributeValues
+     * @param list<array{definition: CustomAttribute, value: ?string}> $attributeValues
      */
     protected function PopulateIcsAttachment($currentInstance, $attributeValues)
     {
-        $rv = new ReservationItemView(
-            $currentInstance->ReferenceNumber(),
-            $currentInstance->StartDate()->ToUTC(),
-            $currentInstance->EndDate()->ToUTC(),
-            $this->reservationSeries->Resource()->GetName(),
-            $this->reservationSeries->Resource()->GetResourceId(),
-            $currentInstance->ReservationId(),
-            null,
-            $this->reservationSeries->Title(),
-            $this->reservationSeries->Description(),
-            $this->reservationSeries->ScheduleId(),
-            $this->reservationOwner->FirstName(),
-            $this->reservationOwner->LastName(),
-            $this->reservationOwner->Id(),
-            $this->reservationOwner->GetAttribute(UserAttribute::Phone),
-            $this->reservationOwner->GetAttribute(UserAttribute::Organization),
-            $this->reservationOwner->GetAttribute(UserAttribute::Position)
-        );
-
-        $ca = new CustomAttributes();
-        /** @var LBAttribute $attribute */
-        foreach ($attributeValues as $attribute) {
-            $ca->Add($attribute->Id(), $attribute->Value());
-        }
-        $rv->Attributes = $ca;
-        $rv->UserPreferences = $this->reservationOwner->GetPreferences();
-        $rv->OwnerEmailAddress = $this->reservationOwner->EmailAddress();
-        $rv->RequiresApproval = $this->reservationSeries->RequiresApproval();
+        $rv = $this->IcsReservationView(currentInstance: $currentInstance, attributeValues: $attributeValues);
 
         $icsView = new iCalendarReservationView($rv, $this->reservationSeries->BookedBy(), new NullPrivacyFilter());
 
@@ -270,6 +243,48 @@ abstract class ReservationEmailMessage extends EmailMessage
             fileName: 'reservation.ics',
             mimeType: "text/calendar; charset=UTF-8; method={$method->value}"
         );
+    }
+
+    /**
+     * The reservation as the ICS summary labels it, with what the scope of
+     * an {attN} label needs: the owner's groups and the resource's type.
+     *
+     * @param Reservation $currentInstance
+     * @param list<array{definition: CustomAttribute, value: ?string}> $attributeValues
+     */
+    protected function IcsReservationView($currentInstance, array $attributeValues): ReservationItemView
+    {
+        $rv = new ReservationItemView(
+            $currentInstance->ReferenceNumber(),
+            $currentInstance->StartDate()->ToUTC(),
+            $currentInstance->EndDate()->ToUTC(),
+            $this->reservationSeries->Resource()->GetName(),
+            $this->reservationSeries->Resource()->GetResourceId(),
+            $currentInstance->ReservationId(),
+            null,
+            $this->reservationSeries->Title(),
+            $this->reservationSeries->Description(),
+            $this->reservationSeries->ScheduleId(),
+            $this->reservationOwner->FirstName(),
+            $this->reservationOwner->LastName(),
+            $this->reservationOwner->Id(),
+            $this->reservationOwner->GetAttribute(UserAttribute::Phone),
+            $this->reservationOwner->GetAttribute(UserAttribute::Organization),
+            $this->reservationOwner->GetAttribute(UserAttribute::Position)
+        );
+
+        $ca = new CustomAttributes();
+        foreach ($attributeValues as $attribute) {
+            $ca->Add($attribute['definition']->Id(), $attribute['value']);
+        }
+        $rv->Attributes = $ca;
+        $rv->UserPreferences = $this->reservationOwner->GetPreferences();
+        $rv->OwnerEmailAddress = $this->reservationOwner->EmailAddress();
+        $rv->RequiresApproval = $this->reservationSeries->RequiresApproval();
+        $rv->ResourceTypeId = $this->reservationSeries->Resource()->GetResourceTypeId();
+        $rv->WithOwnerGroupIds(ownerGroupIds: UserGroup::Ids(groups: $this->reservationOwner->Groups()));
+
+        return $rv;
     }
 
     /**

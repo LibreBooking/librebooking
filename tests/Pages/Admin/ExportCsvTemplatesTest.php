@@ -6,6 +6,8 @@ require_once(ROOT_DIR . 'lib/Common/namespace.php');
 require_once(ROOT_DIR . 'Domain/namespace.php');
 require_once(ROOT_DIR . 'Domain/Access/namespace.php');
 
+use LibreBooking\Domain\Attribute\AccessContext;
+use LibreBooking\Domain\Attribute\AttributeSubject;
 use LibreBooking\Domain\Attribute\AttributeValues;
 
 /**
@@ -42,6 +44,10 @@ class ExportCsvTemplatesTest extends TestBase
         $page = new SmartyPage();
         $page->assign('AttributeList', $this->attributes(category: CustomAttributeCategory::USER));
         $page->assign('users', $this->users());
+        $page->assign('AttributesByUser', $this->shown(
+            category: CustomAttributeCategory::USER,
+            valuesById: array_map(callback: static fn (UserItemView $user): AttributeValues => $user->AttributeValues(), array: array_column(array: $this->users(), column_key: null, index_key: 'Id'))
+        ));
         $page->assign('statusDescriptions', [
             AccountStatus::ALL => 'All',
             AccountStatus::ACTIVE => 'Active',
@@ -59,11 +65,64 @@ class ExportCsvTemplatesTest extends TestBase
         $this->assertEveryRowMatchesHeaderColumnCount($output);
     }
 
+    /**
+     * The exports show only the values the presenter passes as visible.
+     */
+    public function testTheExportsLeaveOutValuesTheViewerMayNotSee(): void
+    {
+        // the presenter passes only attribute A's value
+        $onlyA = fn (int $category, string $value): array => [self::ATTRIBUTE_ID_A => ['definition' => $this->attributes(category: $category)[0], 'value' => $value]];
+
+        $users = new SmartyPage();
+        $users->assign('AttributeList', $this->attributes(category: CustomAttributeCategory::USER));
+        $users->assign('users', $this->users());
+        $users->assign('AttributesByUser', [1 => $onlyA(CustomAttributeCategory::USER, 'B-42')]);
+        $users->assign('statusDescriptions', [AccountStatus::ACTIVE => 'Active', AccountStatus::INACTIVE => 'Inactive']);
+        $users->assign('Groups', [
+            self::USER_GROUP_ID_A => new Group(self::USER_GROUP_ID_A, 'A'),
+            self::USER_GROUP_ID_B => new Group(self::USER_GROUP_ID_B, 'B'),
+        ]);
+        $usersCsv = $users->fetch('Admin/Users/users_csv.tpl');
+
+        $resource = $this->resources()[0];
+        $resources = new SmartyPage();
+        $resources->assign('AttributeList', $this->attributes(category: CustomAttributeCategory::RESOURCE));
+        $resources->assign('Resources', [$resource]);
+        $resources->assign('AttributesByResource', [$resource->GetResourceId() => $onlyA(CustomAttributeCategory::RESOURCE, 'R-1')]);
+        $resources->assign('Schedules', [self::SCHEDULE_ID => 'Schedule']);
+        $resources->assign('ResourceTypes', [self::RESOURCE_TYPE_ID => new ResourceType(self::RESOURCE_TYPE_ID, 'Room', 'description')]);
+        $resources->assign('GroupLookup', [self::ADMIN_GROUP_ID => new GroupItemView(self::ADMIN_GROUP_ID, 'Admins')]);
+        $resources->assign('ResourceGroupList', [
+            self::RESOURCE_GROUP_ID_A => new ResourceGroup(self::RESOURCE_GROUP_ID_A, 'A'),
+            self::RESOURCE_GROUP_ID_B => new ResourceGroup(self::RESOURCE_GROUP_ID_B, 'B'),
+        ]);
+        $resourcesCsv = $resources->fetch('Admin/Resources/resources_csv.tpl');
+
+        $reservation = $this->reservations()[0];
+        $reservations = new SmartyPage();
+        $reservations->assign('ReservationAttributes', $this->attributes(category: CustomAttributeCategory::RESERVATION));
+        $reservations->assign('reservations', [$reservation]);
+        $reservations->assign('AttributesByReservation', [0 => $onlyA(CustomAttributeCategory::RESERVATION, 'B-42')]);
+        $reservations->assign('Timezone', 'UTC');
+        $reservationsCsv = $reservations->fetch('Admin/Reservations/reservations_csv.tpl');
+
+        $this->assertStringContainsString('"B-42",""', $usersCsv);
+        $this->assertStringNotContainsString("It's mine", $usersCsv);
+        $this->assertStringContainsString('"R-1",""', $resourcesCsv);
+        $this->assertStringContainsString('"B-42",""', $reservationsCsv);
+        $this->assertStringNotContainsString('cheese', $reservationsCsv);
+    }
+
     public function testResourcesCsvRendersExpectedCsv(): void
     {
         $page = new SmartyPage();
         $page->assign('AttributeList', $this->attributes(category: CustomAttributeCategory::RESOURCE));
         $page->assign('Resources', $this->resources());
+        $resourceValues = [];
+        foreach ($this->resources() as $resource) {
+            $resourceValues[$resource->GetResourceId()] = $resource->AttributeValues();
+        }
+        $page->assign('AttributesByResource', $this->shown(category: CustomAttributeCategory::RESOURCE, valuesById: $resourceValues));
         $page->assign('Schedules', [self::SCHEDULE_ID => 'Main "East" Schedule']);
         $page->assign('ResourceTypes', [
             self::RESOURCE_TYPE_ID => new ResourceType(self::RESOURCE_TYPE_ID, "Room 'Large'", 'description'),
@@ -142,6 +201,11 @@ class ExportCsvTemplatesTest extends TestBase
         $page = new SmartyPage();
         $page->assign('ReservationAttributes', $this->attributes(category: CustomAttributeCategory::RESERVATION));
         $page->assign('reservations', $this->reservations());
+        $reservationValues = [];
+        foreach ($this->reservations() as $rowKey => $reservation) {
+            $reservationValues[$rowKey] = $reservation->AttributeValues();
+        }
+        $page->assign('AttributesByReservation', $this->shown(category: CustomAttributeCategory::RESERVATION, valuesById: $reservationValues));
         $page->assign('Timezone', 'UTC');
 
         $output = $page->fetch('Admin/Reservations/reservations_csv.tpl');
@@ -166,6 +230,26 @@ class ExportCsvTemplatesTest extends TestBase
         foreach ($rows as $index => $row) {
             $this->assertCount($headerCount, $row, "CSV row $index does not match the header column count");
         }
+    }
+
+    /**
+     * The values each row shows, as the presenters pass them: every
+     * attribute here applies everywhere and is visible.
+     *
+     * @param array<int|string, AttributeValues> $valuesById
+     * @return array<int|string, array<int, array{definition: CustomAttribute, value: ?string}>>
+     */
+    private function shown(int $category, array $valuesById): array
+    {
+        return array_map(
+            callback: fn (AttributeValues $values): array => CustomAttribute::VisibleValues(
+                attributes: $this->attributes(category: $category),
+                subject: AttributeSubject::forUser(userId: null),
+                viewer: new AccessContext(isOwner: true, isAdmin: true),
+                values: $values,
+            ),
+            array: $valuesById,
+        );
     }
 
     /**

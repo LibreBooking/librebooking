@@ -197,7 +197,7 @@ class ResourceDisplayPresenter extends ActionPresenter
         foreach ($this->attributeService->GetByCategory(CustomAttributeCategory::RESERVATION) as $attribute) {
             $definition = $attribute->Definition();
             if ($definition->required && $definition->scope->appliesTo(subject: $subject, unknown: [ScopeDimension::User, ScopeDimension::Group]) && $definition->access->canEdit(context: $access)) {
-                $requiredAttributes[] = new LBAttribute(attributeDefinition: $attribute, value: null);
+                $requiredAttributes[] = $attribute;
             }
         }
         $this->page->BindResource($resource);

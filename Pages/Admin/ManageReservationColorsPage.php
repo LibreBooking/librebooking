@@ -11,7 +11,7 @@ require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
 interface IManageReservationColorsPage extends IActionPage
 {
     /**
-     * @param LBAttribute[] $attributes
+     * @param CustomAttribute[] $attributes
      */
     public function SetAttributes($attributes);
 
@@ -63,11 +63,7 @@ class ManageReservationColorsPresenter extends ActionPresenter
 
     public function PageLoad()
     {
-        $attrs = [];
-        foreach ($this->OfferedAttributes() as $a) {
-            $attrs[] = new LBAttribute($a);
-        }
-        $this->page->SetAttributes($attrs);
+        $this->page->SetAttributes($this->OfferedAttributes());
 
         $rules = $this->reservationRepository->GetReservationColorRules();
         $this->page->SetRules($rules);

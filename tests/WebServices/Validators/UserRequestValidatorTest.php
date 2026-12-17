@@ -94,7 +94,7 @@ class UserRequestValidatorTest extends TestBase
                 ->method('Validate')
                 ->with(
                     $this->equalTo(CustomAttributeCategory::USER),
-                    $this->equalTo([new AttributeValue($request->customAttributes[0]->attributeId, $request->customAttributes[0]->attributeValue)])
+                    $this->equalTo([$request->customAttributes[0]->attributeId => $request->customAttributes[0]->attributeValue])
                 )
                 ->willReturn($result);
 
@@ -215,7 +215,7 @@ class UserRequestValidatorTest extends TestBase
                 ->method('Validate')
                 ->with(
                     $this->equalTo(CustomAttributeCategory::USER),
-                    $this->equalTo([new AttributeValue($request->customAttributes[0]->attributeId, $request->customAttributes[0]->attributeValue)])
+                    $this->equalTo([$request->customAttributes[0]->attributeId => $request->customAttributes[0]->attributeValue])
                 )
                 ->willReturn($result);
 

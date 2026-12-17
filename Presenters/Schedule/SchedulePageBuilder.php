@@ -70,8 +70,8 @@ interface ISchedulePageBuilder
     /**
      * @param ISchedulePage $page
      * @param ScheduleResourceFilter $filter
-     * @param LBAttribute[] $resourceCustomAttributes
-     * @param LBAttribute[] $resourceTypeCustomAttributes
+     * @param CustomAttribute[] $resourceCustomAttributes
+     * @param CustomAttribute[] $resourceTypeCustomAttributes
      */
     public function BindResourceFilter(
         ISchedulePage $page,
@@ -343,23 +343,21 @@ class SchedulePageBuilder implements ISchedulePageBuilder
         $resourceCustomAttributes,
         $resourceTypeCustomAttributes
     ) {
-        foreach ($resourceCustomAttributes as $attribute) {
-            $attribute->SetValue($filter->ResourceAttributes[$attribute->Id()] ?? null);
-        }
-        foreach ($resourceTypeCustomAttributes as $attribute) {
-            $attribute->SetValue($filter->ResourceTypeAttributes[$attribute->Id()] ?? null);
-        }
+        $withValues = static fn (array $attributes, array $values): array => array_map(
+            callback: static fn (CustomAttribute $attribute): array => ['definition' => $attribute, 'value' => $values[$attribute->Id()] ?? null],
+            array: $attributes,
+        );
 
         // a value for an attribute the viewer may not filter by does not filter, so it is dropped
         $offered = static fn (array $attributes, array $values): array => array_intersect_key(
             $values,
-            array_flip(array_map(callback: static fn (LBAttribute $attribute): int => (int) $attribute->Id(), array: $attributes)),
+            array_flip(array_map(callback: static fn (CustomAttribute $attribute): int => (int) $attribute->Id(), array: $attributes)),
         );
         $filter->ResourceAttributes = $offered(attributes: $resourceCustomAttributes, values: $filter->ResourceAttributes);
         $filter->ResourceTypeAttributes = $offered(attributes: $resourceTypeCustomAttributes, values: $filter->ResourceTypeAttributes);
 
-        $page->SetResourceCustomAttributes($resourceCustomAttributes);
-        $page->SetResourceTypeCustomAttributes($resourceTypeCustomAttributes);
+        $page->SetResourceCustomAttributes($withValues(attributes: $resourceCustomAttributes, values: $filter->ResourceAttributes));
+        $page->SetResourceTypeCustomAttributes($withValues(attributes: $resourceTypeCustomAttributes, values: $filter->ResourceTypeAttributes));
 
         ServiceLocator::GetServer()
                       ->SetCookie(new Cookie('resource_filter' . $filter->ScheduleId, json_encode($filter)));

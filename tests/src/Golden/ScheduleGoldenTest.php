@@ -12,7 +12,6 @@ use Date;
 use DateRange;
 use DisplaySlotFactory;
 use IDailyLayout;
-use LBAttribute;
 use NonSchedulePeriod;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ResourceType;
@@ -670,10 +669,13 @@ class ScheduleGoldenTest extends GoldenTemplateTestCase
         ];
     }
 
-    private static function attribute(int $id): LBAttribute
+    /**
+     * @return array{definition: CustomAttribute, value: ?string}
+     */
+    private static function attribute(int $id): array
     {
-        return new LBAttribute(
-            attributeDefinition: new CustomAttribute(
+        return [
+            'definition' => new CustomAttribute(
                 id: $id,
                 label: 'Size &amp; color',
                 type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
@@ -683,8 +685,8 @@ class ScheduleGoldenTest extends GoldenTemplateTestCase
                 possibleValues: '',
                 sortOrder: 1
             ),
-            value: '"><b>'
-        );
+            'value' => '"><b>',
+        ];
     }
 
     private static function schedule(int $id): Schedule

@@ -12,6 +12,7 @@ require_once(ROOT_DIR . 'lib/Application/Authorization/namespace.php');
 require_once(ROOT_DIR . 'lib/Email/Messages/InviteUserEmail.php');
 require_once(ROOT_DIR . 'lib/Email/Messages/AccountCreationForUserEmail.php');
 
+use LibreBooking\Application\Attribute\AttributeViewerAccess;
 use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
 use LibreBooking\Domain\Attribute\AccessContext;
 use LibreBooking\Domain\Attribute\AttributeCheck;
@@ -242,11 +243,15 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
         $this->page->BindResources($resources);
 
         $attributeList = $this->attributeService->GetByCategory(CustomAttributeCategory::USER);
+        $session = ServiceLocator::GetServer()->GetUserSession();
+        $viewerAccess = new AttributeViewerAccess(userRepository: $this->userRepository);
         $attributesByUser = [];
         foreach ($users as $listedUser) {
-            $attributesByUser[$listedUser->Id] = CustomAttribute::ApplyingTo(
+            $attributesByUser[$listedUser->Id] = CustomAttribute::VisibleValues(
                 attributes: $attributeList,
-                subject: AttributeSubject::forUser(userId: (int) $listedUser->Id, groupIds: array_map(callback: intval(...), array: $listedUser->GroupIds))
+                subject: AttributeSubject::forUser(userId: (int) $listedUser->Id, groupIds: array_map(callback: intval(...), array: $listedUser->GroupIds)),
+                viewer: $viewerAccess->forListedUser(viewer: $session, userId: (int) $listedUser->Id, groupIds: array_map(callback: intval(...), array: $listedUser->GroupIds)),
+                values: $listedUser->AttributeValues(),
             );
         }
         $this->page->BindAttributeList(attributeList: $attributeList, attributesByUser: $attributesByUser);
@@ -459,21 +464,9 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
     }
 
     /**
-     * @return AttributeValue[]
+     * @return array<int, string>|null the value by attribute id; null when the submitted attribute name or value is not usable
      */
-    private function AttributeValuesToValidate(): array
-    {
-        $attributes = [];
-        foreach ($this->page->GetAttributeValues() as $id => $value) {
-            $attributes[] = new AttributeValue(attributeId: $id, value: $value);
-        }
-        return $attributes;
-    }
-
-    /**
-     * @return AttributeValue|null null when the submitted attribute name or value is not usable
-     */
-    private function GetInlineAttributeValue(): ?AttributeValue
+    private function GetInlineAttributeValue(): ?array
     {
         return AttributeFormParser::GetInlineAttributeValue(
             name: $this->page->GetName(),
@@ -500,7 +493,7 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
                 new AttributeValidator(
                     service: $this->attributeService,
                     category: CustomAttributeCategory::USER,
-                    attributes: $this->AttributeValuesToValidate(),
+                    attributes: iterator_to_array(iterator: $this->page->GetAttributeValues()),
                     entityId: $this->page->GetUserId(),
                     isAdmin: true
                 )
@@ -522,7 +515,7 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
                 new AttributeValidator(
                     service: $this->attributeService,
                     category: CustomAttributeCategory::USER,
-                    attributes: $this->AttributeValuesToValidate(),
+                    attributes: iterator_to_array(iterator: $this->page->GetAttributeValues()),
                     entityId: null,
                     isAdmin: true
                 )
@@ -883,11 +876,11 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
     {
         $userId = $this->page->GetUserId();
         $user = $this->userRepository->LoadById($userId);
-        $attributes = $this->attributeService->GetAttributes(CustomAttributeCategory::USER, [$userId]);
-
-        $this->page->ShowUserUpdate($user, $attributes->GetDefinitions(
-            entityId: $userId,
-            subject: $user->AttributeSubject()
+        $this->page->ShowUserUpdate(user: $user, attributes: CustomAttribute::VisibleValues(
+            attributes: $this->attributeService->GetByCategory(CustomAttributeCategory::USER),
+            subject: $user->AttributeSubject(),
+            viewer: (new AttributeViewerAccess())->forUser(viewer: ServiceLocator::GetServer()->GetUserSession(), userId: (int) $userId),
+            values: $user->AttributeValues(),
         ));
     }
 }

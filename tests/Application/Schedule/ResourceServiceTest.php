@@ -433,7 +433,7 @@ class ResourceServiceTest extends TestBase
         $groupAdmin->IsResourceAdmin = false;
         $groupAdmin->IsGroupAdmin = true;
 
-        $ids = static fn (array $attributes): array => array_map(callback: static fn (LBAttribute $attribute): int => $attribute->Id(), array: $attributes);
+        $ids = static fn (array $attributes): array => array_map(callback: static fn (CustomAttribute $attribute): int => $attribute->Id(), array: $attributes);
 
         $this->assertSame([1], $ids($this->resourceService->GetResourceAttributes(viewer: null)));
         $this->assertSame([1], $ids($this->resourceService->GetResourceAttributes(viewer: $user)));

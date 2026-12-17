@@ -9,6 +9,7 @@ use LibreBooking\Domain\Attribute\AttributeCategory;
 use LibreBooking\Domain\Attribute\AttributeDefinition;
 use LibreBooking\Domain\Attribute\AttributeType;
 use PHPUnit\Framework\Attributes\DataProvider;
+use LibreBooking\Domain\Attribute\AttributeValue;
 use LibreBooking\Domain\Attribute\AttributeValues;
 
 require_once(ROOT_DIR . 'lib/Email/Messages/ReservationEmailMessage.php');
@@ -75,6 +76,30 @@ class ReservationEmailMessageTest extends TestBase
         $series->WithCurrentInstance(currentInstance: $instance);
 
         return $series;
+    }
+
+    public function testTheIcsSummaryKnowsTheOwnersGroupsAndTheResourceType(): void
+    {
+        // an {attN} label applies the attribute's scope, which may name a group or a resource type
+        $owner = new FakeUser(userId: 1, email: 'owner@example.com');
+        $owner->WithGroups([new UserGroup(groupId: 7, groupName: 'seven')]);
+        $resource = new FakeBookableResource(resourceId: 4);
+        $resource->SetResourceTypeId(3);
+        $instance = new TestReservation();
+        $series = $this->OwnerSeries(instance: $instance);
+        $series->WithResource(resource: $resource);
+        $message = new ReservationCreatedEmail(
+            reservationOwner: $owner,
+            reservationSeries: $series,
+            language: null,
+            attributeRepository: new FakeAttributeRepository(),
+            userRepository: new FakeUserRepository(),
+        );
+
+        $view = (fn (): ReservationItemView => $this->IcsReservationView(currentInstance: $instance, attributeValues: []))->call(newThis: $message);
+
+        $this->assertSame([7], $view->OwnerGroupIds());
+        $this->assertSame(3, (int) $view->ResourceTypeId);
     }
 
     public function testIcsAttachmentListsOnlyTheOwnerAsAttendeeEvenWhenParticipantsExist()
@@ -541,7 +566,7 @@ class ReservationEmailMessageTest extends TestBase
             );
             $message->Body();
             $resources = (fn () => $this->email->getTemplateVars('Resources'))->call($message);
-            $values[] = array_map(callback: static fn (LBAttribute $attribute): ?string => $attribute->Value(), array: $resources[0]['attributes']);
+            $values[] = array_column(array: $resources[0]['attributes'], column_key: 'value');
         }
 
         $this->assertSame([['resource admin value'], []], $values);
@@ -579,7 +604,7 @@ class ReservationEmailMessageTest extends TestBase
         $message->Body();
         $attributes = (fn () => $this->email->getTemplateVars('Attributes'))->call($message);
 
-        return array_map(callback: static fn (LBAttribute $attribute): ?string => $attribute->Value(), array: $attributes);
+        return array_map(callback: static fn (array $attribute): ?string => $attribute['value'], array: $attributes);
     }
 
     private function Owner(): FakeUser

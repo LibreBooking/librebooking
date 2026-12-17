@@ -9,6 +9,7 @@ use LibreBooking\Domain\Attribute\AttributeAccessLevel;
 use LibreBooking\Domain\Attribute\AttributeCategory;
 use LibreBooking\Domain\Attribute\AttributeDefinition;
 use LibreBooking\Domain\Attribute\AttributeType;
+use LibreBooking\Domain\Attribute\AttributeValues;
 
 class ResourceDetailsPresenterTest extends TestBase
 {
@@ -31,6 +32,7 @@ class ResourceDetailsPresenterTest extends TestBase
         $resourceRepository->_Resource = new FakeBookableResource(self::RESOURCE_ID);
 
         $attributes = new AttributeList();
+        $entityValues = [];
         foreach ([1 => AttributeAccessLevel::Everyone, 2 => AttributeAccessLevel::Admin] as $id => $viewLevel) {
             $attributes->AddDefinition(CustomAttribute::FromDefinition(definition: new AttributeDefinition(
                 id: $id,
@@ -39,8 +41,9 @@ class ResourceDetailsPresenterTest extends TestBase
                 category: AttributeCategory::Resource,
                 access: new AttributeAccess(viewLevel: $viewLevel, editLevel: AttributeAccessLevel::Admin),
             )));
-            $attributes->AddValue(new AttributeEntityValue(attributeId: $id, entityId: self::RESOURCE_ID, value: $viewLevel->value));
+            $entityValues[$id] = $viewLevel->value;
         }
+        $attributes->AddValues(entityId: self::RESOURCE_ID, values: AttributeValues::fromArray(values: $entityValues));
         $attributeService = new FakeAttributeService();
         $attributeService->_EntityAttributeList = $attributes;
 
@@ -78,7 +81,7 @@ class ResourceDetailsPresenterTest extends TestBase
 class FakeResourceDetailsPage implements IResourceDetailsPage
 {
     /**
-     * @var LBAttribute[]
+     * @var list<array{definition: CustomAttribute, value: ?string}>
      */
     public array $_Attributes = [];
 
@@ -105,6 +108,6 @@ class FakeResourceDetailsPage implements IResourceDetailsPage
      */
     public function BoundValues(): array
     {
-        return array_map(callback: static fn (LBAttribute $attribute): ?string => $attribute->Value(), array: $this->_Attributes);
+        return array_map(callback: static fn (array $attribute): ?string => $attribute['value'], array: $this->_Attributes);
     }
 }

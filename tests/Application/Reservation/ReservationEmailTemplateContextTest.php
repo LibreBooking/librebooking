@@ -15,6 +15,7 @@ use LibreBooking\Domain\Attribute\AttributeValues;
 use LibreBooking\Domain\Attribute\ScopeCase;
 use LibreBooking\Domain\Attribute\ScopeCondition;
 use LibreBooking\Domain\Attribute\ScopeDimension;
+use LibreBooking\Domain\Attribute\AttributeValue;
 
 class ReservationEmailTemplateContextTest extends TestBase
 {
@@ -54,13 +55,13 @@ class ReservationEmailTemplateContextTest extends TestBase
         $attributes = $context->ReservationAttributes(recipient: self::Owner());
 
         $this->assertCount(3, $attributes);
-        $this->assertEquals(1, $attributes[0]->Id());
-        $this->assertEquals('primary match', $attributes[0]->Value());
-        $this->assertEquals(2, $attributes[1]->Id());
-        $this->assertEquals('no secondary entities', $attributes[1]->Value());
-        $this->assertEquals(3, $attributes[2]->Id());
-        $this->assertEquals('additional resource only', $attributes[2]->Value());
-        $this->assertNotContains(4, array_map(static fn (LBAttribute $attribute): int => $attribute->Id(), $attributes));
+        $this->assertEquals(1, $attributes[0]['definition']->Id());
+        $this->assertEquals('primary match', $attributes[0]['value']);
+        $this->assertEquals(2, $attributes[1]['definition']->Id());
+        $this->assertEquals('no secondary entities', $attributes[1]['value']);
+        $this->assertEquals(3, $attributes[2]['definition']->Id());
+        $this->assertEquals('additional resource only', $attributes[2]['value']);
+        $this->assertNotContains(4, array_map(static fn (array $attribute): int => $attribute['definition']->Id(), $attributes));
     }
 
     public function testResourcesReturnsMultiResourcePayloadAndHonorsAdminOnlyFilter(): void
@@ -126,22 +127,22 @@ class ReservationEmailTemplateContextTest extends TestBase
         $this->assertEquals('owner@example.com', $withoutAdminOnly[0]['contact']);
         $this->assertEquals('uploads/primary.png', $withoutAdminOnly[0]['image']);
         $this->assertCount(1, $withoutAdminOnly[0]['attributes']);
-        $this->assertEquals(11, $withoutAdminOnly[0]['attributes'][0]->Id());
-        $this->assertEquals('primary-visible', $withoutAdminOnly[0]['attributes'][0]->Value());
+        $this->assertEquals(11, $withoutAdminOnly[0]['attributes'][0]['definition']->Id());
+        $this->assertEquals('primary-visible', $withoutAdminOnly[0]['attributes'][0]['value']);
         $this->assertEquals('Secondary', $withoutAdminOnly[1]['name']);
         $this->assertEquals('Schedule Two', $withoutAdminOnly[1]['scheduleName']);
         $this->assertEquals('Resource Admin Group B', $withoutAdminOnly[1]['resourceAdministrator']);
         $this->assertCount(1, $withoutAdminOnly[1]['attributes']);
-        $this->assertEquals(11, $withoutAdminOnly[1]['attributes'][0]->Id());
-        $this->assertEquals('secondary-visible', $withoutAdminOnly[1]['attributes'][0]->Value());
+        $this->assertEquals(11, $withoutAdminOnly[1]['attributes'][0]['definition']->Id());
+        $this->assertEquals('secondary-visible', $withoutAdminOnly[1]['attributes'][0]['value']);
 
         $withAdminOnly = $context->Resources(recipient: self::Admin());
         $this->assertCount(2, $withAdminOnly[0]['attributes']);
-        $this->assertEquals(12, $withAdminOnly[0]['attributes'][1]->Id());
-        $this->assertEquals('primary-admin', $withAdminOnly[0]['attributes'][1]->Value());
+        $this->assertEquals(12, $withAdminOnly[0]['attributes'][1]['definition']->Id());
+        $this->assertEquals('primary-admin', $withAdminOnly[0]['attributes'][1]['value']);
         $this->assertCount(2, $withAdminOnly[1]['attributes']);
-        $this->assertEquals(12, $withAdminOnly[1]['attributes'][1]->Id());
-        $this->assertEquals('secondary-admin', $withAdminOnly[1]['attributes'][1]->Value());
+        $this->assertEquals(12, $withAdminOnly[1]['attributes'][1]['definition']->Id());
+        $this->assertEquals('secondary-admin', $withAdminOnly[1]['attributes'][1]['value']);
     }
 
     public function testAnAdminSeesAResourcesAdminValuesOnlyWhereAdminForThatResource(): void
@@ -183,16 +184,13 @@ class ReservationEmailTemplateContextTest extends TestBase
     }
 
     /**
-     * @param list<array{attributes: list<LBAttribute>}> $resources
+     * @param list<array{attributes: list<array{definition: CustomAttribute, value: ?string}>}> $resources
      * @return list<list<?string>>
      */
     private static function ResourceValues(array $resources): array
     {
         return array_map(
-            callback: static fn (array $resource): array => array_map(
-                callback: static fn (LBAttribute $attribute): ?string => $attribute->Value(),
-                array: $resource['attributes'],
-            ),
+            callback: static fn (array $resource): array => array_column(array: $resource['attributes'], column_key: 'value'),
             array: $resources,
         );
     }
@@ -231,7 +229,7 @@ class ReservationEmailTemplateContextTest extends TestBase
         $context = new ReservationEmailTemplateContext($series, $owner, $attributeRepository);
 
         $attributes = $context->ReservationAttributes(recipient: self::Owner());
-        $attributeIds = array_map(static fn (LBAttribute $attribute): int => $attribute->Id(), $attributes);
+        $attributeIds = array_map(static fn (array $attribute): int => $attribute['definition']->Id(), $attributes);
 
         $this->assertSame([11, 13, 15, 17], $attributeIds);
     }
@@ -416,7 +414,7 @@ class ReservationEmailTemplateContextTest extends TestBase
         }
         $context = new ReservationEmailTemplateContext($series, $owner, $attributeRepository);
         $values = static fn (AccessContext $recipient): array => array_map(
-            callback: static fn (LBAttribute $attribute): ?string => $attribute->Value(),
+            callback: static fn (array $attribute): ?string => $attribute['value'],
             array: $context->ReservationAttributes(recipient: $recipient),
         );
 
@@ -500,21 +498,21 @@ class ReservationEmailTemplateTestAttribute extends FakeCustomAttribute
 
     public function ForResourceIds(array $entityIds): self
     {
-        $this->WithSecondaryEntities(CustomAttributeCategory::RESOURCE, $entityIds);
+        $this->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Resource, ids: $entityIds)]));
 
         return $this;
     }
 
     public function ForResourceTypeIds(array $entityIds): self
     {
-        $this->WithSecondaryEntities(CustomAttributeCategory::RESOURCE_TYPE, $entityIds);
+        $this->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::ResourceType, ids: $entityIds)]));
 
         return $this;
     }
 
     public function ForUserIds(array $entityIds): self
     {
-        $this->WithSecondaryEntities(CustomAttributeCategory::USER, $entityIds);
+        $this->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: $entityIds)]));
 
         return $this;
     }

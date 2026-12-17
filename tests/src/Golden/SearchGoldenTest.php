@@ -9,7 +9,6 @@ use CustomAttribute;
 use CustomAttributeCategory;
 use CustomAttributeTypes;
 use Date;
-use LBAttribute;
 use LibreBooking\Application\SearchAvailability\AvailableOpeningsGrouper;
 use ReservationItemView;
 use ResourceType;
@@ -157,9 +156,9 @@ class SearchGoldenTest extends GoldenTemplateTestCase
         return new AvailableOpeningView(resource: $resource, start: self::date($start), end: self::date($end));
     }
 
-    private static function attribute(int $id, int $category): LBAttribute
+    private static function attribute(int $id, int $category): CustomAttribute
     {
-        return new LBAttribute(new CustomAttribute(
+        return new CustomAttribute(
             id: $id,
             label: 'Size &amp; color',
             type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
@@ -168,7 +167,7 @@ class SearchGoldenTest extends GoldenTemplateTestCase
             required: false,
             possibleValues: '',
             sortOrder: 1
-        ));
+        );
     }
 
     private static function reservation(string $title): ReservationItemView

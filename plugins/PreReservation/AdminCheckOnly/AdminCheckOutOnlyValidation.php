@@ -47,17 +47,14 @@ class AdminCheckOutOnlyValidation implements IReservationValidationService
         foreach ($resources as $resource) { // Gets AdminCheckOutOnly from all attributes
 
             $attributeRepository = new AttributeRepository();
-            $attributes = $attributeRepository->GetEntityValues(4, $resource->GetId());
+            $values = $attributeRepository->GetEntityValues(CustomAttributeCategory::RESOURCE, $resource->GetId());
+            $adminCheckOnly = ($values[(int) $resource->GetId()] ?? null)?->value(attributeId: (int) $customAttributeId); // Gets AdminCheckOutOnly's value
 
-            foreach ($attributes as $attribute) {
-                if ($customAttributeId == $attribute->AttributeId) {
-                    $adminCheckOnly = $attribute->Value; // Gets AdminCheckOutOnly's value
-
-                    if ($adminCheckOnly) {
-                        $adminChecks++;
-                    } else {
-                        $userChecks++;
-                    }
+            if ($adminCheckOnly !== null) {
+                if ($adminCheckOnly) {
+                    $adminChecks++;
+                } else {
+                    $userChecks++;
                 }
             }
         }

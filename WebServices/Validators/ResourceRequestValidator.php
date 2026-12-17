@@ -81,7 +81,7 @@ class ResourceRequestValidator implements IResourceRequestValidator
 
         $attributes = [];
         foreach ($request->GetCustomAttributes() as $attribute) {
-            $attributes[] = new AttributeValue($attribute->attributeId, $attribute->attributeValue);
+            $attributes[(int) $attribute->attributeId] = (string) ($attribute->attributeValue ?? '');
         }
         $validators[] = new AttributeValidator(
             service: $this->attributeService,

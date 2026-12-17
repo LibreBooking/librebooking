@@ -33,12 +33,12 @@ class AttributeValidatorTest extends TestBase
     {
         $service = $this->createMock(IAttributeService::class);
         $category = CustomAttributeCategory::RESOURCE;
-        $attribute = new AttributeValue(attributeId: '1', value: 'value');
+        $attribute = [1 => 'value'];
         $entityId = 123;
 
         $service->expects($this->once())
                 ->method('Validate')
-                ->with($this->equalTo($category), $this->equalTo([$attribute]), $this->equalTo($entityId))
+                ->with($this->equalTo($category), $this->equalTo($attribute), $this->equalTo($entityId))
                 ->willReturn(new AttributeServiceValidationResult(true, []));
 
         $validator = new AttributeValidatorInline(

@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use LibreBooking\Domain\Attribute\AttributeValue;
+
 class ReservationViewRepositoryTest extends TestBase
 {
     /**
@@ -268,8 +270,8 @@ class ReservationViewRepositoryTest extends TestBase
             new ReservationAccessoryView($accessory2, $quantity2, $accessoryName2, $accessoryQuantity2),
         ];
 
-        $expectedView->AddAttribute(new AttributeValue($attributeId1, $attributeValue1, $attributeLabel1));
-        $expectedView->AddAttribute(new AttributeValue($attributeId2, $attributeValue2, $attributeLabel2));
+        $expectedView->AddAttribute(new AttributeValue($attributeId1, $attributeValue1));
+        $expectedView->AddAttribute(new AttributeValue($attributeId2, $attributeValue2));
 
         $expectedView->AddAttachment(new ReservationAttachmentView($fileId1, $seriesId, $fileName1));
         $expectedView->AddAttachment(new ReservationAttachmentView($fileId2, $seriesId, $fileName2));
