@@ -8,19 +8,23 @@
 {block name="reservations"}
 
     {assign var=TodaysDate value=Date::Now()}
+    {* Is this a view page and guests are allowed to book *}
+    {assign var=GuestViewBookable value=($LoadViewOnly && $AllowGuestBooking)}
 
     {capture name="resources"}
         <tr>
             <td class="resourcename">&nbsp;</td>
             {foreach from=$Resources item=resource name=resource_loop}
                 {assign var=resourceId value=$resource->Id}
-                {assign var=href value="{Pages::RESERVATION}?rid={$resource->Id}&sid={$ScheduleId}"}
+                {assign var=href value="{$CreateReservationPage}?rid={$resource->Id}&sid={$ScheduleId}"}
                 <td class="resourcename" resourceId="{$resource->Id}"
                     {if $resource->HasColor()}style="background-color:{$resource->GetColor()|escape:'html'} !important" {/if}>
                     {if $resource->CanAccess}
                         <span resourceId="{$resourceId}" class="d-sm-inline-block d-md-none resourceNameSelector bi bi-info-circle-fill"
                             data-show-event="click" {if $resource->HasColor()}style="color:{$resource->GetTextColor()|escape:'html'} !important"
                             {/if}></span>
+                    {/if}
+                    {if $resource->CanBook || ($resource->CanAccess && $GuestViewBookable)}
                         <a href="{$href|escape:'html'}" resourceId="{$resourceId}" class="resourceNameSelector"
                             {if $resource->HasColor()}style="color:{$resource->GetTextColor()|escape:'html'} !important" {/if}>{$resource->Name|escape:'html':'UTF-8':false}</a>
 
@@ -61,7 +65,7 @@
                             {assign var=resourceId value=$resource->Id}
                             {assign var=slotRef value="{$period->BeginDate()->Format('YmdHis')}{$resourceId}"}
                             {assign var=slotHref value="{$CreateReservationPage}?rid={$resourceId}&sid={$ScheduleId}&rd={formatdate date=$date key=url}"}
-                            {displaySlotTall Slot=$period Href=$slotHref AccessAllowed=$resource->CanAccess SlotRef=$slotRef ResourceId=$resourceId}
+                            {displaySlotTall Slot=$period Href=$slotHref AccessAllowed=($resource->CanBook || ($resource->CanAccess && $GuestViewBookable)) SlotRef=$slotRef ResourceId=$resourceId}
                         {/foreach}
                     </tr>
                 {/foreach}

@@ -8,6 +8,8 @@
 
 {% block reservations %}
     {% set today = now() %}
+    {# Guests can be allowed to book from the view page #}
+    {% set guestCanBook = LoadViewOnly and AllowGuestBooking %}
     <table class="reservations mobile" border="1" cellpadding="0" style="width:100%;">
 
         {% for date in BoundDates %}
@@ -19,32 +21,32 @@
                     <td class="resdate {{ date.DateEquals(today) ? 'today' }}" colspan="2">{{ formatdate(date: date, key: 'schedule_daily') }}</td>
                 </tr>
                 {% for resource in Resources %}
-                    {% set query = '?rid=' ~ resource.Id ~ '&sid=' ~ ScheduleId ~ '&rd=' ~ urlDate %}
-                    {% set href = CreateReservationPage ~ query %}
+                    {% set canBook = resource.CanBook or (resource.CanAccess and guestCanBook) %}
+                    {% set href = CreateReservationPage ~ '?rid=' ~ resource.Id ~ '&sid=' ~ ScheduleId ~ '&rd=' ~ urlDate %}
                     <tr>
                         <td class="resourcename" {% if resource.HasColor() %}style="background-color:{{ resource.GetColor() }} !important"
                             {% endif %}>
-                            {% if resource.CanAccess %}
-                                <i resourceId="{{ resource.Id }}" class="resourceNameSelector bi bi-info-circle-fill" data-show-event="click"
-                                    {% if resource.HasColor() %}style="color:{{ resource.GetTextColor() }} !important" {% endif %}></i>
-                                <a href="{{ constant('Pages::RESERVATION') ~ query }}" resourceId="{{ resource.Id }}"
+                            <i resourceId="{{ resource.Id }}" class="resourceNameSelector bi bi-info-circle-fill" {% if resource.CanAccess %}data-show-event="click"{% endif %}
+                                {% if resource.HasColor() %}style="color:{{ resource.GetTextColor() }} !important" {% endif %}></i>
+                            {% if canBook %}
+                                <a href="{{ href }}" resourceId="{{ resource.Id }}"
                                     {% if resource.HasColor() %}style="color:{{ resource.GetTextColor() }} !important"
                                     {% endif %}>{{ resource.Name|escape_once }}</a>
                             {% else %}
-                                <i resourceId="{{ resource.Id }}" class="resourceNameSelector bi bi-info-circle-fill"
-                                    {% if resource.HasColor() %}style="color:{{ resource.GetTextColor() }} !important" {% endif %}></i>
                                 <span {% if resource.HasColor() %}style="color:{{ resource.GetTextColor() }} !important"
                                     {% endif %}>{{ resource.Name|escape_once }}</span>
                             {% endif %}
                         </td>
                         <td class="" data-href="{{ href }}" data-start="{{ start|url_encode }}"
                             data-resourceId="{{ resource.Id }}">
-                            <div class="reservable clickres" ref="{{ href }}&amp;rd={{ urlDate }}" data-href="{{ href }}"
-                                data-start="{{ start|url_encode }}"
-                                data-end="{{ start|url_encode }}">
-                                <i class="bi bi-plus-circle-fill"></i> {{ translate('CreateReservation') }}
-                                <input type="hidden" class="href" value="{{ href }}" />
-                            </div>
+                            {% if canBook %}
+                                <div class="reservable clickres" ref="{{ href }}&amp;rd={{ urlDate }}" data-href="{{ href }}"
+                                    data-start="{{ start|url_encode }}"
+                                    data-end="{{ start|url_encode }}">
+                                    <i class="bi bi-plus-circle-fill"></i> {{ translate('CreateReservation') }}
+                                    <input type="hidden" class="href" value="{{ href }}" />
+                                </div>
+                            {% endif %}
                             <div class="reservations" data-min="{{ (periods|first).BeginDate().Timestamp() }}" data-max="{{ (periods|last).EndDate().Timestamp() }}" data-resourceid="{{ resource.Id }}"></div>
                         </td>
                     </tr>
