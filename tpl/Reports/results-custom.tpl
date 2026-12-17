@@ -18,14 +18,9 @@
                     <thead>
                         <tr>
                             {foreach from=$Definition->GetColumnHeaders() item=column}
-                                {capture name="columnTitle"}
-                                    {if $column->HasTitle()}{$column->Title()}
-                                    {else}
-                                        {translate key=$column->TitleKey()}
-                                    {/if}
-                                {/capture}
-                                <th data-columnTitle="{$smarty.capture.columnTitle}">
-                                    {$smarty.capture.columnTitle}
+                                {capture assign=columnTitle}{if $column->HasTitle()}{$column->Title()}{else}{translate key=$column->TitleKey()}{/if}{/capture}
+                                <th data-columnTitle="{$columnTitle|escape:'html':'UTF-8':false}">
+                                    {$columnTitle|escape:'html':'UTF-8':false}
                                 </th>
                             {/foreach}
                         </tr>

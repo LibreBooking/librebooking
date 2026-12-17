@@ -139,7 +139,7 @@
                                     <select class="form-control" {formname key=RESOURCE_ID multi=true}
                                         multiple="multiple" id="resourceId">
                                         {foreach from=$Resources item=resource}
-                                            <option value="{$resource->GetId()}">{$resource->GetName()}</option>
+                                            <option value="{$resource->GetId()}">{$resource->GetName()|escape:'html':'UTF-8':false}</option>
                                         {/foreach}
                                     </select>
                                 </div>
@@ -149,7 +149,7 @@
                                     <select class="form-control" {formname key=RESOURCE_TYPE_ID multi=true}
                                         multiple="multiple" id="resourceTypeId">
                                         {foreach from=$ResourceTypes item=resourceType}
-                                            <option value="{$resourceType->Id()}">{$resourceType->Name()}</option>
+                                            <option value="{$resourceType->Id()}">{$resourceType->Name()|escape:'html':'UTF-8':false}</option>
                                         {/foreach}
                                     </select>
                                 </div>
@@ -158,7 +158,7 @@
                                     <select class="form-control" {formname key=ACCESSORY_ID multi=true}
                                         multiple="multiple" id="accessoryId">
                                         {foreach from=$Accessories item=accessory}
-                                            <option value="{$accessory->Id}">{$accessory->Name}</option>
+                                            <option value="{$accessory->Id}">{$accessory->Name|escape:'html':'UTF-8':false}</option>
                                         {/foreach}
                                     </select>
                                 </div>
@@ -167,7 +167,7 @@
                                     <select class="form-control" {formname key=SCHEDULE_ID multi=true}
                                         multiple="multiple" id="scheduleId">
                                         {foreach from=$Schedules item=schedule}
-                                            <option value="{$schedule->GetId()}">{$schedule->GetName()}</option>
+                                            <option value="{$schedule->GetId()}">{$schedule->GetName()|escape:'html':'UTF-8':false}</option>
                                         {/foreach}
                                     </select>
                                 </div>
@@ -176,7 +176,7 @@
                                     <select class="form-control" {formname key=GROUP_ID multi=true} multiple="multiple"
                                         id="groupId">
                                         {foreach from=$Groups item=group}
-                                            <option value="{$group->Id}">{$group->Name}</option>
+                                            <option value="{$group->Id}">{$group->Name|escape:'html':'UTF-8':false}</option>
                                         {/foreach}
                                     </select>
                                 </div>
@@ -235,6 +235,7 @@
 
 <div id="indicator" class="d-none card shadow p-2">
     {include file="wait-box.tpl" translateKey='Working'}
+
 </div>
 
 {include file="Reports/chart.tpl"}
@@ -278,37 +279,37 @@
 <script type="text/javascript">
     $(document).ready(function() {
         var reportOptions = {
-            userAutocompleteUrl: "{$Path}ajax/autocomplete.php?type={AutoCompleteType::User}",
-            groupAutocompleteUrl: "{$Path}ajax/autocomplete.php?type={AutoCompleteType::Group}",
-            customReportUrl: "{$smarty.server.SCRIPT_NAME}?{QueryStringKeys::ACTION}={ReportActions::Generate}",
-            saveUrl: "{$smarty.server.SCRIPT_NAME}?{QueryStringKeys::ACTION}={ReportActions::Save}"
+            userAutocompleteUrl: "{$Path|escape:'javascript'}ajax/autocomplete.php?type={AutoCompleteType::User}",
+            groupAutocompleteUrl: "{$Path|escape:'javascript'}ajax/autocomplete.php?type={AutoCompleteType::Group}",
+            customReportUrl: "{$smarty.server.SCRIPT_NAME|escape:'javascript'}?{QueryStringKeys::ACTION}={ReportActions::Generate}",
+            saveUrl: "{$smarty.server.SCRIPT_NAME|escape:'javascript'}?{QueryStringKeys::ACTION}={ReportActions::Save}"
         };
 
         var reports = new GenerateReports(reportOptions);
         reports.init();
 
         var common = new ReportsCommon({
-            scriptUrl: '{$ScriptUrl}',
+            scriptUrl: '{$ScriptUrl|escape:'javascript'}',
             chartOpts: {
-                dateAxisFormat: '{$DateAxisFormat}'
+                dateAxisFormat: '{$DateAxisFormat|escape:'javascript'}'
             }
         });
         common.init();
 
         $('#resourceId').select2({
-            placeholder: '{translate key=AllResources}'
+            placeholder: '{{translate key=AllResources}|escape:'javascript'}'
         });
         $('#resourceTypeId').select2({
-            placeholder: '{translate key=AllResourceTypes}'
+            placeholder: '{{translate key=AllResourceTypes}|escape:'javascript'}'
         });
         $('#accessoryId').select2({
-            placeholder: '{translate key=AllAccessories}'
+            placeholder: '{{translate key=AllAccessories}|escape:'javascript'}'
         });
         $('#scheduleId').select2({
-            placeholder: '{translate key=AllSchedules}'
+            placeholder: '{{translate key=AllSchedules}|escape:'javascript'}'
         });
         $('#groupId').select2({
-            placeholder: '{translate key=AllGroups}'
+            placeholder: '{{translate key=AllGroups}|escape:'javascript'}'
         });
     });
 
