@@ -394,7 +394,7 @@ class ResourceServiceTest extends TestBase
 
         $this->attributeService->expects($this->once())
                                ->method('GetByCategory')
-                               ->with($this->equalTo(CustomAttributeCategory::RESOURCE))
+                               ->with($this->equalTo(AttributeCategory::Resource->value))
                                ->willReturn($customAttributes);
 
         $attributes = $this->resourceService->GetResourceAttributes(viewer: $this->fakeUser);
@@ -409,7 +409,7 @@ class ResourceServiceTest extends TestBase
 
         $this->attributeService->expects($this->once())
                                ->method('GetByCategory')
-                               ->with($this->equalTo(CustomAttributeCategory::RESOURCE_TYPE))
+                               ->with($this->equalTo(AttributeCategory::ResourceType->value))
                                ->willReturn($customAttributes);
 
         $attributes = $this->resourceService->GetResourceTypeAttributes(viewer: $this->fakeUser);

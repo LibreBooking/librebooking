@@ -6,6 +6,9 @@ require_once(ROOT_DIR . 'lib/Common/namespace.php');
 require_once(ROOT_DIR . 'Domain/namespace.php');
 require_once(ROOT_DIR . 'Controls/PopoverEditControl.php');
 
+use LibreBooking\Domain\Attribute\AttributeType;
+use LibreBooking\Domain\Attribute\AttributeCategory;
+
 class InlineAttributeEditTemplateTest extends TestBase
 {
     private const TEMPLATE = 'Admin/InlineAttributeEdit.tpl';
@@ -24,9 +27,9 @@ class InlineAttributeEditTemplateTest extends TestBase
 
     public function testACheckboxShowsYesOnlyWhenChecked(): void
     {
-        $checked = $this->render(type: CustomAttributeTypes::CHECKBOX, value: '1');
-        $unchecked = $this->render(type: CustomAttributeTypes::CHECKBOX, value: '');
-        $zero = $this->render(type: CustomAttributeTypes::CHECKBOX, value: '0');
+        $checked = $this->render(type: AttributeType::Checkbox->value, value: '1');
+        $unchecked = $this->render(type: AttributeType::Checkbox->value, value: '');
+        $zero = $this->render(type: AttributeType::Checkbox->value, value: '0');
 
         $this->assertStringContainsString('class="editable-value">Yes</span>', $checked);
         $this->assertStringContainsString('class="editable-value">-</span>', $unchecked);
@@ -36,11 +39,11 @@ class InlineAttributeEditTemplateTest extends TestBase
     public function testOnlyAnOptionalSelectListOffersAnEmptyChoice(): void
     {
         $optional = $this->editorConfig(
-            output: $this->render(type: CustomAttributeTypes::SELECT_LIST, value: 'Blue', possibleValues: 'Red,Blue')
+            output: $this->render(type: AttributeType::Select->value, value: 'Blue', possibleValues: 'Red,Blue')
         );
         $required = $this->editorConfig(
             output: $this->render(
-                type: CustomAttributeTypes::SELECT_LIST,
+                type: AttributeType::Select->value,
                 value: 'Blue',
                 possibleValues: 'Red,Blue',
                 required: true
@@ -55,7 +58,7 @@ class InlineAttributeEditTemplateTest extends TestBase
     private function render(
         int $attributeId = 1,
         int $entityId = 23,
-        int $type = CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
+        int $type = AttributeType::SingleLineText->value,
         string $value = 'A-1',
         ?string $possibleValues = null,
         bool $required = false
@@ -64,7 +67,7 @@ class InlineAttributeEditTemplateTest extends TestBase
             id: $attributeId,
             label: 'Badge',
             type: $type,
-            category: CustomAttributeCategory::USER,
+            category: AttributeCategory::User->value,
             regex: null,
             required: $required,
             possibleValues: $possibleValues,

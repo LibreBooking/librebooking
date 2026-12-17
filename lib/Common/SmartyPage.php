@@ -75,6 +75,10 @@ class SmartyPage extends Smarty
 
         $this->RegisterFunctions();
         $this->RegisterClasses();
+
+        // The stored numbers of the attribute enums, for templates: {$AttributeType.Checkbox}
+        $this->assign('AttributeType', array_column(\LibreBooking\Domain\Attribute\AttributeType::cases(), 'value', 'name'));
+        $this->assign('AttributeCategory', array_column(\LibreBooking\Domain\Attribute\AttributeCategory::cases(), 'value', 'name'));
     }
 
     public function AddTemplateDirectory($templateDirectory)
@@ -141,8 +145,6 @@ class SmartyPage extends Smarty
             'ConfigKeys',
             'ConfigSettingType',
             'CookieKeys',
-            'CustomAttributeCategory',
-            'CustomAttributeTypes',
             'Date',
             'DayOfWeek',
             'EmailTemplatesActions',

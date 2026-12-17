@@ -5,12 +5,14 @@ declare(strict_types=1);
 require_once(__DIR__ . '/DatabaseTestCase.php');
 require_once(ROOT_DIR . 'Domain/Access/AttributeRepository.php');
 
-use LibreBooking\Domain\Attribute\AttributeAccess;
-use LibreBooking\Domain\Attribute\AttributeAccessLevel;
 use LibreBooking\Domain\Attribute\AttributeScope;
 use LibreBooking\Domain\Attribute\ScopeCase;
 use LibreBooking\Domain\Attribute\ScopeCondition;
 use LibreBooking\Domain\Attribute\ScopeDimension;
+use LibreBooking\Domain\Attribute\AttributeAccess;
+use LibreBooking\Domain\Attribute\AttributeAccessLevel;
+use LibreBooking\Domain\Attribute\AttributeType;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 /**
  * Stores and loads custom attributes with their scope and access in a real
@@ -61,7 +63,7 @@ class AttributeRepositoryDatabaseTest extends DatabaseTestCase
             new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::Resource, ids: $resourceIds)]),
         ]);
         $access = new AttributeAccess(viewLevel: AttributeAccessLevel::Owner, editLevel: AttributeAccessLevel::Admin);
-        $attribute = $this->attribute(category: CustomAttributeCategory::RESERVATION);
+        $attribute = $this->attribute(category: AttributeCategory::Reservation->value);
         $attribute->ChangeScope(scope: $scope);
         $attribute->ChangeAccess(access: $access);
 
@@ -80,7 +82,7 @@ class AttributeRepositoryDatabaseTest extends DatabaseTestCase
 
     public function testUpdateReplacesTheScope(): void
     {
-        $id = $this->add(attribute: $this->attribute(category: CustomAttributeCategory::USER, entityIds: [1, 2]));
+        $id = $this->add(attribute: $this->attribute(category: AttributeCategory::User->value, entityIds: [1, 2]));
 
         for ($i = 0; $i < 2; $i++) {
             $attribute = $this->repository->LoadById(attributeId: $id);
@@ -100,7 +102,7 @@ class AttributeRepositoryDatabaseTest extends DatabaseTestCase
 
     public function testDeletingAnAttributeRemovesItsScope(): void
     {
-        $id = $this->add(attribute: $this->attribute(category: CustomAttributeCategory::USER, entityIds: [1, 2]));
+        $id = $this->add(attribute: $this->attribute(category: AttributeCategory::User->value, entityIds: [1, 2]));
         $this->assertCount(2, $this->scopeEntityIds(attributeId: $id));
 
         $this->repository->DeleteById(attributeId: $id);
@@ -115,7 +117,7 @@ class AttributeRepositoryDatabaseTest extends DatabaseTestCase
     {
         return CustomAttribute::Create(
             label: 'Scope test ' . uniqid(),
-            type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
+            type: AttributeType::SingleLineText->value,
             category: $category,
             regex: null,
             required: false,

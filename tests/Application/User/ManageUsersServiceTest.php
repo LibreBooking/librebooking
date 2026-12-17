@@ -51,7 +51,7 @@ class ManageUsersServiceTest extends TestBase
         $this->userViewRepo = $this->createMock('IUserRepository');
         $this->passwordEncryption = new FakePasswordEncryption();
         $attributeService = new FakeAttributeService();
-        $attributeService->_ByCategory[CustomAttributeCategory::USER] = [FakeAttributeService::UserAttribute(id: 1)];
+        $attributeService->_ByCategory[AttributeCategory::User->value] = [FakeAttributeService::UserAttribute(id: 1)];
         $this->attributeService = $attributeService;
 
         $this->service = new ManageUsersService(
@@ -227,7 +227,7 @@ class ManageUsersServiceTest extends TestBase
     {
         $this->fakeUser->IsAdmin = true;
         $this->fakeUser->AllowAdminPrivileges = false;
-        $this->attributeService->_ByCategory[CustomAttributeCategory::USER] = [
+        $this->attributeService->_ByCategory[AttributeCategory::User->value] = [
             CustomAttribute::FromDefinition(definition: new AttributeDefinition(
                 id: 2,
                 label: 'admin only',

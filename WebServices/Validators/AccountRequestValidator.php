@@ -7,6 +7,8 @@ require_once(ROOT_DIR . 'WebServices/Requests/Account/CreateAccountRequest.php')
 require_once(ROOT_DIR . 'WebServices/Requests/Account/UpdateAccountRequest.php');
 require_once(ROOT_DIR . 'WebServices/Requests/Account/UpdateAccountPasswordRequest.php');
 
+use LibreBooking\Domain\Attribute\AttributeCategory;
+
 interface IAccountRequestValidator
 {
     /**
@@ -118,7 +120,7 @@ class AccountRequestValidator implements IAccountRequestValidator
                 $attributes[$id] ??= $value->value;
             }
         }
-        $validators[] = new AttributeValidator(service: $this->attributeService, category: CustomAttributeCategory::USER, attributes: $attributes, entityId: $userId);
+        $validators[] = new AttributeValidator(service: $this->attributeService, category: AttributeCategory::User->value, attributes: $attributes, entityId: $userId);
 
         $errors = [];
         /** @var IValidator $validator */

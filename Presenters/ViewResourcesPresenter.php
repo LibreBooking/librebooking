@@ -1,6 +1,7 @@
 <?php
 
 use LibreBooking\Application\Attribute\AttributeViewerAccess;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 class ViewResourcesPresenter
 {
@@ -56,7 +57,7 @@ class ViewResourcesPresenter
         $resources = $this->GetUserResources();
         // the list may hold any resource, so only values the viewer may see on every resource
         $resourceAttributes = AttributeFilter::Offered(
-            definitions: $this->attributeService->GetByCategory(CustomAttributeCategory::RESOURCE),
+            definitions: $this->attributeService->GetByCategory(AttributeCategory::Resource->value),
             viewer: AttributeViewerAccess::forEveryEntity(viewer: ServiceLocator::GetServer()->GetUserSession())
         );
 

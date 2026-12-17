@@ -8,6 +8,7 @@ require_once(ROOT_DIR . 'Pages/Admin/ManageResourceTypesPage.php');
 use LibreBooking\Application\Attribute\AttributeViewerAccess;
 use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
 use LibreBooking\Domain\Attribute\AttributeSubject;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 class ManageResourceTypesActions
 {
@@ -61,7 +62,7 @@ class ManageResourceTypesPresenter extends ActionPresenter
         //			$ids[] = $type->Id();
         //		}
 
-        $attributeList = $this->attributeService->GetByCategory(CustomAttributeCategory::RESOURCE_TYPE);
+        $attributeList = $this->attributeService->GetByCategory(AttributeCategory::ResourceType->value);
         $viewer = (new AttributeViewerAccess())->forResourceType(viewer: ServiceLocator::GetServer()->GetUserSession());
         $attributesByType = [];
         foreach ($types as $type) {
@@ -130,7 +131,7 @@ class ManageResourceTypesPresenter extends ActionPresenter
         Log::Debug('Changing attributes. ResourceTypeId=%s, AttributeId=%s, Value=%s', $id, array_key_first($attributeValue), reset($attributeValue));
 
         $type->ChangeAttributeValues(values: $this->attributeService->ApplyEdit(
-            category: CustomAttributeCategory::RESOURCE_TYPE,
+            category: AttributeCategory::ResourceType->value,
             subject: AttributeSubject::forResourceType(resourceTypeId: empty($id) ? null : (int) $id),
             access: (new AttributeViewerAccess())->forResourceType(viewer: ServiceLocator::GetServer()->GetUserSession()),
             stored: $type->AttributeValues(),
@@ -165,7 +166,7 @@ class ManageResourceTypesPresenter extends ActionPresenter
                 'attributeValidator',
                 new AttributeValidatorInline(
                     service: $this->attributeService,
-                    category: CustomAttributeCategory::RESOURCE_TYPE,
+                    category: AttributeCategory::ResourceType->value,
                     attribute: $attributes,
                     entityId: $this->page->GetId(),
                     isAdmin: true

@@ -6,6 +6,9 @@ require_once(ROOT_DIR . 'lib/Common/namespace.php');
 require_once(ROOT_DIR . 'Domain/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
 
+use LibreBooking\Domain\Attribute\AttributeType;
+use LibreBooking\Domain\Attribute\AttributeCategory;
+
 class AttributeControlTemplatesTest extends TestBase
 {
     private const FIXTURES = __DIR__ . '/fixtures/attribute-control/';
@@ -18,11 +21,11 @@ class AttributeControlTemplatesTest extends TestBase
     public static function modes(): array
     {
         $types = [
-            'checkbox' => [CustomAttributeTypes::CHECKBOX, '1'],
-            'date' => [CustomAttributeTypes::DATETIME, '2026-12-17 10:30:00'],
-            'multi-line' => [CustomAttributeTypes::MULTI_LINE_TEXTBOX, "first <line>\nsecond"],
-            'select' => [CustomAttributeTypes::SELECT_LIST, 'green'],
-            'single-line' => [CustomAttributeTypes::SINGLE_LINE_TEXTBOX, 'A "quoted" <value>'],
+            'checkbox' => [AttributeType::Checkbox->value, '1'],
+            'date' => [AttributeType::DateTime->value, '2026-12-17 10:30:00'],
+            'multi-line' => [AttributeType::MultiLineText->value, "first <line>\nsecond"],
+            'select' => [AttributeType::Select->value, 'green'],
+            'single-line' => [AttributeType::SingleLineText->value, 'A "quoted" <value>'],
         ];
         $modes = [
             'edit' => '',
@@ -72,8 +75,8 @@ class AttributeControlTemplatesTest extends TestBase
 
     public function testWithoutAValueNothingIsSelected(): void
     {
-        $checkbox = $this->renderControl(type: CustomAttributeTypes::CHECKBOX, value: null, params: 'searchmode=true');
-        $select = $this->renderControl(type: CustomAttributeTypes::SELECT_LIST, value: null, params: '');
+        $checkbox = $this->renderControl(type: AttributeType::Checkbox->value, value: null, params: 'searchmode=true');
+        $select = $this->renderControl(type: AttributeType::Select->value, value: null, params: '');
 
         $this->assertStringNotContainsString('selected', $checkbox);
         $this->assertStringNotContainsString('selected', $select);
@@ -81,7 +84,7 @@ class AttributeControlTemplatesTest extends TestBase
 
     public function testSelectOptionsAreShownAsText(): void
     {
-        $output = $this->renderControl(type: CustomAttributeTypes::SELECT_LIST, value: '', params: '', label: 'Colour', options: '<i>red</i>,"green"');
+        $output = $this->renderControl(type: AttributeType::Select->value, value: '', params: '', label: 'Colour', options: '<i>red</i>,"green"');
 
         $this->assertStringNotContainsString('<i>red</i>', $output);
         $this->assertStringContainsString('<option value="&lt;i&gt;red&lt;/i&gt;"', $output);
@@ -90,7 +93,7 @@ class AttributeControlTemplatesTest extends TestBase
 
     public function testAnUntickedCheckboxSubmitsABlank(): void
     {
-        $output = $this->renderControl(type: CustomAttributeTypes::CHECKBOX, value: null, params: '');
+        $output = $this->renderControl(type: AttributeType::Checkbox->value, value: null, params: '');
 
         // the browser sends the checkbox's value after the hidden blank, so a ticked box wins
         $this->assertMatchesRegularExpression(
@@ -110,7 +113,7 @@ class AttributeControlTemplatesTest extends TestBase
             id: 4,
             label: $label,
             type: $type,
-            category: CustomAttributeCategory::USER,
+            category: AttributeCategory::User->value,
             regex: null,
             required: true,
             possibleValues: $options,

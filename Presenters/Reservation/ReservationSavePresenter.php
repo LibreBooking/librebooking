@@ -3,6 +3,7 @@
 require_once(ROOT_DIR . 'lib/Application/Reservation/namespace.php');
 
 use LibreBooking\Application\Attribute\ReservationAttributeAccess;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 interface IReservationSavePresenter
 {
@@ -85,7 +86,7 @@ class ReservationSavePresenter implements IReservationSavePresenter
         }
 
         $reservationSeries->ChangeAttributeValues(values: $this->attributeService->ApplyEdit(
-            category: CustomAttributeCategory::RESERVATION,
+            category: AttributeCategory::Reservation->value,
             subject: $this->attributeAccess->subject(series: $reservationSeries),
             access: $this->attributeAccess->access(series: $reservationSeries),
             stored: $reservationSeries->AttributeValues(),

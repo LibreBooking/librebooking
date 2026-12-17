@@ -8,10 +8,10 @@
             <label class="fw-bold" for="attributeCategory">{translate key=Category}: </label>
             <div class="input-group">
                 <select id="attributeCategory" class="inline form-select">
-                    <option value="{CustomAttributeCategory::RESERVATION}">{translate key=CategoryReservation}</option>
-                    <option value="{CustomAttributeCategory::USER}">{translate key=User}</option>
-                    <option value="{CustomAttributeCategory::RESOURCE}">{translate key=Resource}</option>
-                    <option value="{CustomAttributeCategory::RESOURCE_TYPE}">{translate key=ResourceType}</option>
+                    <option value="{$AttributeCategory.Reservation}">{translate key=CategoryReservation}</option>
+                    <option value="{$AttributeCategory.User}">{translate key=User}</option>
+                    <option value="{$AttributeCategory.Resource}">{translate key=Resource}</option>
+                    <option value="{$AttributeCategory.ResourceType}">{translate key=ResourceType}</option>
                 </select>
                 <a href="#" id="addAttributeButton" class="btn btn-primary"><i
                         class="bi bi-plus-circle-fill me-1 icon add"></i>{translate key=AddAttribute}</a>
@@ -36,16 +36,16 @@
                                 <div class="col-lg-6 form-group">
                                     <label class="fw-bold" for="attributeType">{translate key=Type}</label>
                                     <select {formname key=ATTRIBUTE_TYPE} id="attributeType" class="form-select form-select-sm">
-                                        <option value="{CustomAttributeTypes::SINGLE_LINE_TEXTBOX}">
-                                            {translate key=$Types[CustomAttributeTypes::SINGLE_LINE_TEXTBOX]}</option>
-                                        <option value="{CustomAttributeTypes::MULTI_LINE_TEXTBOX}">
-                                            {translate key=$Types[CustomAttributeTypes::MULTI_LINE_TEXTBOX]}</option>
-                                        <option value="{CustomAttributeTypes::SELECT_LIST}">
-                                            {translate key=$Types[CustomAttributeTypes::SELECT_LIST]}</option>
-                                        <option value="{CustomAttributeTypes::CHECKBOX}">
-                                            {translate key=$Types[CustomAttributeTypes::CHECKBOX]}</option>
-                                        <option value="{CustomAttributeTypes::DATETIME}">
-                                            {translate key=$Types[CustomAttributeTypes::DATETIME]}</option>
+                                        <option value="{$AttributeType.SingleLineText}">
+                                            {translate key=$Types[$AttributeType.SingleLineText]}</option>
+                                        <option value="{$AttributeType.MultiLineText}">
+                                            {translate key=$Types[$AttributeType.MultiLineText]}</option>
+                                        <option value="{$AttributeType.Select}">
+                                            {translate key=$Types[$AttributeType.Select]}</option>
+                                        <option value="{$AttributeType.Checkbox}">
+                                            {translate key=$Types[$AttributeType.Checkbox]}</option>
+                                        <option value="{$AttributeType.DateTime}">
+                                            {translate key=$Types[$AttributeType.DateTime]}</option>
                                     </select>
                                 </div>
                                 <div class="col-lg-6 attributeLabel form-group">
@@ -116,15 +116,15 @@
                                     <label class="fw-bold">{translate key=Type}</label>
                                     <div>
                                         <span class='editAttributeType'
-                                            id="editType{CustomAttributeTypes::SINGLE_LINE_TEXTBOX}">{translate key=$Types[CustomAttributeTypes::SINGLE_LINE_TEXTBOX]}</span>
+                                            id="editType{$AttributeType.SingleLineText}">{translate key=$Types[$AttributeType.SingleLineText]}</span>
                                         <span class='editAttributeType'
-                                            id="editType{CustomAttributeTypes::MULTI_LINE_TEXTBOX}">{translate key=$Types[CustomAttributeTypes::MULTI_LINE_TEXTBOX]}</span>
+                                            id="editType{$AttributeType.MultiLineText}">{translate key=$Types[$AttributeType.MultiLineText]}</span>
                                         <span class='editAttributeType'
-                                            id="editType{CustomAttributeTypes::SELECT_LIST}">{translate key=$Types[CustomAttributeTypes::SELECT_LIST]}</span>
+                                            id="editType{$AttributeType.Select}">{translate key=$Types[$AttributeType.Select]}</span>
                                         <span class='editAttributeType'
-                                            id="editType{CustomAttributeTypes::CHECKBOX}">{translate key=$Types[CustomAttributeTypes::CHECKBOX]}</span>
+                                            id="editType{$AttributeType.Checkbox}">{translate key=$Types[$AttributeType.Checkbox]}</span>
                                         <span class='editAttributeType'
-                                            id="editType{CustomAttributeTypes::DATETIME}">{translate key=$Types[CustomAttributeTypes::DATETIME]}</span>
+                                            id="editType{$AttributeType.DateTime}">{translate key=$Types[$AttributeType.DateTime]}</span>
                                     </div>
                                 </div>
                                 <div class="col-lg-6 form-group attributeLabel">
@@ -225,16 +225,16 @@
             var attributeOptions = {
                 submitUrl: '{$smarty.server.SCRIPT_NAME}',
                 changeCategoryUrl: '{$smarty.server.SCRIPT_NAME}?{QueryStringKeys::DATA_REQUEST}=attributes&{QueryStringKeys::ATTRIBUTE_CATEGORY}=',
-                singleLine: '{CustomAttributeTypes::SINGLE_LINE_TEXTBOX}',
-                multiLine: '{CustomAttributeTypes::MULTI_LINE_TEXTBOX}',
-                selectList: '{CustomAttributeTypes::SELECT_LIST}',
-                date: '{CustomAttributeTypes::DATETIME}',
-                checkbox: '{CustomAttributeTypes::CHECKBOX}',
+                singleLine: '{$AttributeType.SingleLineText}',
+                multiLine: '{$AttributeType.MultiLineText}',
+                selectList: '{$AttributeType.Select}',
+                date: '{$AttributeType.DateTime}',
+                checkbox: '{$AttributeType.Checkbox}',
                 categories: {
-                    reservation: {CustomAttributeCategory::RESERVATION},
-                    resource: {CustomAttributeCategory::RESOURCE},
-                    user: {CustomAttributeCategory::USER},
-                    resource_type: {CustomAttributeCategory::RESOURCE_TYPE}
+                    reservation: {$AttributeCategory.Reservation},
+                    resource: {$AttributeCategory.Resource},
+                    user: {$AttributeCategory.User},
+                    resource_type: {$AttributeCategory.ResourceType}
                 },
                 resourcesUrl: 'manage_resources.php?{QueryStringKeys::DATA_REQUEST}=all',
                 usersUrl: 'manage_users.php?{QueryStringKeys::DATA_REQUEST}=all',

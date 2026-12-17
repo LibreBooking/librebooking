@@ -7,6 +7,7 @@ require_once(ROOT_DIR . 'lib/Application/Reservation/namespace.php');
 
 use LibreBooking\Application\Attribute\AttributeViewerAccess;
 use LibreBooking\Domain\Attribute\AttributeSubject;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 interface IUserDetailsPopupPage
 {
@@ -121,7 +122,7 @@ class UserDetailsPopupPresenter
             $this->page->SetCanViewUser(true);
             $userId = (int) $user->Id();
             $this->page->BindAttributes(CustomAttribute::VisibleValues(
-                attributes: $this->attributeService->GetByCategory(CustomAttributeCategory::USER),
+                attributes: $this->attributeService->GetByCategory(AttributeCategory::User->value),
                 subject: $user->AttributeSubject(),
                 viewer: (new AttributeViewerAccess())->forUser(viewer: $currentUser, userId: $userId),
                 values: $user->AttributeValues(),

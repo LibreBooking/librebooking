@@ -2,6 +2,7 @@
 
 use LibreBooking\Application\Attribute\ReservationAttributeAccess;
 use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 class CustomAttributeValidationRule implements IReservationValidationRule
 {
@@ -26,7 +27,7 @@ class CustomAttributeValidationRule implements IReservationValidationRule
         }
 
         $result = $this->attributeService->Check(
-            category: CustomAttributeCategory::RESERVATION,
+            category: AttributeCategory::Reservation->value,
             subject: $this->attributeAccess->subject(series: $reservationSeries),
             access: $this->attributeAccess->access(series: $reservationSeries),
             submitted: SubmittedAttributeValues::fromArray(values: $submitted),

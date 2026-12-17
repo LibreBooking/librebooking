@@ -15,6 +15,7 @@ require_once(ROOT_DIR . 'WebServices/Responses/Resource/ResourceTypesResponse.ph
 require_once(ROOT_DIR . 'WebServices/Responses/Resource/ResourceGroupsResponse.php');
 
 use LibreBooking\Application\Attribute\AttributeViewerAccess;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 class ResourcesWebService
 {
@@ -98,7 +99,7 @@ class ResourcesWebService
         foreach ($resources as $resource) {
             $resourceIds[] = $resource->GetId();
         }
-        $attributes = $this->attributeService->GetAttributes(CustomAttributeCategory::RESOURCE, $resourceIds);
+        $attributes = $this->attributeService->GetAttributes(category: AttributeCategory::Resource->value, entityIds: $resourceIds);
         $this->server->WriteResponse(new ResourcesResponse(
             server: $this->server,
             resources: $resources,
@@ -127,7 +128,7 @@ class ResourcesWebService
         if (empty($resourceId)) {
             $this->server->WriteResponse(RestResponse::NotFound(), RestResponse::NOT_FOUND_CODE);
         } else {
-            $attributes = $this->attributeService->GetAttributes(CustomAttributeCategory::RESOURCE, [$resourceId]);
+            $attributes = $this->attributeService->GetAttributes(category: AttributeCategory::Resource->value, entityIds: [$resourceId]);
             $this->server->WriteResponse(new ResourceResponse(
                 server: $this->server,
                 resource: $resource,

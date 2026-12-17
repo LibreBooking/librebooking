@@ -3,6 +3,7 @@
 use LibreBooking\Domain\Attribute\AccessContext;
 use LibreBooking\Domain\Attribute\AttributeSubject;
 use LibreBooking\Domain\Attribute\AttributeValues;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 interface IEntityAttributeList
 {
@@ -102,9 +103,9 @@ class AttributeList implements IEntityAttributeList
         $category = reset($this->definitions);
 
         return match ($category === false ? null : $category->Category()) {
-            CustomAttributeCategory::RESOURCE => AttributeSubject::forResource(resourceId: $id, resourceTypeId: null, scheduleId: null),
-            CustomAttributeCategory::RESOURCE_TYPE => AttributeSubject::forResourceType(resourceTypeId: $id),
-            CustomAttributeCategory::RESERVATION => AttributeSubject::forReservation(ownerId: null, resourceIds: [], resourceTypeIds: [], scheduleIds: []),
+            AttributeCategory::Resource->value => AttributeSubject::forResource(resourceId: $id, resourceTypeId: null, scheduleId: null),
+            AttributeCategory::ResourceType->value => AttributeSubject::forResourceType(resourceTypeId: $id),
+            AttributeCategory::Reservation->value => AttributeSubject::forReservation(ownerId: null, resourceIds: [], resourceTypeIds: [], scheduleIds: []),
             default => AttributeSubject::forUser(userId: $id),
         };
     }

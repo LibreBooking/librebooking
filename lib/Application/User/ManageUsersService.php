@@ -9,6 +9,7 @@ use LibreBooking\Application\Attribute\AttributeViewerAccess;
 use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
 use LibreBooking\Domain\Attribute\AccessContext;
 use LibreBooking\Domain\Attribute\AttributeSubject;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 interface IManageUsersService
 {
@@ -277,7 +278,7 @@ class ManageUsersService implements IManageUsersService
     private function ChangeAttributeValues(User $user, int $userId, SubmittedAttributeValues $submitted, ?array $groupIds = null): void
     {
         $user->ChangeAttributeValues(values: $this->attributeService->ApplyEdit(
-            category: CustomAttributeCategory::USER,
+            category: AttributeCategory::User->value,
             subject: $groupIds === null ? $user->AttributeSubject() : AttributeSubject::forUser(userId: $userId, groupIds: array_values(array_unique(array: array_map(callback: intval(...), array: $groupIds)))),
             access: (new AttributeViewerAccess())->forUser(viewer: ServiceLocator::GetServer()->GetUserSession(), userId: $userId),
             stored: $user->AttributeValues(),

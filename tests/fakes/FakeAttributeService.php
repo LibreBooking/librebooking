@@ -44,7 +44,7 @@ class FakeAttributeService implements IAttributeService
     public array $_ValidatedSubjects = [];
 
     /**
-     * @param $category CustomAttributeCategory|int
+     * @param $category int
      * @param $entityIds array|int[]|int
      * @return IEntityAttributeList
      */
@@ -54,7 +54,7 @@ class FakeAttributeService implements IAttributeService
     }
 
     /**
-     * @param $category int|CustomAttributeCategory
+     * @param $category int
      * @param array<int, string|null> $attributeValues
      * @param $entityIds int[]
      * @param bool $isAdmin
@@ -155,8 +155,8 @@ class FakeAttributeService implements IAttributeService
         return new CustomAttribute(
             id: $id,
             label: "attribute {$id}",
-            type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
-            category: CustomAttributeCategory::RESOURCE,
+            type: AttributeType::SingleLineText->value,
+            category: AttributeCategory::Resource->value,
             regex: null,
             required: false,
             possibleValues: null,
@@ -173,8 +173,8 @@ class FakeAttributeService implements IAttributeService
         return new CustomAttribute(
             id: $id,
             label: "attribute {$id}",
-            type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
-            category: CustomAttributeCategory::RESOURCE_TYPE,
+            type: AttributeType::SingleLineText->value,
+            category: AttributeCategory::ResourceType->value,
             regex: null,
             required: false,
             possibleValues: null,
@@ -183,7 +183,7 @@ class FakeAttributeService implements IAttributeService
     }
 
     /**
-     * @param $category int|CustomAttributeCategory
+     * @param $category int
      * @return array|CustomAttribute[]
      */
     public function GetByCategory($category)

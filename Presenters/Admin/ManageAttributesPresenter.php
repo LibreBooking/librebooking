@@ -102,7 +102,7 @@ class ManageAttributesPresenter extends ActionPresenter
         $categoryId = $this->page->GetRequestedCategory();
 
         if (empty($categoryId)) {
-            $categoryId = CustomAttributeCategory::RESERVATION;
+            $categoryId = AttributeCategory::Reservation->value;
         }
 
         $this->page->SetCategory($categoryId);

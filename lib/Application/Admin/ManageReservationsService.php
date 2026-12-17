@@ -8,6 +8,8 @@ require_once(ROOT_DIR . 'lib/Application/Reservation/Persistence/namespace.php')
 require_once(ROOT_DIR . 'lib/Application/Reservation/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
 
+use LibreBooking\Domain\Attribute\AttributeCategory;
+
 interface IManageReservationsService
 {
     /**
@@ -129,7 +131,7 @@ class ManageReservationsService implements IManageReservationsService
         $reservation->UpdateBookedBy($userSession);
 
         $values = $this->attributeService->ApplyEdit(
-            category: CustomAttributeCategory::RESERVATION,
+            category: AttributeCategory::Reservation->value,
             subject: $this->attributeAccess->subject(series: $reservation),
             access: $this->attributeAccess->access(series: $reservation),
             stored: $reservation->AttributeValues(),
@@ -149,7 +151,7 @@ class ManageReservationsService implements IManageReservationsService
 
     private function AttributeLabel(int $attributeId): string
     {
-        foreach ($this->attributeService->GetByCategory(CustomAttributeCategory::RESERVATION) as $attribute) {
+        foreach ($this->attributeService->GetByCategory(AttributeCategory::Reservation->value) as $attribute) {
             if ($attribute->Id() === $attributeId) {
                 return $attribute->Label();
             }

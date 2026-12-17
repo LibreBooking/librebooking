@@ -7,6 +7,7 @@ require_once(ROOT_DIR . 'WebServices/Responses/UsersResponse.php');
 require_once(ROOT_DIR . 'WebServices/Responses/UserResponse.php');
 
 use LibreBooking\Application\Attribute\AttributeViewerAccess;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 class UsersWebService
 {
@@ -46,7 +47,7 @@ class UsersWebService
      */
     public function GetUsers()
     {
-        $attributes = $this->attributeService->GetByCategory(CustomAttributeCategory::USER);
+        $attributes = $this->attributeService->GetByCategory(AttributeCategory::User->value);
         $filter = $this->GetUserFilter($attributes);
 
         $repository = $this->repositoryFactory->Create($this->server->GetSession());
@@ -91,7 +92,7 @@ class UsersWebService
             return;
         }
 
-        $attributes = $this->attributeService->GetAttributes(CustomAttributeCategory::USER, [$userId]);
+        $attributes = $this->attributeService->GetAttributes(AttributeCategory::User->value, [$userId]);
         $viewer = (new AttributeViewerAccess())->forUser(viewer: $userSession, userId: $userId);
 
         if ($userId == $userSession->UserId || !$hideUsers || $userSession->IsAdmin) {

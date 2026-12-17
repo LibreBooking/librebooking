@@ -258,11 +258,11 @@ class ReservationEmailTemplateContextTest extends TestBase
 
         $attributeRepository = new FakeAttributeRepository();
         $attributeRepository->_CustomAttributes = [
-            $this->createResourceAttribute(21, [100], false, CustomAttributeTypes::SINGLE_LINE_TEXTBOX, 'Blank Value'),
-            $this->createResourceAttribute(22, [100], false, CustomAttributeTypes::CHECKBOX, 'Checkbox True'),
-            $this->createResourceAttribute(23, [100], false, CustomAttributeTypes::CHECKBOX, 'Checkbox False'),
-            $this->createResourceAttribute(24, [100], false, CustomAttributeTypes::DATETIME, 'Date Object'),
-            $this->createResourceAttribute(25, [100], false, CustomAttributeTypes::DATETIME, 'Date String'),
+            $this->createResourceAttribute(21, [100], false, AttributeType::SingleLineText->value, 'Blank Value'),
+            $this->createResourceAttribute(22, [100], false, AttributeType::Checkbox->value, 'Checkbox True'),
+            $this->createResourceAttribute(23, [100], false, AttributeType::Checkbox->value, 'Checkbox False'),
+            $this->createResourceAttribute(24, [100], false, AttributeType::DateTime->value, 'Date Object'),
+            $this->createResourceAttribute(25, [100], false, AttributeType::DateTime->value, 'Date String'),
         ];
 
         $scheduleRepository = new FakeScheduleRepository();
@@ -471,14 +471,14 @@ class ReservationEmailTemplateContextTest extends TestBase
         int $id,
         array $entityIds,
         bool $adminOnly,
-        int $type = CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
+        int $type = AttributeType::SingleLineText->value,
         ?string $label = null
     ): CustomAttribute {
         return new CustomAttribute(
             id: $id,
             label: $label ?? ('resource attribute ' . $id),
             type: $type,
-            category: CustomAttributeCategory::RESOURCE,
+            category: AttributeCategory::Resource->value,
             regex: null,
             required: false,
             possibleValues: null,

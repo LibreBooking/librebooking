@@ -9,6 +9,8 @@ require_once(ROOT_DIR . 'Domain/Access/namespace.php');
 use LibreBooking\Domain\Attribute\AccessContext;
 use LibreBooking\Domain\Attribute\AttributeSubject;
 use LibreBooking\Domain\Attribute\AttributeValues;
+use LibreBooking\Domain\Attribute\AttributeType;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 /**
  * Tests for the admin CSV export templates. The expected strings pin the exact
@@ -42,10 +44,10 @@ class ExportCsvTemplatesTest extends TestBase
     public function testUsersCsvRendersExpectedCsv(): void
     {
         $page = new SmartyPage();
-        $page->assign('AttributeList', $this->attributes(category: CustomAttributeCategory::USER));
+        $page->assign('AttributeList', $this->attributes(category: AttributeCategory::User->value));
         $page->assign('users', $this->users());
         $page->assign('AttributesByUser', $this->shown(
-            category: CustomAttributeCategory::USER,
+            category: AttributeCategory::User->value,
             valuesById: array_map(callback: static fn (UserItemView $user): AttributeValues => $user->AttributeValues(), array: array_column(array: $this->users(), column_key: null, index_key: 'Id'))
         ));
         $page->assign('statusDescriptions', [
@@ -74,9 +76,9 @@ class ExportCsvTemplatesTest extends TestBase
         $onlyA = fn (int $category, string $value): array => [self::ATTRIBUTE_ID_A => ['definition' => $this->attributes(category: $category)[0], 'value' => $value]];
 
         $users = new SmartyPage();
-        $users->assign('AttributeList', $this->attributes(category: CustomAttributeCategory::USER));
+        $users->assign('AttributeList', $this->attributes(category: AttributeCategory::User->value));
         $users->assign('users', $this->users());
-        $users->assign('AttributesByUser', [1 => $onlyA(CustomAttributeCategory::USER, 'B-42')]);
+        $users->assign('AttributesByUser', [1 => $onlyA(AttributeCategory::User->value, 'B-42')]);
         $users->assign('statusDescriptions', [AccountStatus::ACTIVE => 'Active', AccountStatus::INACTIVE => 'Inactive']);
         $users->assign('Groups', [
             self::USER_GROUP_ID_A => new Group(self::USER_GROUP_ID_A, 'A'),
@@ -86,9 +88,9 @@ class ExportCsvTemplatesTest extends TestBase
 
         $resource = $this->resources()[0];
         $resources = new SmartyPage();
-        $resources->assign('AttributeList', $this->attributes(category: CustomAttributeCategory::RESOURCE));
+        $resources->assign('AttributeList', $this->attributes(category: AttributeCategory::Resource->value));
         $resources->assign('Resources', [$resource]);
-        $resources->assign('AttributesByResource', [$resource->GetResourceId() => $onlyA(CustomAttributeCategory::RESOURCE, 'R-1')]);
+        $resources->assign('AttributesByResource', [$resource->GetResourceId() => $onlyA(AttributeCategory::Resource->value, 'R-1')]);
         $resources->assign('Schedules', [self::SCHEDULE_ID => 'Schedule']);
         $resources->assign('ResourceTypes', [self::RESOURCE_TYPE_ID => new ResourceType(self::RESOURCE_TYPE_ID, 'Room', 'description')]);
         $resources->assign('GroupLookup', [self::ADMIN_GROUP_ID => new GroupItemView(self::ADMIN_GROUP_ID, 'Admins')]);
@@ -100,9 +102,9 @@ class ExportCsvTemplatesTest extends TestBase
 
         $reservation = $this->reservations()[0];
         $reservations = new SmartyPage();
-        $reservations->assign('ReservationAttributes', $this->attributes(category: CustomAttributeCategory::RESERVATION));
+        $reservations->assign('ReservationAttributes', $this->attributes(category: AttributeCategory::Reservation->value));
         $reservations->assign('reservations', [$reservation]);
-        $reservations->assign('AttributesByReservation', [0 => $onlyA(CustomAttributeCategory::RESERVATION, 'B-42')]);
+        $reservations->assign('AttributesByReservation', [0 => $onlyA(AttributeCategory::Reservation->value, 'B-42')]);
         $reservations->assign('Timezone', 'UTC');
         $reservationsCsv = $reservations->fetch('Admin/Reservations/reservations_csv.tpl');
 
@@ -116,13 +118,13 @@ class ExportCsvTemplatesTest extends TestBase
     public function testResourcesCsvRendersExpectedCsv(): void
     {
         $page = new SmartyPage();
-        $page->assign('AttributeList', $this->attributes(category: CustomAttributeCategory::RESOURCE));
+        $page->assign('AttributeList', $this->attributes(category: AttributeCategory::Resource->value));
         $page->assign('Resources', $this->resources());
         $resourceValues = [];
         foreach ($this->resources() as $resource) {
             $resourceValues[$resource->GetResourceId()] = $resource->AttributeValues();
         }
-        $page->assign('AttributesByResource', $this->shown(category: CustomAttributeCategory::RESOURCE, valuesById: $resourceValues));
+        $page->assign('AttributesByResource', $this->shown(category: AttributeCategory::Resource->value, valuesById: $resourceValues));
         $page->assign('Schedules', [self::SCHEDULE_ID => 'Main "East" Schedule']);
         $page->assign('ResourceTypes', [
             self::RESOURCE_TYPE_ID => new ResourceType(self::RESOURCE_TYPE_ID, "Room 'Large'", 'description'),
@@ -199,13 +201,13 @@ class ExportCsvTemplatesTest extends TestBase
     public function testReservationsCsvRendersExpectedCsv(): void
     {
         $page = new SmartyPage();
-        $page->assign('ReservationAttributes', $this->attributes(category: CustomAttributeCategory::RESERVATION));
+        $page->assign('ReservationAttributes', $this->attributes(category: AttributeCategory::Reservation->value));
         $page->assign('reservations', $this->reservations());
         $reservationValues = [];
         foreach ($this->reservations() as $rowKey => $reservation) {
             $reservationValues[$rowKey] = $reservation->AttributeValues();
         }
-        $page->assign('AttributesByReservation', $this->shown(category: CustomAttributeCategory::RESERVATION, valuesById: $reservationValues));
+        $page->assign('AttributesByReservation', $this->shown(category: AttributeCategory::Reservation->value, valuesById: $reservationValues));
         $page->assign('Timezone', 'UTC');
 
         $output = $page->fetch('Admin/Reservations/reservations_csv.tpl');
@@ -261,7 +263,7 @@ class ExportCsvTemplatesTest extends TestBase
             new CustomAttribute(
                 id: self::ATTRIBUTE_ID_A,
                 label: 'Badge Number',
-                type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
+                type: AttributeType::SingleLineText->value,
                 category: $category,
                 regex: null,
                 required: false,
@@ -271,7 +273,7 @@ class ExportCsvTemplatesTest extends TestBase
             new CustomAttribute(
                 id: self::ATTRIBUTE_ID_B,
                 label: "Owner's Note",
-                type: CustomAttributeTypes::MULTI_LINE_TEXTBOX,
+                type: AttributeType::MultiLineText->value,
                 category: $category,
                 regex: null,
                 required: false,

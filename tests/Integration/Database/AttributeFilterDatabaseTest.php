@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use LibreBooking\Domain\Attribute\AttributeCategory;
+use LibreBooking\Domain\Attribute\AttributeType;
 
 require_once(__DIR__ . '/DatabaseTestCase.php');
 require_once(ROOT_DIR . 'Domain/Access/namespace.php');
@@ -60,7 +61,7 @@ class AttributeFilterDatabaseTest extends DatabaseTestCase
 
     public function testCheckboxNoIncludesEntitiesWithoutAValue(): void
     {
-        $checkbox = $this->attribute(type: CustomAttributeTypes::CHECKBOX);
+        $checkbox = $this->attribute(type: AttributeType::Checkbox->value);
         [$ticked, $unticked, $none] = [$this->user(), $this->user(), $this->user()];
         $this->value(attribute: $checkbox, entityId: $ticked, value: '1');
         $this->value(attribute: $checkbox, entityId: $unticked, value: '0');
@@ -71,12 +72,12 @@ class AttributeFilterDatabaseTest extends DatabaseTestCase
 
     public function testTheFilterIsLimitedToTheCategory(): void
     {
-        $text = $this->attribute(type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX);
-        $checkbox = $this->attribute(type: CustomAttributeTypes::CHECKBOX);
+        $text = $this->attribute(type: AttributeType::SingleLineText->value);
+        $checkbox = $this->attribute(type: AttributeType::Checkbox->value);
         [$user, $other] = [$this->user(), $this->user()];
         // stray values of another category for the same entity ids
-        $this->value(attribute: $text, entityId: $other, value: 'match', category: CustomAttributeCategory::RESOURCE);
-        $this->value(attribute: $checkbox, entityId: $user, value: '1', category: CustomAttributeCategory::RESOURCE);
+        $this->value(attribute: $text, entityId: $other, value: 'match', category: AttributeCategory::Resource->value);
+        $this->value(attribute: $checkbox, entityId: $user, value: '1', category: AttributeCategory::Resource->value);
 
         $this->assertSame([], $this->matchingUsers(values: [$text => 'match']));
         $this->assertSame([$user, $other], $this->matchingUsers(values: [$checkbox => '0']));
@@ -84,7 +85,7 @@ class AttributeFilterDatabaseTest extends DatabaseTestCase
 
     public function testTextTakesWildcardsLiterally(): void
     {
-        $text = $this->attribute(type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX);
+        $text = $this->attribute(type: AttributeType::SingleLineText->value);
         [$percent, $underscore, $backslash, $other] = [$this->user(), $this->user(), $this->user(), $this->user()];
         $this->value(attribute: $text, entityId: $percent, value: 'about 50% off');
         // also in another case
@@ -99,8 +100,8 @@ class AttributeFilterDatabaseTest extends DatabaseTestCase
 
     public function testSeveralAttributesAllMustMatch(): void
     {
-        $select = $this->attribute(type: CustomAttributeTypes::SELECT_LIST, possibleValues: 'a,b');
-        $checkbox = $this->attribute(type: CustomAttributeTypes::CHECKBOX);
+        $select = $this->attribute(type: AttributeType::Select->value, possibleValues: 'a,b');
+        $checkbox = $this->attribute(type: AttributeType::Checkbox->value);
         [$both, $selectOnly, $checkboxOnly] = [$this->user(), $this->user(), $this->user()];
         $this->value(attribute: $select, entityId: $both, value: 'a');
         $this->value(attribute: $checkbox, entityId: $both, value: '1');
@@ -112,25 +113,25 @@ class AttributeFilterDatabaseTest extends DatabaseTestCase
 
     public function testTheListQueriesFilterByAttributes(): void
     {
-        $userText = $this->attribute(type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX);
+        $userText = $this->attribute(type: AttributeType::SingleLineText->value);
         $user = $this->user();
         $this->value(attribute: $userText, entityId: $user, value: 'listed user');
         $userFilter = new UserFilter(attributeValues: [$userText => 'listed'], attributeDefinitions: [$this->attributes->LoadById($userText)]);
         $users = (new UserRepository())->GetList(pageNumber: null, pageSize: null, filter: $userFilter->GetFilter());
         $this->assertSame([$user], array_map(callback: static fn (UserItemView $u): int => (int) $u->Id, array: $users->Results()));
 
-        $resourceText = $this->attribute(type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESOURCE);
+        $resourceText = $this->attribute(type: AttributeType::SingleLineText->value, category: AttributeCategory::Resource->value);
         $resource = $this->resource();
-        $this->value(attribute: $resourceText, entityId: $resource, value: 'listed resource', category: CustomAttributeCategory::RESOURCE);
+        $this->value(attribute: $resourceText, entityId: $resource, value: 'listed resource', category: AttributeCategory::Resource->value);
         $resourceFilter = new ResourceFilterValues();
         $resourceFilter->SetAttributes(values: [$resourceText => 'listed']);
         $resources = (new ResourceRepository())->GetList(pageNumber: null, pageSize: null, filter: $resourceFilter->AsFilter(customAttributes: [$this->attributes->LoadById($resourceText)]));
         $this->assertSame([$resource], array_map(callback: static fn (BookableResource $r): int => (int) $r->GetId(), array: $resources->Results()));
 
-        $reservationCheckbox = $this->attribute(type: CustomAttributeTypes::CHECKBOX, category: CustomAttributeCategory::RESERVATION);
+        $reservationCheckbox = $this->attribute(type: AttributeType::Checkbox->value, category: AttributeCategory::Reservation->value);
         $ticked = $this->series(resourceId: $resource);
         $unticked = $this->series(resourceId: $resource);
-        $this->value(attribute: $reservationCheckbox, entityId: $ticked, value: '1', category: CustomAttributeCategory::RESERVATION);
+        $this->value(attribute: $reservationCheckbox, entityId: $ticked, value: '1', category: AttributeCategory::Reservation->value);
         $reservationFilter = new ReservationFilter(
             resourceId: $resource,
             attributeValues: [$reservationCheckbox => '0'],
@@ -164,7 +165,7 @@ class AttributeFilterDatabaseTest extends DatabaseTestCase
         return $ids;
     }
 
-    private function attribute(int $type, int $category = CustomAttributeCategory::USER, ?string $possibleValues = null): int
+    private function attribute(int $type, int $category = AttributeCategory::User->value, ?string $possibleValues = null): int
     {
         $id = (int) $this->attributes->Add(attribute: CustomAttribute::Create(
             label: 'Filter test ' . uniqid(),
@@ -180,7 +181,7 @@ class AttributeFilterDatabaseTest extends DatabaseTestCase
         return $id;
     }
 
-    private function value(int $attribute, int $entityId, string $value, int $category = CustomAttributeCategory::USER): void
+    private function value(int $attribute, int $entityId, string $value, int $category = AttributeCategory::User->value): void
     {
         $this->database->Execute(new AddAttributeValueCommand(attributeId: $attribute, value: $value, entityId: $entityId, attributeCategory: $category));
     }

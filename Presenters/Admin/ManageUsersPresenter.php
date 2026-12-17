@@ -17,6 +17,7 @@ use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
 use LibreBooking\Domain\Attribute\AccessContext;
 use LibreBooking\Domain\Attribute\AttributeCheck;
 use LibreBooking\Domain\Attribute\AttributeSubject;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 class ManageUsersActions
 {
@@ -226,7 +227,7 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
         $resources = $this->GetResourcesThatCurrentUserCanAdminister($user);
         $this->page->BindResources($resources);
 
-        $attributeList = $this->attributeService->GetByCategory(CustomAttributeCategory::USER);
+        $attributeList = $this->attributeService->GetByCategory(AttributeCategory::User->value);
         $session = ServiceLocator::GetServer()->GetUserSession();
         $viewerAccess = new AttributeViewerAccess(userRepository: $this->userRepository);
         $attributesByUser = [];
@@ -479,7 +480,7 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
                 'updateAttributeValidator',
                 new AttributeValidator(
                     service: $this->attributeService,
-                    category: CustomAttributeCategory::USER,
+                    category: AttributeCategory::User->value,
                     attributes: iterator_to_array(iterator: $this->page->GetAttributeValues()),
                     entityId: $this->page->GetUserId(),
                     isAdmin: true
@@ -501,7 +502,7 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
                 'addAttributeValidator',
                 new AttributeValidator(
                     service: $this->attributeService,
-                    category: CustomAttributeCategory::USER,
+                    category: AttributeCategory::User->value,
                     attributes: iterator_to_array(iterator: $this->page->GetAttributeValues()),
                     entityId: null,
                     isAdmin: true,
@@ -515,7 +516,7 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
                 'attributeValidator',
                 new AttributeValidatorInline(
                     service: $this->attributeService,
-                    category: CustomAttributeCategory::USER,
+                    category: AttributeCategory::User->value,
                     attribute: $this->GetInlineAttributeValue(),
                     entityId: $this->page->GetUserId(),
                     isAdmin: true
@@ -617,7 +618,7 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
 
         ini_set('max_execution_time', 600);
 
-        $attributes = $this->attributeService->GetByCategory(CustomAttributeCategory::USER);
+        $attributes = $this->attributeService->GetByCategory(AttributeCategory::User->value);
         /** @var CustomAttribute[] $attributesIndexed */
         $attributesIndexed = [];
         /** @var CustomAttribute $attribute */
@@ -761,7 +762,7 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
                         }
                     }
                     $user->ChangeAttributeValues(values: $this->attributeService->ApplyEdit(
-                        category: CustomAttributeCategory::USER,
+                        category: AttributeCategory::User->value,
                         // A new user also has the default groups, which UserRepository::Add adds.
                         subject: $shouldUpdate
                             ? $user->AttributeSubject()
@@ -836,7 +837,7 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
 
     private function ShowTemplateCSV()
     {
-        $attributes = $this->attributeService->GetByCategory(CustomAttributeCategory::USER);
+        $attributes = $this->attributeService->GetByCategory(AttributeCategory::User->value);
         $importAttributes = [];
         foreach ($attributes as $attribute) {
             if (!$attribute->LimitedToEntities()) {
@@ -865,7 +866,7 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
         $userId = $this->page->GetUserId();
         $user = $this->userRepository->LoadById($userId);
         $this->page->ShowUserUpdate(user: $user, attributes: CustomAttribute::VisibleValues(
-            attributes: $this->attributeService->GetByCategory(CustomAttributeCategory::USER),
+            attributes: $this->attributeService->GetByCategory(AttributeCategory::User->value),
             subject: $user->AttributeSubject(),
             viewer: (new AttributeViewerAccess())->forUser(viewer: ServiceLocator::GetServer()->GetUserSession(), userId: (int) $userId),
             values: $user->AttributeValues(),

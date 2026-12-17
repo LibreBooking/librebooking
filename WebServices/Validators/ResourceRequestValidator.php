@@ -9,6 +9,8 @@ require_once(ROOT_DIR . 'WebServices/Validators/TimeIntervalValidator.php');
 require_once(ROOT_DIR . 'WebServices/Requests/Resource/ResourceRequest.php');
 require_once(ROOT_DIR . 'Domain/Access/GroupRepository.php');
 
+use LibreBooking\Domain\Attribute\AttributeCategory;
+
 interface IResourceRequestValidator
 {
     /**
@@ -85,7 +87,7 @@ class ResourceRequestValidator implements IResourceRequestValidator
         }
         $validators[] = new AttributeValidator(
             service: $this->attributeService,
-            category: CustomAttributeCategory::RESOURCE,
+            category: AttributeCategory::Resource->value,
             attributes: $attributes,
             entityId: $resourceId,
             isAdmin: true,

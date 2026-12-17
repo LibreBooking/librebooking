@@ -14,6 +14,8 @@ define('ROOT_DIR', __DIR__ . '/../');
 require_once(ROOT_DIR . 'Domain/Access/namespace.php');
 require_once(ROOT_DIR . 'Jobs/JobCop.php');
 
+use LibreBooking\Domain\Attribute\AttributeCategory;
+
 Log::Debug('Running deleteolddata.php');
 
 JobCop::EnsureCommandLine();
@@ -263,7 +265,7 @@ function DeleteReservationsQuery($reservationId)
 
     ServiceLocator::GetDatabase()->Execute(new DeleteEntityAttributeValuesCommand(
         entityId: (int)$reservationId,
-        category: CustomAttributeCategory::RESERVATION
+        category: AttributeCategory::Reservation->value
     ));
 
     Log::Debug('Reservation with id %s deleted', $reservationId);

@@ -88,7 +88,7 @@ class UsersWebServiceTest extends TestBase
 
         $this->attributeService->expects($this->once())
                 ->method('GetByCategory')
-                ->with($this->equalTo(CustomAttributeCategory::USER))
+                ->with($this->equalTo(AttributeCategory::User->value))
                 ->willReturn($attributes);
 
         $expectedResponse = new UsersResponse($this->server, $userList, $attributes, $this->server->GetSession());
@@ -127,7 +127,7 @@ class UsersWebServiceTest extends TestBase
 
         $this->attributeService->expects($this->once())
                 ->method('GetAttributes')
-                ->with($this->equalTo(CustomAttributeCategory::USER), $this->equalTo([$userId]))
+                ->with($this->equalTo(AttributeCategory::User->value), $this->equalTo([$userId]))
                 ->willReturn($attributes);
 
         $expectedResponse = new UserResponse($this->server, $user, $attributes, AccessContext::nobody());
@@ -158,7 +158,7 @@ class UsersWebServiceTest extends TestBase
 
         $this->attributeService->expects($this->once())
                 ->method('GetAttributes')
-                ->with($this->equalTo(CustomAttributeCategory::USER), $this->equalTo([$userId]))
+                ->with($this->equalTo(AttributeCategory::User->value), $this->equalTo([$userId]))
                 ->willReturn($attributes);
 
         $expectedResponse = new UserResponse($this->server, $user, $attributes, AccessContext::nobody());
@@ -219,7 +219,7 @@ class UsersWebServiceTest extends TestBase
 
         $this->attributeService->expects($this->once())
                 ->method('GetAttributes')
-                ->with($this->equalTo(CustomAttributeCategory::USER), $this->equalTo([$userId]))
+                ->with($this->equalTo(AttributeCategory::User->value), $this->equalTo([$userId]))
                 ->willReturn($attributes);
 
         $this->service->GetUser($userId);
@@ -249,7 +249,7 @@ class UsersWebServiceTest extends TestBase
 
         $this->attributeService->expects($this->once())
                 ->method('GetAttributes')
-                ->with($this->equalTo(CustomAttributeCategory::USER), $this->equalTo([$userId]))
+                ->with($this->equalTo(AttributeCategory::User->value), $this->equalTo([$userId]))
                 ->willReturn($attributes);
 
         $expectedResponse = new UserResponse($this->server, $user, $attributes, AccessContext::nobody());

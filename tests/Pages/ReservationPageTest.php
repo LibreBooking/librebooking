@@ -6,6 +6,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 
 require_once(ROOT_DIR . 'Pages/Reservation/ReservationPage.php');
 
+use LibreBooking\Domain\Attribute\AttributeType;
+
 class ReservationPageTest extends TestBase
 {
     private const PARTICIPANT_ID = 10;
@@ -58,7 +60,7 @@ class ReservationPageTest extends TestBase
         $this->assertSame('Title </script> x' . "\u{2028}" . 'y' . "\u{2029}" . 'z', $config['reservationTitle']);
         $this->assertSame('Description & details', $config['reservationDescription']);
         $this->assertTrue($config['showTermsAcceptance']);
-        $this->assertSame(CustomAttributeTypes::CHECKBOX, $config['customAttributeTypeCheckbox']);
+        $this->assertSame(AttributeType::Checkbox->value, $config['customAttributeTypeCheckbox']);
     }
 
     /**

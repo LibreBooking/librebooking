@@ -148,11 +148,11 @@ class ScheduleResourceFilter implements IScheduleResourceFilter
         $resourceFilters = [];
         $resourceValues = null;
         if (!empty($this->ResourceAttributes)) {
-            $resourceValues = $attributeService->GetAttributes(category: CustomAttributeCategory::RESOURCE, entityIds: null);
+            $resourceValues = $attributeService->GetAttributes(category: AttributeCategory::Resource->value, entityIds: null);
             // each resource is checked with the viewer's access to it below
             $resourceFilters = $this->Filters(
                 values: $this->ResourceAttributes,
-                definitions: $attributeService->GetByCategory(CustomAttributeCategory::RESOURCE),
+                definitions: $attributeService->GetByCategory(AttributeCategory::Resource->value),
                 category: AttributeCategory::Resource,
                 viewer: AttributeViewerAccess::forSomeResource(viewer: $viewer),
             );
@@ -162,10 +162,10 @@ class ScheduleResourceFilter implements IScheduleResourceFilter
         $typeValues = null;
         $typeAccess = $viewerAccess->forResourceType(viewer: $viewer);
         if (!empty($this->ResourceTypeAttributes)) {
-            $typeValues = $attributeService->GetAttributes(category: CustomAttributeCategory::RESOURCE_TYPE, entityIds: null);
+            $typeValues = $attributeService->GetAttributes(category: AttributeCategory::ResourceType->value, entityIds: null);
             $typeFilters = $this->Filters(
                 values: $this->ResourceTypeAttributes,
-                definitions: $attributeService->GetByCategory(CustomAttributeCategory::RESOURCE_TYPE),
+                definitions: $attributeService->GetByCategory(AttributeCategory::ResourceType->value),
                 category: AttributeCategory::ResourceType,
                 viewer: $typeAccess,
             );

@@ -63,12 +63,12 @@ class ManageResourcesPresenterTest extends TestBase
 
     public function testAnInvalidImportedValueIsNotStoredAndIsReported(): void
     {
-        $this->attributeService->_ByCategory[CustomAttributeCategory::RESOURCE] = [
+        $this->attributeService->_ByCategory[AttributeCategory::Resource->value] = [
             new CustomAttribute(
                 id: 7,
                 label: 'Colour',
-                type: CustomAttributeTypes::SELECT_LIST,
-                category: CustomAttributeCategory::RESOURCE,
+                type: AttributeType::Select->value,
+                category: AttributeCategory::Resource->value,
                 regex: null,
                 required: false,
                 possibleValues: 'a,b',
@@ -130,7 +130,7 @@ class ManageResourcesPresenterTest extends TestBase
                 new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::Schedule, ids: [9])]),
             ]),
         ));
-        $this->attributeService->_ByCategory[CustomAttributeCategory::RESOURCE] = [$everywhere, $forResource1, $twoCases];
+        $this->attributeService->_ByCategory[AttributeCategory::Resource->value] = [$everywhere, $forResource1, $twoCases];
         $resources = [];
         foreach ([1 => 8, 2 => 9, 3 => 8] as $resourceId => $scheduleId) {
             $resources[] = $resource = new FakeBookableResource($resourceId);
@@ -179,7 +179,7 @@ class ManageResourcesPresenterTest extends TestBase
             category: AttributeCategory::Resource,
             access: new AttributeAccess(viewLevel: AttributeAccessLevel::Admin, editLevel: AttributeAccessLevel::Admin),
         ));
-        $this->attributeService->_ByCategory[CustomAttributeCategory::RESOURCE] = [$everyone, $adminOnly];
+        $this->attributeService->_ByCategory[AttributeCategory::Resource->value] = [$everyone, $adminOnly];
         $resource = new FakeBookableResource(5);
         $resource->ChangeAttributeValues(values: AttributeValues::fromArray(values: [1 => 'open', 2 => 'secret']));
         $this->resourceRepository->method('GetList')->willReturn(new PageableData([$resource]));
@@ -341,7 +341,7 @@ class ManageResourcesPresenterTest extends TestBase
         $authorization->_CanEditForResource = true;
         $this->fakePluginManager->authorizationPlugin = $authorization;
         $resourceId = 7;
-        $this->attributeService->_ByCategory[CustomAttributeCategory::RESOURCE] = [
+        $this->attributeService->_ByCategory[AttributeCategory::Resource->value] = [
             FakeAttributeService::ResourceAttribute(id: 5),
             FakeAttributeService::ResourceAttribute(id: 6),
         ];
@@ -384,7 +384,7 @@ class ManageResourcesPresenterTest extends TestBase
 
     public function testBulkUpdateSkipsAResourceOutsideTheScope(): void
     {
-        $this->attributeService->_ByCategory[CustomAttributeCategory::RESOURCE] = [FakeAttributeService::ResourceAttribute(id: 7, resourceIds: [1])];
+        $this->attributeService->_ByCategory[AttributeCategory::Resource->value] = [FakeAttributeService::ResourceAttribute(id: 7, resourceIds: [1])];
         $inside = new FakeBookableResource(1);
         $outside = new FakeBookableResource(2);
         $this->ConfigureBulkUpdateOfResources(resources: [$inside, $outside], attributeValues: [7 => 'x']);
@@ -397,7 +397,7 @@ class ManageResourcesPresenterTest extends TestBase
 
     public function testBulkUpdateStoresZero(): void
     {
-        $this->attributeService->_ByCategory[CustomAttributeCategory::RESOURCE] = [FakeAttributeService::ResourceAttribute(id: 7)];
+        $this->attributeService->_ByCategory[AttributeCategory::Resource->value] = [FakeAttributeService::ResourceAttribute(id: 7)];
         $resource = new FakeBookableResource(1);
         $this->ConfigureBulkUpdateOfResources(resources: [$resource], attributeValues: [7 => '0']);
 
@@ -408,7 +408,7 @@ class ManageResourcesPresenterTest extends TestBase
 
     public function testBulkUpdateLeavesBlankFieldsUnchanged(): void
     {
-        $this->attributeService->_ByCategory[CustomAttributeCategory::RESOURCE] = [
+        $this->attributeService->_ByCategory[AttributeCategory::Resource->value] = [
             FakeAttributeService::ResourceAttribute(id: 7),
             FakeAttributeService::ResourceAttribute(id: 8),
         ];
@@ -424,7 +424,7 @@ class ManageResourcesPresenterTest extends TestBase
 
     public function testImportStoresZero(): void
     {
-        $this->attributeService->_ByCategory[CustomAttributeCategory::RESOURCE] = [FakeAttributeService::ResourceAttribute(id: 7)];
+        $this->attributeService->_ByCategory[AttributeCategory::Resource->value] = [FakeAttributeService::ResourceAttribute(id: 7)];
         $importFile = new FakeUploadedFile();
         $importFile->Contents = "name,attribute 7\nr1,0";
         $updated = [];

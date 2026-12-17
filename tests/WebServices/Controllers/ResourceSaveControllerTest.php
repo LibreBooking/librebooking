@@ -5,6 +5,7 @@ declare(strict_types=1);
 require_once(ROOT_DIR . 'WebServices/Controllers/ResourceSaveController.php');
 
 use LibreBooking\Domain\Attribute\AttributeValues;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 class ResourceSaveControllerTest extends TestBase
 {
@@ -30,7 +31,7 @@ class ResourceSaveControllerTest extends TestBase
         $this->repository = $this->createMock('IResourceRepository');
         $this->session = new FakeWebServiceUserSession(1);
         $this->attributeService = new FakeAttributeService();
-        $this->attributeService->_ByCategory[CustomAttributeCategory::RESOURCE] = [FakeAttributeService::ResourceAttribute(id: 1)];
+        $this->attributeService->_ByCategory[AttributeCategory::Resource->value] = [FakeAttributeService::ResourceAttribute(id: 1)];
         $this->controller = new ResourceSaveController(repository: $this->repository, validator: $this->validator, attributeService: $this->attributeService);
 
         parent::setup();
@@ -236,7 +237,7 @@ class ResourceSaveControllerTest extends TestBase
 
     public function testTheApiUpdateChangesOnlySentAttributes(): void
     {
-        $this->attributeService->_ByCategory[CustomAttributeCategory::RESOURCE] = [
+        $this->attributeService->_ByCategory[AttributeCategory::Resource->value] = [
             FakeAttributeService::ResourceAttribute(id: 1),
             FakeAttributeService::ResourceAttribute(id: 2),
         ];

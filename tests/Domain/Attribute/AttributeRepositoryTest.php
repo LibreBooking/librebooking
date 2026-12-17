@@ -9,6 +9,8 @@ use LibreBooking\Domain\Attribute\AttributeValues;
 use LibreBooking\Domain\Attribute\ScopeCase;
 use LibreBooking\Domain\Attribute\ScopeCondition;
 use LibreBooking\Domain\Attribute\ScopeDimension;
+use LibreBooking\Domain\Attribute\AttributeType;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 class AttributeRepositoryTest extends TestBase
 {
@@ -32,8 +34,8 @@ class AttributeRepositoryTest extends TestBase
     public function testAddsAttribute()
     {
         $label = 'label';
-        $type = CustomAttributeTypes::SINGLE_LINE_TEXTBOX;
-        $category = CustomAttributeCategory::RESERVATION;
+        $type = AttributeType::SingleLineText->value;
+        $category = AttributeCategory::Reservation->value;
         $regex = '/regex/';
         $required = false;
         $possibleValues = '';
@@ -77,8 +79,8 @@ class AttributeRepositoryTest extends TestBase
     {
         $id = 12098;
         $label = 'label';
-        $type = CustomAttributeTypes::SINGLE_LINE_TEXTBOX;
-        $category = CustomAttributeCategory::RESERVATION;
+        $type = AttributeType::SingleLineText->value;
+        $category = AttributeCategory::Reservation->value;
         $regex = '/regex/';
         $required = false;
         $possibleValues = 'val1,val2,val3';
@@ -121,7 +123,7 @@ class AttributeRepositoryTest extends TestBase
         $id = 12099;
         $row = $this->GetAttributeRow(
             id: $id,
-            category: CustomAttributeCategory::RESOURCE,
+            category: AttributeCategory::Resource->value,
             scope: '0:resource:12!sep!0:resource:13'
         );
 
@@ -136,8 +138,8 @@ class AttributeRepositoryTest extends TestBase
     {
         $id = 12098;
         $label = 'label';
-        $type = CustomAttributeTypes::SINGLE_LINE_TEXTBOX;
-        $category = CustomAttributeCategory::RESERVATION;
+        $type = AttributeType::SingleLineText->value;
+        $category = AttributeCategory::Reservation->value;
         $regex = '/regex/';
         $required = false;
         $possibleValues = 'val1,val2,val3';
@@ -177,7 +179,7 @@ class AttributeRepositoryTest extends TestBase
      */
     public function testUpdateReplacesTheEntityIds(): void
     {
-        $unlimited = new CustomAttribute(id: 5, label: 'Badge', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::USER, regex: null, required: false, possibleValues: null, sortOrder: 1);
+        $unlimited = new CustomAttribute(id: 5, label: 'Badge', type: AttributeType::SingleLineText->value, category: AttributeCategory::User->value, regex: null, required: false, possibleValues: null, sortOrder: 1);
         $this->repository->Update(attribute: $unlimited);
 
         $this->assertEquals([new DeleteAttributeScopeCommand(attributeId: 5)], array_slice(array: $this->db->_Commands, offset: 1));
@@ -185,7 +187,7 @@ class AttributeRepositoryTest extends TestBase
 
     public function testTheRepositoryWritesCaseNumbers(): void
     {
-        $attribute = new CustomAttribute(id: 5, label: 'Room setup', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESERVATION, regex: null, required: false, possibleValues: null, sortOrder: 1);
+        $attribute = new CustomAttribute(id: 5, label: 'Room setup', type: AttributeType::SingleLineText->value, category: AttributeCategory::Reservation->value, regex: null, required: false, possibleValues: null, sortOrder: 1);
         $attribute->ChangeScope(scope: new AttributeScope(cases: [
             new ScopeCase(conditions: [
                 new ScopeCondition(dimension: ScopeDimension::User, ids: [3, 4]),
@@ -221,8 +223,8 @@ class AttributeRepositoryTest extends TestBase
     {
         $id = 12098;
         $label = 'label';
-        $type = CustomAttributeTypes::SINGLE_LINE_TEXTBOX;
-        $category = CustomAttributeCategory::USER;
+        $type = AttributeType::SingleLineText->value;
+        $category = AttributeCategory::User->value;
         $regex = '/regex/';
         $required = false;
         $possibleValues = 'val1,val2,val3';
@@ -246,14 +248,14 @@ class AttributeRepositoryTest extends TestBase
 
         $this->db->SetRows([$row1, $row2]);
 
-        $attributes = $this->repository->GetByCategory(CustomAttributeCategory::USER);
+        $attributes = $this->repository->GetByCategory(AttributeCategory::User->value);
 
         $expectedFirstAttribute = new CustomAttribute($id, $label, $type, $category, $regex, $required, $possibleValues, 4, [12]);
 
         $this->assertEquals(2, count($attributes));
         $this->assertEquals($expectedFirstAttribute->Definition(), $attributes[0]->Definition());
         $this->assertSame([['user' => [$entityDescriptions]]], $attributes[0]->ScopeDescriptions());
-        $this->assertEquals(new GetAttributesByCategoryCommand(CustomAttributeCategory::USER), $this->db->_LastCommand);
+        $this->assertEquals(new GetAttributesByCategoryCommand(AttributeCategory::User->value), $this->db->_LastCommand);
     }
 
     public function testGetsAttributeEntityValues()
@@ -264,7 +266,7 @@ class AttributeRepositoryTest extends TestBase
         $v1 = '13';
         $v2 = '222';
 
-        $category = CustomAttributeCategory::USER;
+        $category = AttributeCategory::User->value;
         $entityIds = [1, 4, 6, $e1];
 
         $row1 = $this->GetAttributeValueRow($a1, $e1, $v1);
@@ -281,8 +283,8 @@ class AttributeRepositoryTest extends TestBase
     private function GetAttributeRow(
         $id,
         $label = '',
-        $type = CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
-        $category = CustomAttributeCategory::RESERVATION,
+        $type = AttributeType::SingleLineText->value,
+        $category = AttributeCategory::Reservation->value,
         $regex = null,
         $required = true,
         $possibleValues = null,

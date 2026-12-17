@@ -3,6 +3,7 @@
 
 use LibreBooking\Application\Attribute\AttributeViewerAccess;
 use LibreBooking\Domain\Attribute\AccessContext;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 class SlotLabelFactory
 {
@@ -197,7 +198,7 @@ class SlotLabelFactory
     {
         if ($this->reservationAttributes === null) {
             $this->reservationAttributes = [];
-            $attributes = $this->attributeRepository->GetByCategory(category: CustomAttributeCategory::RESERVATION);
+            $attributes = $this->attributeRepository->GetByCategory(category: AttributeCategory::Reservation->value);
             foreach ($attributes as $attribute) {
                 $this->reservationAttributes[$attribute->Id()] = $attribute;
             }

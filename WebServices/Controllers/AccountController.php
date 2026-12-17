@@ -10,6 +10,7 @@ require_once(ROOT_DIR . 'WebServices/Validators/AccountRequestValidator.php');
 use LibreBooking\Application\Attribute\AttributeViewerAccess;
 use LibreBooking\Domain\Attribute\AccessContext;
 use LibreBooking\Domain\Attribute\AttributeSubject;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 interface IAccountController
 {
@@ -124,7 +125,7 @@ class AccountController implements IAccountController
         $user->ChangeTimezone($request->GetTimezone());
         $user->ChangeAttributes($request->phone, $request->organization, $request->position);
         $user->ChangeAttributeValues(values: $this->attributeService->ApplyEdit(
-            category: CustomAttributeCategory::USER,
+            category: AttributeCategory::User->value,
             subject: $user->AttributeSubject(),
             access: AttributeViewerAccess::forOwner(),
             stored: $user->AttributeValues(),
@@ -163,7 +164,7 @@ class AccountController implements IAccountController
 
     public function GetUserAttributes(WebServiceUserSession $session)
     {
-        return $this->attributeService->GetAttributes(CustomAttributeCategory::USER, [$session->UserId]);
+        return $this->attributeService->GetAttributes(category: AttributeCategory::User->value, entityIds: [$session->UserId]);
     }
 }
 

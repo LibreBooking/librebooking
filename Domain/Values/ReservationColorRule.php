@@ -1,6 +1,7 @@
 <?php
 
 use LibreBooking\Domain\Attribute\AttributeScope;
+use LibreBooking\Domain\Attribute\AttributeType;
 
 class ReservationColorRule
 {
@@ -19,7 +20,7 @@ class ReservationColorRule
 
     public function IsCheckboxNoRule(): bool
     {
-        return $this->AttributeType == CustomAttributeTypes::CHECKBOX && (string) $this->RequiredValue === '0';
+        return $this->AttributeType == AttributeType::Checkbox->value && (string) $this->RequiredValue === '0';
     }
 
     /**

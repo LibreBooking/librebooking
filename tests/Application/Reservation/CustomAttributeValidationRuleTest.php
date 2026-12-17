@@ -13,6 +13,9 @@ require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Reservation/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Reservation/Validation/namespace.php');
 
+use LibreBooking\Domain\Attribute\AttributeType;
+use LibreBooking\Domain\Attribute\AttributeCategory;
+
 class CustomAttributeValidationRuleTest extends TestBase
 {
     private const LABEL = 'Cost centre';
@@ -114,7 +117,7 @@ class CustomAttributeValidationRuleTest extends TestBase
 
     public function testAnOptionalSelectValueMustBeAnOption(): void
     {
-        $colour = new CustomAttribute(id: 1, label: 'Colour', type: CustomAttributeTypes::SELECT_LIST, category: CustomAttributeCategory::RESERVATION, regex: null, required: false, possibleValues: 'red,blue', sortOrder: 0);
+        $colour = new CustomAttribute(id: 1, label: 'Colour', type: AttributeType::Select->value, category: AttributeCategory::Reservation->value, regex: null, required: false, possibleValues: 'red,blue', sortOrder: 0);
         $this->givenAttributes($colour);
         $this->reservation->WithAttributeValue(new AttributeValue(attributeId: 1, value: 'green'));
 
@@ -126,7 +129,7 @@ class CustomAttributeValidationRuleTest extends TestBase
 
     public function testAStoredValueThatIsNoLongerValidIsKept(): void
     {
-        $colour = new CustomAttribute(id: 1, label: 'Colour', type: CustomAttributeTypes::SELECT_LIST, category: CustomAttributeCategory::RESERVATION, regex: null, required: true, possibleValues: 'red,blue', sortOrder: 0);
+        $colour = new CustomAttribute(id: 1, label: 'Colour', type: AttributeType::Select->value, category: AttributeCategory::Reservation->value, regex: null, required: true, possibleValues: 'red,blue', sortOrder: 0);
         $this->givenAttributes($colour);
         // stored before the option was removed; this save does not change it
         $this->reservation->WithAttributeValues(AttributeValues::fromList(values: [new AttributeValue(attributeId: 1, value: 'green')]));
@@ -138,7 +141,7 @@ class CustomAttributeValidationRuleTest extends TestBase
 
     public function testAChangedValueIsChecked(): void
     {
-        $colour = new CustomAttribute(id: 1, label: 'Colour', type: CustomAttributeTypes::SELECT_LIST, category: CustomAttributeCategory::RESERVATION, regex: null, required: false, possibleValues: 'red,blue', sortOrder: 0);
+        $colour = new CustomAttribute(id: 1, label: 'Colour', type: AttributeType::Select->value, category: AttributeCategory::Reservation->value, regex: null, required: false, possibleValues: 'red,blue', sortOrder: 0);
         $this->givenAttributes($colour);
         $this->reservation->WithAttributeValues(AttributeValues::fromList(values: [new AttributeValue(attributeId: 1, value: 'green')]));
         $this->reservation->WithAttributeValue(new AttributeValue(attributeId: 1, value: 'yellow'));
@@ -272,7 +275,7 @@ class CustomAttributeValidationRuleTest extends TestBase
 
     public function testAnAdminOnlyAttributeIsNotCheckedForOthers(): void
     {
-        $attribute = new CustomAttribute(id: 1, label: self::LABEL, type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESERVATION, regex: '/^\d+$/', required: false, possibleValues: null, sortOrder: 0, entityIds: [], adminOnly: true);
+        $attribute = new CustomAttribute(id: 1, label: self::LABEL, type: AttributeType::SingleLineText->value, category: AttributeCategory::Reservation->value, regex: '/^\d+$/', required: false, possibleValues: null, sortOrder: 0, entityIds: [], adminOnly: true);
         $this->givenAttributes($attribute);
         $this->reservation->WithAttributeValue(new AttributeValue(attributeId: 1, value: 'x'));
 
@@ -296,11 +299,11 @@ class CustomAttributeValidationRuleTest extends TestBase
 
     private function requiredAttribute(): CustomAttribute
     {
-        return new CustomAttribute(id: 1, label: self::LABEL, type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESERVATION, regex: null, required: true, possibleValues: null, sortOrder: 0);
+        return new CustomAttribute(id: 1, label: self::LABEL, type: AttributeType::SingleLineText->value, category: AttributeCategory::Reservation->value, regex: null, required: true, possibleValues: null, sortOrder: 0);
     }
 
     private function givenAttributes(CustomAttribute ...$attributes): void
     {
-        $this->attributeRepository->method('GetByCategory')->with(CustomAttributeCategory::RESERVATION)->willReturn($attributes);
+        $this->attributeRepository->method('GetByCategory')->with(AttributeCategory::Reservation->value)->willReturn($attributes);
     }
 }

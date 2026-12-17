@@ -3,6 +3,7 @@
 require_once(ROOT_DIR . 'lib/Application/Reservation/namespace.php');
 
 use LibreBooking\Application\Attribute\ReservationAttributeAccess;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 interface IReservationUpdatePresenter
 {
@@ -108,7 +109,7 @@ class ReservationUpdatePresenter implements IReservationUpdatePresenter
         $existingSeries->ChangeAccessories($this->GetAccessories());
         // after the owner and the resources are set: they decide where an attribute applies
         $existingSeries->ChangeAttributeValues(values: $this->attributeService->ApplyEdit(
-            category: CustomAttributeCategory::RESERVATION,
+            category: AttributeCategory::Reservation->value,
             subject: $this->attributeAccess->subject(series: $existingSeries),
             access: $this->attributeAccess->access(series: $existingSeries),
             stored: $existingSeries->AttributeValues(),

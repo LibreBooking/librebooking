@@ -460,7 +460,7 @@ class UserRepository implements IUserRepository, IAccountActivationRepository
 
         $user->WithId($id);
 
-        AttributeValueWriter::Replace(db: $db, entityId: (int) $user->Id(), category: CustomAttributeCategory::USER, values: $user->AttributeValues());
+        AttributeValueWriter::Replace(db: $db, entityId: (int) $user->Id(), category: AttributeCategory::User->value, values: $user->AttributeValues());
 
         $addedPreferences = $user->GetAddedEmailPreferences();
         foreach ($addedPreferences as $event) {
@@ -558,7 +558,7 @@ class UserRepository implements IUserRepository, IAccountActivationRepository
         }
 
         if ($user->AttributeValuesChanged()) {
-            AttributeValueWriter::Replace(db: $db, entityId: (int) $user->Id(), category: CustomAttributeCategory::USER, values: $user->AttributeValues());
+            AttributeValueWriter::Replace(db: $db, entityId: (int) $user->Id(), category: AttributeCategory::User->value, values: $user->AttributeValues());
         }
 
         $db->Execute(new DeleteAllUserPreferences($user->Id()));
@@ -636,7 +636,7 @@ class UserRepository implements IUserRepository, IAccountActivationRepository
      */
     private function DeleteAttributeData(Database $db, int $userId): void
     {
-        $db->Execute(new DeleteEntityAttributeValuesCommand(entityId: $userId, category: CustomAttributeCategory::USER));
+        $db->Execute(new DeleteEntityAttributeValuesCommand(entityId: $userId, category: AttributeCategory::User->value));
         $db->Execute(new DeleteEntityScopeCommand(dimension: ScopeDimension::User->value, entityId: $userId));
     }
 
@@ -823,7 +823,7 @@ class UserRepository implements IUserRepository, IAccountActivationRepository
      */
     private function LoadAttributes($userId, $user)
     {
-        $getAttributes = new GetAttributeValuesCommand($userId, CustomAttributeCategory::USER);
+        $getAttributes = new GetAttributeValuesCommand($userId, AttributeCategory::User->value);
         $attributeReader = ServiceLocator::GetDatabase()->Query($getAttributes);
 
         $values = [];

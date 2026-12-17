@@ -6,10 +6,10 @@ namespace LibreBooking\Tests\Golden;
 
 use AvailableOpeningView;
 use CustomAttribute;
-use CustomAttributeCategory;
-use CustomAttributeTypes;
 use Date;
 use LibreBooking\Application\SearchAvailability\AvailableOpeningsGrouper;
+use LibreBooking\Domain\Attribute\AttributeCategory;
+use LibreBooking\Domain\Attribute\AttributeType;
 use ReservationItemView;
 use ResourceType;
 use Schedule;
@@ -97,8 +97,8 @@ class SearchGoldenTest extends GoldenTemplateTestCase
         $vars = [
             'Resources' => [new TestResourceDto(id: 1, name: 'R&amp;D <i>1</i>')],
             'ResourceTypes' => [new ResourceType(id: 5, name: 'Car', description: '')],
-            'ResourceAttributes' => [self::attribute(id: 1, category: CustomAttributeCategory::RESOURCE)],
-            'ResourceTypeAttributes' => [self::attribute(id: 2, category: CustomAttributeCategory::RESOURCE_TYPE)],
+            'ResourceAttributes' => [self::attribute(id: 1, category: AttributeCategory::Resource->value)],
+            'ResourceTypeAttributes' => [self::attribute(id: 2, category: AttributeCategory::ResourceType->value)],
             'TimeFormat' => 'g:i A',
             'Today' => self::date('2026-03-06 09:00'),
             'Tomorrow' => self::date('2026-03-07 09:00'),
@@ -161,7 +161,7 @@ class SearchGoldenTest extends GoldenTemplateTestCase
         return new CustomAttribute(
             id: $id,
             label: 'Size &amp; color',
-            type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
+            type: AttributeType::SingleLineText->value,
             category: $category,
             regex: '',
             required: false,

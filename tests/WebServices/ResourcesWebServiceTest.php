@@ -117,7 +117,7 @@ class ResourcesWebServiceTest extends TestBase
         $this->attributeService->expects($this->once())
                                ->method('GetAttributes')
                                ->with(
-                                   $this->equalTo(CustomAttributeCategory::RESOURCE),
+                                   $this->equalTo(AttributeCategory::Resource->value),
                                    $this->equalTo([$resourceId])
                                )
                                ->willReturn($attributes);
@@ -172,7 +172,7 @@ class ResourcesWebServiceTest extends TestBase
         $this->attributeService->expects($this->once())
                                ->method('GetAttributes')
                                ->with(
-                                   $this->equalTo(CustomAttributeCategory::RESOURCE),
+                                   $this->equalTo(AttributeCategory::Resource->value),
                                    $this->equalTo([$resourceId, $unassignedResourceId])
                                )
                                ->willReturn($attributes);
@@ -217,7 +217,7 @@ class ResourcesWebServiceTest extends TestBase
         $this->attributeService->expects($this->once())
                                ->method('GetAttributes')
                                ->with(
-                                   $this->equalTo(CustomAttributeCategory::RESOURCE),
+                                   $this->equalTo(AttributeCategory::Resource->value),
                                    $this->equalTo([$matchingResourceId])
                                )
                                ->willReturn($attributes);
@@ -264,7 +264,7 @@ class ResourcesWebServiceTest extends TestBase
         $this->attributeService->expects($this->once())
                                ->method('GetAttributes')
                                ->with(
-                                   $this->equalTo(CustomAttributeCategory::RESOURCE),
+                                   $this->equalTo(AttributeCategory::Resource->value),
                                    $this->equalTo([$resourceId1, $resourceId2])
                                )
                                ->willReturn($attributes);
@@ -440,7 +440,7 @@ class ResourcesWebServiceTest extends TestBase
         $this->attributeService->expects($this->once())
                                ->method('GetAttributes')
                                ->with(
-                                   $this->equalTo(CustomAttributeCategory::RESOURCE),
+                                   $this->equalTo(AttributeCategory::Resource->value),
                                    $this->equalTo([$matchingResourceId])
                                )
                                ->willReturn($attributes);
@@ -517,7 +517,7 @@ class ResourcesWebServiceTest extends TestBase
         $this->attributeService->expects($this->once())
                                ->method('GetAttributes')
                                ->with(
-                                   $this->equalTo(CustomAttributeCategory::RESOURCE),
+                                   $this->equalTo(AttributeCategory::Resource->value),
                                    $this->equalTo([$resourceId1, $resourceId2])
                                )
                                ->willReturn($attributes);
@@ -575,7 +575,7 @@ class ResourcesWebServiceTest extends TestBase
         $this->attributeService->expects($this->once())
                                ->method('GetAttributes')
                                ->with(
-                                   $this->equalTo(CustomAttributeCategory::RESOURCE),
+                                   $this->equalTo(AttributeCategory::Resource->value),
                                    $this->equalTo([$matchingResourceId])
                                )
                                ->willReturn($attributes);

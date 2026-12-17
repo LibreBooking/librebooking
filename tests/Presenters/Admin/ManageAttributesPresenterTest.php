@@ -12,6 +12,8 @@ use LibreBooking\Domain\Attribute\ScopeCase;
 use LibreBooking\Domain\Attribute\ScopeCondition;
 use LibreBooking\Domain\Attribute\ScopeDimension;
 use PHPUnit\Framework\Attributes\DataProvider;
+use LibreBooking\Domain\Attribute\AttributeType;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 class ManageAttributesPresenterTest extends TestBase
 {
@@ -42,10 +44,10 @@ class ManageAttributesPresenterTest extends TestBase
 
     public function testBindsAttributesForRequestedCategory()
     {
-        $categoryId = CustomAttributeCategory::RESERVATION;
+        $categoryId = AttributeCategory::Reservation->value;
         $this->page->_requestedCategoryId = $categoryId;
 
-        $attributes = [CustomAttribute::Create('abc', CustomAttributeTypes::SINGLE_LINE_TEXTBOX, CustomAttributeCategory::RESERVATION, null, false, null, 0, [])];
+        $attributes = [CustomAttribute::Create('abc', AttributeType::SingleLineText->value, AttributeCategory::Reservation->value, null, false, null, 0, [])];
 
         $this->attributeRepository->expects($this->once())
                 ->method('GetByCategory')
@@ -60,8 +62,8 @@ class ManageAttributesPresenterTest extends TestBase
     public function testAddsNewAttribute()
     {
         $this->page->_label = 'new label';
-        $this->page->_type = CustomAttributeTypes::SINGLE_LINE_TEXTBOX;
-        $this->page->_category = CustomAttributeCategory::RESERVATION;
+        $this->page->_type = AttributeType::SingleLineText->value;
+        $this->page->_category = AttributeCategory::Reservation->value;
         $this->page->_required = true;
         $this->page->_regex = '/$\d^/';
         $this->page->_possibleValues = '1,2,3';
@@ -70,8 +72,8 @@ class ManageAttributesPresenterTest extends TestBase
 
         $expected = CustomAttribute::Create(
             label: 'new label',
-            type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
-            category: CustomAttributeCategory::RESERVATION,
+            type: AttributeType::SingleLineText->value,
+            category: AttributeCategory::Reservation->value,
             regex: '/$\d^/',
             required: true,
             possibleValues: '1,2,3',
@@ -90,8 +92,8 @@ class ManageAttributesPresenterTest extends TestBase
     public function testAddStoresCasesAndLevels(): void
     {
         $this->page->_label = 'Badge';
-        $this->page->_type = CustomAttributeTypes::SINGLE_LINE_TEXTBOX;
-        $this->page->_category = CustomAttributeCategory::RESERVATION;
+        $this->page->_type = AttributeType::SingleLineText->value;
+        $this->page->_category = AttributeCategory::Reservation->value;
         $this->page->_sortOrder = 1;
         $this->page->_ask = 'when';
         $this->page->_scopeCases = [[['dimension' => 'resource', 'ids' => [1, 2]], ['dimension' => 'schedule', 'ids' => [3]]], [['dimension' => 'group', 'ids' => [4]]]];
@@ -179,8 +181,8 @@ class ManageAttributesPresenterTest extends TestBase
         // the presenter refuses the first two itself; for the third, the
         // real page reports the failed validator
         return [
-            'a dimension the category does not have' => [CustomAttributeCategory::RESOURCE_TYPE, 'when', [[['dimension' => 'schedule', 'ids' => [3]]]], true],
-            'when without a chosen entity' => [CustomAttributeCategory::RESERVATION, 'when', [], true],
+            'a dimension the category does not have' => [AttributeCategory::ResourceType->value, 'when', [[['dimension' => 'schedule', 'ids' => [3]]]], true],
+            'when without a chosen entity' => [AttributeCategory::Reservation->value, 'when', [], true],
             'an unknown category' => [3, 'always', [], false],
         ];
     }
@@ -193,7 +195,7 @@ class ManageAttributesPresenterTest extends TestBase
     {
         $this->page->_action = ManageAttributesActions::AddAttribute;
         $this->page->_label = 'Badge';
-        $this->page->_type = CustomAttributeTypes::SINGLE_LINE_TEXTBOX;
+        $this->page->_type = AttributeType::SingleLineText->value;
         $this->page->_category = $category;
         $this->page->_sortOrder = 1;
         $this->page->_ask = $ask;
@@ -225,13 +227,13 @@ class ManageAttributesPresenterTest extends TestBase
     {
         $this->page->_attributeId = 12;
         $this->page->_label = 'Colour';
-        $this->page->_type = CustomAttributeTypes::CHECKBOX;
-        $this->page->_category = CustomAttributeCategory::USER;
+        $this->page->_type = AttributeType::Checkbox->value;
+        $this->page->_category = AttributeCategory::User->value;
         $this->page->_sortOrder = 1;
         $attribute = CustomAttribute::Create(
             label: 'Colour',
-            type: CustomAttributeTypes::SELECT_LIST,
-            category: CustomAttributeCategory::RESOURCE,
+            type: AttributeType::Select->value,
+            category: AttributeCategory::Resource->value,
             regex: null,
             required: false,
             possibleValues: 'red,green',
@@ -241,8 +243,8 @@ class ManageAttributesPresenterTest extends TestBase
 
         $this->presenter->UpdateAttribute();
 
-        $this->assertSame(CustomAttributeTypes::SELECT_LIST, $attribute->Type());
-        $this->assertSame(CustomAttributeCategory::RESOURCE, $attribute->Category());
+        $this->assertSame(AttributeType::Select->value, $attribute->Type());
+        $this->assertSame(AttributeCategory::Resource->value, $attribute->Category());
     }
 
     private function Validated(string $id): IValidator
@@ -272,8 +274,8 @@ class ManageAttributesPresenterTest extends TestBase
         $attribute = new CustomAttribute(
             id: 12,
             label: 'Badge',
-            type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
-            category: CustomAttributeCategory::RESERVATION,
+            type: AttributeType::SingleLineText->value,
+            category: AttributeCategory::Reservation->value,
             regex: null,
             required: false,
             possibleValues: null,

@@ -214,7 +214,7 @@ class RegisterPresenterTest extends TestBase
         $this->assertEquals($v['emailformat'], new EmailValidator($this->email));
         $this->assertEquals($v['uniqueemail'], new UniqueEmailValidator(new UserRepository(), $this->email));
         $this->assertEquals($v['uniqueusername'], new UniqueUserNameValidator(new UserRepository(), $this->login));
-        $this->assertEquals($v['additionalattributes'], new AttributeValidator($this->attributeService, CustomAttributeCategory::USER, [1 => '2']));
+        $this->assertEquals($v['additionalattributes'], new AttributeValidator($this->attributeService, AttributeCategory::User->value, [1 => '2']));
         $this->assertEquals($v['requiredEmailDomain'], new RequiredEmailDomainValidator($this->email));
         $this->assertEquals($v['termsOfService'], new TermsOfServiceValidator($this->termsOfServiceRepository, $this->acknowledgedTerms));
     }
@@ -350,7 +350,7 @@ class RegisterPresenterTest extends TestBase
         $list = new FakeAttributeList($attributes);
         $this->attributeService->expects($this->once())
             ->method('GetAttributes')
-            ->with($this->equalTo(CustomAttributeCategory::USER))
+            ->with($this->equalTo(AttributeCategory::User->value))
             ->willReturn($list);
     }
 

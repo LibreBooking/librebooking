@@ -7,10 +7,11 @@ require_once(ROOT_DIR . 'lib/Application/Schedule/namespace.php');
 require_once(ROOT_DIR . 'Domain/Access/namespace.php');
 require_once(ROOT_DIR . 'Pages/Ajax/IReservationSaveResultsView.php');
 
+use LibreBooking\Application\Attribute\ReservationAttributeAccess;
 use LibreBooking\Application\Attribute\AttributeViewerAccess;
 use LibreBooking\Domain\Attribute\AttributeSubject;
 use LibreBooking\Domain\Attribute\ScopeDimension;
-use LibreBooking\Application\Attribute\ReservationAttributeAccess;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 class ResourceDisplayPresenter extends ActionPresenter
 {
@@ -194,7 +195,7 @@ class ResourceDisplayPresenter extends ActionPresenter
             scheduleIds: [(int) $resource->GetScheduleId()],
         );
         $requiredAttributes = [];
-        foreach ($this->attributeService->GetByCategory(CustomAttributeCategory::RESERVATION) as $attribute) {
+        foreach ($this->attributeService->GetByCategory(AttributeCategory::Reservation->value) as $attribute) {
             $definition = $attribute->Definition();
             if ($definition->required && $definition->scope->appliesTo(subject: $subject, unknown: [ScopeDimension::User, ScopeDimension::Group]) && $definition->access->canEdit(context: $access)) {
                 $requiredAttributes[] = $attribute;
@@ -305,7 +306,7 @@ class ResourceDisplayPresenter extends ActionPresenter
         $series->AcceptTerms($this->page->GetTermsOfServiceAcknowledgement());
 
         $series->ChangeAttributeValues(values: $this->attributeService->ApplyEdit(
-            category: CustomAttributeCategory::RESERVATION,
+            category: AttributeCategory::Reservation->value,
             subject: $this->attributeAccess->subject(series: $series),
             access: AttributeViewerAccess::forOwner(),
             stored: $series->AttributeValues(),

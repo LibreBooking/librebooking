@@ -16,6 +16,7 @@ use LibreBooking\Application\Attribute\ReservationAttributeAccess;
 use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
 use LibreBooking\Domain\Attribute\AccessContext;
 use LibreBooking\Domain\Attribute\AttributeCheck;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 class ManageReservationsActions
 {
@@ -166,7 +167,7 @@ class ManageReservationsPresenter extends ActionPresenter
             $filterPreferences->Update();
         }
 
-        $reservationAttributes = $this->attributeService->GetByCategory(CustomAttributeCategory::RESERVATION);
+        $reservationAttributes = $this->attributeService->GetByCategory(AttributeCategory::Reservation->value);
         // the page lists only reservations the viewer administers
         $filterAttributes = AttributeFilter::Offered(definitions: $reservationAttributes, viewer: AttributeViewerAccess::forSomeEntity(viewer: $session));
         $filters = iterator_to_array(iterator: AttributeFormParser::GetAttributeValues(posted: $filters));
@@ -380,7 +381,7 @@ class ManageReservationsPresenter extends ActionPresenter
             );
             $this->page->SetReservationJson($rv);
         } elseif ($dataRequest == 'template') {
-            $attributes = $this->attributeService->GetByCategory(CustomAttributeCategory::RESERVATION);
+            $attributes = $this->attributeService->GetByCategory(AttributeCategory::Reservation->value);
             $importAttributes = [];
             foreach ($attributes as $attribute) {
                 if (!$attribute->LimitedToEntities()) {
@@ -475,7 +476,7 @@ class ManageReservationsPresenter extends ActionPresenter
             $resourcesIndexed[strtolower($resource->GetName())] = $resource;
         }
 
-        $attributes = $this->attributeService->GetByCategory(CustomAttributeCategory::RESERVATION);
+        $attributes = $this->attributeService->GetByCategory(AttributeCategory::Reservation->value);
         /** @var CustomAttribute[] $attributesIndexed */
         $attributesIndexed = [];
         /** @var CustomAttribute $attribute */
@@ -541,7 +542,7 @@ class ManageReservationsPresenter extends ActionPresenter
                         }
                     }
                     $reservation->ChangeAttributeValues(values: $this->attributeService->ApplyEdit(
-                        category: CustomAttributeCategory::RESERVATION,
+                        category: AttributeCategory::Reservation->value,
                         subject: $attributeAccess->subject(series: $reservation),
                         access: AccessContext::admin(),
                         stored: $reservation->AttributeValues(),

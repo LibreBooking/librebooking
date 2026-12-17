@@ -166,7 +166,7 @@ class ManageReservationsPresenterTest extends TestBase
 
         $this->attributeService->expects($this->once())
             ->method('GetByCategory')
-            ->with($this->equalTo(CustomAttributeCategory::RESERVATION))
+            ->with($this->equalTo(AttributeCategory::Reservation->value))
             ->willReturn($customAttributes);
 
         $this->page->expects($this->once())
@@ -620,7 +620,7 @@ class ManageReservationsPresenterTest extends TestBase
 
         $this->attributeService->expects($this->once())
             ->method('GetByCategory')
-            ->with($this->equalTo(CustomAttributeCategory::RESERVATION))
+            ->with($this->equalTo(AttributeCategory::Reservation->value))
             ->willReturn($attributes);
         $this->ApplyingTheEditRuleTo(attributes: $attributes);
 
@@ -662,8 +662,8 @@ class ManageReservationsPresenterTest extends TestBase
         $attribute = new CustomAttribute(
             id: 7,
             label: 'Colour',
-            type: CustomAttributeTypes::SELECT_LIST,
-            category: CustomAttributeCategory::RESERVATION,
+            type: AttributeType::Select->value,
+            category: AttributeCategory::Reservation->value,
             regex: null,
             required: false,
             possibleValues: 'a,b',
@@ -700,7 +700,7 @@ class ManageReservationsPresenterTest extends TestBase
         $importFile = new FakeUploadedFile();
         $importFile->Contents = "email,resource names,title,description,begin,end,Count\n" .
             'u@e.com,r1,title,description,1/2/17 8:30 am,1/2/17 9:30 am,0';
-        $attribute = new CustomAttribute(id: 7, label: 'Count', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESERVATION, regex: null, required: false, possibleValues: null, sortOrder: 0);
+        $attribute = new CustomAttribute(id: 7, label: 'Count', type: AttributeType::SingleLineText->value, category: AttributeCategory::Reservation->value, regex: null, required: false, possibleValues: null, sortOrder: 0);
         $added = [];
 
         $this->page->method('GetImportFile')->willReturn($importFile);

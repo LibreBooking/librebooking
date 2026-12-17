@@ -13,24 +13,6 @@ use LibreBooking\Domain\Attribute\AttributeValues;
 use LibreBooking\Domain\Attribute\ScopeCondition;
 use LibreBooking\Domain\Attribute\ScopeDimension;
 
-class CustomAttributeTypes
-{
-    public const SINGLE_LINE_TEXTBOX = 1;
-    public const MULTI_LINE_TEXTBOX = 2;
-    public const SELECT_LIST = 3;
-    public const CHECKBOX = 4;
-    public const DATETIME = 5;
-}
-
-class CustomAttributeCategory
-{
-    public const RESERVATION = 1;
-    public const USER = 2;
-    //const GROUP = 3;
-    public const RESOURCE = 4;
-    public const RESOURCE_TYPE = 5;
-}
-
 class CustomAttribute
 {
     /**
@@ -85,7 +67,7 @@ class CustomAttribute
     }
 
     /**
-     * @return int a CustomAttributeCategory value
+     * @return int an AttributeCategory value
      */
     public function Category(): int
     {
@@ -93,7 +75,7 @@ class CustomAttribute
     }
 
     /**
-     * @return int a CustomAttributeTypes value
+     * @return int an AttributeType value
      */
     public function Type(): int
     {
@@ -218,8 +200,8 @@ class CustomAttribute
      *
      * @param int|numeric-string|null $id
      * @param string $label
-     * @param int|numeric-string $type a CustomAttributeTypes value
-     * @param int|numeric-string $category a CustomAttributeCategory value
+     * @param int|numeric-string $type an AttributeType value
+     * @param int|numeric-string $category an AttributeCategory value
      * @param string|null $regex
      * @param bool|int|string $required
      * @param string|null $possibleValues
@@ -256,8 +238,8 @@ class CustomAttribute
     /**
      * @static
      * @param string $label
-     * @param CustomAttributeTypes|int $type
-     * @param CustomAttributeCategory|int $category
+     * @param int $type
+     * @param int $category
      * @param string|null $regex
      * @param bool $required
      * @param string|null $possibleValues

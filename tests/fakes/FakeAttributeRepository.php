@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 require_once(ROOT_DIR . 'Domain/namespace.php');
 
+use LibreBooking\Domain\Attribute\AttributeType;
+use LibreBooking\Domain\Attribute\AttributeCategory;
+
 class FakeAttributeRepository implements IAttributeRepository
 {
     /**
@@ -41,8 +44,8 @@ class FakeAttributeRepository implements IAttributeRepository
         $this->_CustomAttribute = new CustomAttribute(
             1,
             'test attribute',
-            CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
-            CustomAttributeCategory::RESERVATION,
+            AttributeType::SingleLineText->value,
+            AttributeCategory::Reservation->value,
             null,
             true,
             null,
@@ -50,7 +53,7 @@ class FakeAttributeRepository implements IAttributeRepository
         );
         $this->_CustomAttributes = [
             $this->_CustomAttribute,
-            new CustomAttribute(2, 'test attribute2', CustomAttributeTypes::SINGLE_LINE_TEXTBOX, CustomAttributeCategory::RESERVATION, null, true, null, 0),
+            new CustomAttribute(2, 'test attribute2', AttributeType::SingleLineText->value, AttributeCategory::Reservation->value, null, true, null, 0),
         ];
     }
 
@@ -92,7 +95,7 @@ class FakeAttributeRepository implements IAttributeRepository
     }
 
     /**
-     * @param int|CustomAttributeCategory $category
+     * @param int $category
      * @return array|CustomAttribute[]
      */
     public function GetByCategory($category)
@@ -101,7 +104,7 @@ class FakeAttributeRepository implements IAttributeRepository
     }
 
     /**
-     * @param int|CustomAttributeCategory $category
+     * @param int $category
      * @param array|int[] $entityIds if null is passed, get all entity values
      * @return array<int, \LibreBooking\Domain\Attribute\AttributeValues> by entity id
      */

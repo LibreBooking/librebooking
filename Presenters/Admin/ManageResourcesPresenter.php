@@ -16,6 +16,7 @@ use BaconQrCode\Writer;
 use LibreBooking\Domain\Attribute\AccessContext;
 use LibreBooking\Domain\Attribute\AttributeCheck;
 use LibreBooking\Domain\Attribute\AttributeSubject;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 class ManageResourcesActions
 {
@@ -150,7 +151,7 @@ class ManageResourcesPresenter extends ActionPresenter
      */
     private function LoadResources(?int $pageNumber, ?int $pageSize): void
     {
-        $resourceAttributes = $this->attributeService->GetByCategory(CustomAttributeCategory::RESOURCE);
+        $resourceAttributes = $this->attributeService->GetByCategory(AttributeCategory::Resource->value);
         // the page lists only resources the viewer administers
         $filterAttributes = AttributeFilter::Offered(
             definitions: $resourceAttributes,
@@ -599,7 +600,7 @@ class ManageResourcesPresenter extends ActionPresenter
     private function SetAttributeValues(BookableResource $resource, SubmittedAttributeValues $submitted, AccessContext $access): void
     {
         $resource->ChangeAttributeValues(values: $this->attributeService->ApplyEdit(
-            category: CustomAttributeCategory::RESOURCE,
+            category: AttributeCategory::Resource->value,
             subject: $resource->AttributeSubject(),
             access: $access,
             stored: $resource->AttributeValues(),
@@ -988,7 +989,7 @@ class ManageResourcesPresenter extends ActionPresenter
 
         $shouldUpdate = $this->page->GetUpdateOnImport();
 
-        $attributes = $this->attributeService->GetByCategory(CustomAttributeCategory::RESOURCE);
+        $attributes = $this->attributeService->GetByCategory(AttributeCategory::Resource->value);
         /** @var CustomAttribute[] $attributesIndexed */
         $attributesIndexed = [];
         /** @var CustomAttribute $attribute */
@@ -1153,7 +1154,7 @@ class ManageResourcesPresenter extends ActionPresenter
             $attributes = $this->GetInlineAttributeValue();
             $this->page->RegisterValidator('attributeValidator', new AttributeValidatorInline(
                 service: $this->attributeService,
-                category: CustomAttributeCategory::RESOURCE,
+                category: AttributeCategory::Resource->value,
                 attribute: $attributes,
                 entityId: $this->page->GetResourceId(),
                 isAdmin: true
@@ -1165,7 +1166,7 @@ class ManageResourcesPresenter extends ActionPresenter
                 'bulkAttributeValidator',
                 new AttributeValidator(
                     service: $this->attributeService,
-                    category: CustomAttributeCategory::RESOURCE,
+                    category: AttributeCategory::Resource->value,
                     attributes: $attributes,
                     entityId: null,
                     isAdmin: true,
@@ -1267,7 +1268,7 @@ class ManageResourcesPresenter extends ActionPresenter
                 break;
             }
             case 'template': {
-                $attributes = $this->attributeService->GetByCategory(CustomAttributeCategory::RESOURCE);
+                $attributes = $this->attributeService->GetByCategory(AttributeCategory::Resource->value);
                 $importAttributes = [];
                 foreach ($attributes as $attribute) {
                     if (!$attribute->LimitedToEntities()) {

@@ -36,14 +36,14 @@ interface IAttributeRepository
 
     /**
      * @abstract
-     * @param int|CustomAttributeCategory $category
+     * @param int $category
      * @return array|CustomAttribute[]
      */
     public function GetByCategory($category);
 
     /**
      * @abstract
-     * @param int|CustomAttributeCategory $category
+     * @param int $category
      * @param array|int[] $entityIds if null is passed, get all entity values
      * @return array<int, AttributeValues> by entity id
      */
@@ -85,7 +85,7 @@ class AttributeRepository implements IAttributeRepository
     }
 
     /**
-     * @param int|CustomAttributeCategory $category
+     * @param int $category
      * @return array|CustomAttribute[]
      */
     public function GetByCategory($category)
@@ -164,7 +164,7 @@ class AttributeRepository implements IAttributeRepository
     }
 
     /**
-     * @param int|CustomAttributeCategory $category
+     * @param int $category
      * @param int[]|int $entityIds
      * @return array<int, AttributeValues> by entity id
      */

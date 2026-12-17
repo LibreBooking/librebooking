@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
 
+use LibreBooking\Domain\Attribute\AttributeCategory;
+
 class AttributeValidatorTest extends TestBase
 {
     public function testChecksAttributesAgainstService()
     {
         $service = $this->createMock('IAttributeService');
-        $category = CustomAttributeCategory::RESOURCE;
+        $category = AttributeCategory::Resource->value;
         $attributes = ['abc'];
         $entityId = 123;
 
@@ -32,7 +34,7 @@ class AttributeValidatorTest extends TestBase
     public function testInlineValidatorChecksAttributeAgainstService(): void
     {
         $service = $this->createMock(IAttributeService::class);
-        $category = CustomAttributeCategory::RESOURCE;
+        $category = AttributeCategory::Resource->value;
         $attribute = [1 => 'value'];
         $entityId = 123;
 
@@ -60,7 +62,7 @@ class AttributeValidatorTest extends TestBase
 
         $validator = new AttributeValidatorInline(
             service: $service,
-            category: CustomAttributeCategory::RESOURCE,
+            category: AttributeCategory::Resource->value,
             attribute: null,
             entityId: 123,
         );

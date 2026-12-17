@@ -5,6 +5,8 @@ require_once(ROOT_DIR . 'Domain/Values/RoleLevel.php');
 
 use LibreBooking\Application\Attribute\ReservationAttributeAccess;
 use LibreBooking\Domain\Attribute\AccessContext;
+use LibreBooking\Domain\Attribute\AttributeType;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 class ReservationEmailTemplateContext
 {
@@ -76,7 +78,7 @@ class ReservationEmailTemplateContext
     public function ReservationAttributes(AccessContext $recipient): array
     {
         return array_values(CustomAttribute::VisibleValues(
-            attributes: $this->attributeRepository->GetByCategory(CustomAttributeCategory::RESERVATION),
+            attributes: $this->attributeRepository->GetByCategory(AttributeCategory::Reservation->value),
             subject: ReservationAttributeAccess::seriesSubject(
                 series: $this->reservationSeries,
                 ownerGroupIds: UserGroup::Ids(groups: $this->reservationOwner->Groups())
@@ -169,7 +171,7 @@ class ReservationEmailTemplateContext
      */
     private function BuildResources(Closure $viewerFor): array
     {
-        $resourceAttributes = $this->attributeRepository->GetByCategory(CustomAttributeCategory::RESOURCE);
+        $resourceAttributes = $this->attributeRepository->GetByCategory(AttributeCategory::Resource->value);
         $resources = [];
 
         foreach ($this->reservationSeries->AllResources() as $resource) {
@@ -261,13 +263,13 @@ class ReservationEmailTemplateContext
             return '';
         }
 
-        if ($attribute->Type() == CustomAttributeTypes::CHECKBOX) {
+        if ($attribute->Type() == AttributeType::Checkbox->value) {
             return $value == '1'
                 ? $resources->GetString('True')
                 : $resources->GetString('False');
         }
 
-        if ($attribute->Type() == CustomAttributeTypes::DATETIME) {
+        if ($attribute->Type() == AttributeType::DateTime->value) {
             try {
                 return Date::Parse($value)->Format($dateFormat);
             } catch (Exception $e) {

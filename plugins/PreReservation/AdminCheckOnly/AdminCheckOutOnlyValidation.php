@@ -2,6 +2,8 @@
 
 require_once(ROOT_DIR . 'Domain/Access/namespace.php');
 
+use LibreBooking\Domain\Attribute\AttributeCategory;
+
 class AdminCheckOutOnlyValidation implements IReservationValidationService
 {
     /**
@@ -47,7 +49,7 @@ class AdminCheckOutOnlyValidation implements IReservationValidationService
         foreach ($resources as $resource) { // Gets AdminCheckOutOnly from all attributes
 
             $attributeRepository = new AttributeRepository();
-            $values = $attributeRepository->GetEntityValues(CustomAttributeCategory::RESOURCE, $resource->GetId());
+            $values = $attributeRepository->GetEntityValues(AttributeCategory::Resource->value, $resource->GetId());
             $adminCheckOnly = ($values[(int) $resource->GetId()] ?? null)?->value(attributeId: (int) $customAttributeId); // Gets AdminCheckOutOnly's value
 
             if ($adminCheckOnly !== null) {

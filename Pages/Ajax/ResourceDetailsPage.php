@@ -5,6 +5,7 @@ require_once(ROOT_DIR . 'Domain/Access/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
 
 use LibreBooking\Application\Attribute\AttributeViewerAccess;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 class ResourceDetailsPage extends Page implements IResourceDetailsPage
 {
@@ -140,7 +141,7 @@ class ResourceDetailsPresenter
         $this->page->BindResource($resource);
         $viewerAccess = new AttributeViewerAccess();
 
-        $attributeList = $this->attributeService->GetAttributes(CustomAttributeCategory::RESOURCE, $resourceId);
+        $attributeList = $this->attributeService->GetAttributes(AttributeCategory::Resource->value, $resourceId);
         $this->page->BindAttributes($attributeList->GetAttributes(
             entityId: $resourceId,
             viewer: $viewerAccess->forResource(viewer: $viewer, resource: $resource),
@@ -150,7 +151,7 @@ class ResourceDetailsPresenter
         if ($resource->HasResourceType()) {
             $resourceTypeId = $resource->GetResourceTypeId();
             $resourceType = $this->resourceRepository->LoadResourceType($resourceTypeId);
-            $attributeList = $this->attributeService->GetAttributes(CustomAttributeCategory::RESOURCE_TYPE, $resourceTypeId);
+            $attributeList = $this->attributeService->GetAttributes(AttributeCategory::ResourceType->value, $resourceTypeId);
 
             $this->page->BindResourceType(resourceType: $resourceType, attributes: $attributeList->GetAttributes(
                 entityId: $resourceTypeId,

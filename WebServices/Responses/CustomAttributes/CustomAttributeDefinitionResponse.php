@@ -4,6 +4,8 @@ require_once(ROOT_DIR . 'lib/WebService/namespace.php');
 require_once(ROOT_DIR . 'WebServices/Responses/CustomAttributes/LegacyAttributeFields.php');
 
 use LibreBooking\Domain\Attribute\ScopeCondition;
+use LibreBooking\Domain\Attribute\AttributeType;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 class CustomAttributeDefinitionResponse extends RestResponse
 {
@@ -14,12 +16,12 @@ class CustomAttributeDefinitionResponse extends RestResponse
     public $label;
 
     /**
-     * @var int|CustomAttributeTypes
+     * @var int
      */
     public $type;
 
     /**
-     * @var int|CustomAttributeCategory
+     * @var int
      */
     public $categoryId;
 
@@ -132,13 +134,12 @@ class ExampleCustomAttributeDefinitionResponse extends CustomAttributeDefinition
     public function __construct()
     {
         $this->id = 1;
-        // Allowed values: CustomAttributeTypes::CHECKBOX, CustomAttributeTypes::MULTI_LINE_TEXTBOX,
-        // CustomAttributeTypes::SELECT_LIST, CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
-        // CustomAttributeTypes::DATETIME.
-        $this->type = CustomAttributeTypes::SINGLE_LINE_TEXTBOX;
-        // Allowed values: CustomAttributeCategory::RESERVATION, CustomAttributeCategory::RESOURCE,
-        // CustomAttributeCategory::RESOURCE_TYPE, CustomAttributeCategory::USER.
-        $this->categoryId = CustomAttributeCategory::RESERVATION;
+        // Allowed values: AttributeType::Checkbox->value, AttributeType::MultiLineText->value,
+        // AttributeType::Select->value, AttributeType::SingleLineText->value, AttributeType::DateTime->value.
+        $this->type = AttributeType::SingleLineText->value;
+        // Allowed values: AttributeCategory::Reservation->value, AttributeCategory::Resource->value,
+        // AttributeCategory::ResourceType->value, AttributeCategory::User->value.
+        $this->categoryId = AttributeCategory::Reservation->value;
         $this->label = 'display label';
         $this->possibleValues = ['possible', 'values'];
         $this->regex = 'validation regex';
@@ -147,7 +148,7 @@ class ExampleCustomAttributeDefinitionResponse extends CustomAttributeDefinition
         $this->appliesToIds = [];
         $this->adminOnly = 1;
         $this->isPrivate = false;
-        $this->secondaryCategoryId = CustomAttributeCategory::RESOURCE;
+        $this->secondaryCategoryId = AttributeCategory::Resource->value;
         $this->secondaryEntityIds = [1,2];
         $this->description = 'text shown with the attribute';
         $this->viewLevel = 'admin';

@@ -18,12 +18,12 @@ class CustomAttributeRequest extends JsonRequest
     public $label;
 
     /**
-     * @var int|string|CustomAttributeTypes|null required to create; an update cannot change it
+     * @var int|string|null required to create; an update cannot change it
      */
     public $type;
 
     /**
-     * @var int|string|CustomAttributeCategory|null required to create; an update cannot change it
+     * @var int|string|null required to create; an update cannot change it
      */
     public $categoryId;
 

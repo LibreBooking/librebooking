@@ -11,12 +11,14 @@ use LibreBooking\Domain\Attribute\AttributeScope;
 use LibreBooking\Domain\Attribute\ScopeCase;
 use LibreBooking\Domain\Attribute\ScopeCondition;
 use LibreBooking\Domain\Attribute\ScopeDimension;
+use LibreBooking\Domain\Attribute\AttributeType;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 class LegacyAttributeFieldsTest extends TestBase
 {
     public function testMapsEntityIdsAndAdminOnlyOntoScopeAndLevels(): void
     {
-        $attribute = $this->attribute(category: CustomAttributeCategory::USER, entityIds: [4, 2], adminOnly: true);
+        $attribute = $this->attribute(category: AttributeCategory::User->value, entityIds: [4, 2], adminOnly: true);
 
         $this->assertSame([2, 4], LegacyAttributeFields::EntityIds(attribute: $attribute));
         $this->assertSame(1, LegacyAttributeFields::AdminOnly(attribute: $attribute));
@@ -29,11 +31,11 @@ class LegacyAttributeFieldsTest extends TestBase
 
     public function testMapsTheSecondaryScopeAndPrivateOntoScopeAndLevels(): void
     {
-        $attribute = $this->attribute(category: CustomAttributeCategory::RESERVATION);
-        LegacyAttributeFields::SetSecondaryEntities(attribute: $attribute, category: CustomAttributeCategory::RESOURCE_TYPE, entityIds: [3]);
+        $attribute = $this->attribute(category: AttributeCategory::Reservation->value);
+        LegacyAttributeFields::SetSecondaryEntities(attribute: $attribute, category: AttributeCategory::ResourceType->value, entityIds: [3]);
         LegacyAttributeFields::SetPrivate(attribute: $attribute, isPrivate: true);
 
-        $this->assertSame(CustomAttributeCategory::RESOURCE_TYPE, LegacyAttributeFields::SecondaryCategory(attribute: $attribute));
+        $this->assertSame(AttributeCategory::ResourceType->value, LegacyAttributeFields::SecondaryCategory(attribute: $attribute));
         $this->assertSame([3], LegacyAttributeFields::SecondaryEntityIds(attribute: $attribute));
         $this->assertTrue(LegacyAttributeFields::IsPrivate(attribute: $attribute));
         $this->assertSame(AttributeAccessLevel::Owner, $attribute->Access()->viewLevel);
@@ -48,7 +50,7 @@ class LegacyAttributeFieldsTest extends TestBase
 
     public function testAdminOnlyWinsOverPrivate(): void
     {
-        $attribute = $this->attribute(category: CustomAttributeCategory::RESERVATION, adminOnly: true);
+        $attribute = $this->attribute(category: AttributeCategory::Reservation->value, adminOnly: true);
         LegacyAttributeFields::SetPrivate(attribute: $attribute, isPrivate: true);
 
         $this->assertSame(1, LegacyAttributeFields::AdminOnly(attribute: $attribute));
@@ -57,7 +59,7 @@ class LegacyAttributeFieldsTest extends TestBase
 
     public function testMakingAnAttributePrivateKeepsAStricterEditLevel(): void
     {
-        $attribute = $this->attribute(category: CustomAttributeCategory::RESERVATION);
+        $attribute = $this->attribute(category: AttributeCategory::Reservation->value);
         $attribute->ChangeAccess(access: new AttributeAccess(viewLevel: AttributeAccessLevel::Everyone, editLevel: AttributeAccessLevel::Admin));
 
         LegacyAttributeFields::SetPrivate(attribute: $attribute, isPrivate: true);
@@ -67,7 +69,7 @@ class LegacyAttributeFieldsTest extends TestBase
 
     public function testMakingAnAttributePublicKeepsItsEditLevel(): void
     {
-        $attribute = $this->attribute(category: CustomAttributeCategory::RESERVATION);
+        $attribute = $this->attribute(category: AttributeCategory::Reservation->value);
         $attribute->ChangeAccess(access: new AttributeAccess(viewLevel: AttributeAccessLevel::Owner, editLevel: AttributeAccessLevel::Admin));
 
         LegacyAttributeFields::SetPrivate(attribute: $attribute, isPrivate: false);
@@ -77,7 +79,7 @@ class LegacyAttributeFieldsTest extends TestBase
 
     public function testOnlyReservationAttributesCanBePrivate(): void
     {
-        $attribute = $this->attribute(category: CustomAttributeCategory::USER);
+        $attribute = $this->attribute(category: AttributeCategory::User->value);
 
         LegacyAttributeFields::SetPrivate(attribute: $attribute, isPrivate: true);
 
@@ -87,7 +89,7 @@ class LegacyAttributeFieldsTest extends TestBase
 
     public function testIgnoresAnUnknownSecondaryCategory(): void
     {
-        $attribute = $this->attribute(category: CustomAttributeCategory::RESERVATION);
+        $attribute = $this->attribute(category: AttributeCategory::Reservation->value);
 
         LegacyAttributeFields::SetSecondaryEntities(attribute: $attribute, category: 3, entityIds: [1]);
 
@@ -97,21 +99,21 @@ class LegacyAttributeFieldsTest extends TestBase
 
     public function testIgnoresTheEmptyEntryOfATrailingCommaInASecondaryEntityList(): void
     {
-        $attribute = $this->attribute(category: CustomAttributeCategory::RESERVATION);
+        $attribute = $this->attribute(category: AttributeCategory::Reservation->value);
 
-        LegacyAttributeFields::SetSecondaryEntities(attribute: $attribute, category: CustomAttributeCategory::RESOURCE, entityIds: '3,4,');
+        LegacyAttributeFields::SetSecondaryEntities(attribute: $attribute, category: AttributeCategory::Resource->value, entityIds: '3,4,');
         $this->assertSame([3, 4], LegacyAttributeFields::SecondaryEntityIds(attribute: $attribute));
 
-        LegacyAttributeFields::SetSecondaryEntities(attribute: $attribute, category: CustomAttributeCategory::RESOURCE, entityIds: ',');
+        LegacyAttributeFields::SetSecondaryEntities(attribute: $attribute, category: AttributeCategory::Resource->value, entityIds: ',');
         $this->assertTrue($attribute->Scope()->isEmpty());
     }
 
     public function testTheSecondaryEntitiesReplaceTheScopeWithOneCase(): void
     {
-        $attribute = $this->attribute(category: CustomAttributeCategory::RESERVATION);
+        $attribute = $this->attribute(category: AttributeCategory::Reservation->value);
         $attribute->ChangeScope(scope: $this->twoCases());
 
-        LegacyAttributeFields::SetSecondaryEntities(attribute: $attribute, category: CustomAttributeCategory::USER, entityIds: [5]);
+        LegacyAttributeFields::SetSecondaryEntities(attribute: $attribute, category: AttributeCategory::User->value, entityIds: [5]);
 
         $this->assertCount(1, $attribute->Scope()->cases);
         $this->assertSame([5], $attribute->Scope()->singleCase()?->condition(dimension: ScopeDimension::User)?->ids);
@@ -119,9 +121,9 @@ class LegacyAttributeFieldsTest extends TestBase
 
     public function testTheOldFieldsReadOnlyASingleCase(): void
     {
-        $reservation = $this->attribute(category: CustomAttributeCategory::RESERVATION);
+        $reservation = $this->attribute(category: AttributeCategory::Reservation->value);
         $reservation->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Resource, ids: [4])]));
-        $this->assertSame(CustomAttributeCategory::RESOURCE, LegacyAttributeFields::SecondaryCategory(attribute: $reservation));
+        $this->assertSame(AttributeCategory::Resource->value, LegacyAttributeFields::SecondaryCategory(attribute: $reservation));
         $this->assertSame([4], LegacyAttributeFields::SecondaryEntityIds(attribute: $reservation));
 
         $reservation->ChangeScope(scope: $this->twoCases());
@@ -135,7 +137,7 @@ class LegacyAttributeFieldsTest extends TestBase
         ]));
         $this->assertNull(LegacyAttributeFields::SecondaryCategory(attribute: $reservation));
 
-        $user = $this->attribute(category: CustomAttributeCategory::USER, entityIds: [3]);
+        $user = $this->attribute(category: AttributeCategory::User->value, entityIds: [3]);
         $this->assertSame([3], LegacyAttributeFields::EntityIds(attribute: $user));
         // the user condition of one case, also next to another condition
         $user->ChangeScope(scope: AttributeScope::single(conditions: [
@@ -157,7 +159,7 @@ class LegacyAttributeFieldsTest extends TestBase
     {
         return CustomAttribute::Create(
             label: 'Room setup',
-            type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
+            type: AttributeType::SingleLineText->value,
             category: $category,
             regex: null,
             required: false,

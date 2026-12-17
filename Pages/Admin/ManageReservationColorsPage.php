@@ -92,7 +92,7 @@ class ManageReservationColorsPresenter extends ActionPresenter
     private function OfferedAttributes(): array
     {
         return AttributeFilter::Offered(
-            definitions: $this->attributeRepository->GetByCategory(CustomAttributeCategory::RESERVATION),
+            definitions: $this->attributeRepository->GetByCategory(AttributeCategory::Reservation->value),
             viewer: AttributeViewerAccess::forSomeEntity(viewer: ServiceLocator::GetServer()->GetUserSession())
         );
     }

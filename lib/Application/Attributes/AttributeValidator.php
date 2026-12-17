@@ -12,7 +12,7 @@ class AttributeValidator extends ValidatorBase
     private $service;
 
     /**
-     * @var CustomAttributeCategory|int
+     * @var int
      */
     private $category;
 
@@ -38,7 +38,7 @@ class AttributeValidator extends ValidatorBase
 
     /**
      * @param IAttributeService $service
-     * @param $category int|CustomAttributeCategory
+     * @param $category int
      * @param array<int, string|null> $attributes submitted values by attribute id
      * @param $entityId int
      * @param bool $isAdmin
@@ -86,7 +86,7 @@ class AttributeValidatorInline extends AttributeValidator
 
     /**
      * @param IAttributeService $service
-     * @param int|CustomAttributeCategory $category
+     * @param int $category
      * @param array<int, string>|null $attribute the one submitted value by
      *                                           attribute id; null when the
      *                                           submitted attribute name or

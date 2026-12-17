@@ -11,12 +11,13 @@ use LibreBooking\Domain\Attribute\AttributeEdit;
 use LibreBooking\Domain\Attribute\AttributeErrorReason;
 use LibreBooking\Domain\Attribute\AttributeSubject;
 use LibreBooking\Domain\Attribute\AttributeValues;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 interface IAttributeService
 {
     /**
      * @abstract
-     * @param $category CustomAttributeCategory|int
+     * @param $category int
      * @param $entityIds array|int[]|int
      * @return IEntityAttributeList
      */
@@ -28,7 +29,7 @@ interface IAttributeService
      * value equal to the stored value of the user, resource or resource type
      * is not type-checked.
      *
-     * @param $category int|CustomAttributeCategory
+     * @param $category int
      * @param array<int, string|null> $attributeValues submitted values by attribute id
      * @param $entityIds int[]
      * @param bool $isAdmin
@@ -61,7 +62,7 @@ interface IAttributeService
     public function ApplyEdit(int $category, AttributeSubject $subject, AccessContext $access, AttributeValues $stored, SubmittedAttributeValues $submitted): AttributeValues;
 
     /**
-     * @param $category int|CustomAttributeCategory
+     * @param $category int
      * @return array|CustomAttribute[]
      */
     public function GetByCategory($category);
@@ -226,9 +227,9 @@ class AttributeService implements IAttributeService
         }
 
         $subject ??= match ((int) $category) {
-            CustomAttributeCategory::USER => $entityId === null ? $this->NewUserSubject() : AttributeSubject::forUser(userId: $entityId, groupIds: $this->GroupIds(userId: $entityId)),
-            CustomAttributeCategory::RESOURCE => $entityId === null ? AttributeSubject::forResource(resourceId: null, resourceTypeId: null, scheduleId: null) : $this->ResourceSubject(resourceId: $entityId),
-            CustomAttributeCategory::RESOURCE_TYPE => AttributeSubject::forResourceType(resourceTypeId: $entityId),
+            AttributeCategory::User->value => $entityId === null ? $this->NewUserSubject() : AttributeSubject::forUser(userId: $entityId, groupIds: $this->GroupIds(userId: $entityId)),
+            AttributeCategory::Resource->value => $entityId === null ? AttributeSubject::forResource(resourceId: null, resourceTypeId: null, scheduleId: null) : $this->ResourceSubject(resourceId: $entityId),
+            AttributeCategory::ResourceType->value => AttributeSubject::forResourceType(resourceTypeId: $entityId),
             default => AttributeSubject::forReservation(ownerId: null, resourceIds: [], resourceTypeIds: [], scheduleIds: []),
         };
 
@@ -247,7 +248,7 @@ class AttributeService implements IAttributeService
      */
     private function StoredValues(int $category, ?int $entityId): ?AttributeValues
     {
-        $categories = [CustomAttributeCategory::USER, CustomAttributeCategory::RESOURCE, CustomAttributeCategory::RESOURCE_TYPE];
+        $categories = [AttributeCategory::User->value, AttributeCategory::Resource->value, AttributeCategory::ResourceType->value];
         if ($entityId === null || !in_array(needle: $category, haystack: $categories, strict: true)) {
             return null;
         }
@@ -318,7 +319,7 @@ class AttributeService implements IAttributeService
         $checkStoredOwner = !empty($ownerId) && $requestedUserId != $ownerId;
 
         $attributes = [];
-        $customAttributes = $this->GetByCategory(CustomAttributeCategory::RESERVATION);
+        $customAttributes = $this->GetByCategory(AttributeCategory::Reservation->value);
         $subject = null;
         $access = [];
         $resources = null;

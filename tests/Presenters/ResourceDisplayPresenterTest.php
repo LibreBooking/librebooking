@@ -350,7 +350,7 @@ class ResourceDisplayPresenterTest extends TestBase
         $this->page->_BeginDate = '2016-03-11';
         $this->page->_Timezone = 'America/New_York';
         $this->page->_AttributeValues = [1 => 'by the guest', 2 => 'admin only'];
-        $this->attributeService->_ByCategory[CustomAttributeCategory::RESERVATION] = [
+        $this->attributeService->_ByCategory[AttributeCategory::Reservation->value] = [
             $this->RequiredReservationAttribute(id: 1, access: new AttributeAccess()),
             $this->RequiredReservationAttribute(id: 2, access: $adminOnly),
         ];
@@ -378,7 +378,7 @@ class ResourceDisplayPresenterTest extends TestBase
         $this->scheduleRepository->_Layout = new ScheduleLayout('America/Chicago');
         $this->scheduleRepository->_Layout->AppendPeriod(Time::Parse(time: '22:00', timezone: 'America/Chicago'), Time::Parse(time: '22:30', timezone: 'America/Chicago'));
         $ownerLevel = $this->RequiredReservationAttribute(id: 1, access: new AttributeAccess());
-        $this->attributeService->_ByCategory[CustomAttributeCategory::RESERVATION] = [
+        $this->attributeService->_ByCategory[AttributeCategory::Reservation->value] = [
             $ownerLevel,
             $this->RequiredReservationAttribute(id: 2, access: new AttributeAccess(viewLevel: AttributeAccessLevel::Admin, editLevel: AttributeAccessLevel::Admin)),
             $this->RequiredReservationAttribute(id: 3, access: new AttributeAccess(), scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Resource, ids: [99])])),

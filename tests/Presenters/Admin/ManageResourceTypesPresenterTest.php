@@ -62,7 +62,7 @@ class ManageResourceTypesPresenterTest extends TestBase
         $this->attributeService
                 ->expects($this->once())
         ->method('GetByCategory')
-        ->with($this->equalTo(CustomAttributeCategory::RESOURCE_TYPE))
+        ->with($this->equalTo(AttributeCategory::ResourceType->value))
         ->willReturn($attributes);
 
         $this->page
@@ -220,7 +220,7 @@ class ManageResourceTypesPresenterTest extends TestBase
         $type = new ResourceType($id, 'name', 'description');
         $type->WithAttributeValues(values: AttributeValues::fromArray(values: [5 => 'old', 6 => 'other']));
         $attributeService = new FakeAttributeService();
-        $attributeService->_ByCategory[CustomAttributeCategory::RESOURCE_TYPE] = [
+        $attributeService->_ByCategory[AttributeCategory::ResourceType->value] = [
             FakeAttributeService::ResourceTypeAttribute(id: 5),
             FakeAttributeService::ResourceTypeAttribute(id: 6),
         ];

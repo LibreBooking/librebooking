@@ -11,6 +11,8 @@ use LibreBooking\Domain\Attribute\AttributeValue;
 
 require_once(ROOT_DIR . 'Presenters/Reservation/ReservationAttributesPresenter.php');
 
+use LibreBooking\Domain\Attribute\AttributeCategory;
+
 class ReservationAttributesPresenterTest extends TestBase
 {
     private const STORED_OWNER_ID = 999;
@@ -160,7 +162,7 @@ class ReservationAttributesPresenterTest extends TestBase
 
         $this->attributeRepository->expects($this->once())
                                ->method('GetByCategory')
-                               ->with($this->equalTo(CustomAttributeCategory::RESERVATION))
+                               ->with($this->equalTo(AttributeCategory::Reservation->value))
                                ->willReturn($attributes);
 
         $this->page->_RequestedUserId = $requestedUserId;
@@ -189,7 +191,7 @@ class ReservationAttributesPresenterTest extends TestBase
 
         $this->attributeRepository->expects($this->once())
                                ->method('GetByCategory')
-                               ->with($this->equalTo(CustomAttributeCategory::RESERVATION))
+                               ->with($this->equalTo(AttributeCategory::Reservation->value))
                                ->willReturn($attributes);
 
         $this->page->_RequestedUserId = $requestedUserId;
@@ -211,7 +213,7 @@ class ReservationAttributesPresenterTest extends TestBase
 
         $this->attributeRepository->expects($this->once())
                                        ->method('GetByCategory')
-                                       ->with($this->equalTo(CustomAttributeCategory::RESERVATION))
+                                       ->with($this->equalTo(AttributeCategory::Reservation->value))
                                        ->willReturn($attributes);
 
         $this->reservationRepository->_ReservationView->AddAttribute(new AttributeValue(1, 'value1'));
@@ -320,7 +322,7 @@ class ReservationAttributesPresenterTest extends TestBase
 
         $this->attributeRepository->expects($this->once())
                                        ->method('GetByCategory')
-                                       ->with($this->equalTo(CustomAttributeCategory::RESERVATION))
+                                       ->with($this->equalTo(AttributeCategory::Reservation->value))
                                        ->willReturn($attributes);
 
         $this->presenter->PageLoad($this->fakeUser);
@@ -345,7 +347,7 @@ class ReservationAttributesPresenterTest extends TestBase
 
         $this->attributeRepository->expects($this->once())
                                        ->method('GetByCategory')
-                                       ->with($this->equalTo(CustomAttributeCategory::RESERVATION))
+                                       ->with($this->equalTo(AttributeCategory::Reservation->value))
                                        ->willReturn($attributes);
 
         $this->presenter->PageLoad($this->fakeUser);

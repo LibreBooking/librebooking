@@ -5,6 +5,9 @@ declare(strict_types=1);
 require_once(ROOT_DIR . 'lib/Common/namespace.php');
 require_once(ROOT_DIR . 'Domain/namespace.php');
 
+use LibreBooking\Domain\Attribute\AttributeType;
+use LibreBooking\Domain\Attribute\AttributeCategory;
+
 class ReservationAttributesPrintTemplateTest extends TestBase
 {
     public function testValuesAreSentAsJsonThatCannotBeReadAsHtml(): void
@@ -12,8 +15,8 @@ class ReservationAttributesPrintTemplateTest extends TestBase
         $attribute = new CustomAttribute(
             id: 4,
             label: '<b>Label</b>',
-            type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
-            category: CustomAttributeCategory::RESERVATION,
+            type: AttributeType::SingleLineText->value,
+            category: AttributeCategory::Reservation->value,
             regex: null,
             required: false,
             possibleValues: null,
@@ -21,14 +24,14 @@ class ReservationAttributesPrintTemplateTest extends TestBase
         );
         $page = new SmartyPage();
         $page->assign(tpl_var: 'Attributes', value: [['definition' => $attribute, 'value' => '<script>alert("x")</script>']]);
-        $page->assign(tpl_var: 'CustomAttributeTypeDateTime', value: CustomAttributeTypes::DATETIME);
+        $page->assign(tpl_var: 'CustomAttributeTypeDateTime', value: AttributeType::DateTime->value);
 
         $output = $page->fetch(template: 'Ajax/reservation/reservation_attributes_print.tpl');
 
         $this->assertStringNotContainsString('<script>', $output);
         $this->assertStringNotContainsString('<b>', $output);
         $this->assertSame(
-            ['4' => [CustomAttributeTypes::SINGLE_LINE_TEXTBOX, '<b>Label</b>', '<script>alert("x")</script>']],
+            ['4' => [AttributeType::SingleLineText->value, '<b>Label</b>', '<script>alert("x")</script>']],
             json_decode(json: $output, associative: true, flags: JSON_THROW_ON_ERROR)
         );
     }

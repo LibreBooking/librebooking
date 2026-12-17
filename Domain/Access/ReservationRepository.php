@@ -4,6 +4,7 @@ require_once(ROOT_DIR . 'Domain/namespace.php');
 
 use LibreBooking\Domain\Attribute\AttributeValue;
 use LibreBooking\Domain\Attribute\AttributeValues;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 class ReservationRepository implements IReservationRepository
 {
@@ -176,7 +177,7 @@ class ReservationRepository implements IReservationRepository
                 $attribute->attributeId,
                 $attribute->value,
                 $reservationSeriesId,
-                CustomAttributeCategory::RESERVATION
+                AttributeCategory::Reservation->value
             );
             $database->Execute($insertAttributeValue);
         }
@@ -352,7 +353,7 @@ class ReservationRepository implements IReservationRepository
             }
             $attributeCommand = new GetAttributeValuesCommand(
                 $resource->GetId(),
-                CustomAttributeCategory::RESOURCE
+                AttributeCategory::Resource->value
             );
             $attributeReader = ServiceLocator::GetDatabase()->Query($attributeCommand);
             $values = [];
@@ -412,7 +413,7 @@ class ReservationRepository implements IReservationRepository
 
     private function PopulateAttributeValues(ExistingReservationSeries $series)
     {
-        $getAttributes = new GetAttributeValuesCommand($series->SeriesId(), CustomAttributeCategory::RESERVATION);
+        $getAttributes = new GetAttributeValuesCommand($series->SeriesId(), AttributeCategory::Reservation->value);
         $reader = ServiceLocator::GetDatabase()->Query($getAttributes);
         $values = [];
         while ($row = $reader->GetRow()) {
@@ -669,7 +670,7 @@ class ReservationEventMapper
     private function BuildAddAttributeCommand(AttributeAddedEvent $event, ExistingReservationSeries $series)
     {
         return new EventCommand(
-            new AddAttributeValueCommand($event->AttributeId(), $event->Value(), $series->SeriesId(), CustomAttributeCategory::RESERVATION),
+            new AddAttributeValueCommand($event->AttributeId(), $event->Value(), $series->SeriesId(), AttributeCategory::Reservation->value),
             $series
         );
     }
