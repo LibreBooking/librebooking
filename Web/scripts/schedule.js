@@ -1100,7 +1100,9 @@ function Schedule(opts, resourceGroups) {
     });
 
     reservations.on('click', '.reservable', function (e) {
-      openReservation($(e.target), $(e.target));
+      // Not e.target, which can be the icon in a button
+      const cell = $(e.currentTarget);
+      openReservation(cell, cell);
     });
   }
 
