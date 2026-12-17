@@ -32,7 +32,7 @@
                                 <tbody>
                                     {foreach from=$ReportList item=report}
                                         <tr reportId="{$report->Id()}">
-                                            <td><span class="fw-bold">{$report->ReportName()|default:$untitled}</span></td>
+                                            <td><span class="fw-bold">{$report->ReportName()|default:$untitled|escape:'html':'UTF-8':false}</span></td>
                                             <td data-order="{format_date date=$report->DateCreated() format='Y-m-d H:i:s'}">
                                                 <span
                                                     class="report-created-date fst-italic">{format_date date=$report->DateCreated()}</span>
@@ -71,7 +71,7 @@
     </div>
 
     <div id="emailSent" class="alert alert-success no-show">
-        <strong>{translate key=ReportSent}</strong>N
+        <strong>{translate key=ReportSent}</strong>
     </div>
 
     <div class="modal fade" id="emailDiv" tabindex="-1" role="dialog" aria-labelledby="emailDialogLabel"
@@ -187,7 +187,9 @@
     </div>
     *}
     {include file="javascript-includes.tpl" DataTable=true}
-    {datatable tableId={$tableId}}
+    {if $ReportList|default:array()|count > 0}
+        {datatable tableId=$tableId}
+    {/if}
     {jsfile src="ajax-helpers.js"}
     {jsfile src="reports/saved-reports.js"}
     {jsfile src="reports/chart.js"}
@@ -196,18 +198,18 @@
     <script type="text/javascript">
         $(document).ready(function() {
             var reportOptions = {
-                generateUrl: "{$smarty.server.SCRIPT_NAME}?{QueryStringKeys::ACTION}={ReportActions::Generate}&{QueryStringKeys::REPORT_ID}=",
-                emailUrl: "{$smarty.server.SCRIPT_NAME}?{QueryStringKeys::ACTION}={ReportActions::Email}&{QueryStringKeys::REPORT_ID}=",
-                deleteUrl: "{$smarty.server.SCRIPT_NAME}?{QueryStringKeys::ACTION}={ReportActions::Delete}&{QueryStringKeys::REPORT_ID}="
+                generateUrl: "{$smarty.server.SCRIPT_NAME|escape:'javascript'}?{QueryStringKeys::ACTION}={ReportActions::Generate}&{QueryStringKeys::REPORT_ID}=",
+                emailUrl: "{$smarty.server.SCRIPT_NAME|escape:'javascript'}?{QueryStringKeys::ACTION}={ReportActions::Email}&{QueryStringKeys::REPORT_ID}=",
+                deleteUrl: "{$smarty.server.SCRIPT_NAME|escape:'javascript'}?{QueryStringKeys::ACTION}={ReportActions::Delete}&{QueryStringKeys::REPORT_ID}="
             };
 
             var reports = new SavedReports(reportOptions);
             reports.init();
 
             var common = new ReportsCommon({
-                scriptUrl: '{$ScriptUrl}',
+                scriptUrl: '{$ScriptUrl|escape:'javascript'}',
                 chartOpts: {
-                    dateAxisFormat: '{$DateAxisFormat}'
+                    dateAxisFormat: '{$DateAxisFormat|escape:'javascript'}'
                 }
             });
             common.init();

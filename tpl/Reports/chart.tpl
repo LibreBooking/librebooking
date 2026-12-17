@@ -2,6 +2,7 @@
 <div class="modal" id="approveDiv" tabindex="-1" role="dialog" aria-labelledby="approveDivLabel"
     data-bs-backdrop="static" aria-hidden="true">
     {include file="wait-box.tpl" translateKey='Working'}
+
 </div>
 
 <div id="chartdiv" class="card shadow w-100 my-2 p-3" style="display:none;">
