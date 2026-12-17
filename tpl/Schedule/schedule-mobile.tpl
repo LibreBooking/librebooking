@@ -1,4 +1,3 @@
-<!-- schedule-mobile.tpl -->
 {extends file="Schedule/schedule.tpl"}
 
 {block name="legend"}{/block}
@@ -67,7 +66,6 @@
             {if $count== 0}{continue}{*dont show if there are no slots*}{/if}
             {assign var=min value=$periods[$ts][0]->BeginDate()->TimeStamp()}
             {assign var=max value=$periods[$ts][$count-1]->EndDate()->TimeStamp()}
-            {assign var=resourceId value=$resource->Id}
             <tr>
                 {assign var=class value=""}
                 {if $TodaysDate->DateEquals($date) eq true}
@@ -79,29 +77,29 @@
                 <tr>
                     {assign var=resourceId value=$resource->Id}
                     {assign var=href value="{Pages::RESERVATION}?rid={$resourceId}&sid={$ScheduleId}&rd={formatdate date=$date key=url}"}
-                    <td class="resourcename" {if $resource->HasColor()}style="background-color:{$resource->GetColor()} !important"
+                    <td class="resourcename" {if $resource->HasColor()}style="background-color:{$resource->GetColor()|escape:'html'} !important"
                         {/if}>
                         {if $resource->CanAccess}
                             <i resourceId="{$resourceId}" class="resourceNameSelector bi bi-info-circle-fill" data-show-event="click"
-                                {if $resource->HasColor()}style="color:{$resource->GetTextColor()} !important" {/if}></i>
-                            <a href="{$href}" resourceId="{$resourceId}"
-                                {if $resource->HasColor()}style="color:{$resource->GetTextColor()} !important"
-                                {/if}>{$resource->Name}</a>
+                                {if $resource->HasColor()}style="color:{$resource->GetTextColor()|escape:'html'} !important" {/if}></i>
+                            <a href="{$href|escape:'html'}" resourceId="{$resourceId}"
+                                {if $resource->HasColor()}style="color:{$resource->GetTextColor()|escape:'html'} !important"
+                                {/if}>{$resource->Name|escape:'html':'UTF-8':false}</a>
                         {else}
                             <i resourceId="{$resourceId}" class="resourceNameSelector bi bi-info-circle-fill"
-                                {if $resource->HasColor()}style="color:{$resource->GetTextColor()} !important" {/if}></i>
-                            <span {if $resource->HasColor()}style="color:{$resource->GetTextColor()} !important"
-                                {/if}>{$resource->Name}</span>
+                                {if $resource->HasColor()}style="color:{$resource->GetTextColor()|escape:'html'} !important" {/if}></i>
+                            <span {if $resource->HasColor()}style="color:{$resource->GetTextColor()|escape:'html'} !important"
+                                {/if}>{$resource->Name|escape:'html':'UTF-8':false}</span>
                         {/if}
                     </td>
                     {assign var=href value="{$CreateReservationPage}?rid={$resource->Id}&sid={$ScheduleId}&rd={formatdate date=$date key=url}"}
-                    <td class="" data-href="{$href}" data-start="{$date->Format('Y-m-d H:i:s')|escape:url}"
+                    <td class="" data-href="{$href|escape:'html'}" data-start="{$date->Format('Y-m-d H:i:s')|escape:url}"
                         data-resourceId="{$resourceId}">
-                        <div class="reservable clickres" ref="{$href}&rd={formatdate date=$date key=url}" data-href="{$href}"
+                        <div class="reservable clickres" ref="{$href|escape:'html'}&amp;rd={formatdate date=$date key=url}" data-href="{$href|escape:'html'}"
                             data-start="{$date->Format('Y-m-d H:i:s')|escape:url}"
                             data-end="{$date->Format('Y-m-d H:i:s')|escape:url}">
                             <i class="bi bi-plus-circle-fill"></i> {translate key=CreateReservation}
-                            <input type="hidden" class="href" value="{$href}" />
+                            <input type="hidden" class="href" value="{$href|escape:'html'}" />
                         </div>
                         <div class="reservations" data-min="{$min}" data-max="{$max}" data-resourceid="{$resource->Id}"></div>
                     </td>
