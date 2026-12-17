@@ -1,0 +1,15 @@
+{# The dashes join these lines; linebreak() writes the row separators. #}
+{%- autoescape false -%}
+    {%- for column in Definition.GetColumnHeaders() -%}
+        {%- if not loop.first -%},{%- endif -%}
+        "{{ (column.HasTitle() ? column.Title() : translate(column.TitleKey()))|escape_csv }}"
+    {%- endfor -%}
+    {{- linebreak() -}}
+    {%- for row in Report.GetData().Rows() -%}
+        {%- for data in Definition.GetRow(row) -%}
+            {%- if not loop.first -%},{%- endif -%}
+            "{{ data.Value()|escape_csv }}"
+        {%- endfor -%}
+        {{- linebreak() -}}
+    {%- endfor -%}
+{%- endautoescape -%}
