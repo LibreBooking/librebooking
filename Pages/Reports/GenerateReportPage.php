@@ -4,7 +4,6 @@ require_once(ROOT_DIR . 'Pages/SecurePage.php');
 require_once(ROOT_DIR . 'Pages/Reports/IDisplayableReportPage.php');
 require_once(ROOT_DIR . 'Pages/Ajax/AutoCompletePage.php');
 require_once(ROOT_DIR . 'Presenters/Reports/GenerateReportPresenter.php');
-require_once(ROOT_DIR . 'Presenters/Reports/ReportCsvColumnView.php');
 
 interface IGenerateReportPage extends IDisplayableReportPage, IActionPage
 {
@@ -107,11 +106,6 @@ interface IGenerateReportPage extends IDisplayableReportPage, IActionPage
      * @param ResourceType[] $resourceTypes
      */
     public function BindResourceTypes($resourceTypes);
-
-    /**
-     * @return string
-     */
-    public function GetSelectedColumns();
 }
 
 class GenerateReportPage extends ActionPage implements IGenerateReportPage
@@ -125,13 +119,12 @@ class GenerateReportPage extends ActionPage implements IGenerateReportPage
     {
         parent::__construct('Reports', 1);
         $this->presenter = new GenerateReportPresenter(
-            $this,
-            ServiceLocator::GetServer()->GetUserSession(),
-            new ReportingService(new ReportingRepository()),
-            new ResourceRepository(),
-            new ScheduleRepository(),
-            new GroupRepository(),
-            new UserRepository()
+            page: $this,
+            user: ServiceLocator::GetServer()->GetUserSession(),
+            reportingService: new ReportingService(new ReportingRepository()),
+            resourceRepo: new ResourceRepository(),
+            scheduleRepo: new ScheduleRepository(),
+            groupRepo: new GroupRepository()
         );
     }
 
@@ -221,11 +214,10 @@ class GenerateReportPage extends ActionPage implements IGenerateReportPage
         return $id;
     }
 
-    public function BindReport(IReport $report, IReportDefinition $definition, $selectedColumns)
+    public function BindReport(IReport $report, IReportDefinition $definition)
     {
         $this->Set('Definition', $definition);
         $this->Set('Report', $report);
-        $this->Set('SelectedColumns', $selectedColumns);
     }
 
     public function BindResources($resources)
@@ -269,12 +261,6 @@ class GenerateReportPage extends ActionPage implements IGenerateReportPage
         return $postValue;
     }
 
-    public function ShowCsv()
-    {
-        $this->Set('ReportCsvColumnView', new ReportCsvColumnView($this->GetVar('SelectedColumns')));
-        $this->DisplayCsv('Reports/custom-csv.tpl', 'report.csv');
-    }
-
     public function DisplayError()
     {
         $this->Display('Reports/error.tpl');
@@ -283,12 +269,6 @@ class GenerateReportPage extends ActionPage implements IGenerateReportPage
     public function ShowResults()
     {
         $this->Display('Reports/results-custom.tpl');
-    }
-
-    public function PrintReport()
-    {
-        $this->Set('ReportCsvColumnView', new ReportCsvColumnView($this->GetVar('SelectedColumns')));
-        $this->Display('Reports/print-custom-report.tpl');
     }
 
     public function BindGroups($groups)
@@ -300,10 +280,5 @@ class GenerateReportPage extends ActionPage implements IGenerateReportPage
     {
         $include = $this->GetValue(FormKeys::INCLUDE_DELETED);
         return isset($include);
-    }
-
-    public function GetSelectedColumns()
-    {
-        return $this->GetForm(FormKeys::SELECTED_COLUMNS);
     }
 }

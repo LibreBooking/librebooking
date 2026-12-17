@@ -62,17 +62,11 @@ class SavedReportsPresenterTest extends TestBase
                       ->with($this->equalTo($reportId), $this->equalTo($this->fakeUser->UserId))
                       ->willReturn($report);
 
-        $user = new FakeUser();
-        $savedReportColumns = 'savedreport';
-        $user->ChangePreference(UserPreferences::REPORT_COLUMNS, $savedReportColumns);
-        $this->userRepository->_User = $user;
-
         $this->presenter->GenerateReport();
 
         $this->assertEquals($report, $this->page->_BoundReport);
         $this->assertEquals(new ReportDefinition($report, $this->fakeUser->Timezone), $this->page->_BoundDefinition);
         $this->assertTrue($this->page->_ResultsDisplayed);
-        $this->assertEquals($savedReportColumns, $this->page->_SelectedColumns);
     }
 
     public function testWhenReportIsNotFound()
@@ -153,18 +147,16 @@ class FakeSavedReportsPage extends SavedReportsPage
      * @var string
      */
     public $_EmailAddress;
-    public $_SelectedColumns;
 
     public function BindReportList($reportList)
     {
         $this->_BoundReportList = $reportList;
     }
 
-    public function BindReport(IReport $report, IReportDefinition $definition, $selectedColumns)
+    public function BindReport(IReport $report, IReportDefinition $definition)
     {
         $this->_BoundReport = $report;
         $this->_BoundDefinition = $definition;
-        $this->_SelectedColumns = $selectedColumns;
     }
 
     public function DisplayError()

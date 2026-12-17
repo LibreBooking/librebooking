@@ -21,11 +21,6 @@ class GenerateReportPresenterTest extends TestBase
      */
     public $reportingService;
 
-    /**
-     * @var FakeUserRepository
-     */
-    public $userRepository;
-
     public function setUp(): void
     {
         parent::setup();
@@ -35,16 +30,14 @@ class GenerateReportPresenterTest extends TestBase
         $resourceRepository = $this->createMock('IResourceRepository');
         $scheduleRepository = $this->createMock('IScheduleRepository');
         $groupRepository = $this->createMock('IGroupViewRepository');
-        $this->userRepository = new FakeUserRepository();
 
         $this->presenter = new GenerateReportPresenter(
-            $this->page,
-            $this->fakeUser,
-            $this->reportingService,
-            $resourceRepository,
-            $scheduleRepository,
-            $groupRepository,
-            $this->userRepository
+            page: $this->page,
+            user: $this->fakeUser,
+            reportingService: $this->reportingService,
+            resourceRepo: $resourceRepository,
+            scheduleRepo: $scheduleRepository,
+            groupRepo: $groupRepository
         );
     }
 
@@ -82,15 +75,10 @@ class GenerateReportPresenterTest extends TestBase
                                )
                                ->willReturn($expectedReport);
 
-        $user = new FakeUser();
-        $savedReportColumns = 'savedreport';
-        $user->ChangePreference(UserPreferences::REPORT_COLUMNS, $savedReportColumns);
-        $this->userRepository->_User = $user;
-
         $this->presenter->GenerateCustomReport();
 
         $this->assertEquals($expectedReport, $this->page->_BoundReport);
-        $this->assertEquals($savedReportColumns, $this->page->_ReportColumns);
+        $this->assertTrue($this->page->_ResultsShown);
     }
 
     public function testSavesReport()
@@ -231,22 +219,10 @@ class FakeGenerateReportPage extends GenerateReportPage
      * @var bool
      */
     public $_ResultsShown;
-    /**
-     * @var bool
-     */
-    public $_ReportPrinted;
-    /**
-     * @var bool
-     */
-    public $_CsvShown;
 
     public $_IncludeDeleted;
 
     public $_ResourceTypeId;
-    /**
-     * @var string
-     */
-    public $_ReportColumns;
 
     public function GetResultSelection()
     {
@@ -303,10 +279,9 @@ class FakeGenerateReportPage extends GenerateReportPage
         return is_array($this->_GroupId) ? $this->_GroupId : [$this->_GroupId];
     }
 
-    public function BindReport(IReport $report, IReportDefinition $definition, $selectedColumns)
+    public function BindReport(IReport $report, IReportDefinition $definition)
     {
         $this->_BoundReport = $report;
-        $this->_ReportColumns = $selectedColumns;
     }
 
     public function GetUsage()
@@ -347,15 +322,5 @@ class FakeGenerateReportPage extends GenerateReportPage
     public function ShowResults()
     {
         $this->_ResultsShown = true;
-    }
-
-    public function PrintReport()
-    {
-        $this->_ReportPrinted = true;
-    }
-
-    public function ShowCsv()
-    {
-        $this->_CsvShown = true;
     }
 }
