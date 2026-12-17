@@ -56,7 +56,7 @@
     {* Is this a view page and guests are allowed to book *}
     {assign var=GuestViewBookable value=($LoadViewOnly && $AllowGuestBooking)}
     {assign var=columnWidth value=(1/($BoundDates|default:array()|count+1))*100}
-    <div id="reservations">
+    <div>
         <table class="reservations condensed w-100" cellpadding="0">
             <thead>
                 <tr>
