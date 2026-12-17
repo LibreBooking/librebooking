@@ -39,6 +39,11 @@ class FakeAttributeService implements IAttributeService
     public array $_DefaultGroupIds = [];
 
     /**
+     * @var list<AttributeSubject|null> the subjects Validate() was called with
+     */
+    public array $_ValidatedSubjects = [];
+
+    /**
      * @param $category CustomAttributeCategory|int
      * @param $entityIds array|int[]|int
      * @return IEntityAttributeList
@@ -57,6 +62,7 @@ class FakeAttributeService implements IAttributeService
      */
     public function Validate($category, $attributeValues, $entityIds = [], $isAdmin = false, ?AttributeSubject $subject = null)
     {
+        $this->_ValidatedSubjects[] = $subject;
 
         return $this->_ValidationResult;
     }

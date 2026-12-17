@@ -72,7 +72,6 @@ class ManageUsersPresenterTest extends TestBase
             $this->encryption,
             $this->manageUsersService,
             $this->attributeService,
-            $this->groupRepository,
             $this->groupViewRepository
         );
     }
@@ -698,7 +697,6 @@ class ManageUsersPresenterTest extends TestBase
                 attributeService: $this->attributeService,
             ),
             $this->attributeService,
-            $this->groupRepository,
             $this->groupViewRepository
         );
     }
@@ -866,9 +864,6 @@ class ManageUsersPresenterTest extends TestBase
 
         $user = new FakeUser($userId);
 
-        $group = new Group($groupId, 'name');
-        $group->AddUser($userId);
-
         $this->fakeConfig->SetKey(ConfigKeys::DEFAULT_LANGUAGE, $lang);
 
         $this->page->_FirstName = $fname;
@@ -895,20 +890,52 @@ class ManageUsersPresenterTest extends TestBase
                                          UserAttribute::Organization => null,
                                          UserAttribute::Phone => null,
                                          UserAttribute::Position => null]),
-                                     $this->equalTo(SubmittedAttributeValues::fromArray(values: [$attributeId => $attributeValue]))
+                                     $this->equalTo(SubmittedAttributeValues::fromArray(values: [$attributeId => $attributeValue])),
+                                     $this->equalTo([$groupId])
                                  )
                                  ->willReturn($user);
 
-        $this->groupRepository->expects($this->once())
-                              ->method('LoadById')
-                              ->with($this->equalTo($groupId))
-                              ->willReturn($group);
+        $this->presenter->AddUser();
+    }
 
-        $this->groupRepository->expects($this->once())
-                              ->method('Update')
-                              ->with($this->equalTo($group));
+    public function testAddsUserWithoutGroupWhenNoneIsChosen(): void
+    {
+        $this->page->_UserGroup = null;
+
+        $this->manageUsersService->expects($this->once())
+            ->method('AddUser')
+            ->with(
+                $this->anything(),
+                $this->anything(),
+                $this->anything(),
+                $this->anything(),
+                $this->anything(),
+                $this->anything(),
+                $this->anything(),
+                $this->anything(),
+                $this->anything(),
+                $this->anything(),
+                $this->equalTo([])
+            )
+            ->willReturn(new FakeUser(5));
 
         $this->presenter->AddUser();
+    }
+
+    public function testAddUserChecksAttributeValuesForTheChosenGroup(): void
+    {
+        $this->page->_Action = ManageUsersActions::AddUser;
+        $this->page->_UserGroup = 111;
+        $this->page->_Attributes = [1 => 'value'];
+        $this->attributeService->_DefaultGroupIds = [7];
+        $this->attributeService->_ValidationResult = new AttributeServiceValidationResult(isValid: true, errors: []);
+
+        $this->presenter->ProcessAction();
+
+        $this->page->_Validators['addAttributeValidator']->Validate();
+
+        $this->assertCount(1, $this->attributeService->_ValidatedSubjects);
+        $this->assertSame([111, 7], $this->attributeService->_ValidatedSubjects[0]->ids(ScopeDimension::Group));
     }
 
     public function testGetsAllUsers()
@@ -1080,7 +1107,6 @@ class ManageUsersPresenterTest extends TestBase
             $this->encryption,
             $this->manageUsersService,
             $this->attributeService,
-            $this->groupRepository,
             $this->groupViewRepository,
             impersonationService: $impersonationService,
         );
@@ -1240,7 +1266,7 @@ class FakeManageUsersPage extends FakeActionPageBase implements IManageUsersPage
     /**
      * @var int
      */
-    public $_UserGroup;
+    public ?int $_UserGroup = null;
     public $_JsonResponse;
     public $_ReservationColor = '';
     public $_Value = '';

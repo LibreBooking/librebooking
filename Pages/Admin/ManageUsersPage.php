@@ -197,7 +197,6 @@ class ManageUsersPage extends ActionPage implements IManageUsersPage
             new PasswordEncryption(),
             $serviceFactory->CreateAdmin(),
             new AttributeService(new AttributeRepository()),
-            $groupRepository,
             $groupRepository
         );
 

@@ -73,11 +73,6 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
     private $attributeService;
 
     /**
-     * @var IGroupRepository
-     */
-    private $groupRepository;
-
-    /**
      * @var IGroupViewRepository
      */
     private $groupViewRepository;
@@ -88,14 +83,6 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
     private $resourcePermissionService;
 
     private IImpersonationService $impersonationService;
-
-    /**
-     * @param IGroupRepository $groupRepository
-     */
-    public function SetGroupRepository($groupRepository)
-    {
-        $this->groupRepository = $groupRepository;
-    }
 
     /**
      * @param IGroupViewRepository $groupViewRepository
@@ -141,7 +128,6 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
      * @param PasswordEncryption $passwordEncryption
      * @param IManageUsersService $manageUsersService
      * @param IAttributeService $attributeService
-     * @param IGroupRepository $groupRepository
      * @param IGroupViewRepository $groupViewRepository
      * @param IResourcePermissionService|null $resourcePermissionService
      * @param IImpersonationService|null $impersonationService
@@ -153,7 +139,6 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
         PasswordEncryption $passwordEncryption,
         IManageUsersService $manageUsersService,
         IAttributeService $attributeService,
-        IGroupRepository $groupRepository,
         IGroupViewRepository $groupViewRepository,
         ?IResourcePermissionService $resourcePermissionService = null,
         ?IImpersonationService $impersonationService = null,
@@ -166,7 +151,6 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
         $this->passwordEncryption = $passwordEncryption;
         $this->manageUsersService = $manageUsersService;
         $this->attributeService = $attributeService;
-        $this->groupRepository = $groupRepository;
         $this->groupViewRepository = $groupViewRepository;
         $this->resourcePermissionService = $resourcePermissionService ?? new ResourcePermissionService($resourceRepository);
         $this->impersonationService = $impersonationService ?? new ImpersonationService(
@@ -293,6 +277,16 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
         $this->page->SetJsonResponse(Resources::GetInstance()->GetString('Active'));
     }
 
+    /**
+     * @return int[]
+     */
+    private function ChosenGroupIds(): array
+    {
+        $groupId = $this->page->GetUserGroup();
+
+        return empty($groupId) ? [] : [$groupId];
+    }
+
     public function AddUser()
     {
         $defaultHomePageId = Configuration::Instance()->GetKey(ConfigKeys::DEFAULT_HOMEPAGE, new IntConverter());
@@ -302,30 +296,23 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
             UserAttribute::Position => $this->page->GetPosition()
         ];
 
+        // The new user is saved in the chosen group, so its attribute values are checked for it.
         $user = $this->manageUsersService->AddUser(
-            $this->page->GetUserName(),
-            $this->page->GetEmail(),
-            $this->page->GetFirstName(),
-            $this->page->GetLastName(),
-            $this->page->GetPassword(),
-            $this->page->GetTimezone(),
-            Configuration::Instance()->GetKey(ConfigKeys::DEFAULT_LANGUAGE),
-            empty($defaultHomePageId) ? Pages::DEFAULT_HOMEPAGE_ID : $defaultHomePageId,
-            $extraAttributes,
-            $this->page->GetAttributeValues()
+            username: $this->page->GetUserName(),
+            email: $this->page->GetEmail(),
+            firstName: $this->page->GetFirstName(),
+            lastName: $this->page->GetLastName(),
+            password: $this->page->GetPassword(),
+            timezone: $this->page->GetTimezone(),
+            language: Configuration::Instance()->GetKey(ConfigKeys::DEFAULT_LANGUAGE),
+            homePageId: empty($defaultHomePageId) ? Pages::DEFAULT_HOMEPAGE_ID : $defaultHomePageId,
+            extraAttributes: $extraAttributes,
+            customAttributes: $this->page->GetAttributeValues(),
+            groupIds: $this->ChosenGroupIds()
         );
 
         if ($user == null) {
             return;
-        }
-
-        $userId = $user->Id();
-        $groupId = $this->page->GetUserGroup();
-
-        if (!empty($groupId)) {
-            $group = $this->groupRepository->LoadById($groupId);
-            $group->AddUser($userId);
-            $this->groupRepository->Update($group);
         }
 
         if ($this->page->SendEmailNotification()) {
@@ -517,7 +504,8 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
                     category: CustomAttributeCategory::USER,
                     attributes: iterator_to_array(iterator: $this->page->GetAttributeValues()),
                     entityId: null,
-                    isAdmin: true
+                    isAdmin: true,
+                    subjects: [$this->attributeService->NewUserSubject(groupIds: $this->ChosenGroupIds())]
                 )
             );
         }
