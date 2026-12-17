@@ -37,10 +37,9 @@ class SavedReportsPage extends ActionPage implements ISavedReportsPage
         parent::__construct('MySavedReports', 1);
 
         $this->presenter = new SavedReportsPresenter(
-            $this,
-            ServiceLocator::GetServer()->GetUserSession(),
-            new ReportingService(new ReportingRepository()),
-            new UserRepository()
+            page: $this,
+            user: ServiceLocator::GetServer()->GetUserSession(),
+            service: new ReportingService(new ReportingRepository())
         );
     }
 

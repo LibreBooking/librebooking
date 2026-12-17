@@ -20,8 +20,7 @@ class ReportEmailMessageTest extends TestBase
             report: $savedReport,
             definition: new ReportDefinition(report: $report, timezone: null),
             toAddress: 'to@example.com',
-            reportUser: $this->fakeUser,
-            selectedColumns: ''
+            reportUser: $this->fakeUser
         );
 
         $this->assertTrue($message->HasStringAttachment());
