@@ -181,6 +181,7 @@ Application Advanced Settings
   address of a page to start and ``?template_compare=0`` to end. The choice is
   kept in a cookie for 30 days. Each page is then rendered with both engines, and
   the browser always gets the Smarty page, whatever engine is selected. The
+  footer then says ``smarty (forced by template_compare=1)``. The
   ``X-Template-Comparison`` response header and a badge in the upper right corner
   of the page have the result: ``match``, ``mismatch``, ``error`` or ``skipped``
   with a reason. Only complete pages have the badge, and only those whose

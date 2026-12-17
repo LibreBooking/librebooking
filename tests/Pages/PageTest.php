@@ -921,7 +921,7 @@ class PageTest extends TestBase
             );
         });
 
-        $this->assertSame(TemplateEngine::SMARTY->value, $page->EngineName());
+        $this->assertSame('smarty (forced by template_compare=1)', $page->EngineName());
         $this->assertSame($logged === 'mismatch', str_contains(haystack: $log, needle: 'comparison: mismatch'));
         $this->assertSame($logged === 'error', str_contains(haystack: $log, needle: 'comparison: error'));
         $this->assertStringNotContainsString('hello', $log);
