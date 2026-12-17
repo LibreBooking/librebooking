@@ -716,7 +716,10 @@ abstract class Page implements IPage
     private function displayWithComparison(string $templateName): void
     {
         // Before the variables are copied, so that both footers have the same name
-        $this->nameTheEngine(TemplateEngine::SMARTY);
+        $this->nameTheEngine(
+            engine: TemplateEngine::SMARTY,
+            footerNote: ' (forced by ' . QueryStringKeys::TEMPLATE_COMPARE . '=1)'
+        );
 
         TemplateComparison::display(
             templateName: $templateName,
@@ -766,12 +769,12 @@ abstract class Page implements IPage
      * Names the engine in a response header and, through a template
      * variable, in the footer. Only in debug mode.
      */
-    private function nameTheEngine(TemplateEngine $engine): void
+    private function nameTheEngine(TemplateEngine $engine, string $footerNote = ''): void
     {
         TemplateEngineOverride::sendEngineHeader($engine);
         $this->smarty->assign(
             tpl_var: 'TemplateEngineName',
-            value: TemplateEngineOverride::isEnabled() ? $engine->value : ''
+            value: TemplateEngineOverride::isEnabled() ? $engine->value . $footerNote : ''
         );
     }
 
