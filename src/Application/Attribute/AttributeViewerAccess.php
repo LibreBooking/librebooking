@@ -132,6 +132,58 @@ class AttributeViewerAccess
     }
 
     /**
+     * The viewer on entities it may administer, for a filter over a list: an
+     * admin with any admin role. Holds for every entity of the admin pages,
+     * which list only what the viewer administers; elsewhere it is only the
+     * best case, for a filter that checks each entity. Never owner: a list
+     * holds other people's entities.
+     */
+    public static function forSomeEntity(?UserSession $viewer): AccessContext
+    {
+        if (!self::isSignedIn(viewer: $viewer)) {
+            return AccessContext::nobody();
+        }
+
+        return new AccessContext(
+            isOwner: false,
+            isAdmin: $viewer->AllowAdminPrivileges
+                && ($viewer->IsAdmin || $viewer->IsGroupAdmin || $viewer->IsResourceAdmin || $viewer->IsScheduleAdmin),
+        );
+    }
+
+    /**
+     * The viewer on resources it may administer, for a filter over resources:
+     * an application, resource or schedule admin. Group admins administer
+     * no resource. Only the best case outside the admin pages, as
+     * forSomeEntity(). Never owner.
+     */
+    public static function forSomeResource(?UserSession $viewer): AccessContext
+    {
+        if (!self::isSignedIn(viewer: $viewer)) {
+            return AccessContext::nobody();
+        }
+
+        return new AccessContext(
+            isOwner: false,
+            isAdmin: $viewer->AllowAdminPrivileges
+                && ($viewer->IsAdmin || $viewer->IsResourceAdmin || $viewer->IsScheduleAdmin),
+        );
+    }
+
+    /**
+     * The viewer on every entity of a list that may hold any entity: admin
+     * only as an application admin. Never owner.
+     */
+    public static function forEveryEntity(?UserSession $viewer): AccessContext
+    {
+        if (!self::isSignedIn(viewer: $viewer)) {
+            return AccessContext::nobody();
+        }
+
+        return new AccessContext(isOwner: false, isAdmin: $viewer->AllowAdminPrivileges && $viewer->IsAdmin);
+    }
+
+    /**
      * The owner on their own form, request or email, never as an admin: the
      * profile, the registration, the account API, the owner's reservation
      * emails and the walk-up booker at the resource display, whom an email

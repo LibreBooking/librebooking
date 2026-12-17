@@ -1,5 +1,7 @@
 <?php
 
+use LibreBooking\Domain\Attribute\AttributeCategory;
+
 require_once(ROOT_DIR . 'Pages/Admin/AdminPage.php');
 require_once(ROOT_DIR . 'Pages/IPageable.php');
 require_once(ROOT_DIR . 'Pages/Ajax/AutoCompletePage.php');
@@ -767,7 +769,7 @@ class ManageResourcesPage extends ActionPage implements IManageResourcesPage
         $filterValues->RequiresApprovalFilter = $this->GetQuerystring(FormKeys::REQUIRES_APPROVAL);
         $filterValues->AutoPermissionFilter = $this->GetQuerystring(FormKeys::AUTO_ASSIGN);
         $filterValues->AllowMultiDayFilter = $this->GetQuerystring(FormKeys::ALLOW_MULTIDAY);
-        $filterValues->SetAttributes(AttributeFormParser::GetAttributes($this->GetQuerystring(FormKeys::ATTRIBUTE_PREFIX)));
+        $filterValues->SetAttributes(values: iterator_to_array(iterator: AttributeFormParser::GetAttributeValues(posted: $this->GetQuerystring(FormKeys::ATTRIBUTE_PREFIX))));
 
         return $filterValues;
     }
@@ -1077,34 +1079,21 @@ class ResourceFilterValues
     public $RequiresApprovalFilter;
     public $AutoPermissionFilter;
     public $AllowMultiDayFilter;
+    /**
+     * @var array<int, string> attribute id => filter value
+     */
     public $Attributes = [];
 
     /**
-     * @param AttributeFormElement[] $attributeFormElements
+     * @param array<int, string> $values attribute id => filter value
      */
-    public function SetAttributes($attributeFormElements)
+    public function SetAttributes(array $values): void
     {
-        foreach ($attributeFormElements as $e) {
-            $this->SetAttributeValue($e->Id, $e->Value);
-        }
-    }
-
-    public function SetAttributeValue($id, $value)
-    {
-        $this->Attributes[$id] = $value;
-    }
-
-    public function GetAttributeValue($id)
-    {
-        if (array_key_exists($id, $this->Attributes)) {
-            return $this->Attributes[$id];
-        }
-
-        return null;
+        $this->Attributes = $values;
     }
 
     /**
-     * @param CustomAttribute[] $customAttributes
+     * @param CustomAttribute[] $customAttributes the resource attributes the viewer may filter by; values of others are ignored
      * @return ISqlFilter
      */
     public function AsFilter($customAttributes)
@@ -1190,42 +1179,14 @@ class ResourceFilterValues
             ));
         }
 
-        if (!empty($this->Attributes)) {
-            $filteringAttributes = false;
-            $attributeDefinitions = [];
-            foreach ($customAttributes as $a) {
-                $attributeDefinitions[$a->Id()] = $a;
-            }
-
-            $f = new SqlFilterFreeForm('`' . ColumnNames::RESOURCE_ID . '` IN (SELECT `a0`.`' . ColumnNames::ATTRIBUTE_ENTITY_ID . '` FROM `' . TableNames::CUSTOM_ATTRIBUTE_VALUES . '` `a0` ');
-
-            $attributeFragment = new SqlFilterNull();
-
-            /** @var mixed $value */
-            foreach ($this->Attributes as $id => $value) {
-                if ($value == null || $value == '' || !array_key_exists($id, $attributeDefinitions)) {
-                    continue;
-                }
-                $filteringAttributes = true;
-                $attribute = $attributeDefinitions[$id];
-                $attributeId = new SqlRepeatingFilterColumn("a$id", ColumnNames::CUSTOM_ATTRIBUTE_ID, $id);
-                $attributeValue = new SqlRepeatingFilterColumn("a$id", ColumnNames::CUSTOM_ATTRIBUTE_VALUE, $id);
-
-                $idEquals = new SqlFilterEquals($attributeId, $id);
-                $f->AppendSql('LEFT JOIN `' . TableNames::CUSTOM_ATTRIBUTE_VALUES . '` `a' . $id . '` ON `a0`.`entity_id` = `a' . $id . '`.`entity_id` ');
-                if ($attribute->Type() == CustomAttributeTypes::MULTI_LINE_TEXTBOX || $attribute->Type() == CustomAttributeTypes::SINGLE_LINE_TEXTBOX) {
-                    $attributeFragment->_And($idEquals->_And(new SqlFilterLike($attributeValue, $value)));
-                } else {
-                    $attributeFragment->_And($idEquals->_And(new SqlFilterEquals($attributeValue, $value)));
-                }
-            }
-
-            $f->AppendSql('WHERE [attribute_list_token] )');
-            $f->Substitute('attribute_list_token', $attributeFragment);
-
-            if ($filteringAttributes) {
-                $filter->_And($f);
-            }
+        $attributeFilter = AttributeFilter::Create(
+            entityColumn: '`' . TableNames::RESOURCES_ALIAS . '`.`' . ColumnNames::RESOURCE_ID . '`',
+            category: AttributeCategory::Resource,
+            values: $this->Attributes,
+            definitions: $customAttributes,
+        );
+        if ($attributeFilter !== null) {
+            $filter->_And($attributeFilter);
         }
 
         return $filter;

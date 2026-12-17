@@ -1,6 +1,8 @@
 <?php
 
+use LibreBooking\Application\Attribute\AttributeViewerAccess;
 use LibreBooking\Domain\Attribute\AccessContext;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 use LibreBooking\Domain\Attribute\AttributeSubject;
 
 interface IScheduleResourceFilter
@@ -9,12 +11,14 @@ interface IScheduleResourceFilter
      * @param BookableResource[] $resources
      * @param IResourceRepository $resourceRepository
      * @param IAttributeService $attributeService
+     * @param UserSession|null $viewer who filters; attribute values it may not see count as none
      * @return int[] filtered resource ids
      */
     public function FilterResources(
         $resources,
         IResourceRepository $resourceRepository,
-        IAttributeService $attributeService
+        IAttributeService $attributeService,
+        ?UserSession $viewer
     );
 }
 
@@ -31,8 +35,9 @@ class ScheduleResourceFilter implements IScheduleResourceFilter
      * @param int|null $scheduleId
      * @param int|string|null $resourceTypeId
      * @param int|string|null $minCapacity
-     * @param AttributeValue[]|null $resourceAttributes
-     * @param AttributeValue[]|null $resourceTypeAttributes
+     * @param mixed $resourceAttributes attribute id => filter value, from a
+     *        request or the saved cookie; blank or malformed entries are dropped
+     * @param mixed $resourceTypeAttributes as $resourceAttributes
      * @param array<mixed>|null $resourceIds unchecked ids from a request or
      *        the saved cookie; anything that is not a positive whole number
      *        is dropped
@@ -48,8 +53,8 @@ class ScheduleResourceFilter implements IScheduleResourceFilter
         $this->ScheduleId = $scheduleId;
         $this->ResourceTypeId = self::ToPositiveInt(value: $resourceTypeId);
         $this->MinCapacity = self::ToPositiveInt(value: $minCapacity);
-        $this->ResourceAttributes = empty($resourceAttributes) ? [] : $resourceAttributes;
-        $this->ResourceTypeAttributes = empty($resourceTypeAttributes) ? [] : $resourceTypeAttributes;
+        $this->ResourceAttributes = self::ToAttributeValues(values: $resourceAttributes);
+        $this->ResourceTypeAttributes = self::ToAttributeValues(values: $resourceTypeAttributes);
         $this->ResourceIds = self::ToResourceIds(values: $resourceIds);
     }
 
@@ -75,6 +80,28 @@ class ScheduleResourceFilter implements IScheduleResourceFilter
         }
 
         return $ids;
+    }
+
+    /**
+     * Filter values from a request or the cookie (a JSON object there). A
+     * cookie saved before this format, a list of objects, gives none.
+     *
+     * @param mixed $values
+     * @return array<int, string> attribute id => filter value, without blanks
+     */
+    private static function ToAttributeValues($values): array
+    {
+        if (is_object($values)) {
+            $values = get_object_vars($values);
+        }
+        $result = [];
+        foreach (AttributeFormParser::GetAttributeValues(posted: $values) as $id => $value) {
+            if (trim($value) !== '') {
+                $result[$id] = $value;
+            }
+        }
+
+        return $result;
     }
 
     /**
@@ -113,138 +140,116 @@ class ScheduleResourceFilter implements IScheduleResourceFilter
         return !empty($this->ResourceIds) || !empty($this->ResourceTypeId) || !empty($this->MinCapacity) || !empty($this->ResourceAttributes) || !empty($this->ResourceTypeAttributes);
     }
 
-    public function FilterResources($resources, IResourceRepository $resourceRepository, IAttributeService $attributeService)
+    public function FilterResources($resources, IResourceRepository $resourceRepository, IAttributeService $attributeService, ?UserSession $viewer)
     {
         $resourceIds = [];
+        $viewerAccess = new AttributeViewerAccess();
 
-        if (!$this->HasFilter()) {
-            foreach ($resources as $resource) {
-                $resourceIds[] = $resource->GetId();
-            }
-
-            return $resourceIds;
-        }
-
-        $resourceAttributeValues = null;
+        $resourceFilters = [];
+        $resourceValues = null;
         if (!empty($this->ResourceAttributes)) {
-            $resourceAttributeValues = $attributeService->GetAttributes(CustomAttributeCategory::RESOURCE, null);
+            $resourceValues = $attributeService->GetAttributes(category: CustomAttributeCategory::RESOURCE, entityIds: null);
+            // each resource is checked with the viewer's access to it below
+            $resourceFilters = $this->Filters(
+                values: $this->ResourceAttributes,
+                definitions: $attributeService->GetByCategory(CustomAttributeCategory::RESOURCE),
+                category: AttributeCategory::Resource,
+                viewer: AttributeViewerAccess::forSomeResource(viewer: $viewer),
+            );
         }
 
-        $resourceTypeAttributeValues = null;
+        $typeFilters = [];
+        $typeValues = null;
+        $typeAccess = $viewerAccess->forResourceType(viewer: $viewer);
         if (!empty($this->ResourceTypeAttributes)) {
-            $resourceTypeAttributeValues = $attributeService->GetAttributes(CustomAttributeCategory::RESOURCE_TYPE, null);
+            $typeValues = $attributeService->GetAttributes(category: CustomAttributeCategory::RESOURCE_TYPE, entityIds: null);
+            $typeFilters = $this->Filters(
+                values: $this->ResourceTypeAttributes,
+                definitions: $attributeService->GetByCategory(CustomAttributeCategory::RESOURCE_TYPE),
+                category: AttributeCategory::ResourceType,
+                viewer: $typeAccess,
+            );
         }
-
-        $resourceIds = [];
-        // the filter matches the stored values; it does not show them
-        $matchAllValues = new AccessContext(isOwner: true, isAdmin: true);
 
         foreach ($resources as $resource) {
-            $resourceIds[] = $resource->GetId();
-
             if (!empty($this->ResourceIds) && !in_array($resource->GetId(), $this->ResourceIds)) {
-                array_pop($resourceIds);
                 continue;
             }
 
             if (!empty($this->MinCapacity) && $resource->GetMaxParticipants() < $this->MinCapacity) {
-                array_pop($resourceIds);
                 continue;
             }
 
             if (!empty($this->ResourceTypeId) && $resource->GetResourceTypeId() != $this->ResourceTypeId) {
-                array_pop($resourceIds);
                 continue;
             }
 
-            $resourceAttributesPass = true;
-            if (!empty($this->ResourceAttributes)) {
-                $values = $resourceAttributeValues->GetAttributes(
+            if (!empty($resourceFilters)) {
+                $visible = $resourceValues->GetAttributes(
                     entityId: $resource->GetId(),
-                    viewer: $matchAllValues,
+                    viewer: $viewerAccess->forResource(viewer: $viewer, resource: $resource),
                     subject: AttributeSubject::forResource(
                         resourceId: (int) $resource->GetId(),
                         resourceTypeId: empty($resource->GetResourceTypeId()) ? null : (int) $resource->GetResourceTypeId(),
                         scheduleId: empty($resource->GetScheduleId()) ? null : (int) $resource->GetScheduleId(),
                     )
                 );
-
-                /** var @attribute AttributeValue */
-                foreach ($this->ResourceAttributes as $attribute) {
-                    $value = $this->GetAttribute($values, $attribute->AttributeId);
-                    if (!$this->AttributeValueMatches($attribute, $value)) {
-                        $resourceAttributesPass = false;
-                        break;
-                    }
+                if (!self::AllMatch(filters: $resourceFilters, visible: $visible)) {
+                    continue;
                 }
             }
 
-            if (!$resourceAttributesPass) {
-                array_pop($resourceIds);
-                continue;
-            }
-
-            $resourceTypeAttributesPass = true;
-
-            if (!empty($this->ResourceTypeAttributes)) {
+            if (!empty($typeFilters)) {
                 if (!$resource->HasResourceType()) {
-                    array_pop($resourceIds);
                     // there's a filter but this resource doesn't have a resource type
                     continue;
                 }
-                $values = $resourceTypeAttributeValues->GetAttributes(entityId: $resource->GetResourceTypeId(), viewer: $matchAllValues);
-
-                /** var @attribute AttributeValue */
-                foreach ($this->ResourceTypeAttributes as $attribute) {
-                    $value = $this->GetAttribute($values, $attribute->AttributeId);
-                    if (!$this->AttributeValueMatches($attribute, $value)) {
-                        $resourceTypeAttributesPass = false;
-                        break;
-                    }
+                $visible = $typeValues->GetAttributes(entityId: $resource->GetResourceTypeId(), viewer: $typeAccess);
+                if (!self::AllMatch(filters: $typeFilters, visible: $visible)) {
+                    continue;
                 }
             }
 
-            if (!$resourceTypeAttributesPass) {
-                array_pop($resourceIds);
-                continue;
-            }
+            $resourceIds[] = $resource->GetId();
         }
 
         return $resourceIds;
     }
 
     /**
-     * @param LBAttribute[] $attributes
-     * @param int $attributeId
-     * @return null|LBAttribute
+     * The filter values the viewer may filter by.
+     *
+     * @param array<int, string> $values
+     * @param CustomAttribute[] $definitions
+     * @return array<int, array{CustomAttribute, string}>
      */
-    private function GetAttribute($attributes, $attributeId)
+    private function Filters(array $values, array $definitions, AttributeCategory $category, AccessContext $viewer): array
     {
-        foreach ($attributes as $attribute) {
-            if ($attribute->Id() == $attributeId) {
-                return $attribute;
-            }
-        }
-        return null;
+        return AttributeFilter::Filtering(
+            values: $values,
+            definitions: AttributeFilter::Offered(definitions: $definitions, viewer: $viewer),
+            category: $category,
+        );
     }
 
     /**
-     * @param AttributeValue $attribute
-     * @param LBAttribute|null $value
-     * @return bool
+     * @param array<int, array{CustomAttribute, string}> $filters
+     * @param LBAttribute[] $visible the entity's attributes that apply and the viewer may see
      */
-    private function AttributeValueMatches($attribute, $value)
+    private static function AllMatch(array $filters, array $visible): bool
     {
-        if ($value == null) {
-            return false;
+        $values = [];
+        foreach ($visible as $attribute) {
+            $values[$attribute->Id()] = $attribute->Value();
         }
 
-        if ($value->Type() == CustomAttributeTypes::SINGLE_LINE_TEXTBOX || $value->Type() == CustomAttributeTypes::MULTI_LINE_TEXTBOX) {
-            return strripos($value->Value() ?? '', $attribute->Value) !== false;
-        } elseif (is_numeric($value->Value())) {
-            return floatval($value->Value()) == $attribute->Value;
-        } else {
-            return $value->Value() == $attribute->Value;
+        foreach ($filters as $id => [$definition, $filterValue]) {
+            $value = $values[$id] ?? null;
+            if (!AttributeFilter::Matches(definition: $definition, value: $value === null ? null : (string) $value, filterValue: $filterValue)) {
+                return false;
+            }
         }
+
+        return true;
     }
 }

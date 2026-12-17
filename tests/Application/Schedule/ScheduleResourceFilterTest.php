@@ -2,6 +2,12 @@
 
 declare(strict_types=1);
 
+use LibreBooking\Domain\Attribute\AttributeAccess;
+use LibreBooking\Domain\Attribute\AttributeAccessLevel;
+use LibreBooking\Domain\Attribute\AttributeCategory;
+use LibreBooking\Domain\Attribute\AttributeDefinition;
+use LibreBooking\Domain\Attribute\AttributeType;
+
 require_once(ROOT_DIR . 'lib/Application/Schedule/namespace.php');
 
 class ScheduleResourceFilterTest extends TestBase
@@ -33,7 +39,7 @@ class ScheduleResourceFilterTest extends TestBase
         $resources = [$resource1, $resource2, $resource3, $resource4];
 
         $filter = new ScheduleResourceFilter();
-        $resourceIds = $filter->FilterResources($resources, $this->resourceRepository, $this->attributeService);
+        $resourceIds = $filter->FilterResources(resources: $resources, resourceRepository: $this->resourceRepository, attributeService: $this->attributeService, viewer: null);
 
         $this->assertEquals(count($resources), count($resourceIds));
     }
@@ -51,7 +57,7 @@ class ScheduleResourceFilterTest extends TestBase
         $filter = new ScheduleResourceFilter();
         $filter->ResourceIds = [$resourceId];
 
-        $resourceIds = $filter->FilterResources($resources, $this->resourceRepository, $this->attributeService);
+        $resourceIds = $filter->FilterResources(resources: $resources, resourceRepository: $this->resourceRepository, attributeService: $this->attributeService, viewer: null);
 
         $this->assertEquals(1, count($resourceIds));
         $this->assertEquals($resourceId, $resourceIds[0]);
@@ -137,7 +143,7 @@ class ScheduleResourceFilterTest extends TestBase
         $filter = new ScheduleResourceFilter();
         $filter->MinCapacity = $minCapacity;
 
-        $resourceIds = $filter->FilterResources($resources, $this->resourceRepository, $this->attributeService);
+        $resourceIds = $filter->FilterResources(resources: $resources, resourceRepository: $this->resourceRepository, attributeService: $this->attributeService, viewer: null);
 
         $this->assertEquals(2, count($resourceIds));
         $this->assertEquals(1, $resourceIds[0]);
@@ -162,7 +168,7 @@ class ScheduleResourceFilterTest extends TestBase
         $filter = new ScheduleResourceFilter();
         $filter->ResourceTypeId = $resourceTypeId;
 
-        $resourceIds = $filter->FilterResources($resources, $this->resourceRepository, $this->attributeService);
+        $resourceIds = $filter->FilterResources(resources: $resources, resourceRepository: $this->resourceRepository, attributeService: $this->attributeService, viewer: null);
 
         $this->assertEquals(1, count($resourceIds));
         $this->assertEquals(1, $resourceIds[0]);
@@ -170,83 +176,177 @@ class ScheduleResourceFilterTest extends TestBase
 
     public function testFiltersResourceCustomAttributes()
     {
-        $attributeId1 = 1;
-        $attributeValue1 = 1;
+        $checkbox = self::Attribute(id: 1, type: AttributeType::Checkbox, category: AttributeCategory::Resource);
+        $text = self::Attribute(id: 2, type: AttributeType::MultiLineText, category: AttributeCategory::Resource);
+        $this->GivenAttributes(category: CustomAttributeCategory::RESOURCE, attributes: [$checkbox, $text], values: [
+            new AttributeEntityValue(attributeId: 1, entityId: 4, value: '1'),
+            new AttributeEntityValue(attributeId: 2, entityId: 4, value: 'Something else'),
+            new AttributeEntityValue(attributeId: 2, entityId: 1, value: 'something'),
+            new AttributeEntityValue(attributeId: 2, entityId: 3, value: 'something'),
+        ]);
 
-        $attributeId2 = 2;
-        $attributeValue2 = 'something';
+        $filter = new ScheduleResourceFilter(resourceAttributes: [1 => '1', 2 => 'SOMETHING']);
 
-        $resourceId = 4;
+        $resourceIds = $filter->FilterResources(resources: self::Resources(ids: [1, 2, 3, 4]), resourceRepository: $this->resourceRepository, attributeService: $this->attributeService, viewer: null);
 
-        $attributeList = new FakeAttributeList();
-        $attributeList->Add($resourceId, new LBAttribute(new CustomAttribute($attributeId1, '', CustomAttributeTypes::CHECKBOX, CustomAttributeCategory::RESOURCE, '', false, '', 0, [$resourceId]), $attributeValue1));
-        $attributeList->Add($resourceId, new LBAttribute(new CustomAttribute($attributeId2, '', CustomAttributeTypes::MULTI_LINE_TEXTBOX, CustomAttributeCategory::RESOURCE, '', false, '', 0, [$resourceId]), $attributeValue2));
-        $attributeList->Add(1, new LBAttribute(new CustomAttribute($attributeId2, '', CustomAttributeTypes::MULTI_LINE_TEXTBOX, CustomAttributeCategory::RESOURCE, '', false, '', 0, [1]), $attributeValue2));
-        $attributeList->Add(3, new LBAttribute(new CustomAttribute($attributeId2, '', CustomAttributeTypes::MULTI_LINE_TEXTBOX, CustomAttributeCategory::RESOURCE, '', false, '', 0, [3]), $attributeValue2));
-
-        $this->attributeService->expects($this->once())
-        ->method('GetAttributes')
-        ->with($this->equalTo(CustomAttributeCategory::RESOURCE), $this->isNull())
-        ->willReturn($attributeList);
-
-        $filter = new ScheduleResourceFilter();
-        $filter->ResourceAttributes = [
-            new AttributeValue($attributeId1, $attributeValue1),
-            new AttributeValue($attributeId2, $attributeValue2),
-        ];
-
-        $resource1 = new FakeBookableResource(1, 'resource1');
-        $resource2 = new FakeBookableResource(2, 'resource2');
-        $resource3 = new FakeBookableResource(3, 'resource3');
-        $resource4 = new FakeBookableResource($resourceId, 'resource4');
-        $resources = [$resource1, $resource2, $resource3, $resource4];
-
-        $resourceIds = $filter->FilterResources($resources, $this->resourceRepository, $this->attributeService);
-
-        $this->assertEquals(1, count($resourceIds));
-        $this->assertEquals($resourceId, $resourceIds[0]);
+        $this->assertSame([4], $resourceIds);
     }
 
     public function testFiltersResourceTypeCustomAttributes()
     {
-        $attributeId1 = 1;
-        $attributeValue1 = 1;
+        $checkbox = self::Attribute(id: 1, type: AttributeType::Checkbox, category: AttributeCategory::ResourceType);
+        $text = self::Attribute(id: 2, type: AttributeType::MultiLineText, category: AttributeCategory::ResourceType);
+        $this->GivenAttributes(category: CustomAttributeCategory::RESOURCE_TYPE, attributes: [$checkbox, $text], values: [
+            new AttributeEntityValue(attributeId: 1, entityId: 4, value: '1'),
+            new AttributeEntityValue(attributeId: 2, entityId: 4, value: 'something'),
+            new AttributeEntityValue(attributeId: 2, entityId: 100, value: 'something'),
+        ]);
 
-        $attributeId2 = 2;
-        $attributeValue2 = 'something';
+        $filter = new ScheduleResourceFilter(resourceTypeAttributes: [1 => '1', 2 => 'something']);
 
-        $resourceId = 3;
-        $resourceTypeId = 4;
+        $resources = self::Resources(ids: [1, 2, 3, 4]);
+        $resources[0]->SetResourceTypeId(100);
+        $resources[1]->SetResourceTypeId(200);
+        $resources[2]->SetResourceTypeId(4);
 
-        $attributeList = new FakeAttributeList();
-        $attributeList->Add($resourceTypeId, new LBAttribute(new CustomAttribute($attributeId1, '', CustomAttributeTypes::CHECKBOX, CustomAttributeCategory::RESOURCE, '', false, '', 0, [$resourceTypeId]), $attributeValue1));
-        $attributeList->Add($resourceTypeId, new LBAttribute(new CustomAttribute($attributeId2, '', CustomAttributeTypes::MULTI_LINE_TEXTBOX, CustomAttributeCategory::RESOURCE, '', false, '', 0, [$resourceTypeId]), $attributeValue2));
-        $attributeList->Add(1, new LBAttribute(new CustomAttribute($attributeId2, '', CustomAttributeTypes::MULTI_LINE_TEXTBOX, CustomAttributeCategory::RESOURCE, '', false, '', 0, [1]), $attributeValue2));
-        $attributeList->Add(3, new LBAttribute(new CustomAttribute($attributeId2, '', CustomAttributeTypes::MULTI_LINE_TEXTBOX, CustomAttributeCategory::RESOURCE, '', false, '', 0, [3]), $attributeValue2));
+        $resourceIds = $filter->FilterResources(resources: $resources, resourceRepository: $this->resourceRepository, attributeService: $this->attributeService, viewer: null);
 
-        $this->attributeService->expects($this->once())
-        ->method('GetAttributes')
-        ->with($this->equalTo(CustomAttributeCategory::RESOURCE_TYPE), $this->isNull())
-        ->willReturn($attributeList);
+        $this->assertSame([3], $resourceIds);
+    }
 
-        $filter = new ScheduleResourceFilter();
-        $filter->ResourceTypeAttributes = [
-            new AttributeValue($attributeId1, $attributeValue1),
-            new AttributeValue($attributeId2, $attributeValue2),
+    public function testAMissingValueCountsAsNoForACheckbox()
+    {
+        $checkbox = self::Attribute(id: 1, type: AttributeType::Checkbox, category: AttributeCategory::Resource);
+        $this->GivenAttributes(category: CustomAttributeCategory::RESOURCE, attributes: [$checkbox], values: [
+            new AttributeEntityValue(attributeId: 1, entityId: 1, value: '1'),
+            new AttributeEntityValue(attributeId: 1, entityId: 2, value: '0'),
+        ]);
+
+        $filter = new ScheduleResourceFilter(resourceAttributes: [1 => '0']);
+
+        $resourceIds = $filter->FilterResources(resources: self::Resources(ids: [1, 2, 3]), resourceRepository: $this->resourceRepository, attributeService: $this->attributeService, viewer: null);
+
+        $this->assertSame([2, 3], $resourceIds);
+    }
+
+    /**
+     * @return array<string, array{Closure(): ?UserSession, list<int>, list<int>, list<int>}>
+     */
+    public static function viewersOfAnAdminLevelValue(): array
+    {
+        return [
+            'an anonymous viewer does not filter' => [static fn (): ?UserSession => null, [], [1], [1, 2]],
+            'the admin of one resource matches only that one' => [static fn (): UserSession => new FakeUserSession(), [1], [1, 2], [1]],
+            'a group admin does not filter' => [static function (): UserSession {
+                $groupAdmin = new FakeUserSession();
+                $groupAdmin->IsResourceAdmin = false;
+                $groupAdmin->IsGroupAdmin = true;
+                return $groupAdmin;
+            }, [], [1], [1, 2]],
         ];
+    }
 
-        $resource1 = new FakeBookableResource(1, 'resource1');
-        $resource1->SetResourceTypeId(100);
-        $resource2 = new FakeBookableResource(2, 'resource2');
-        $resource2->SetResourceTypeId(200);
-        $resource3 = new FakeBookableResource($resourceId, 'resource3');
-        $resource3->SetResourceTypeId($resourceTypeId);
-        $resource4 = new FakeBookableResource(4, 'resource4');
-        $resources = [$resource1, $resource2, $resource3, $resource4];
+    /**
+     * Only a value the viewer may see matches; a filter on a value it may not see is ignored.
+     *
+     * @param Closure(): ?UserSession $viewer
+     * @param list<int> $adminOf the resources the viewer is an admin of
+     * @param list<int> $withValue the resources that have the value
+     * @param list<int> $expected
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('viewersOfAnAdminLevelValue')]
+    public function testAnAdminLevelValueFiltersOnlyWhereTheViewerMaySeeIt(Closure $viewer, array $adminOf, array $withValue, array $expected): void
+    {
+        $adminOnly = self::Attribute(id: 1, type: AttributeType::SingleLineText, category: AttributeCategory::Resource, viewLevel: AttributeAccessLevel::Admin);
+        $this->GivenAttributes(category: CustomAttributeCategory::RESOURCE, attributes: [$adminOnly], values: array_map(
+            callback: static fn (int $resourceId): AttributeEntityValue => new AttributeEntityValue(attributeId: 1, entityId: $resourceId, value: 'secret'),
+            array: $withValue,
+        ));
+        $this->fakePluginManager->authorizationPlugin = new class ($adminOf) extends FakeAuthorizationService {
+            /**
+             * @param list<int> $adminOf
+             */
+            public function __construct(private readonly array $adminOf)
+            {
+            }
 
-        $resourceIds = $filter->FilterResources($resources, $this->resourceRepository, $this->attributeService);
+            public function CanEditForResource(UserSession $userSession, IResource $resource)
+            {
+                return in_array(needle: $resource->GetId(), haystack: $this->adminOf);
+            }
+        };
 
-        $this->assertEquals(1, count($resourceIds));
-        $this->assertEquals($resourceId, $resourceIds[0]);
+        $filter = new ScheduleResourceFilter(resourceAttributes: [1 => 'secret']);
+
+        $resourceIds = $filter->FilterResources(resources: self::Resources(ids: [1, 2]), resourceRepository: $this->resourceRepository, attributeService: $this->attributeService, viewer: $viewer());
+
+        $this->assertSame($expected, $resourceIds);
+    }
+
+    public function testTheFilterSurvivesTheCookie()
+    {
+        $filter = new ScheduleResourceFilter(
+            scheduleId: 1,
+            resourceTypeId: 2,
+            minCapacity: 3,
+            resourceAttributes: [4 => 'a', 5 => '0'],
+            resourceTypeAttributes: [6 => 'b'],
+            resourceIds: [7, 8],
+        );
+
+        $restored = ScheduleResourceFilter::FromCookie(json_decode(json: json_encode(value: $filter)));
+
+        $this->assertEquals($filter, $restored);
+        $this->assertSame([4 => 'a', 5 => '0'], $restored->ResourceAttributes);
+    }
+
+    public function testFilterValuesSavedInTheOldCookieFormatAreDropped()
+    {
+        $cookie = json_decode(
+            json: '{"ScheduleId":1,"ResourceTypeId":null,"MinCapacity":null,'
+                . '"ResourceAttributes":[{"AttributeId":1,"Value":"x"}],"ResourceTypeAttributes":{"2":"y","3":""},"ResourceIds":[]}'
+        );
+
+        $filter = ScheduleResourceFilter::FromCookie($cookie);
+
+        $this->assertSame([], $filter->ResourceAttributes);
+        $this->assertSame([2 => 'y'], $filter->ResourceTypeAttributes);
+    }
+
+    /**
+     * @param CustomAttribute[] $attributes
+     * @param AttributeEntityValue[] $values
+     */
+    private function GivenAttributes(int $category, array $attributes, array $values): void
+    {
+        $list = new AttributeList();
+        foreach ($attributes as $attribute) {
+            $list->AddDefinition($attribute);
+        }
+        foreach ($values as $value) {
+            $list->AddValue($value);
+        }
+        $this->attributeService->method('GetAttributes')->with($this->equalTo($category), $this->isNull())->willReturn($list);
+        $this->attributeService->method('GetByCategory')->with($this->equalTo($category))->willReturn($attributes);
+    }
+
+    /**
+     * @param int[] $ids
+     * @return FakeBookableResource[]
+     */
+    private static function Resources(array $ids): array
+    {
+        return array_map(callback: static fn (int $id): FakeBookableResource => new FakeBookableResource(resourceId: $id, name: "resource{$id}"), array: $ids);
+    }
+
+    private static function Attribute(int $id, AttributeType $type, AttributeCategory $category, AttributeAccessLevel $viewLevel = AttributeAccessLevel::Everyone): CustomAttribute
+    {
+        return CustomAttribute::FromDefinition(definition: new AttributeDefinition(
+            id: $id,
+            label: "attribute {$id}",
+            type: $type,
+            category: $category,
+            access: new AttributeAccess(viewLevel: $viewLevel, editLevel: AttributeAccessLevel::Admin),
+        ));
     }
 }

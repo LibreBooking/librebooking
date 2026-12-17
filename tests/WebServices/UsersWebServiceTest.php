@@ -63,7 +63,7 @@ class UsersWebServiceTest extends TestBase
 
         $userList = [$userItemView];
         $users = new PageableData($userList);
-        $attributes = [new FakeCustomAttribute(1), new FakeCustomAttribute(2)];
+        $attributes = self::UserAttributes();
 
         $username = 'username';
         $position = 'position';
@@ -73,7 +73,7 @@ class UsersWebServiceTest extends TestBase
         $this->server->SetQueryString(WebServiceQueryStringKeys::POSITION, $position);
         $this->server->SetQueryString('att1', $att1);
 
-        $expectedFilter = new UserFilter($username, null, null, null, null, null, $position, [new LBAttribute($attributes[0], $att1)]);
+        $expectedFilter = new UserFilter(username: $username, position: $position, attributeValues: [1 => $att1], attributeDefinitions: [$attributes[0]]);
 
         $this->userRepositoryFactory->expects($this->once())
                 ->method('Create')
@@ -256,6 +256,34 @@ class UsersWebServiceTest extends TestBase
         $this->service->GetUser($userId);
 
         $this->assertEquals($expectedResponse, $this->server->_LastResponse);
+    }
+
+    public function testTheUserListFilterIgnoresAttributesTheCallerMayNotSeeOnEveryUser(): void
+    {
+        $this->attributeService->method('GetByCategory')->willReturn(self::UserAttributes());
+        $this->userRepositoryFactory->method('Create')->willReturn($this->userRepository);
+        $filters = [];
+        $this->userRepository->method('GetList')->willReturnCallback(
+            function ($pageNumber, $pageSize, $sortField, $sortDirection, ISqlFilter $filter) use (&$filters): PageableData {
+                $filters[] = array_map(callback: static fn (Criteria $criteria): mixed => $criteria->Value, array: $filter->Criteria());
+
+                return new PageableData([]);
+            }
+        );
+        $this->server->SetQueryString('att1', 'a');
+        $this->server->SetQueryString('att3', 'secret');
+        $this->server->SetQueryString('att4', 'mine');
+
+        $this->service->GetUsers();
+        $session = $this->server->GetSession();
+        $session->IsAdmin = true;
+        $this->service->GetUsers();
+        $session->AllowAdminPrivileges = false;
+        $this->service->GetUsers();
+
+        $this->assertSame([1, 2, '%a%'], $filters[0], 'as a user: owner and admin values of others are not filtered by');
+        $this->assertSame([1, 2, '%a%', 3, 2, '%secret%', 4, 2, '%mine%'], $filters[1], 'as an application admin');
+        $this->assertSame([1, 2, '%a%'], $filters[2], 'as an application admin without admin rights');
     }
 
     public function testTheUserListApiAppliesScopeAndViewLevel(): void

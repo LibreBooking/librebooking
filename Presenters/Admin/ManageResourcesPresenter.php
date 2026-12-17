@@ -9,6 +9,7 @@ require_once(ROOT_DIR . 'lib/Application/Admin/ResourceImportCsv.php');
 require_once(ROOT_DIR . 'lib/Application/Admin/CsvImportResult.php');
 require_once(ROOT_DIR . 'lib/Email/Messages/ResourceStatusChangeEmail.php');
 
+use LibreBooking\Application\Attribute\AttributeViewerAccess;
 use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
 use BaconQrCode\Renderer\GDLibRenderer;
 use BaconQrCode\Writer;
@@ -150,13 +151,18 @@ class ManageResourcesPresenter extends ActionPresenter
     private function LoadResources(?int $pageNumber, ?int $pageSize): void
     {
         $resourceAttributes = $this->attributeService->GetByCategory(CustomAttributeCategory::RESOURCE);
+        // the page lists only resources the viewer administers
+        $filterAttributes = AttributeFilter::Offered(
+            definitions: $resourceAttributes,
+            viewer: AttributeViewerAccess::forSomeResource(viewer: ServiceLocator::GetServer()->GetUserSession())
+        );
 
         $filterValues = $this->page->GetFilterValues();
 
         $results = $this->resourceRepository->GetList(
             pageNumber: $pageNumber,
             pageSize: $pageSize,
-            filter: $filterValues->AsFilter($resourceAttributes)
+            filter: $filterValues->AsFilter(customAttributes: $filterAttributes)
         );
         $resources = $results->Results();
         $this->page->BindResources($resources);
@@ -198,7 +204,7 @@ class ManageResourcesPresenter extends ActionPresenter
         }
         $this->page->BindAttributeList(attributeList: $resourceAttributes, attributesByResource: $attributesByResource);
 
-        $this->InitializeFilter($filterValues, $resourceAttributes);
+        $this->InitializeFilter(filterValues: $filterValues, resourceAttributes: $resourceAttributes, filterAttributes: $filterAttributes);
 
         $this->page->BindResourceGroups($this->resourceRepository->GetResourceGroups(null, new ResourceFilterNone()));
     }
@@ -656,20 +662,19 @@ class ManageResourcesPresenter extends ActionPresenter
     /**
      * @param ResourceFilterValues $filterValues
      * @param CustomAttribute[] $resourceAttributes
+     * @param CustomAttribute[] $filterAttributes those the viewer may filter by
      */
-    public function InitializeFilter($filterValues, $resourceAttributes)
+    private function InitializeFilter($filterValues, array $resourceAttributes, array $filterAttributes): void
     {
         $filters = $filterValues->Attributes;
         $attributeFilters = [];
+        foreach ($filterAttributes as $attribute) {
+            $attributeFilters[] = new LBAttribute(attributeDefinition: $attribute, value: $filters[$attribute->Id()] ?? null);
+        }
         $bulkEditAttributes = [];
         foreach ($resourceAttributes as $attribute) {
-            $attributeValue = null;
-            if (array_key_exists($attribute->Id(), $filters)) {
-                $attributeValue = $filters[$attribute->Id()];
-            }
-            $attributeFilters[] = new LBAttribute($attribute, $attributeValue);
             if (!$attribute->LimitedToEntities()) {
-                $bulkEditAttributes[] = end($attributeFilters);
+                $bulkEditAttributes[] = new LBAttribute(attributeDefinition: $attribute, value: $filters[$attribute->Id()] ?? null);
             }
         }
 

@@ -173,7 +173,7 @@ interface IManageReservationsPage extends IPageable, IActionPage
     public function CanUpdateResourceStatuses(): bool;
 
     /**
-     * @return AttributeFormElement[]
+     * @return array<int, string> attribute id => filter value
      */
     public function GetAttributeFilters();
 
@@ -575,7 +575,7 @@ class ManageReservationsPage extends ActionPage implements IManageReservationsPa
 
     public function GetAttributeFilters()
     {
-        return AttributeFormParser::GetAttributes($this->GetQuerystring(FormKeys::ATTRIBUTE_PREFIX));
+        return iterator_to_array(iterator: AttributeFormParser::GetAttributeValues(posted: $this->GetQuerystring(FormKeys::ATTRIBUTE_PREFIX)));
     }
 
     public function SetAttributeFilters($filters)

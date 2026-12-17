@@ -149,6 +149,52 @@ class AttributeViewerAccessTest extends TestBase
         $this->assertFalse($this->access()->forResourceType(viewer: $this->viewer)->isAdmin);
     }
 
+    public function testAnyAdminRoleIsAdminForSomeEntityNeverOwner(): void
+    {
+        $this->assertEquals(AccessContext::nobody(), AttributeViewerAccess::forSomeEntity(viewer: $this->viewer));
+        $this->assertEquals(AccessContext::nobody(), AttributeViewerAccess::forSomeEntity(viewer: null));
+
+        foreach (['IsAdmin', 'IsGroupAdmin', 'IsResourceAdmin', 'IsScheduleAdmin'] as $role) {
+            $viewer = new UserSession(self::VIEWER_ID);
+            $viewer->{$role} = true;
+            $this->assertEquals(AccessContext::admin(), AttributeViewerAccess::forSomeEntity(viewer: $viewer), $role);
+
+            $viewer->AllowAdminPrivileges = false;
+            $this->assertFalse(AttributeViewerAccess::forSomeEntity(viewer: $viewer)->isAdmin, $role . ' without admin rights');
+        }
+    }
+
+    public function testOnlyAnApplicationAdminIsAdminForEveryEntity(): void
+    {
+        $this->viewer->IsGroupAdmin = true;
+        $this->viewer->IsResourceAdmin = true;
+        $this->viewer->IsScheduleAdmin = true;
+        $this->assertEquals(AccessContext::nobody(), AttributeViewerAccess::forEveryEntity(viewer: $this->viewer));
+
+        $this->viewer->IsAdmin = true;
+        $this->assertEquals(AccessContext::admin(), AttributeViewerAccess::forEveryEntity(viewer: $this->viewer));
+
+        $this->viewer->AllowAdminPrivileges = false;
+        $this->assertFalse(AttributeViewerAccess::forEveryEntity(viewer: $this->viewer)->isAdmin);
+        $this->assertFalse(AttributeViewerAccess::forEveryEntity(viewer: null)->isAdmin);
+    }
+
+    public function testOnlyRolesThatEditResourcesAreAdminForSomeResource(): void
+    {
+        $this->viewer->IsGroupAdmin = true;
+        $this->assertEquals(AccessContext::nobody(), AttributeViewerAccess::forSomeResource(viewer: $this->viewer));
+        $this->assertFalse(AttributeViewerAccess::forSomeResource(viewer: null)->isAdmin);
+
+        foreach (['IsAdmin', 'IsResourceAdmin', 'IsScheduleAdmin'] as $role) {
+            $viewer = new UserSession(self::VIEWER_ID);
+            $viewer->{$role} = true;
+            $this->assertEquals(AccessContext::admin(), AttributeViewerAccess::forSomeResource(viewer: $viewer), $role);
+
+            $viewer->AllowAdminPrivileges = false;
+            $this->assertFalse(AttributeViewerAccess::forSomeResource(viewer: $viewer)->isAdmin, $role . ' without admin rights');
+        }
+    }
+
     public function testTheOwnerOnTheirOwnFormIsOwnerNeverAdmin(): void
     {
         $this->assertEquals(AccessContext::owner(), AttributeViewerAccess::forOwner());

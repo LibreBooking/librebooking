@@ -1,5 +1,7 @@
 <?php
 
+use LibreBooking\Domain\Attribute\AttributeCategory;
+
 class ReservationFilter
 {
     /**
@@ -48,9 +50,14 @@ class ReservationFilter
     private $resourceStatusReasonId = null;
 
     /**
-     * @var LBAttribute[]|null
+     * @var array<int, string> attribute id => filter value
      */
-    private $attributes = null;
+    private array $attributeValues;
+
+    /**
+     * @var iterable<CustomAttribute> the reservation attributes the viewer may filter by
+     */
+    private iterable $attributeDefinitions;
 
     /**
      * @var array|ISqlFilter[]
@@ -83,11 +90,12 @@ class ReservationFilter
      * @param int $statusId
      * @param int $resourceStatusId
      * @param int $resourceStatusReasonId
-     * @param LBAttribute[] $attributes
+     * @param array<int, string>|null $attributeValues attribute id => filter value
      * @param string $title
      * @param string $description
      * @param bool $missedCheckin
      * @param bool $missedCheckout
+     * @param iterable<CustomAttribute> $attributeDefinitions the reservation attributes the viewer may filter by; values of others are ignored
      */
     public function __construct(
         $startDate = null,
@@ -99,11 +107,12 @@ class ReservationFilter
         $statusId = null,
         $resourceStatusId = null,
         $resourceStatusReasonId = null,
-        $attributes = null,
+        ?array $attributeValues = null,
         $title = null,
         $description = null,
         $missedCheckin = false,
-        $missedCheckout = false
+        $missedCheckout = false,
+        iterable $attributeDefinitions = []
     ) {
         $this->startDate = $startDate;
         $this->endDate = $endDate;
@@ -114,7 +123,8 @@ class ReservationFilter
         $this->statusId = $statusId;
         $this->resourceStatusId = $resourceStatusId;
         $this->resourceStatusReasonId = $resourceStatusReasonId;
-        $this->attributes = $attributes;
+        $this->attributeValues = $attributeValues ?? [];
+        $this->attributeDefinitions = $attributeDefinitions;
         $this->title = $title;
         $this->description = $description;
         $this->missedCheckin = $missedCheckin;
@@ -179,12 +189,14 @@ class ReservationFilter
         if (!empty($this->resourceStatusReasonId)) {
             $filter->_And(new SqlFilterEquals(new SqlFilterColumn(TableNames::RESOURCES, ColumnNames::RESOURCE_STATUS_REASON_ID), $this->resourceStatusReasonId));
         }
-        if (!empty($this->attributes)) {
-            $attributeFilter = AttributeFilter::Create(TableNames::RESERVATION_SERIES_ALIAS . '.' . ColumnNames::SERIES_ID, $this->attributes);
-
-            if ($attributeFilter != null) {
-                $filter->_And($attributeFilter);
-            }
+        $attributeFilter = AttributeFilter::Create(
+            entityColumn: '`' . TableNames::RESERVATION_SERIES_ALIAS . '`.`' . ColumnNames::SERIES_ID . '`',
+            category: AttributeCategory::Reservation,
+            values: $this->attributeValues,
+            definitions: $this->attributeDefinitions,
+        );
+        if ($attributeFilter !== null) {
+            $filter->_And($attributeFilter);
         }
         if (!empty($this->title)) {
             $filter->_And(new SqlFilterLike(ColumnNames::RESERVATION_TITLE, $this->title));

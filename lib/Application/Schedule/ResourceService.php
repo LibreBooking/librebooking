@@ -1,5 +1,8 @@
 <?php
 
+use LibreBooking\Application\Attribute\AttributeViewerAccess;
+use LibreBooking\Domain\Attribute\AccessContext;
+
 require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Reservation/namespace.php');
 
@@ -44,14 +47,17 @@ interface IResourceService
     public function GetResourceTypes();
 
     /**
-     * @return LBAttribute[]
+     * @param UserSession|null $viewer who filters
+     * @return LBAttribute[] the resource attributes the viewer may filter by:
+     *                       those whose values it may see on some resource
      */
-    public function GetResourceAttributes();
+    public function GetResourceAttributes(?UserSession $viewer);
 
     /**
-     * @return LBAttribute[]
+     * @param UserSession|null $viewer who filters
+     * @return LBAttribute[] the resource type attributes the viewer may filter by
      */
-    public function GetResourceTypeAttributes();
+    public function GetResourceTypeAttributes(?UserSession $viewer);
 
     /**
      * @param int $resourceId
@@ -122,7 +128,7 @@ class ResourceService implements IResourceService
         }
 
         $resources = $this->_resourceRepository->GetScheduleResources($scheduleId);
-        $resourceIds = $filter->FilterResources($resources, $this->_resourceRepository, $this->_attributeService);
+        $resourceIds = $filter->FilterResources(resources: $resources, resourceRepository: $this->_resourceRepository, attributeService: $this->_attributeService, viewer: $user);
 
         return $this->Filter($resources, $user, $includeInaccessibleResources, $resourceIds);
     }
@@ -139,7 +145,7 @@ class ResourceService implements IResourceService
         } else {
             $resources = $this->_resourceRepository->GetResourceList();
         }
-        $resourceIds = $filter->FilterResources($resources, $this->_resourceRepository, $this->_attributeService);
+        $resourceIds = $filter->FilterResources(resources: $resources, resourceRepository: $this->_resourceRepository, attributeService: $this->_attributeService, viewer: $user);
 
         return $this->Filter($resources, $user, $includeInaccessibleResources, $resourceIds);
     }
@@ -221,29 +227,31 @@ class ResourceService implements IResourceService
         return $this->_resourceRepository->GetResourceTypes();
     }
 
-    /**
-     * @return LBAttribute[]
-     */
-    public function GetResourceAttributes()
+    public function GetResourceAttributes(?UserSession $viewer)
     {
-        $attributes = [];
-        $customAttributes = $this->_attributeService->GetByCategory(CustomAttributeCategory::RESOURCE);
-        foreach ($customAttributes as $ca) {
-            $attributes[] = new LBAttribute($ca);
-        }
+        // the schedule filter checks each resource with the viewer's access to it
+        return $this->FilterAttributes(
+            category: CustomAttributeCategory::RESOURCE,
+            viewer: AttributeViewerAccess::forSomeResource(viewer: $viewer)
+        );
+    }
 
-        return $attributes;
+    public function GetResourceTypeAttributes(?UserSession $viewer)
+    {
+        return $this->FilterAttributes(
+            category: CustomAttributeCategory::RESOURCE_TYPE,
+            viewer: (new AttributeViewerAccess())->forResourceType(viewer: $viewer)
+        );
     }
 
     /**
      * @return LBAttribute[]
      */
-    public function GetResourceTypeAttributes()
+    private function FilterAttributes(int $category, AccessContext $viewer): array
     {
         $attributes = [];
-        $customAttributes = $this->_attributeService->GetByCategory(CustomAttributeCategory::RESOURCE_TYPE);
-        foreach ($customAttributes as $ca) {
-            $attributes[] = new LBAttribute($ca);
+        foreach (AttributeFilter::Offered(definitions: $this->_attributeService->GetByCategory($category), viewer: $viewer) as $attribute) {
+            $attributes[] = new LBAttribute($attribute);
         }
 
         return $attributes;

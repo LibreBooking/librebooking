@@ -6,6 +6,8 @@ require_once(ROOT_DIR . 'Presenters/Admin/ManageResourcesPresenter.php');
 require_once(ROOT_DIR . 'Pages/Admin/ManageResourcesPage.php');
 
 use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
+use LibreBooking\Domain\Attribute\AttributeAccess;
+use LibreBooking\Domain\Attribute\AttributeAccessLevel;
 use LibreBooking\Domain\Attribute\AttributeCategory;
 use LibreBooking\Domain\Attribute\AttributeDefinition;
 use LibreBooking\Domain\Attribute\AttributeScope;
@@ -143,6 +145,37 @@ class ManageResourcesPresenterTest extends TestBase
         );
 
         $this->presenter->PageLoad();
+    }
+
+    public function testAdminLevelFiltersAreOfferedOnlyToWhoMayEditResources(): void
+    {
+        $everyone = FakeAttributeService::ResourceAttribute(id: 1);
+        $adminOnly = CustomAttribute::FromDefinition(definition: new AttributeDefinition(
+            id: 2,
+            label: 'admin only',
+            type: AttributeType::SingleLineText,
+            category: AttributeCategory::Resource,
+            access: new AttributeAccess(viewLevel: AttributeAccessLevel::Admin, editLevel: AttributeAccessLevel::Admin),
+        ));
+        $this->attributeService->_ByCategory[AttributeCategory::Resource->value] = [$everyone, $adminOnly];
+        $this->resourceRepository->method('GetList')->willReturn(new PageableData([]));
+        $offered = new stdClass();
+        $this->page->method('BindAttributeFilters')->willReturnCallback(
+            static function (array $attributeFilters) use ($offered): void {
+                $offered->ids = array_map(callback: static fn (LBAttribute $filter): int => $filter->Id(), array: $attributeFilters);
+            }
+        );
+        $viewer = new FakeUserSession();
+        $this->fakeServer->SetUserSession($viewer);
+
+        $viewer->IsResourceAdmin = false;
+        $viewer->IsGroupAdmin = true;
+        $this->presenter->PageLoad();
+        $this->assertSame([1], $offered->ids, 'a group admin');
+
+        $viewer->IsScheduleAdmin = true;
+        $this->presenter->PageLoad();
+        $this->assertSame([1, 2], $offered->ids, 'a schedule admin');
     }
 
     private function ExpectGetListPaging(?int $expectedPageNumber, ?int $expectedPageSize): void

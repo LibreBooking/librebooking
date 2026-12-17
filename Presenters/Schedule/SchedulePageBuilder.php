@@ -310,12 +310,12 @@ class SchedulePageBuilder implements ISchedulePageBuilder
                 $filter = new ScheduleResourceFilter();
             } else {
                 $filter = new ScheduleResourceFilter(
-                    $scheduleId,
-                    $page->GetResourceTypeId(),
-                    $page->GetMaxParticipants(),
-                    $this->AsAttributeValues($page->GetResourceAttributes()),
-                    $this->AsAttributeValues($page->GetResourceTypeAttributes()),
-                    $page->GetResourceIds()
+                    scheduleId: $scheduleId,
+                    resourceTypeId: $page->GetResourceTypeId(),
+                    minCapacity: $page->GetMaxParticipants(),
+                    resourceAttributes: $page->GetResourceAttributes(),
+                    resourceTypeAttributes: $page->GetResourceTypeAttributes(),
+                    resourceIds: $page->GetResourceIds()
                 );
             }
         } else {
@@ -343,17 +343,20 @@ class SchedulePageBuilder implements ISchedulePageBuilder
         $resourceCustomAttributes,
         $resourceTypeCustomAttributes
     ) {
-        if ($filter->ResourceAttributes != null) {
-            foreach ($filter->ResourceAttributes as $attributeFilter) {
-                $this->SetAttributeValue($attributeFilter, $resourceCustomAttributes);
-            }
+        foreach ($resourceCustomAttributes as $attribute) {
+            $attribute->SetValue($filter->ResourceAttributes[$attribute->Id()] ?? null);
+        }
+        foreach ($resourceTypeCustomAttributes as $attribute) {
+            $attribute->SetValue($filter->ResourceTypeAttributes[$attribute->Id()] ?? null);
         }
 
-        if ($filter->ResourceTypeAttributes != null) {
-            foreach ($filter->ResourceTypeAttributes as $attributeFilter) {
-                $this->SetAttributeValue($attributeFilter, $resourceTypeCustomAttributes);
-            }
-        }
+        // a value for an attribute the viewer may not filter by does not filter, so it is dropped
+        $offered = static fn (array $attributes, array $values): array => array_intersect_key(
+            $values,
+            array_flip(array_map(callback: static fn (LBAttribute $attribute): int => (int) $attribute->Id(), array: $attributes)),
+        );
+        $filter->ResourceAttributes = $offered(attributes: $resourceCustomAttributes, values: $filter->ResourceAttributes);
+        $filter->ResourceTypeAttributes = $offered(attributes: $resourceTypeCustomAttributes, values: $filter->ResourceTypeAttributes);
 
         $page->SetResourceCustomAttributes($resourceCustomAttributes);
         $page->SetResourceTypeCustomAttributes($resourceTypeCustomAttributes);
@@ -361,34 +364,5 @@ class SchedulePageBuilder implements ISchedulePageBuilder
         ServiceLocator::GetServer()
                       ->SetCookie(new Cookie('resource_filter' . $filter->ScheduleId, json_encode($filter)));
         $page->SetFilter($filter);
-    }
-
-    /**
-     * @param $attributeFormElements AttributeFormElement[]
-     * @return AttributeValue[]
-     */
-    private function AsAttributeValues($attributeFormElements)
-    {
-        $vals = [];
-        foreach ($attributeFormElements as $e) {
-            if (!empty($e->Value) || (is_numeric($e->Value) && $e->Value == 0)) {
-                $vals[] = new AttributeValue($e->Id, $e->Value);
-            }
-        }
-        return $vals;
-    }
-
-    /**
-     * @param AttributeValue $attributeFilter
-     * @param LBAttribute[] $attributes
-     */
-    private function SetAttributeValue($attributeFilter, $attributes)
-    {
-        foreach ($attributes as $attribute) {
-            if ($attributeFilter->AttributeId == $attribute->Id()) {
-                $attribute->SetValue($attributeFilter->Value);
-                break;
-            }
-        }
     }
 }

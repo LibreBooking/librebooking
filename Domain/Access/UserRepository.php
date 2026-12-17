@@ -1,5 +1,6 @@
 <?php
 
+use LibreBooking\Domain\Attribute\AttributeCategory;
 use LibreBooking\Domain\Attribute\AttributeValue as TypedAttributeValue;
 use LibreBooking\Domain\Attribute\AttributeValues;
 use LibreBooking\Domain\Attribute\ScopeDimension;
@@ -82,7 +83,14 @@ class UserFilter
     private $phone;
     private $organization;
     private $position;
-    private $attributes;
+    /**
+     * @var array<int, string> attribute id => filter value
+     */
+    private array $attributeValues;
+    /**
+     * @var iterable<CustomAttribute> the user attributes the viewer may filter by
+     */
+    private iterable $attributeDefinitions;
     /**
      * @var array|ISqlFilter[]
      */
@@ -97,7 +105,8 @@ class UserFilter
         $phone = null,
         $organization = null,
         $position = null,
-        $attributes = null
+        ?array $attributeValues = null,
+        iterable $attributeDefinitions = []
     ) {
         $this->username = $username;
         $this->email = $email;
@@ -106,7 +115,8 @@ class UserFilter
         $this->phone = $phone;
         $this->organization = $organization;
         $this->position = $position;
-        $this->attributes = $attributes;
+        $this->attributeValues = $attributeValues ?? [];
+        $this->attributeDefinitions = $attributeDefinitions;
     }
 
     /**
@@ -145,12 +155,14 @@ class UserFilter
             $filter->_And(new SqlFilterEquals(ColumnNames::POSITION, $this->position));
         }
 
-        if (!empty($this->attributes)) {
-            $attributeFilter = AttributeFilter::Create('`'. TableNames::USERS_ALIAS . '`.`' . ColumnNames::USER_ID . '`', $this->attributes);
-
-            if ($attributeFilter != null) {
-                $filter->_And($attributeFilter);
-            }
+        $attributeFilter = AttributeFilter::Create(
+            entityColumn: '`' . TableNames::USERS_ALIAS . '`.`' . ColumnNames::USER_ID . '`',
+            category: AttributeCategory::User,
+            values: $this->attributeValues,
+            definitions: $this->attributeDefinitions,
+        );
+        if ($attributeFilter !== null) {
+            $filter->_And($attributeFilter);
         }
 
         foreach ($this->_and as $and) {

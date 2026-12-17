@@ -1,5 +1,7 @@
 <?php
 
+use LibreBooking\Application\Attribute\AttributeViewerAccess;
+
 class ViewResourcesPresenter
 {
     /**
@@ -52,7 +54,11 @@ class ViewResourcesPresenter
     public function PageLoad()
     {
         $resources = $this->GetUserResources();
-        $resourceAttributes = $this->attributeService->GetByCategory(CustomAttributeCategory::RESOURCE);
+        // the list may hold any resource, so only values the viewer may see on every resource
+        $resourceAttributes = AttributeFilter::Offered(
+            definitions: $this->attributeService->GetByCategory(CustomAttributeCategory::RESOURCE),
+            viewer: AttributeViewerAccess::forEveryEntity(viewer: ServiceLocator::GetServer()->GetUserSession())
+        );
 
         $this->page->BindSchedule($this->GetSchedules());
         $this->page->BindResourceAdminGroup($this->GetResourceAdminGroup());

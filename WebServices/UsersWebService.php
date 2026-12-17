@@ -111,28 +111,33 @@ class UsersWebService
     }
 
     /**
+     * A filter on an attribute whose values the caller may not see for every
+     * user is ignored, so that such values cannot be probed.
+     *
      * @param CustomAttribute[] $attributes
      * @return UserFilter
      */
     private function GetUserFilter($attributes)
     {
-        $attributeFilters = [];
-        foreach ($attributes as $attribute) {
+        $offered = AttributeFilter::Offered(definitions: $attributes, viewer: AttributeViewerAccess::forEveryEntity(viewer: $this->server->GetSession()));
+        $attributeValues = [];
+        foreach ($offered as $attribute) {
             $attributeValue = $this->server->GetQueryString(WebServiceQueryStringKeys::ATTRIBUTE_PREFIX . $attribute->Id());
-            if (!empty($attributeValue)) {
-                $attributeFilters[] = new LBAttribute($attribute, $attributeValue);
+            if (is_string($attributeValue)) {
+                $attributeValues[(int) $attribute->Id()] = $attributeValue;
             }
         }
 
         $filter = new UserFilter(
-            $this->server->GetQueryString(WebServiceQueryStringKeys::USERNAME),
-            $this->server->GetQueryString(WebServiceQueryStringKeys::EMAIL),
-            $this->server->GetQueryString(WebServiceQueryStringKeys::FIRST_NAME),
-            $this->server->GetQueryString(WebServiceQueryStringKeys::LAST_NAME),
-            $this->server->GetQueryString(WebServiceQueryStringKeys::PHONE),
-            $this->server->GetQueryString(WebServiceQueryStringKeys::ORGANIZATION),
-            $this->server->GetQueryString(WebServiceQueryStringKeys::POSITION),
-            $attributeFilters
+            username: $this->server->GetQueryString(WebServiceQueryStringKeys::USERNAME),
+            email: $this->server->GetQueryString(WebServiceQueryStringKeys::EMAIL),
+            firstName: $this->server->GetQueryString(WebServiceQueryStringKeys::FIRST_NAME),
+            lastName: $this->server->GetQueryString(WebServiceQueryStringKeys::LAST_NAME),
+            phone: $this->server->GetQueryString(WebServiceQueryStringKeys::PHONE),
+            organization: $this->server->GetQueryString(WebServiceQueryStringKeys::ORGANIZATION),
+            position: $this->server->GetQueryString(WebServiceQueryStringKeys::POSITION),
+            attributeValues: $attributeValues,
+            attributeDefinitions: $offered
         );
 
         return $filter;

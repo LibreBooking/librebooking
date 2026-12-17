@@ -130,7 +130,7 @@ class ResourceViewerViewResourcesPage extends Page implements IPageable
         $filterValues->RequiresApprovalFilter = $this->GetQuerystring(FormKeys::REQUIRES_APPROVAL);
         $filterValues->AutoPermissionFilter = $this->GetQuerystring(FormKeys::AUTO_ASSIGN);
         $filterValues->AllowMultiDayFilter = $this->GetQuerystring(FormKeys::ALLOW_MULTIDAY);
-        $filterValues->SetAttributes(AttributeFormParser::GetAttributes($this->GetQuerystring(FormKeys::ATTRIBUTE_PREFIX)));
+        $filterValues->SetAttributes(values: iterator_to_array(iterator: AttributeFormParser::GetAttributeValues(posted: $this->GetQuerystring(FormKeys::ATTRIBUTE_PREFIX))));
 
         return $filterValues;
     }

@@ -2,6 +2,12 @@
 
 declare(strict_types=1);
 
+use LibreBooking\Domain\Attribute\AttributeAccess;
+use LibreBooking\Domain\Attribute\AttributeAccessLevel;
+use LibreBooking\Domain\Attribute\AttributeCategory;
+use LibreBooking\Domain\Attribute\AttributeDefinition;
+use LibreBooking\Domain\Attribute\AttributeType;
+
 require_once(ROOT_DIR . 'lib/Application/Schedule/ResourceService.php');
 
 class ResourceServiceTest extends TestBase
@@ -391,7 +397,7 @@ class ResourceServiceTest extends TestBase
                                ->with($this->equalTo(CustomAttributeCategory::RESOURCE))
                                ->willReturn($customAttributes);
 
-        $attributes = $this->resourceService->GetResourceAttributes();
+        $attributes = $this->resourceService->GetResourceAttributes(viewer: $this->fakeUser);
 
         $this->assertEquals(1, count($attributes));
         $this->assertEquals($customAttributes[0]->Id(), $attributes[0]->Id());
@@ -406,10 +412,47 @@ class ResourceServiceTest extends TestBase
                                ->with($this->equalTo(CustomAttributeCategory::RESOURCE_TYPE))
                                ->willReturn($customAttributes);
 
-        $attributes = $this->resourceService->GetResourceTypeAttributes();
+        $attributes = $this->resourceService->GetResourceTypeAttributes(viewer: $this->fakeUser);
 
         $this->assertEquals(1, count($attributes));
         $this->assertEquals($customAttributes[0]->Id(), $attributes[0]->Id());
+    }
+
+    public function testTheScheduleFilterOffersOnlyVisibleAttributes()
+    {
+        $everyone = self::Attribute(id: 1, viewLevel: AttributeAccessLevel::Everyone);
+        $owner = self::Attribute(id: 2, viewLevel: AttributeAccessLevel::Owner);
+        $admin = self::Attribute(id: 3, viewLevel: AttributeAccessLevel::Admin);
+        $this->attributeService->method('GetByCategory')->willReturn([$everyone, $owner, $admin]);
+        $user = new FakeUserSession();
+        $user->IsResourceAdmin = false;
+        $resourceAdmin = new FakeUserSession();
+        $strippedAdmin = new FakeUserSession(isAdmin: true);
+        $strippedAdmin->AllowAdminPrivileges = false;
+        $groupAdmin = new FakeUserSession();
+        $groupAdmin->IsResourceAdmin = false;
+        $groupAdmin->IsGroupAdmin = true;
+
+        $ids = static fn (array $attributes): array => array_map(callback: static fn (LBAttribute $attribute): int => $attribute->Id(), array: $attributes);
+
+        $this->assertSame([1], $ids($this->resourceService->GetResourceAttributes(viewer: null)));
+        $this->assertSame([1], $ids($this->resourceService->GetResourceAttributes(viewer: $user)));
+        $this->assertSame([1], $ids($this->resourceService->GetResourceAttributes(viewer: $strippedAdmin)));
+        $this->assertSame([1, 2, 3], $ids($this->resourceService->GetResourceAttributes(viewer: $resourceAdmin)));
+        $this->assertSame([1], $ids($this->resourceService->GetResourceAttributes(viewer: $groupAdmin)), 'a group admin administers no resource');
+        $this->assertSame([1], $ids($this->resourceService->GetResourceTypeAttributes(viewer: $user)));
+        $this->assertSame([1, 2, 3], $ids($this->resourceService->GetResourceTypeAttributes(viewer: $resourceAdmin)));
+    }
+
+    private static function Attribute(int $id, AttributeAccessLevel $viewLevel): CustomAttribute
+    {
+        return CustomAttribute::FromDefinition(definition: new AttributeDefinition(
+            id: $id,
+            label: "attribute {$id}",
+            type: AttributeType::SingleLineText,
+            category: AttributeCategory::Resource,
+            access: new AttributeAccess(viewLevel: $viewLevel, editLevel: AttributeAccessLevel::Admin),
+        ));
     }
 
     public function testFiltersResourcesWhenGettingResourceGroups()

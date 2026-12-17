@@ -10,6 +10,7 @@ require_once(ROOT_DIR . 'lib/Application/Admin/ReservationImportCsv.php');
 require_once(ROOT_DIR . 'lib/Application/Admin/CsvImportResult.php');
 require_once(ROOT_DIR . 'lib/FileSystem/namespace.php');
 
+use LibreBooking\Application\Attribute\AttributeViewerAccess;
 use LibreBooking\Application\Attribute\ReservationAttributeAccess;
 use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
 use LibreBooking\Domain\Attribute\AccessContext;
@@ -143,11 +144,7 @@ class ManageReservationsPresenter extends ActionPresenter
             $startOffset = $this->GetDateOffsetFromToday($startDate, $userTimezone);
             $endOffset = $this->GetDateOffsetFromToday($endDate, $userTimezone);
 
-            $formFilters = $this->page->GetAttributeFilters();
-            $filters = [];
-            foreach ($formFilters as $filter) {
-                $filters[$filter->Id] = $filter->Value;
-            }
+            $filters = $this->page->GetAttributeFilters();
 
             $filterPreferences->SetFilterStartDateDelta($startOffset == null ? -14 : $startOffset);
             $filterPreferences->SetFilterEndDateDelta($endOffset == null ? 14 : $endOffset);
@@ -169,14 +166,13 @@ class ManageReservationsPresenter extends ActionPresenter
         }
 
         $reservationAttributes = $this->attributeService->GetByCategory(CustomAttributeCategory::RESERVATION);
+        // the page lists only reservations the viewer administers
+        $filterAttributes = AttributeFilter::Offered(definitions: $reservationAttributes, viewer: AttributeViewerAccess::forSomeEntity(viewer: $session));
+        $filters = iterator_to_array(iterator: AttributeFormParser::GetAttributeValues(posted: $filters));
 
         $attributeFilters = [];
-        foreach ($reservationAttributes as $attribute) {
-            $attributeValue = null;
-            if (is_array($filters) && array_key_exists($attribute->Id(), $filters)) {
-                $attributeValue = $filters[$attribute->Id()];
-            }
-            $attributeFilters[] = new LBAttribute($attribute, $attributeValue);
+        foreach ($filterAttributes as $attribute) {
+            $attributeFilters[] = new LBAttribute(attributeDefinition: $attribute, value: $filters[$attribute->Id()] ?? null);
         }
 
         $this->page->SetStartDate($startDate);
@@ -197,20 +193,21 @@ class ManageReservationsPresenter extends ActionPresenter
         $this->page->SetMissedCheckout($missedCheckout);
 
         $filter = new ReservationFilter(
-            $startDate,
-            $endDate,
-            $referenceNumber,
-            $scheduleId,
-            $resourceId,
-            $userId,
-            $reservationStatusId,
-            $resourceStatusId,
-            $resourceReasonId,
-            $attributeFilters,
-            $title,
-            $description,
-            $missedCheckin,
-            $missedCheckout
+            startDate: $startDate,
+            endDate: $endDate,
+            referenceNumber: $referenceNumber,
+            scheduleId: $scheduleId,
+            resourceId: $resourceId,
+            userId: $userId,
+            statusId: $reservationStatusId,
+            resourceStatusId: $resourceStatusId,
+            resourceStatusReasonId: $resourceReasonId,
+            attributeValues: $filters,
+            title: $title,
+            description: $description,
+            missedCheckin: $missedCheckin,
+            missedCheckout: $missedCheckout,
+            attributeDefinitions: $filterAttributes,
         );
 
         // CSV exports contain every matching reservation, not just one page.
