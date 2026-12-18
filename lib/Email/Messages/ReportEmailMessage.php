@@ -28,10 +28,7 @@ class ReportEmailMessage extends EmailMessage
 
         $this->Set('Definition', $definition);
         $this->Set('Report', $report);
-        $contents = $this->renderer->fetchLocalized(
-            templateName: 'Reports/custom-csv.tpl',
-            enforceCustomTemplate: false
-        );
+        $contents = $this->email->FetchLocalized('Reports/custom-csv.tpl', false);
 
         $name = $report->ReportName();
         if (!empty($name)) {

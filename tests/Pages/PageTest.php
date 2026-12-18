@@ -891,12 +891,7 @@ class PageTest extends TestBase
         return [
             'the template is migrated' => [$both, false, TemplateEngine::TWIG],
             'the template is not migrated' => [$smarty, false, TemplateEngine::SMARTY],
-            'maintenance mode' => [$both, true, TemplateEngine::SMARTY],
-            'maintenance mode with a migrated maintenance page' => [
-                $smarty + ['maintenance.twig' => 'maintenance'],
-                true,
-                TemplateEngine::TWIG,
-            ],
+            'maintenance mode' => [$smarty, true, TemplateEngine::TWIG],
         ];
     }
 
@@ -1030,15 +1025,13 @@ class PageTest extends TestBase
     {
         $this->useTwig();
         $this->startComparison();
-        $page = $this->createDisplayingPage(directories: [[
-            'probe.tpl' => '<!DOCTYPE html>smarty',
-            'maintenance.twig' => '<!DOCTYPE html>maintenance',
-            'json_data.twig' => '{{ data|raw }}',
-        ]]);
+        $page = $this->createDisplayingPage(directories: [['probe.tpl' => '<!DOCTYPE html>smarty']]);
         $page->Maintenance = true;
 
         $log = $this->captureAppLog(function () use ($page): void {
-            $this->assertSame('<!DOCTYPE html>maintenance', $page->Render(templateName: 'probe.tpl'));
+            $output = $page->Render(templateName: 'probe.tpl');
+            $this->assertStringContainsString('id="page-maintenance"', $output);
+            $this->assertStringNotContainsString('id="template-comparison"', $output);
             $this->assertSame('[1]', trim($page->RenderJson(value: [1])));
         });
 

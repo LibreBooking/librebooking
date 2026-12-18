@@ -112,6 +112,9 @@ class TwigRenderer implements TemplateRenderer
     public function assign(string $name, mixed $value): void
     {
         $this->vars[$name] = $value;
+        // Keep the Smarty fallback in sync so that when fetch()/fetchLocalized()
+        // delegate to it, the assigned variables are available in the template.
+        $this->smartyFallback?->assign($name, $value);
     }
 
     public function render(string $templateName, array $vars = []): string
@@ -126,7 +129,13 @@ class TwigRenderer implements TemplateRenderer
 
     public function fetch(string $templateName): string
     {
-        return $this->render(templateName: $templateName);
+        $twigCandidate = EngineSelector::twigName(templateName: $templateName);
+        if ($this->twig->getLoader()->exists(name: $twigCandidate)) {
+            return $this->twig->render(name: $twigCandidate, context: $this->vars);
+        }
+
+        // No .twig counterpart yet: let Smarty render the original .tpl
+        return $this->smartyFallback()->fetch(templateName: $templateName);
     }
 
     public function getTemplateVars(?string $name = null): mixed
@@ -138,12 +147,54 @@ class TwigRenderer implements TemplateRenderer
     }
 
     /**
-     * Not implemented yet. The localized lookup is added together with the
-     * first email templates.
+     * Resolves the template like SmartyPage::FetchLocalized() does (see the
+     * interface for the rules) and renders the .twig next to the resolved
+     * template. Without one, Smarty renders the .tpl.
      */
     public function fetchLocalized(string $templateName, bool $enforceCustomTemplate): string
     {
-        throw new LogicException('TwigRenderer does not render localized templates yet');
+        $langPath = ROOT_DIR . 'lang/';
+        $localizedPath = $langPath . $this->language;
+        $customTemplateName = str_ends_with(haystack: $templateName, needle: '.tpl')
+            ? substr(string: $templateName, offset: 0, length: -4) . '-custom.tpl'
+            : $templateName . '-custom';
+        $hasCustomTemplate = file_exists(filename: $localizedPath . '/' . $customTemplateName);
+
+        if ($enforceCustomTemplate && !$hasCustomTemplate) {
+            $defaultLanguage = Configuration::Instance()->GetKey(configDef: ConfigKeys::DEFAULT_LANGUAGE);
+            $defaultLocalizedPath = $langPath . $defaultLanguage;
+            if ($this->language !== $defaultLanguage && file_exists(filename: $defaultLocalizedPath . '/' . $customTemplateName)) {
+                $hasCustomTemplate = true;
+                $localizedPath = $defaultLocalizedPath;
+            }
+        }
+
+        $resolvedDir = file_exists(filename: $localizedPath . '/' . $templateName) || $hasCustomTemplate
+            ? $localizedPath
+            : $langPath . 'en_us';
+        $resolvedName = file_exists(filename: $resolvedDir . '/' . $customTemplateName)
+            ? $customTemplateName
+            : $templateName;
+        $twigCandidate = EngineSelector::twigName(templateName: $resolvedName);
+
+        $loader = $this->twig->getLoader();
+        if ($loader instanceof \Twig\Loader\FilesystemLoader && file_exists(filename: $resolvedDir . '/' . $twigCandidate)) {
+            // A namespace for exactly the resolved directory, so a template of the
+            // same name in tpl/ or in another language cannot be picked instead
+            $loader->setPaths(paths: [$resolvedDir], namespace: 'localized');
+            return $this->twig->render(name: '@localized/' . $twigCandidate, context: $this->vars);
+        }
+
+        // Neither language directory has it: a regular template directory may
+        if (!file_exists(filename: $resolvedDir . '/' . $resolvedName) && $loader->exists(name: EngineSelector::twigName(templateName: $templateName))) {
+            return $this->twig->render(name: EngineSelector::twigName(templateName: $templateName), context: $this->vars);
+        }
+
+        // No .twig counterpart yet: let Smarty render the .tpl
+        return $this->smartyFallback()->fetchLocalized(
+            templateName: $templateName,
+            enforceCustomTemplate: $enforceCustomTemplate
+        );
     }
 
     /**
@@ -172,7 +223,8 @@ class TwigRenderer implements TemplateRenderer
         $twigName = EngineSelector::twigName(templateName: $templateName);
 
         if ($twigName === $templateName || $this->twig->getLoader()->exists(name: $twigName)) {
-            return $this->twig->render(name: $twigName, context: $vars);
+            // Page variables stay visible to control templates, as with Smarty's parent data
+            return $this->twig->render(name: $twigName, context: array_merge($this->vars, $vars));
         }
 
         return $this->smartyFallback()->renderControlTemplate(templateName: $templateName, vars: $vars);
@@ -192,6 +244,9 @@ class TwigRenderer implements TemplateRenderer
             $this->smartyFallback->smarty()->setTemplateDir($this->templateDirectories());
             foreach ($this->addedTemplateDirectories as $dir) {
                 $this->smartyFallback->addTemplateDirectory(dir: $dir);
+            }
+            foreach ($this->vars as $name => $value) {
+                $this->smartyFallback->assign(name: $name, value: $value);
             }
         }
 

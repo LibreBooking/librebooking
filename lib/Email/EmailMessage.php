@@ -1,5 +1,7 @@
 <?php
 
+use LibreBooking\Common\Templating\TemplateEngine;
+use LibreBooking\Common\Templating\TemplateEngineOverride;
 use LibreBooking\Common\Templating\TemplateRenderer;
 
 abstract class EmailMessage implements IEmailMessage
@@ -33,13 +35,15 @@ abstract class EmailMessage implements IEmailMessage
         $this->enforceCustomTemplate = Configuration::Instance()->GetKey(ConfigKeys::EMAIL_ENFORCE_CUSTOM_TEMPLATE, new BooleanConverter());
         $resources = Resources::GetInstance();
         if (!empty($languageCode)) {
-            $resources->SetLanguage($languageCode); // switch BEFORE the renderer is created
+            $resources->SetLanguage($languageCode); // switch BEFORE renderer is created
         }
-        // The renderer now picks up the correct language directory
-        $smartyRenderer = new SmartyRenderer(resources: $resources);
-        $this->renderer = $smartyRenderer;
-        // Translate() still needs the SmartyPage
-        $this->email = $smartyRenderer->smarty();
+        // Twig only when selected (template.engine, or ?template_engine in debug mode)
+        $this->renderer = TemplateEngineOverride::selectedEngine() === TemplateEngine::TWIG
+            ? new TwigRenderer(resources: $resources)
+            : new SmartyRenderer(resources: $resources);
+        // BC alias: kept for subclasses that call $this->email->FetchLocalized() directly
+        // (e.g. ReportEmailMessage). Shares the same $resources instance so language is in sync.
+        $this->email = (new SmartyRenderer($resources))->smarty();
         if (!empty($languageCode)) {
             $this->Set('CurrentLanguage', $resources->CurrentLanguage);
         }
@@ -51,7 +55,9 @@ abstract class EmailMessage implements IEmailMessage
 
     protected function Set($var, $value)
     {
-        $this->renderer->assign(name: $var, value: $value);
+        $this->renderer->assign($var, $value);
+        // Keep BC alias in sync so subclasses using $this->email see the same variables.
+        $this->email->assign($var, $value);
     }
 
     /**
@@ -66,10 +72,7 @@ abstract class EmailMessage implements IEmailMessage
     protected function FetchTemplate($templateName, $includeHeaders = true)
     {
         $header = $includeHeaders ? $this->renderer->fetch('Email/emailheader.tpl') : '';
-        $body = $this->renderer->fetchLocalized(
-            templateName: $templateName,
-            enforceCustomTemplate: $this->enforceCustomTemplate
-        );
+        $body = $this->renderer->fetchLocalized($templateName, $this->enforceCustomTemplate);
         $footer = $includeHeaders ? $this->renderer->fetch('Email/emailfooter.tpl') : '';
 
         return $header . $body . $footer;
@@ -80,7 +83,11 @@ abstract class EmailMessage implements IEmailMessage
         if (!is_array($args)) {
             $args = [$args];
         }
-        return $this->email->SmartyTranslate(['key' => $key, 'args' => implode(',', $args)], $this->email->createTemplate('string:'));
+        $resources = Resources::GetInstance();
+        if (empty($args)) {
+            return $resources->GetString($key, '');
+        }
+        return $resources->GetString($key, $args);
     }
 
     public function ReplyTo()

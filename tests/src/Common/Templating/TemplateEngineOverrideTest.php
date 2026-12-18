@@ -86,6 +86,32 @@ class TemplateEngineOverrideTest extends \TestBase
         ];
     }
 
+    /**
+     * Pages that validate their query string have to accept the parameter,
+     * also in the AJAX requests of the schedule.
+     *
+     * @param array<string, mixed> $rules
+     */
+    #[DataProvider('validatedRoutes')]
+    public function testValidatedRoutesAcceptTheParameter(array $rules, string $uri, bool $optional): void
+    {
+        $this->assertTrue(\ParamsValidator::validate(params: $rules, requestURI: $uri, optional: $optional));
+    }
+
+    /**
+     * @return array<string, array{array<string, mixed>, string, bool}>
+     */
+    public static function validatedRoutes(): array
+    {
+        return [
+            'schedule' => [\RouteParamsKeys::VIEW_SCHEDULE, '/schedule.php?sid=1&sd=2026-11-08&template_engine=smarty', true],
+            'schedule reservations ajax' => [\RouteParamsKeys::VIEW_SCHEDULE, '/schedule.php?dr=reservations&sid=1&template_engine=smarty', true],
+            'calendar' => [\RouteParamsKeys::VIEW_SCHEDULE, '/calendar.php?sid=1&template_engine=twig', true],
+            'view calendar' => [\RouteParamsKeys::VIEW_CALENDAR, '/view-calendar.php?sid=1&start=2026-11-08&template_engine=smarty', true],
+            'guest reservation from schedule' => [\RouteParamsKeys::GUEST_RESERVATION_FROM_SCHEDULE, '/guest-reservation.php?rid=1&sid=1&rd=2026-11-08&template_engine=smarty', false],
+        ];
+    }
+
     private function configure(bool $debug, TemplateEngine $engine): void
     {
         $this->fakeConfig->SetKey(configDef: \ConfigKeys::APP_DEBUG, value: $debug);

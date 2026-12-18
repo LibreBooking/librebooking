@@ -4,9 +4,7 @@ declare(strict_types=1);
 
 require_once(__DIR__ . '/../../../lib/Common/namespace.php');
 require_once(__DIR__ . '/../../../Domain/namespace.php');
-require_once(__DIR__ . '/../../../Controls/Dashboard/DashboardItem.php');
 
-use LibreBooking\Common\Templating\TemplateRenderer;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Twig\Error\RuntimeError;
 use Twig\Error\SyntaxError;
@@ -14,8 +12,8 @@ use Twig\Loader\ArrayLoader;
 use Twig\Loader\ChainLoader;
 
 /**
- * The control and dashboard_item functions of LibreBookingExtension.
- * TwigRendererTest has the tests of render_partial. The controls are those of
+ * The control function of LibreBookingExtension. TwigRendererTest has the
+ * tests of dashboard_item and render_partial. The controls are those of
  * Controls/, which read the configuration and render their templates with
  * the renderer of the extension.
  *
@@ -162,31 +160,6 @@ class LibreBookingExtensionControlTest extends TestBase
             'a file in a directory of Controls/' => ['Dashboard/DashboardItem'],
             'a name with a line break after it' => ["CaptchaControl\n"],
         ];
-    }
-
-    /**
-     * The renderer of the extension does not have the template of the item,
-     * so the test fails when the item is given that renderer.
-     */
-    public function testDashboardItemIsRenderedWithItsOwnRendererLikeInSmarty(): void
-    {
-        $presenterRenderer = $this->createStub(TemplateRenderer::class);
-        $presenterRenderer->method('renderControlTemplate')->willReturnMap([
-            ['Dashboard/probe.tpl', ['title' => 'News'], '<b>Announcements & news</b>'],
-        ]);
-        $item = new class ($presenterRenderer) extends DashboardItem {
-            public function PageLoad(): void
-            {
-                $this->Assign(name: 'title', value: 'News');
-                $this->Display(templateName: 'probe.tpl');
-            }
-        };
-        $this->page->assign(tpl_var: 'item', value: $item);
-
-        $html = $this->render(source: '<div>{{ dashboard_item(item) }}</div>', context: ['item' => $item]);
-
-        $this->assertSame('<div><b>Announcements & news</b></div>', $html);
-        $this->assertSame($this->page->fetch(template: 'string:<div>{$item->PageLoad()}</div>'), $html);
     }
 
     /**
