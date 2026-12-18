@@ -61,9 +61,10 @@
                             </div>
                         {/if}
 
-                        {if $EnableCaptcha}
-                            <div class="text-center mb-2">
-                                {control type="CaptchaControl"}
+                        {* The captcha guards signing in with username and password, so it is shown only with those fields. *}
+                        {if $EnableCaptcha && $ShowUsernamePrompt && $ShowPasswordPrompt}
+                            <div class="mb-2">
+                                {control type="CaptchaControl" inputGroup=true}
                             </div>
                         {else}
                             <input type="hidden" {formname key=CAPTCHA} value="" />

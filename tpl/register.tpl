@@ -188,7 +188,7 @@
                     {if $EnableCaptcha}
                         <div class="">
                             <div class="my-2">
-                                <div class="form-group text-center">
+                                <div class="form-group captcha-sm">
                                     {control type="CaptchaControl"}
                                 </div>
                             </div>

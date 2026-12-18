@@ -61,6 +61,52 @@
   --text-color-btn: #ffffff;
 }
 
+/* The ALTCHA captcha drawn as a form field, in the theme colour. */
+altcha-widget {
+  display: block;
+  font-size: 1rem;
+  --altcha-max-width: 100%;
+  --altcha-padding: 0.375rem 0.75rem;
+  --altcha-checkbox-size: 1.125rem;
+  --altcha-checkbox-border-radius: var(--bs-border-radius-sm);
+  --altcha-border-radius: var(--bs-border-radius);
+  --altcha-border-color: var(--bs-border-color);
+  --altcha-color-base: var(--bs-body-bg);
+  --altcha-color-base-content: var(--bs-body-color);
+  --altcha-color-primary: var(--primary);
+  --altcha-color-primary-content: var(--text-color-btn);
+  --altcha-color-success: var(--primary);
+  --altcha-color-success-content: var(--text-color-btn);
+}
+
+altcha-widget .altcha-main {
+  justify-content: center;
+  min-block-size: calc(1.5em + 0.75rem + 2px);
+}
+
+/* Next to an icon, as the other login fields. */
+.input-group > altcha-widget {
+  flex: 1 1 auto;
+  inline-size: 1%;
+  min-inline-size: 0;
+}
+
+.input-group > altcha-widget .altcha-main {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+/* As high as the small registration fields. */
+.captcha-sm altcha-widget {
+  font-size: 0.875rem;
+  --altcha-padding: 0.25rem 0.5rem;
+  --altcha-checkbox-size: 1rem;
+}
+
+.captcha-sm altcha-widget .altcha-main {
+  min-block-size: calc(1.5em + 0.5rem + 2px);
+}
+
 body {
   font-weight: 400;
   font-style: normal;

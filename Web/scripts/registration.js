@@ -55,11 +55,11 @@ function Registration() {
   }
 
   function refreshCaptcha() {
-    var captchaImg = $('#captchaImg');
-    if (captchaImg.length > 0) {
-      var src = captchaImg.attr('src') + '?' + Math.random();
-      captchaImg.attr('src', src);
-      $('#captchaValue').val('');
+    // A solution counts once, so the widget solves a new challenge.
+    var altcha = document.getElementById('altcha');
+    if (altcha) {
+      altcha.reset();
+      altcha.verify();
     } else if (window.grecaptcha) {
       grecaptcha.execute(grecaptcha.public_key, { action: 'reload' }).then(function (token) {
         var captcha = document.getElementById('g-recaptcha-response');

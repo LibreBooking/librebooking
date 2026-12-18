@@ -79,5 +79,5 @@ Thank you to the following projects and libraries
 - Select2
 - [Trumbowyg](https://alex-d.github.io/Trumbowyg/)
 - [Bootstrap Icons](https://icons.getbootstrap.com/)
-- Gregwar/captcha
+- [ALTCHA](https://altcha.org/)
 - Monolog

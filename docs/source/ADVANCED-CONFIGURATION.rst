@@ -780,7 +780,7 @@ Authentication Providers
 
    'authentication' => [
        'hide.login.prompt' => false,
-       'captcha.on.login' => false,
+       'captcha.on.login' => true,
        'required.email.domains' => '',
        'google.login.enabled' => false,
        'google.client.id' => '',
@@ -815,7 +815,8 @@ Authentication Providers
   Hide the standard login form when external authentication is used.
 
 **authentication.captcha.on.login**
-  Enable CAPTCHA on login forms.
+  Enable CAPTCHA on login forms. On by default; see the captcha notes under
+  ``registration.captcha.enabled``.
 
 **authentication.required.email.domains**
   Comma-separated list of required email domains for login.
