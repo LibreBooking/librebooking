@@ -1,0 +1,76 @@
+{#
+    The cell of one slot.
+
+    type: the name that StaticDisplaySlotFactory::GetFunction() returns. The
+    Smarty template has a function of that name for each type.
+#}
+{% macro slotCell(type, slot) %}
+    {% if type == 'displayRestricted' %}
+        <td colspan="{{ slot.PeriodSpan() }}">&nbsp;</td>
+    {% elseif type == 'displayReservable' %}
+        <td colspan="{{ slot.PeriodSpan() }}" ref="" class="reservable slot">&nbsp;
+        </td>
+    {% elseif type == 'displayPastTime' %}
+        <td colspan="{{ slot.PeriodSpan() }}" class="pasttime slot">&nbsp;
+        </td>
+    {% elseif type == 'displayUnreservable' %}
+        <td colspan="{{ slot.PeriodSpan() }}" class="unreservable slot">&nbsp;
+        </td>
+    {% else %}
+        <td colspan="{{ slot.PeriodSpan() }}" class="reserved">&nbsp;</td>
+    {% endif %}
+{% endmacro %}
+
+{# The row of a resource or of a user #}
+{% macro slotRow(name, slots, factory) %}
+    <tr class="slots">
+        <td class="resourcename">
+            <span>{{ name|escape_once }}</span>
+        </td>
+        {% for slot in slots %}
+            {{ _self.slotCell(factory.GetFunction(slot, true), slot) }}
+        {% endfor %}
+    </tr>
+{% endmacro %}
+
+<div class="clearfix">
+    <a href="#" id="" class="btnHideAvailability link-primary mb-3 float-end"><i
+            class="bi bi-arrow-left-circle-fill me-1"></i>{{ translate('ReservationDetails') }}</a>
+</div>
+{% for date in BoundDates %}
+    <div>
+        <table id="reservations-{{ formatdate(date, format: 'Y-m-d') }}" data-date="{{ formatdate(date, format: 'Y-m-d') }}"
+            class="reservations w-100">
+            <thead>
+                <tr>
+                    <td class="resdate">{{ formatdate(date, key: 'schedule_daily') }}</td>
+                    {% for period in DailyLayout.GetPeriods(date) %}
+                        <td class="reslabel" colspan="{{ period.Span() }}"
+                            data-start="{{ period.Begin().Hour() * 60 + period.Begin().Minute() }}"
+                            data-end="{{ period.End().Hour() * 60 + period.End().Minute() }}">{{ period.Label(date)|escape_once }}</td>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {# The layout keeps the reservations of a user under the negative id of the user #}
+                {% for resource in Resources %}
+                    {{ _self.slotRow(resource.GetName(), DailyLayout.GetLayout(date, resource.GetId()), DisplaySlotFactory) }}
+                {% endfor %}
+
+                {{ _self.slotRow(User.FullName, DailyLayout.GetLayout(date, User.UserId * -1), DisplaySlotFactory) }}
+
+                {% for participant in Participants %}
+                    {{ _self.slotRow(participant.FullName, DailyLayout.GetLayout(date, participant.UserId * -1), DisplaySlotFactory) }}
+                {% endfor %}
+
+                {% for invitee in Invitees %}
+                    {{ _self.slotRow(invitee.FullName, DailyLayout.GetLayout(date, invitee.UserId * -1), DisplaySlotFactory) }}
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+{% endfor %}
+<div class="clearfix">
+    <a href="#" id="" class="btnHideAvailability link-primary mt-3 float-end"><i
+            class="bi bi-arrow-left-circle-fill me-1"></i>{{ translate('ReservationDetails') }}</a>
+</div>
