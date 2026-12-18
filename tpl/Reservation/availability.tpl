@@ -63,7 +63,7 @@
                     {foreach from=$periods.$ts item=period}
                         <td class="reslabel" colspan="{$period->Span()}"
                             data-start="{$period->Begin()->Hour()*60+$period->Begin()->Minute()}"
-                            data-end="{$period->End()->Hour()*60+$period->End()->Minute()}">{$period->Label($date)}</td>
+                            data-end="{$period->End()->Hour()*60+$period->End()->Minute()}">{$period->Label($date)|escape:'html':'UTF-8':false}</td>
                     {/foreach}
                 </tr>
             </thead>
