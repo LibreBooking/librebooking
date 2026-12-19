@@ -193,7 +193,8 @@ class AttributeService implements IAttributeService
             $value = trim($values[$attribute->Id()] ?? '');
             $label = $attribute->Label();
 
-            if (empty($value) && ($ignoreEmpty || $isAdmin)) {
+            // Not empty(): '0' is a value, and must be checked like any other.
+            if ($value === '' && ($ignoreEmpty || $isAdmin)) {
                 continue;
             }
 
