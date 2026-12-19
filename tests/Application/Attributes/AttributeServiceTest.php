@@ -9,6 +9,10 @@ class AttributeServiceTest extends TestBase
     private const SELECTED_USER_ID = 9292;
     private const ADMIN_ONLY_ATTRIBUTE_ID = 1;
     private const PUBLIC_ATTRIBUTE_ID = 2;
+    private const REQUIRED_ATTRIBUTE_ID = 60;
+    private const REQUIRED_ATTRIBUTE_LABEL = 'Required';
+    private const FIRST_SORT_ORDER = 0;
+    private const POSITIVE_INTEGER_REGEX = '/^[1-9]\d*$/';
 
     private ReservationView $reservationView;
 
@@ -118,6 +122,144 @@ class AttributeServiceTest extends TestBase
 
         $this->assertFalse($result->IsValid());
         $this->assertEquals([Resources::GetInstance()->GetString('CustomAttributeRequired', 'required')], $result->Errors());
+    }
+
+    /**
+     * @return array<string, array{bool, bool}>
+     */
+    public static function skipEmptyFlags(): array
+    {
+        return [
+            'ignore empty' => [true, false],
+            'admin' => [false, true],
+            'ignore empty and admin' => [true, true],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('skipEmptyFlags')]
+    public function testZeroIsRejectedWhenItIsNotAPossibleValue(bool $ignoreEmpty, bool $isAdmin): void
+    {
+        $result = $this->validateRequiredAttribute(
+            attribute: self::requiredAttribute(type: CustomAttributeTypes::SELECT_LIST, possibleValues: 'red,green'),
+            value: '0',
+            ignoreEmpty: $ignoreEmpty,
+            isAdmin: $isAdmin
+        );
+
+        $this->assertFalse($result->IsValid());
+        $this->assertSame([self::invalidMessage()], $result->Errors());
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('skipEmptyFlags')]
+    public function testZeroIsRejectedWhenItDoesNotMatchTheRegex(bool $ignoreEmpty, bool $isAdmin): void
+    {
+        $result = $this->validateRequiredAttribute(
+            attribute: self::requiredAttribute(
+                type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
+                regex: self::POSITIVE_INTEGER_REGEX
+            ),
+            value: '0',
+            ignoreEmpty: $ignoreEmpty,
+            isAdmin: $isAdmin
+        );
+
+        $this->assertFalse($result->IsValid());
+        $this->assertSame([self::invalidMessage()], $result->Errors());
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('skipEmptyFlags')]
+    public function testZeroIsAcceptedWhenItIsAPossibleValue(bool $ignoreEmpty, bool $isAdmin): void
+    {
+        $result = $this->validateRequiredAttribute(
+            attribute: self::requiredAttribute(type: CustomAttributeTypes::SELECT_LIST, possibleValues: '0,1,2'),
+            value: '0',
+            ignoreEmpty: $ignoreEmpty,
+            isAdmin: $isAdmin
+        );
+
+        $this->assertTrue($result->IsValid());
+        $this->assertSame([], $result->Errors());
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('skipEmptyFlags')]
+    public function testZeroIsAcceptedForACheckbox(bool $ignoreEmpty, bool $isAdmin): void
+    {
+        $result = $this->validateRequiredAttribute(
+            attribute: self::requiredAttribute(type: CustomAttributeTypes::CHECKBOX),
+            value: '0',
+            ignoreEmpty: $ignoreEmpty,
+            isAdmin: $isAdmin
+        );
+
+        $this->assertTrue($result->IsValid());
+        $this->assertSame([], $result->Errors());
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('skipEmptyFlags')]
+    public function testEmptyRequiredValueIsStillSkipped(bool $ignoreEmpty, bool $isAdmin): void
+    {
+        $result = $this->validateRequiredAttribute(
+            attribute: self::requiredAttribute(type: CustomAttributeTypes::SELECT_LIST, possibleValues: 'red,green'),
+            value: ' ',
+            ignoreEmpty: $ignoreEmpty,
+            isAdmin: $isAdmin
+        );
+
+        $this->assertTrue($result->IsValid());
+        $this->assertSame([], $result->Errors());
+    }
+
+    /**
+     * @param CustomAttribute $attribute The only attribute defined for users.
+     * @param string $value The value submitted for that attribute.
+     * @param bool $ignoreEmpty Whether the caller asks to skip empty values.
+     * @param bool $isAdmin Whether an administrator submits the value.
+     */
+    private function validateRequiredAttribute(
+        CustomAttribute $attribute,
+        string $value,
+        bool $ignoreEmpty,
+        bool $isAdmin
+    ): AttributeServiceValidationResult {
+        $this->attributeRepository->_CustomAttributes = [$attribute];
+
+        return $this->attributeService->Validate(
+            category: CustomAttributeCategory::USER,
+            attributeValues: [new AttributeValue(attributeId: self::REQUIRED_ATTRIBUTE_ID, value: $value)],
+            entityIds: [],
+            ignoreEmpty: $ignoreEmpty,
+            isAdmin: $isAdmin
+        );
+    }
+
+    /**
+     * @param int $type One of the CustomAttributeTypes constants.
+     * @param string|null $regex The pattern a value must match, or null for none.
+     * @param string|null $possibleValues The comma separated choices, or null for none.
+     */
+    private static function requiredAttribute(
+        int $type,
+        ?string $regex = null,
+        ?string $possibleValues = null
+    ): CustomAttribute {
+        return new CustomAttribute(
+            id: self::REQUIRED_ATTRIBUTE_ID,
+            label: self::REQUIRED_ATTRIBUTE_LABEL,
+            type: $type,
+            category: CustomAttributeCategory::USER,
+            regex: $regex,
+            required: true,
+            possibleValues: $possibleValues,
+            sortOrder: self::FIRST_SORT_ORDER
+        );
+    }
+
+    private static function invalidMessage(): string
+    {
+        return Resources::GetInstance()->GetString(
+            key: 'CustomAttributeInvalid',
+            args: self::REQUIRED_ATTRIBUTE_LABEL
+        );
     }
 
     public function testWhenUserIsNotAdminButAttributeIsAdminOnly_ThenDoNotValidate()
