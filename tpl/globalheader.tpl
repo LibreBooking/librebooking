@@ -130,6 +130,25 @@
         </div>
     {/if}
 
+    {$adminWarnings = []}
+    {foreach from=$AdminChecks item=check}
+        {foreach from=$check->warnings() item=warning}
+            {$adminWarnings[] = $warning}
+        {/foreach}
+    {/foreach}
+    {if !empty($adminWarnings)}
+        <div id="admin-warnings" class="alert alert-warning text-center m-2" role="alert">
+            {foreach from=$adminWarnings item=warning}
+                <div>
+                    {translate key=$warning->messageKey}
+                    {if $warning->linkPath}
+                        <a href="{$Path}{$warning->linkPath}" class="alert-link fw-bold">{translate key=$warning->linkKey}</a>
+                    {/if}
+                </div>
+            {/foreach}
+        </div>
+    {/if}
+
     {if !empty($IsImpersonating)}
         <div class="alert alert-warning text-center m-2" role="alert" id="impersonation-banner">
             {$ImpersonationBannerText}
