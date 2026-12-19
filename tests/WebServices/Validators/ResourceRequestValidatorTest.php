@@ -3,9 +3,13 @@
 declare(strict_types=1);
 
 require_once(ROOT_DIR . 'WebServices/Validators/ResourceRequestValidator.php');
+require_once(ROOT_DIR . 'tests/WebServices/Validators/RequiredColorFixture.php');
 
 class ResourceRequestValidatorTest extends TestBase
 {
+    private const int RESOURCE_ID = 7;
+    private const int OTHER_RESOURCE_ID = 8;
+
     /**
      * @var ResourceRequestValidator
      */
@@ -147,6 +151,125 @@ class ResourceRequestValidatorTest extends TestBase
 
         $this->assertEquals(1, count($createErrors));
         $this->assertEquals(1, count($updateErrors));
+    }
+
+    /**
+     * @return array<string, array{int|null}>
+     */
+    public static function saveOperations(): array
+    {
+        return [
+            'create' => [null],
+            'update' => [self::RESOURCE_ID],
+        ];
+    }
+
+    /**
+     * @param int|null $resourceId ID of the resource being updated, or null for creation.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('saveOperations')]
+    public function testChecksAttributesOnlyAdminsMayChange(?int $resourceId): void
+    {
+        $validator = new ResourceRequestValidator(
+            attributeService: RequiredColorFixture::service(
+                category: CustomAttributeCategory::RESOURCE,
+                adminOnly: true
+            ),
+            groupRepository: $this->groupRepository
+        );
+
+        $errors = $this->validateSave(
+            validator: $validator,
+            attributes: [RequiredColorFixture::value('blue')],
+            resourceId: $resourceId
+        );
+
+        $this->assertSame([RequiredColorFixture::invalidMessage()], $errors);
+    }
+
+    /**
+     * @param int|null $resourceId ID of the resource being updated, or null for creation.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('saveOperations')]
+    public function testAdminCanLeaveARegularRequiredAttributeEmpty(?int $resourceId): void
+    {
+        $validator = new ResourceRequestValidator(
+            attributeService: RequiredColorFixture::service(
+                category: CustomAttributeCategory::RESOURCE,
+                adminOnly: false
+            ),
+            groupRepository: $this->groupRepository
+        );
+
+        $errors = $this->validateSave(
+            validator: $validator,
+            attributes: [RequiredColorFixture::value('')],
+            resourceId: $resourceId
+        );
+
+        $this->assertSame([], $errors);
+    }
+
+    public function testUpdateChecksAnAttributeLimitedToTheResource(): void
+    {
+        $validator = new ResourceRequestValidator(
+            attributeService: RequiredColorFixture::service(
+                category: CustomAttributeCategory::RESOURCE,
+                adminOnly: true,
+                entityIds: [self::RESOURCE_ID]
+            ),
+            groupRepository: $this->groupRepository
+        );
+
+        $errors = $this->validateSave(
+            validator: $validator,
+            attributes: [RequiredColorFixture::value('blue')],
+            resourceId: self::RESOURCE_ID
+        );
+
+        $this->assertSame([RequiredColorFixture::invalidMessage()], $errors);
+    }
+
+    public function testUpdateSkipsAnAttributeLimitedToAnotherResource(): void
+    {
+        $validator = new ResourceRequestValidator(
+            attributeService: RequiredColorFixture::service(
+                category: CustomAttributeCategory::RESOURCE,
+                adminOnly: true,
+                entityIds: [self::RESOURCE_ID]
+            ),
+            groupRepository: $this->groupRepository
+        );
+
+        $errors = $this->validateSave(
+            validator: $validator,
+            attributes: [RequiredColorFixture::value('blue')],
+            resourceId: self::OTHER_RESOURCE_ID
+        );
+
+        $this->assertSame([], $errors);
+    }
+
+    /**
+     * @param ResourceRequestValidator $validator The validator under test.
+     * @param list<AttributeValueRequest> $attributes Custom attributes submitted with the request.
+     * @param int|null $resourceId ID of the resource being updated, or null for creation.
+     * @return string[] Validation errors, empty on success.
+     */
+    private function validateSave(
+        ResourceRequestValidator $validator,
+        array $attributes,
+        ?int $resourceId
+    ): array {
+        $request = ResourceRequest::Example();
+        $request->adminGroupId = null;
+        $request->customAttributes = $attributes;
+
+        if ($resourceId === null) {
+            return $validator->ValidateCreateRequest(createRequest: $request);
+        }
+
+        return $validator->ValidateUpdateRequest(resourceId: $resourceId, updateRequest: $request);
     }
 
     public function testUpdateAndDeleteRequireResourceId()

@@ -47,14 +47,12 @@ class ResourceRequestValidator implements IResourceRequestValidator
     }
 
     /**
-     * @param ResourceRequest $request
-     * @return array
+     * @param ResourceRequest $request The resource creation or update request.
+     * @param int|null $resourceId ID of the resource being updated, or null when creating one.
+     * @return list<string> Validation errors, empty on success.
      */
-    private function ValidateCommon($request)
+    private function ValidateCommon(ResourceRequest $request, ?int $resourceId = null): array
     {
-        if (empty($request)) {
-            return ['Request was not properly formatted'];
-        }
         $errors = [];
 
         if (isset($request->adminGroupId)) {
@@ -83,8 +81,13 @@ class ResourceRequestValidator implements IResourceRequestValidator
         foreach ($request->GetCustomAttributes() as $attribute) {
             $attributes[] = new AttributeValue($attribute->attributeId, $attribute->attributeValue);
         }
-        $validators[] = new AttributeValidator($this->attributeService, CustomAttributeCategory::RESOURCE, $attributes);
-
+        $validators[] = new AttributeValidator(
+            service: $this->attributeService,
+            category: CustomAttributeCategory::RESOURCE,
+            attributes: $attributes,
+            entityId: $resourceId,
+            isAdmin: true
+        );
 
         foreach ($validators as $validator) {
             $validator->Validate();
@@ -104,7 +107,7 @@ class ResourceRequestValidator implements IResourceRequestValidator
             return ['resourceId is required'];
         }
 
-        return $this->ValidateCommon($updateRequest);
+        return $this->ValidateCommon(request: $updateRequest, resourceId: $resourceId);
     }
 
     public function ValidateDeleteRequest($resourceId)
