@@ -27,7 +27,7 @@ final class SchemaVersion
      * The schema version this release needs: the newest directory under
      * database_schema/upgrades/. Change it when adding an upgrade.
      */
-    public const float REQUIRED = 4.1;
+    public const float REQUIRED = 4.3;
 
     /**
      * Whether a database has every schema change this release needs.

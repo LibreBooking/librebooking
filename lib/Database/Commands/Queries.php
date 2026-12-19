@@ -26,8 +26,8 @@ class Queries
     public const ADD_ANNOUNCEMENT_RESOURCE = 'INSERT INTO `announcement_resources` (`announcementid`, `resource_id`) VALUES (@announcementid, @resourceid)';
 
     public const ADD_ATTRIBUTE =
-        'INSERT INTO `custom_attributes` (`display_label`, `display_type`, `attribute_category`, `validation_regex`, `is_required`, `possible_values`, `sort_order`, `admin_only`, `secondary_category`, `secondary_entity_ids`, `is_private`)
-		VALUES (@display_label, @display_type, @attribute_category, @validation_regex, @is_required, @possible_values, @sort_order, @admin_only, @secondary_category, @secondary_entity_ids, @is_private)';
+        'INSERT INTO `custom_attributes` (`display_label`, `display_type`, `attribute_category`, `validation_regex`, `is_required`, `possible_values`, `sort_order`, `admin_only`, `secondary_category`, `secondary_entity_ids`, `is_private`, `description`)
+		VALUES (@display_label, @display_type, @attribute_category, @validation_regex, @is_required, @possible_values, @sort_order, @admin_only, @secondary_category, @secondary_entity_ids, @is_private, @description)';
 
     public const ADD_ATTRIBUTE_ENTITY =
         'INSERT INTO `custom_attribute_entities` (`custom_attribute_id`, `entity_id`)
@@ -1086,7 +1086,7 @@ class Queries
         'UPDATE `custom_attributes`
 				SET `display_label` = @display_label, `display_type` = @display_type, `attribute_category` = @attribute_category,
 				`validation_regex` = @validation_regex, `is_required` = @is_required, `possible_values` = @possible_values, `sort_order` = @sort_order, `admin_only` = @admin_only,
-				`secondary_category` = @secondary_category, `secondary_entity_ids` = @secondary_entity_ids, `is_private` = @is_private
+				`secondary_category` = @secondary_category, `secondary_entity_ids` = @secondary_entity_ids, `is_private` = @is_private, `description` = @description
 			WHERE `custom_attribute_id` = @custom_attribute_id';
 
     public const UPDATE_BLACKOUT_INSTANCE = 'UPDATE `blackout_instances`

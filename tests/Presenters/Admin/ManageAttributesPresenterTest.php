@@ -111,6 +111,7 @@ class ManageAttributesPresenterTest extends TestBase
         $this->page->_secondaryCategory = CustomAttributeCategory::USER;
         $this->page->_secondaryEntityIds = $secondaryEntityIds;
         $this->page->_isPrivate = $isPrivate;
+        $this->page->_description = '  Shown as help next to the field  ';
 
         $expectedAttribute = CustomAttribute::Create('', CustomAttributeTypes::CHECKBOX, CustomAttributeCategory::RESERVATION, null, false, null, $sortOrder, $entityIds, $adminOnly);
 
@@ -127,6 +128,7 @@ class ManageAttributesPresenterTest extends TestBase
 
         $this->assertEquals($label, $expectedAttribute->Label());
         $this->assertEquals($regex, $expectedAttribute->Regex());
+        $this->assertEquals('Shown as help next to the field', $expectedAttribute->Description());
         $this->assertEquals($required, $expectedAttribute->Required());
         $this->assertEquals($possibleValues, $expectedAttribute->PossibleValues());
         $this->assertEquals($sortOrder, $expectedAttribute->SortOrder());
@@ -168,6 +170,7 @@ class FakeAttributePage extends FakeActionPageBase implements IManageAttributesP
     public $_secondaryCategory;
     public $_secondaryEntityIds = [];
     public $_isPrivate;
+    public $_description;
 
 
     public function GetLabel()
@@ -253,5 +256,10 @@ class FakeAttributePage extends FakeActionPageBase implements IManageAttributesP
     public function GetIsPrivate()
     {
         return $this->_isPrivate;
+    }
+
+    public function GetDescription()
+    {
+        return $this->_description;
     }
 }
