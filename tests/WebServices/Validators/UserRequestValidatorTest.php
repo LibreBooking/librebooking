@@ -3,9 +3,13 @@
 declare(strict_types=1);
 
 require_once(ROOT_DIR . 'WebServices/Validators/UserRequestValidator.php');
+require_once(ROOT_DIR . 'tests/WebServices/Validators/RequiredColorFixture.php');
 
 class UserRequestValidatorTest extends TestBase
 {
+    private const int USER_ID = 7;
+    private const int OTHER_USER_ID = 8;
+
     private IAttributeService&\PHPUnit\Framework\MockObject\MockObject $attributeService;
 
     /**
@@ -167,6 +171,127 @@ class UserRequestValidatorTest extends TestBase
 
         $errors = $this->validator->ValidateUpdateRequest(1, $request);
         $this->assertTrue(count($errors) == 1);
+    }
+
+    /**
+     * @return array<string, array{int|null}>
+     */
+    public static function saveOperations(): array
+    {
+        return [
+            'create' => [null],
+            'update' => [self::USER_ID],
+        ];
+    }
+
+    /**
+     * @param int|null $userId ID of the user being updated, or null for creation.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('saveOperations')]
+    public function testChecksAttributesOnlyAdminsMayChange(?int $userId): void
+    {
+        $validator = new UserRequestValidator(
+            attributeService: RequiredColorFixture::service(
+                category: CustomAttributeCategory::USER,
+                adminOnly: true
+            ),
+            userRepository: $this->userRepository
+        );
+
+        $errors = $this->validateSave(
+            validator: $validator,
+            attributes: [RequiredColorFixture::value('blue')],
+            userId: $userId
+        );
+
+        $this->assertSame([RequiredColorFixture::invalidMessage()], $errors);
+    }
+
+    /**
+     * @param int|null $userId ID of the user being updated, or null for creation.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('saveOperations')]
+    public function testAdminCanLeaveARegularRequiredAttributeEmpty(?int $userId): void
+    {
+        $validator = new UserRequestValidator(
+            attributeService: RequiredColorFixture::service(
+                category: CustomAttributeCategory::USER,
+                adminOnly: false
+            ),
+            userRepository: $this->userRepository
+        );
+
+        $errors = $this->validateSave(
+            validator: $validator,
+            attributes: [RequiredColorFixture::value('')],
+            userId: $userId
+        );
+
+        $this->assertSame([], $errors);
+    }
+
+    public function testUpdateChecksAnAttributeLimitedToTheUser(): void
+    {
+        $validator = new UserRequestValidator(
+            attributeService: RequiredColorFixture::service(
+                category: CustomAttributeCategory::USER,
+                adminOnly: true,
+                entityIds: [self::USER_ID]
+            ),
+            userRepository: $this->userRepository
+        );
+
+        $errors = $this->validateSave(
+            validator: $validator,
+            attributes: [RequiredColorFixture::value('blue')],
+            userId: self::USER_ID
+        );
+
+        $this->assertSame([RequiredColorFixture::invalidMessage()], $errors);
+    }
+
+    public function testUpdateSkipsAnAttributeLimitedToAnotherUser(): void
+    {
+        $validator = new UserRequestValidator(
+            attributeService: RequiredColorFixture::service(
+                category: CustomAttributeCategory::USER,
+                adminOnly: true,
+                entityIds: [self::USER_ID]
+            ),
+            userRepository: $this->userRepository
+        );
+
+        $errors = $this->validateSave(
+            validator: $validator,
+            attributes: [RequiredColorFixture::value('blue')],
+            userId: self::OTHER_USER_ID
+        );
+
+        $this->assertSame([], $errors);
+    }
+
+    /**
+     * @param UserRequestValidator $validator The validator under test.
+     * @param list<AttributeValueRequest> $attributes Custom attributes submitted with the request.
+     * @param int|null $userId ID of the user being updated, or null for creation.
+     * @return string[] Validation errors, empty on success.
+     */
+    private function validateSave(
+        UserRequestValidator $validator,
+        array $attributes,
+        ?int $userId
+    ): array {
+        if ($userId === null) {
+            $request = CreateUserRequest::Example();
+            $request->customAttributes = $attributes;
+
+            return $validator->ValidateCreateRequest(createRequest: $request);
+        }
+
+        $request = UpdateUserRequest::Example();
+        $request->customAttributes = $attributes;
+
+        return $validator->ValidateUpdateRequest(userId: $userId, updateRequest: $request);
     }
 
     private function expectsAttributeValidator()

@@ -70,9 +70,12 @@ class UserRequestValidator implements IUserRequestValidator
         $validators[] = new UniqueEmailValidator($this->userRepository, $updateRequest->emailAddress, $userId);
         $validators[] = new UniqueUserNameValidator($this->userRepository, $updateRequest->userName, $userId);
 
-        return $this->Validate($updateRequest, $validators);
+        return $this->Validate(
+            request: $updateRequest,
+            additionalValidators: $validators,
+            userId: $userId
+        );
     }
-
 
     public function ValidateUpdatePasswordRequest($userId, $password)
     {
@@ -87,12 +90,16 @@ class UserRequestValidator implements IUserRequestValidator
     }
 
     /**
-     * @param CreateUserRequest|UpdateUserRequest $request
-     * @param IValidator[] $additionalValidators
-     * @return array|string[]
+     * @param UserRequestBase $request The user creation or update request.
+     * @param IValidator[] $additionalValidators Additional validators specific to the operation.
+     * @param int|null $userId ID of the user being updated, or null when creating one.
+     * @return list<string> Validation errors, empty on success.
      */
-    private function Validate($request, $additionalValidators = [])
-    {
+    private function Validate(
+        UserRequestBase $request,
+        array $additionalValidators = [],
+        ?int $userId = null
+    ): array {
         $validators = $additionalValidators;
         $validators[] = new RequestRequiredValueValidator($request->firstName, 'firstName');
         $validators[] = new RequestRequiredValueValidator($request->lastName, 'lastName');
@@ -104,7 +111,13 @@ class UserRequestValidator implements IUserRequestValidator
         foreach ($request->GetCustomAttributes() as $attribute) {
             $attributes[] = new AttributeValue($attribute->attributeId, $attribute->attributeValue);
         }
-        $validators[] = new AttributeValidator($this->attributeService, CustomAttributeCategory::USER, $attributes);
+        $validators[] = new AttributeValidator(
+            service: $this->attributeService,
+            category: CustomAttributeCategory::USER,
+            attributes: $attributes,
+            entityId: $userId,
+            isAdmin: true
+        );
 
         $errors = [];
         /** @var IValidator $validator */
