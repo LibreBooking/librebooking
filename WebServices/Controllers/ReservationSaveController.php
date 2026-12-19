@@ -106,9 +106,10 @@ class ReservationSaveController implements IReservationSaveController
         $presenter->HandleReservation($reservation);
 
         return new ReservationControllerResult(
-            $facade->ReferenceNumber(),
-            $facade->Errors(),
-            $facade->RequiresApproval()
+            createdReferenceNumber: $facade->ReferenceNumber(),
+            errors: $facade->Errors(),
+            requiresApproval: $facade->RequiresApproval(),
+            savedSuccessfully: $facade->SavedSuccessfully()
         );
     }
 
@@ -290,7 +291,8 @@ class ReservationControllerResult
          * @var array|string[]
          */
         private $errors = [],
-        private $requiresApproval = false
+        private $requiresApproval = false,
+        private ?bool $savedSuccessfully = null
     ) {
     }
 
@@ -307,7 +309,7 @@ class ReservationControllerResult
      */
     public function WasSuccessful()
     {
-        return !empty($this->createdReferenceNumber) && count($this->errors) == 0;
+        return ($this->savedSuccessfully ?? !empty($this->createdReferenceNumber)) && count($this->errors) == 0;
     }
 
     /**
@@ -725,6 +727,18 @@ class ReservationRequestResponseFacade implements IReservationSavePage
 
 class ReservationUpdateRequestResponseFacade extends ReservationRequestResponseFacade implements IReservationUpdatePage
 {
+    private ?bool $savedSuccessfully = null;
+
+    public function SetSaveSuccessfulMessage($succeeded)
+    {
+        $this->savedSuccessfully = $succeeded;
+    }
+
+    public function SavedSuccessfully(): ?bool
+    {
+        return $this->savedSuccessfully;
+    }
+
     /**
      * @param ReservationRequest $request
      * @param WebServiceUserSession $session

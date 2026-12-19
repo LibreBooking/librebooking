@@ -47,6 +47,28 @@ class ReservationHandlerTest extends TestBase
         $this->assertTrue($retryOptions->_AdjustReservationCalled);
     }
 
+    public function testNotifiesWhenTheSelectedBookingWasCancelled(): void
+    {
+        $series = (new ExistingReservationSeriesBuilder())->Build();
+        $series->Delete($this->fakeUser);
+        $persistence = $this->createMock(IDeleteReservationPersistenceService::class);
+        $persistence->expects($this->once())->method('Persist')->with($this->identicalTo($series));
+        $validation = $this->createStub(IReservationValidationService::class);
+        $validation->method('Validate')->willReturn(new ReservationValidationResult());
+        $notification = $this->createMock(IReservationNotificationService::class);
+        $notification->expects($this->once())->method('Notify')->with($this->identicalTo($series));
+        $handler = new ReservationHandler(
+            persistenceService: $persistence,
+            validationService: $validation,
+            notificationService: $notification,
+            retryOptions: new FakeReservationRetryOptions()
+        );
+        $page = $this->createStub(IReservationSaveResultsView::class);
+        $page->method('GetRetryParameters')->willReturn([]);
+
+        $this->assertTrue($handler->Handle(reservationSeries: $series, view: $page));
+    }
+
     public function testPreventsPersistenceAndNotificationAndShowsFailedMessageWhenValidationFails()
     {
         $this->fakeConfig->SetKey(ConfigKeys::RESERVATION_ALLOW_WAITLIST, true);

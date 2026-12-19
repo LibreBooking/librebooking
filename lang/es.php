@@ -237,6 +237,7 @@ class es extends en_gb
         $strings['PreferenceNoEmail'] = 'No me notifiques';
         $strings['ReservationCreated'] = '¡Tu reserva se ha creado correctamente!';
         $strings['ReservationUpdated'] = '¡Tu reserva se ha actualizado correctamente!';
+        $strings['ReservationUpdateAllSkipped'] = 'Todas las ocurrencias seleccionadas tenían conflictos. Se eliminaron las reservas afectadas.';
         $strings['ReservationRemoved'] = 'Tu reserva se ha eliminado';
         $strings['ReservationRequiresApproval'] = 'Uno o más de los recursos reservados requieren aprobación antes de su uso. Esta reserva quedará pendiente hasta que sea aprobada.';
         $strings['YourReferenceNumber'] = 'Tu número de referencia es %s';
@@ -650,6 +651,7 @@ class es extends en_gb
         $strings['ReservationCreatedLog'] = 'Reserva creada. Número de referencia %s';
         $strings['ReservationUpdatedLog'] = 'Reserva actualizada. Número de referencia %s';
         $strings['ReservationDeletedLog'] = 'Reserva borrada. Número de referencia %s';
+        $strings['ReservationAttachmentChangesIncomplete'] = 'La reserva se guardó, pero no se pudieron completar algunos cambios en los archivos adjuntos.';
         $strings['BuyMoreCredits'] = 'Comprar Más Créditos';
         $strings['Transactions'] = 'Transacciones';
         $strings['Cost'] = 'Coste';

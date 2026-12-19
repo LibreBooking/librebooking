@@ -81,7 +81,7 @@ class FakeFileSystem implements \Booked\IFileSystem
 
     public function Exists($fullPath)
     {
-        return is_array($this->_Exists) ? $this->_Exists[$fullPath] : $this->_Exists;
+        return is_array($this->_Exists) ? ($this->_Exists[$fullPath] ?? false) : $this->_Exists;
     }
 
     public function FlushSmartyCache()

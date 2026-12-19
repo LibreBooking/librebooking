@@ -2,6 +2,9 @@
 
 class Database
 {
+    /** @var WeakMap<IDbConnection, true>|null */
+    private static ?WeakMap $transactions = null;
+
     /**
      * @var IDbConnection
      */
@@ -10,6 +13,39 @@ class Database
     public function __construct(IDbConnection $dbConnection)
     {
         $this->Connection = $dbConnection;
+    }
+
+    public function Transaction(callable $action): void
+    {
+        $connection = $this->Connection;
+        $transactions = self::$transactions ??= new WeakMap();
+        if (isset($transactions[$connection])) {
+            throw new LogicException('A database transaction is already active.');
+        }
+
+        $connection->Connect();
+        $transactions[$connection] = true;
+        try {
+            $connection->Execute(new AdHocCommand('START TRANSACTION'));
+            $action();
+            $connection->Execute(new AdHocCommand('COMMIT'));
+        } finally {
+            unset($transactions[$connection]);
+            // Disconnecting also rolls back an uncommitted transaction after an error.
+            $connection->Disconnect();
+        }
+    }
+
+    public function IsInTransaction(): bool
+    {
+        return $this->Connection !== null && isset(self::$transactions[$this->Connection]);
+    }
+
+    private function DisconnectAfterCommand(): void
+    {
+        if (!$this->IsInTransaction()) {
+            $this->Connection->Disconnect();
+        }
     }
 
     /**
@@ -25,7 +61,7 @@ class Database
         //Log::Debug('Database::Query %s', $command->GetQuery());
 
         $reader = $this->Connection->Query($command);
-        $this->Connection->Disconnect();
+        $this->DisconnectAfterCommand();
 
         return $reader;
     }
@@ -43,7 +79,7 @@ class Database
         //Log::Debug('Database::LimitQuery %s', $command->GetQuery());
 
         $reader = $this->Connection->LimitQuery($command, $limit, $offset);
-        $this->Connection->Disconnect();
+        $this->DisconnectAfterCommand();
 
         return $reader;
     }
@@ -60,8 +96,11 @@ class Database
 
         //Log::Debug('Database::Execute %s', $command->GetQuery());
 
-        $this->Connection->Execute($command);
-        $this->Connection->Disconnect();
+        try {
+            $this->Connection->Execute($command);
+        } finally {
+            $this->DisconnectAfterCommand();
+        }
     }
 
     /**
@@ -79,7 +118,7 @@ class Database
         try {
             return $this->Connection->ExecuteAffectedRows($command);
         } finally {
-            $this->Connection->Disconnect();
+            $this->DisconnectAfterCommand();
         }
     }
 
@@ -97,7 +136,7 @@ class Database
 
         $this->Connection->Execute($command);
         $insertedId = $this->Connection->GetLastInsertId();
-        $this->Connection->Disconnect();
+        $this->DisconnectAfterCommand();
 
         return $insertedId;
     }

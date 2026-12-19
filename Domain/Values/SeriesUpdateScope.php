@@ -12,7 +12,7 @@ class SeriesUpdateScope
     public const FullSeries = 'full';
     public const FutureInstances = 'future';
 
-    public static function CreateStrategy($seriesUpdateScope)
+    public static function CreateStrategy($seriesUpdateScope, ?ExistingReservationSeries $series = null)
     {
         switch ($seriesUpdateScope) {
             case SeriesUpdateScope::ThisInstance:
@@ -20,7 +20,7 @@ class SeriesUpdateScope
             case SeriesUpdateScope::FullSeries:
                 return new SeriesUpdateScope_Full();
             case SeriesUpdateScope::FutureInstances:
-                return new SeriesUpdateScope_Future();
+                return new SeriesUpdateScope_Future($series);
             default:
                 throw new Exception('Unknown seriesUpdateScope requested');
         }
@@ -254,9 +254,18 @@ class SeriesUpdateScope_Full extends SeriesUpdateScopeBase
 
 class SeriesUpdateScope_Future extends SeriesUpdateScopeBase
 {
-    public function __construct()
+    /** @var array<string, int> */
+    private array $originalPositions = [];
+
+    public function __construct(?ExistingReservationSeries $series = null)
     {
         parent::__construct();
+        if ($series !== null) {
+            $selectedStart = $series->CurrentInstance()->StartDate();
+            foreach ($series->_Instances() as $instance) {
+                $this->originalPositions[$instance->ReferenceNumber()] = $instance->StartDate()->Compare($selectedStart);
+            }
+        }
     }
 
     public function GetScope()
@@ -266,12 +275,27 @@ class SeriesUpdateScope_Future extends SeriesUpdateScopeBase
 
     public function Instances($series)
     {
-        return $this->AllInstancesGreaterThan($series, $this->EarliestDateToKeep($series));
+        return array_values(array_filter(
+            array: $series->_Instances(),
+            callback: fn (Reservation $instance): bool => $this->Position(series: $series, instance: $instance) >= 0
+        ));
     }
 
     public function EarliestDateToKeep($series)
     {
         return $series->CurrentInstance()->StartDate();
+    }
+
+    public function ShouldInstanceBeRemoved($series, $instance)
+    {
+        return $this->Position(series: $series, instance: $instance) > 0;
+    }
+
+    private function Position(ExistingReservationSeries $series, Reservation $instance): int
+    {
+        // Stored occurrences keep the scope selected before the edit. New repeats use the edited time.
+        return $this->originalPositions[$instance->ReferenceNumber()]
+            ?? $instance->StartDate()->Compare($this->EarliestDateToKeep($series));
     }
 
     public function RequiresNewSeries()

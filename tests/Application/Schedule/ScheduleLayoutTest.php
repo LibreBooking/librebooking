@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use PHPUnit\Framework\Attributes\TestWith;
+
 require_once(ROOT_DIR . 'Domain/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Schedule/namespace.php');
 
@@ -921,6 +923,164 @@ class ScheduleLayoutTest extends TestBase
 
         $this->assertEquals($totalAvailableSlots, $slotCount->OffPeak);
         $this->assertEquals(0, $slotCount->Peak);
+    }
+
+    #[TestWith(['2030-01-07 23:00', 2.0], 'only the viewer crosses midnight')]
+    #[TestWith(['2030-01-08 01:00', 4.0], 'the booking crosses midnight on the schedule')]
+    public function testReservationCreditsUseTheScheduleDayBoundaries(string $end, float $credits): void
+    {
+        $resource = BookableResource::CreateNew(resourceName: 'UTC resource', scheduleId: 1);
+        $resource->SetCreditsPerSlot(1);
+        $owner = new UserSession(1);
+        $duration = new DateRange(
+            begin: Date::Parse(dateString: '2030-01-07 21:00', timezone: 'UTC'),
+            end: Date::Parse(dateString: $end, timezone: 'UTC')
+        );
+        foreach (['UTC', 'Europe/Athens'] as $viewerTimezone) {
+            $owner->Timezone = $viewerTimezone;
+            $layout = new ScheduleLayout($viewerTimezone);
+            foreach ([['21:00', '22:00'], ['22:00', '23:00'], ['23:00', '00:00']] as [$start, $finish]) {
+                $layout->AppendPeriod(
+                    startTime: Time::Parse(time: $start, timezone: 'UTC'),
+                    endTime: Time::Parse(time: $finish, timezone: 'UTC'),
+                    dayOfWeek: DayOfWeek::MONDAY
+                );
+            }
+            $layout->AppendPeriod(
+                startTime: Time::Parse(time: '00:00', timezone: 'UTC'),
+                endTime: Time::Parse(time: '01:00', timezone: 'UTC'),
+                dayOfWeek: DayOfWeek::TUESDAY
+            );
+            $series = ReservationSeries::Create(
+                userId: $owner->UserId,
+                resource: $resource,
+                title: 'Credit test',
+                description: '',
+                reservationDate: $duration,
+                repeatOptions: new RepeatNone(),
+                bookedBy: $owner
+            );
+            $series->CalculateCredits($layout);
+            $this->assertSame($credits, (float)$series->GetCreditsRequired(), $viewerTimezone);
+        }
+    }
+
+    #[TestWith(['02:00', '03:00', '02:00'], 'hourly slots')]
+    #[TestWith(['01:30', '02:30', '01:30'], 'half-hour slots')]
+    public function testSlotCountOmitsNonexistentPeriodsWhenClocksAdvance(string $missingEnd, string $validEnd, string $utcEnd): void
+    {
+        $scheduleTimezone = 'Europe/London';
+        $layout = new ScheduleLayout('UTC');
+        $layout->AppendPeriod(
+            startTime: Time::Parse(time: '01:00', timezone: $scheduleTimezone),
+            endTime: Time::Parse(time: $missingEnd, timezone: $scheduleTimezone)
+        );
+        $layout->AppendPeriod(
+            startTime: Time::Parse(time: '02:00', timezone: $scheduleTimezone),
+            endTime: Time::Parse(time: $validEnd, timezone: $scheduleTimezone)
+        );
+        $count = $layout->GetSlotCount(
+            startDate: Date::Parse(dateString: '2027-03-28 01:00', timezone: 'UTC'),
+            endDate: Date::Parse(dateString: '2027-03-28 ' . $utcEnd, timezone: 'UTC')
+        );
+        $this->assertSame(1, $count->OffPeak);
+        $this->assertSame(0, $count->Peak);
+    }
+
+    public function testSlotCountOmitsTheSkippedHourWhenTheScheduleChangesSlotLength(): void
+    {
+        $scheduleTimezone = 'Europe/London';
+        $layout = new ScheduleLayout('UTC');
+        foreach ([['01:00', '01:30'], ['01:30', '02:00'], ['02:00', '02:15'], ['02:15', '02:30']] as [$start, $end]) {
+            $layout->AppendPeriod(
+                startTime: Time::Parse(time: $start, timezone: $scheduleTimezone),
+                endTime: Time::Parse(time: $end, timezone: $scheduleTimezone)
+            );
+        }
+        $count = $layout->GetSlotCount(
+            startDate: Date::Parse(dateString: '2027-03-28 01:00', timezone: 'UTC'),
+            endDate: Date::Parse(dateString: '2027-03-28 01:30', timezone: 'UTC')
+        );
+        $this->assertSame(2, $count->OffPeak);
+        $this->assertSame(0, $count->Peak);
+    }
+
+    public function testSlotCountKeepsAUniquePeriodSpanningTheClockChange(): void
+    {
+        $scheduleTimezone = 'Europe/London';
+        $layout = new ScheduleLayout('UTC');
+        $layout->AppendPeriod(
+            startTime: Time::Parse(time: '01:00', timezone: $scheduleTimezone),
+            endTime: Time::Parse(time: '03:00', timezone: $scheduleTimezone)
+        );
+        $count = $layout->GetSlotCount(
+            startDate: Date::Parse(dateString: '2027-03-28 01:00', timezone: 'UTC'),
+            endDate: Date::Parse(dateString: '2027-03-28 02:00', timezone: 'UTC')
+        );
+        $this->assertSame(1, $count->OffPeak);
+        $this->assertSame(0, $count->Peak);
+    }
+
+    #[TestWith(['01:30', 1], 'booking covers the regular slot')]
+    #[TestWith(['01:15', 0], 'booking covers only the shifted slot')]
+    public function testSlotCountPrefersRegularPeriodsOverOverlappingShiftedPeriods(string $skippedBoundary, int $expectedSlots): void
+    {
+        $scheduleTimezone = 'Europe/London';
+        $layout = new ScheduleLayout('UTC');
+        foreach ([['00:30', $skippedBoundary], [$skippedBoundary, '02:00'], ['02:00', '02:30']] as [$start, $end]) {
+            $layout->AppendPeriod(
+                startTime: Time::Parse(time: $start, timezone: $scheduleTimezone),
+                endTime: Time::Parse(time: $end, timezone: $scheduleTimezone)
+            );
+        }
+        $count = $layout->GetSlotCount(
+            startDate: Date::Parse(dateString: '2027-03-28 00:30', timezone: 'UTC'),
+            endDate: Date::Parse(dateString: '2027-03-28 ' . $skippedBoundary, timezone: 'UTC')
+        );
+        $this->assertSame($expectedSlots, $count->OffPeak);
+        $this->assertSame(0, $count->Peak);
+    }
+
+    public function testSlotCountPreservesAFullDayWhenClocksAdvanceAtMidnight(): void
+    {
+        $layout = new ScheduleLayout('UTC');
+        $layout->AppendPeriod(
+            startTime: Time::Parse(time: '00:00', timezone: 'America/Santiago'),
+            endTime: Time::Parse(time: '00:00', timezone: 'America/Santiago')
+        );
+        $count = $layout->GetSlotCount(
+            startDate: Date::Parse(dateString: '2027-09-05 04:00', timezone: 'UTC'),
+            endDate: Date::Parse(dateString: '2027-09-06 03:00', timezone: 'UTC')
+        );
+        $this->assertSame(1, $count->OffPeak);
+        $this->assertSame(0, $count->Peak);
+    }
+
+    #[TestWith([false, '01:30', 1], 'shifted slot has no overlap')]
+    #[TestWith([true, '01:30', 0], 'booking partly covers the following day slot')]
+    #[TestWith([true, '02:00', 1], 'booking fully covers the following day slot')]
+    public function testSlotCountChecksOverlapsAcrossMidnightAfterAClockChange(bool $hasFollowingSlot, string $utcEnd, int $expectedSlots): void
+    {
+        $scheduleTimezone = 'America/Nuuk';
+        $layout = new ScheduleLayout('UTC');
+        $layout->AppendPeriod(
+            startTime: Time::Parse(time: '22:30', timezone: $scheduleTimezone),
+            endTime: Time::Parse(time: '23:30', timezone: $scheduleTimezone),
+            dayOfWeek: DayOfWeek::SATURDAY
+        );
+        if ($hasFollowingSlot) {
+            $layout->AppendPeriod(
+                startTime: Time::Parse(time: '00:00', timezone: $scheduleTimezone),
+                endTime: Time::Parse(time: '01:00', timezone: $scheduleTimezone),
+                dayOfWeek: DayOfWeek::SUNDAY
+            );
+        }
+        $count = $layout->GetSlotCount(
+            startDate: Date::Parse(dateString: '2027-03-28 00:30', timezone: 'UTC'),
+            endDate: Date::Parse(dateString: '2027-03-28 ' . $utcEnd, timezone: 'UTC')
+        );
+        $this->assertSame($expectedSlots, $count->OffPeak);
+        $this->assertSame(0, $count->Peak);
     }
 
     public function testCanGetSlotCountsWithPeakTimesForWholeDay()

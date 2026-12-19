@@ -343,7 +343,7 @@ class ReservationSeries
      * @return bool
      * @throws Exception
      */
-    public function RemoveInstance(Reservation $reservation)
+    public function RemoveInstance(Reservation $reservation, bool $skippedConflict = false)
     {
         if ($reservation == $this->CurrentInstance()) {
             return false; // never remove the current instance, we need it for validations and notifications
@@ -641,6 +641,18 @@ class ReservationSeries
         $this->addedAttachments[] = $attachment;
     }
 
+    private bool $attachmentChangesIncomplete = false;
+
+    public function MarkAttachmentChangesIncomplete(): void
+    {
+        $this->attachmentChangesIncomplete = true;
+    }
+
+    public function AttachmentChangesIncomplete(): bool
+    {
+        return $this->attachmentChangesIncomplete;
+    }
+
     public function WithSeriesId($seriesId)
     {
         $this->seriesId = $seriesId;
@@ -698,65 +710,30 @@ class ReservationSeries
         }
 
         if ($credits == 0) {
+            foreach ($this->Instances() as $instance) {
+                $instance->SetCreditsRequired(0);
+            }
             $this->creditsRequired = 0;
             return;
         }
 
-        $this->TotalSlots($layout);
-    }
-
-    private function TotalSlots(IScheduleLayout $layout)
-    {
-        $slots = 0;
         foreach ($this->Instances() as $instance) {
             if ($this->IsMarkedForDelete($instance->ReservationId())) {
                 continue;
             }
 
-            $instanceSlots = 0;
-            $peakSlots = 0;
-            $startDate = $instance->StartDate()->ToTimezone($layout->Timezone());
-            $endDate = $instance->EndDate()->ToTimezone($layout->Timezone());
-
-            if ($startDate->DateEquals($endDate)) {
-                $count = $layout->GetSlotCount($startDate, $endDate);
-                Log::Debug('Slot count off peak %s, peak %s', $count->OffPeak, $count->Peak);
-                $instanceSlots += $count->OffPeak;
-                $peakSlots += $count->Peak;
-            } else {
-                for ($date = $startDate; $date->Compare($endDate) <= 0; $date = $date->GetDate()->AddDays(1)) {
-                    if ($date->DateEquals($startDate)) {
-                        $count = $layout->GetSlotCount($startDate, $endDate);
-                        $instanceSlots += $count->OffPeak;
-                        $peakSlots += $count->Peak;
-                    } else {
-                        if ($date->DateEquals($endDate)) {
-                            $count = $layout->GetSlotCount($endDate->GetDate(), $endDate);
-                            $instanceSlots += $count->OffPeak;
-                            $peakSlots += $count->Peak;
-                        } else {
-                            $count = $layout->GetSlotCount($date, $endDate);
-                            $instanceSlots += $count->OffPeak;
-                            $peakSlots += $count->Peak;
-                        }
-                    }
-                }
-            }
+            $slots = $layout->GetSlotCount(startDate: $instance->StartDate(), endDate: $instance->EndDate());
 
             $creditsRequired = 0;
             foreach ($this->AllResources() as $resource) {
                 $resourceCredits = $resource->GetCreditsPerSlot();
                 $peakCredits = $resource->GetPeakCreditsPerSlot();
 
-                $creditsRequired += $resourceCredits * $instanceSlots;
-                $creditsRequired += $peakCredits * $peakSlots;
+                $creditsRequired += $resourceCredits * $slots->OffPeak;
+                $creditsRequired += $peakCredits * $slots->Peak;
             }
             $instance->SetCreditsRequired($creditsRequired);
-
-            $slots += $instanceSlots;
         }
-
-        return $slots;
     }
 
     public function GetCreditsConsumed()

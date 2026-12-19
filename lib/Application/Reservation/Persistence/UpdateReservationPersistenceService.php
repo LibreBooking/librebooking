@@ -39,7 +39,7 @@ class UpdateReservationPersistenceService implements IUpdateReservationPersisten
 
     public function Persist($reservation)
     {
-        $this->_repository->Update($reservation);
+        return $this->_repository->Update($reservation);
     }
 
     public function LoadByReferenceNumber($referenceNumber)

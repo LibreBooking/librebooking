@@ -51,7 +51,10 @@ class ReservationUpdatePage extends ReservationSavePage implements IReservationU
 
             if ($this->_reservationSavedSuccessfully) {
                 $this->Set('Resources', $reservation->AllResources());
-                $this->Set('Instances', $reservation->SortedInstances());
+                $this->Set(var: 'Instances', value: array_filter(
+                    array: $reservation->SortedInstances(),
+                    callback: static fn (Reservation $instance): bool => !$reservation->IsMarkedForDelete($instance->ReservationId())
+                ));
                 $this->Set('Timezone', ServiceLocator::GetServer()->GetUserSession()->Timezone);
                 $this->Display('Ajax/reservation/update_successful.tpl');
             } else {
@@ -80,7 +83,7 @@ class ReservationUpdatePage extends ReservationSavePage implements IReservationU
 
     public function SetWarnings($warnings)
     {
-        // set warnings variable
+        $this->Set(var: 'Warnings', value: $warnings);
     }
 
     public function GetReservationId()

@@ -1,5 +1,7 @@
 <?php
 
+use LibreBooking\Domain\Reservation\InsufficientCreditsException;
+
 require_once(ROOT_DIR . 'lib/Config/namespace.php');
 require_once(ROOT_DIR . 'lib/Server/namespace.php');
 require_once(ROOT_DIR . 'lib/Common/namespace.php');
@@ -46,7 +48,8 @@ class ReservationHandler implements IReservationHandler
         IReservationPersistenceService $persistenceService,
         IReservationValidationService $validationService,
         IReservationNotificationService $notificationService,
-        IReservationRetryOptions $retryOptions
+        IReservationRetryOptions $retryOptions,
+        private readonly ?IReservationNotificationService $cancellationNotificationService = null
     ) {
         $this->persistenceService = $persistenceService;
         $this->validationService = $validationService;
@@ -71,7 +74,15 @@ class ReservationHandler implements IReservationHandler
         $scheduleRepository = new ScheduleRepository();
         $retryOptions = new ReservationRetryOptions(new ReservationConflictIdentifier(new ResourceAvailability(new ReservationViewRepository())), $scheduleRepository);
 
-        return new ReservationHandler($persistenceService, $validationService, $notificationService, $retryOptions);
+        return new ReservationHandler(
+            persistenceService: $persistenceService,
+            validationService: $validationService,
+            notificationService: $notificationService,
+            retryOptions: $retryOptions,
+            cancellationNotificationService: $reservationAction === ReservationAction::Update
+                ? $notificationFactory->Create(reservationAction: ReservationAction::Delete, userSession: $session)
+                : null
+        );
     }
 
     /**
@@ -88,13 +99,30 @@ class ReservationHandler implements IReservationHandler
 
         if ($validationResult->CanBeSaved()) {
             try {
-                $this->persistenceService->Persist($reservationSeries);
+                $cancellationNotices = $this->persistenceService->Persist($reservationSeries);
+            } catch (InsufficientCreditsException $exception) {
+                $view->SetSaveSuccessfulMessage(false);
+                $view->SetErrors([$exception->getMessage()]);
+                return false;
             } catch (Exception $ex) {
                 Log::Error('Error saving reservation: %s', $ex);
                 throw($ex);
             }
 
-            $this->notificationService->Notify($reservationSeries);
+            $isUpdate = $this->persistenceService instanceof IUpdateReservationPersistenceService
+                && $reservationSeries instanceof ExistingReservationSeries;
+            if ($isUpdate && $this->cancellationNotificationService !== null) {
+                foreach ($cancellationNotices ?? [] as $notice) {
+                    try {
+                        $this->cancellationNotificationService->Notify($notice);
+                    } catch (Throwable $exception) {
+                        Log::Error(message: 'Error notifying users about a skipped reservation: %s', args: $exception);
+                    }
+                }
+            }
+            if (!$isUpdate || $reservationSeries->SelectSavedOccurrence()) {
+                $this->notificationService->Notify($reservationSeries);
+            }
 
             $view->SetSaveSuccessfulMessage($result);
         } else {
@@ -110,7 +138,11 @@ class ReservationHandler implements IReservationHandler
             ));
         }
 
-        $view->SetWarnings($validationResult->GetWarnings());
+        $warnings = $validationResult->GetWarnings();
+        if ($result && $reservationSeries->AttachmentChangesIncomplete()) {
+            $warnings[] = Resources::GetInstance()->GetString('ReservationAttachmentChangesIncomplete');
+        }
+        $view->SetWarnings($warnings);
 
         return $result;
     }
