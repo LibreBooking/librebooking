@@ -174,6 +174,8 @@
                                 id="editType{CustomAttributeTypes::SELECT_LIST}">{translate key=$Types[CustomAttributeTypes::SELECT_LIST]}</span>
                             <span class='editAttributeType'
                                 id="editType{CustomAttributeTypes::CHECKBOX}">{translate key=$Types[CustomAttributeTypes::CHECKBOX]}</span>
+                            <span class='editAttributeType'
+                                id="editType{CustomAttributeTypes::DATETIME}">{translate key=$Types[CustomAttributeTypes::DATETIME]}</span>
                         </div>
                         <div class="textBoxOptions">
                             <div class="form-group attributeLabel mb-2">
