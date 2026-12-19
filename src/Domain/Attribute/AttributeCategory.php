@@ -1,0 +1,17 @@
+<?php
+
+declare(strict_types=1);
+
+namespace LibreBooking\Domain\Attribute;
+
+/**
+ * What an attribute describes; stored in custom_attributes.attribute_category
+ * and custom_attribute_values.attribute_category.
+ */
+enum AttributeCategory: int
+{
+    case Reservation = 1;
+    case User = 2;
+    case Resource = 4;
+    case ResourceType = 5;
+}
