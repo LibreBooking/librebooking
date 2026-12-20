@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "ce04e3b3c2094a242906fc58fb1fe608",
+    "content-hash": "3014dbc8dfedd30f5d25c3e1a0200349",
     "packages": [
         {
             "name": "bacon/bacon-qr-code",
@@ -5137,16 +5137,16 @@
         },
         {
             "name": "psalm/phar",
-            "version": "7.37.0",
+            "version": "7.38.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/psalm/phar.git",
-                "reference": "29bdea89dec2dba622709ee21e87576b96cb3dfb"
+                "reference": "085b0477f1105baca0e64d9f70d7db0571eed5e3"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/psalm/phar/zipball/29bdea89dec2dba622709ee21e87576b96cb3dfb",
-                "reference": "29bdea89dec2dba622709ee21e87576b96cb3dfb",
+                "url": "https://api.github.com/repos/psalm/phar/zipball/085b0477f1105baca0e64d9f70d7db0571eed5e3",
+                "reference": "085b0477f1105baca0e64d9f70d7db0571eed5e3",
                 "shasum": ""
             },
             "require": {
@@ -5166,9 +5166,9 @@
             "description": "Composer-based Psalm Phar",
             "support": {
                 "issues": "https://github.com/psalm/phar/issues",
-                "source": "https://github.com/psalm/phar/tree/7.37.0"
+                "source": "https://github.com/psalm/phar/tree/7.38.0"
             },
-            "time": "2026-12-12T00:56:45+00:00"
+            "time": "2026-12-13T01:01:20+00:00"
         },
         {
             "name": "psr/container",
