@@ -59,6 +59,9 @@ class Queries
     public const ADD_GROUP_ROLE =
         'INSERT IGNORE INTO `group_roles` (`group_id`, `role_id`) VALUES (@groupid, @roleid)';
 
+    public const LOCK_CREDIT_OWNERS =
+        'SELECT `user_id`, `credit_count` FROM `users` WHERE `user_id` IN (@userid) ORDER BY `user_id` FOR UPDATE';
+
     public const ADJUST_USER_CREDITS =
         'INSERT INTO `credit_log` (`user_id`, `original_credit_count`, `credit_count`, `credit_note`, `date_created`)
             SELECT `user_id`, `credit_count`, COALESCE(`credit_count`,0) - @credit_count, @credit_note, @dateCreated FROM `users` WHERE `user_id` = @userid;
@@ -1001,6 +1004,16 @@ class Queries
 
     public const REMOVE_LEGACY_PASSWORD = 'UPDATE `users` SET `legacypassword` = null WHERE `user_id` = @user_id';
 
+    public const LOCK_RESERVATION_INSTANCES =
+        'SELECT i.`reservation_instance_id`, i.`series_id`, i.`credit_count`, i.`start_date`, i.`end_date`,
+                i.`checkin_date`, i.`checkout_date`, i.`previous_end_date`, s.`owner_id`, s.`status_id`
+         FROM `reservation_instances` i JOIN `reservation_series` s ON s.`series_id` = i.`series_id`
+         WHERE i.`reservation_instance_id` IN (@reservationid) OR i.`series_id` = @seriesid
+         ORDER BY i.`reservation_instance_id` FOR UPDATE';
+
+    public const LOCK_RESERVATION_RESOURCES =
+        'SELECT `resource_id`, `resource_level_id` FROM `reservation_resources` WHERE `series_id` = @seriesid FOR UPDATE';
+
     public const REMOVE_RESERVATION_ACCESSORY =
         'DELETE FROM `reservation_accessories` WHERE `accessory_id` = @accessoryid AND `series_id` = @seriesid';
 
@@ -1009,6 +1022,9 @@ class Queries
 
     public const REMOVE_RESERVATION_INSTANCE =
         'DELETE FROM `reservation_instances` WHERE `reference_number` = @referenceNumber';
+
+    public const REMOVE_RESERVATION_INSTANCE_BY_ID =
+        'DELETE FROM `reservation_instances` WHERE `reservation_instance_id` = @reservationid';
 
     public const REMOVE_RESERVATION_GUEST =
         'DELETE FROM `reservation_guests` WHERE `reservation_instance_id` = @reservationid AND `email` = @email';
@@ -1114,6 +1130,9 @@ class Queries
 		WHERE
 			`series_id` = @currentSeriesId AND
 			`start_date` >= (SELECT `start_date` FROM `reservation_instances` WHERE `reference_number` = @referenceNumber)';
+
+    public const CLEAR_FUTURE_RESERVATION_CREDITS =
+        'UPDATE `reservation_instances` SET `credit_count` = 0 WHERE `series_id` = @seriesid AND `end_date` > @endDate';
 
     public const UPDATE_RESERVATION_INSTANCE =
         'UPDATE `reservation_instances`

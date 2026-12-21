@@ -137,8 +137,11 @@ class InstanceRemovedEvent extends SeriesEvent
         return $this->instance;
     }
 
-    public function __construct(Reservation $reservationInstance, ExistingReservationSeries $series)
-    {
+    public function __construct(
+        Reservation $reservationInstance,
+        ExistingReservationSeries $series,
+        public readonly bool $skippedConflict = false
+    ) {
         $this->instance = $reservationInstance;
         parent::__construct($series, SeriesEventPriority::Highest);
     }

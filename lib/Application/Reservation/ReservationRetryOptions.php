@@ -36,7 +36,7 @@ class ReservationRetryOptions implements IReservationRetryOptions
         $conflicts = $this->conflictIdentifier->GetConflicts($series);
 
         foreach ($conflicts->Conflicts() as $conflict) {
-            $series->RemoveInstance($conflict->Reservation);
+            $series->RemoveInstance(reservation: $conflict->Reservation, skippedConflict: true);
         }
 
         $series->CalculateCredits($this->scheduleRepository->GetLayout($series->ScheduleId(), new ScheduleLayoutFactory($series->CurrentInstance()->StartDate()->Timezone())));

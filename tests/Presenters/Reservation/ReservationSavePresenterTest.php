@@ -118,7 +118,7 @@ class ReservationSavePresenterTest extends TestBase
                                  );
 
         $fakeScheduleLayout = new FakeScheduleLayout();
-        $fakeScheduleLayout->_SlotCount = new SlotCount(1, 2);
+        $fakeScheduleLayout->_SlotCount = new SlotCount(offPeak: 2, peak: 4);
         $this->scheduleRepository->_Layout = $fakeScheduleLayout;
         $expectedCredits = 168;
 
@@ -149,7 +149,7 @@ class ReservationSavePresenterTest extends TestBase
         $this->assertEquals($endReminder, $actualReservation->GetEndReminder());
         $this->assertEquals($participatingGuests, $actualReservation->CurrentInstance()->AddedParticipatingGuests());
         $this->assertEquals($invitedGuests, $actualReservation->CurrentInstance()->AddedInvitedGuests());
-        $this->assertEquals($expectedCredits, $actualReservation->GetCreditsRequired(), '3 credits per slot, 2 day reservation, recurs 28 times');
+        $this->assertEquals($expectedCredits, $actualReservation->GetCreditsRequired(), '6 credits per occurrence, 28 occurrences');
     }
 
     public function testHandlingReservationCreationDelegatesToHandler()

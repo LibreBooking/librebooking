@@ -5,6 +5,8 @@ require_once(ROOT_DIR . 'Domain/Values/FullName.php');
 
 class Reservation
 {
+    public const int CREDIT_PRECISION = 2;
+
     /**
      * @var string
      */
@@ -82,6 +84,11 @@ class Reservation
     public function PreviousEndDate()
     {
         return $this->previousEnd == null ? new NullDate() : $this->previousEnd;
+    }
+
+    public function WithPreviousEndDate(Date $previousEndDate): void
+    {
+        $this->previousEnd = $previousEndDate;
     }
 
     protected $reservationId;
@@ -687,9 +694,9 @@ class Reservation
         return $this->reservationDatesChanged || empty($this->reservationId);
     }
 
-    public function GetCreditsRequired()
+    public function GetCreditsRequired(?Date $asOf = null)
     {
-        if ($this->EndDate()->GreaterThan(Date::Now())) {
+        if ($this->EndDate()->GreaterThan($asOf ?? Date::Now())) {
             return $this->creditsRequired;
         }
         return 0;
@@ -701,18 +708,45 @@ class Reservation
     }
 
     private $creditsConsumed;
+    private ?Date $savedCreditEnd = null;
+
+    /** @var array{?string, ?string, ?string, ?string, ?string}|null */
+    private ?array $storedTimes = null;
+
+    public function CaptureStoredTimes(): void
+    {
+        $this->storedTimes = [
+            $this->StartDate()->ToDatabase(),
+            $this->EndDate()->ToDatabase(),
+            $this->CheckinDate()->ToDatabase(),
+            $this->CheckoutDate()->ToDatabase(),
+            $this->PreviousEndDate()->ToDatabase(),
+        ];
+    }
+
+    /** @return array{?string, ?string, ?string, ?string, ?string}|null */
+    public function StoredTimes(): ?array
+    {
+        return $this->storedTimes;
+    }
 
     public function WithCreditsConsumed($credits)
     {
         $this->creditsConsumed = $credits;
+        $this->savedCreditEnd = $credits === null ? null : $this->EndDate();
     }
 
     public function GetCreditsConsumed()
     {
-        if ($this->EndDate()->GreaterThan(Date::Now())) {
-            return empty($this->creditsConsumed) ? 0 : $this->creditsConsumed;
+        if (($this->savedCreditEnd ?? $this->EndDate())->GreaterThan(Date::Now())) {
+            return $this->GetStoredCreditsConsumed();
         }
         return 0;
+    }
+
+    public function GetStoredCreditsConsumed()
+    {
+        return $this->creditsConsumed ?? 0;
     }
 }
 

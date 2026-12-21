@@ -67,6 +67,7 @@ interface IScheduleLayout extends ILayoutCreation
     public function GetPeriod(Date $date): ?SchedulePeriod;
 
     /**
+     * Count reservable periods fully covered by the range, using the schedule's local dates.
      * @param Date $startDate
      * @param Date $endDate
      */
@@ -554,7 +555,7 @@ class ScheduleLayout implements IScheduleLayout, ILayoutCreation
     {
         if ($this->usingDailyLayouts) {
             $dayOfWeek = $layoutDate->Weekday();
-            return $this->_periods[$dayOfWeek];
+            return $this->_periods[$dayOfWeek] ?? [];
         } else {
             return $this->_periods;
         }
@@ -583,29 +584,59 @@ class ScheduleLayout implements IScheduleLayout, ILayoutCreation
     {
         $slots = 0;
         $peakSlots = 0;
-        $start = $startDate->ToTimezone($this->layoutTimezone);
-        $end = $endDate->ToTimezone($this->layoutTimezone);
-        $testDate = $start;
+        $start = $startDate->Timestamp();
+        $end = $endDate->Timestamp();
+        $bookablePeriods = [];
+        $shiftedPeriods = [];
+        for ($day = $startDate->ToTimezone($this->layoutTimezone)->GetDate(); $day->Timestamp() < $end; $day = $nextDay) {
+            $nextDay = $day->AddDays(1)->GetDate();
+            foreach ($this->getPeriods($day) as $period) {
+                if (!$period->IsReservable()) {
+                    continue;
+                }
+                $periodStart = $day->SetTime($period->Start);
+                $endsAtMidnight = $period->End->ToString() === '00:00:00';
+                $periodEnd = $endsAtMidnight ? $nextDay : $day->SetTime($period->End);
+                $periodBegin = $periodStart->Timestamp();
+                $periodFinish = $periodEnd->Timestamp();
+                if ($periodBegin >= $periodFinish || $periodFinish <= $start || $periodBegin >= $end) {
+                    continue;
+                }
+                $startShifted = $periodStart->GetTime()->ToString() !== $period->Start->ToString();
+                $endShifted = !$endsAtMidnight && $periodEnd->GetTime()->ToString() !== $period->End->ToString();
+                // A period with both endpoints in the skipped hour never occurred.
+                if ($startShifted && $endShifted) {
+                    continue;
+                }
+                $isPeak = $this->HasPeakTimesDefined() && $this->peakTimes->IsWithinPeak($periodStart);
+                $interval = [$periodBegin, $periodFinish, $isPeak];
+                if ($startShifted || $endShifted) {
+                    $shiftedPeriods[] = $interval;
+                } else {
+                    $bookablePeriods[] = $interval;
+                }
+            }
+        }
 
-        Log::Debug('s %s e %s t %s', $start, $end, $testDate);
+        // An unaffected slot takes precedence, even across midnight or when only partly covered.
+        foreach ($shiftedPeriods as $interval) {
+            [$periodBegin, $periodFinish] = $interval;
+            if (!array_any(
+                array: $bookablePeriods,
+                callback: static fn (array $other): bool => $periodBegin < $other[1] && $other[0] < $periodFinish
+            )) {
+                $bookablePeriods[] = $interval;
+            }
+        }
 
-        $periods = $this->getPeriods($startDate);
-
-        /** var LayoutPeriod $period */
-        foreach ($periods as $period) {
-            if (!$period->IsReservable()) {
+        foreach ($bookablePeriods as [$periodBegin, $periodFinish, $isPeak]) {
+            if ($start > $periodBegin || $end < $periodFinish) {
                 continue;
             }
-
-            if ($start->Compare($testDate->SetTime($period->Start)) <= 0 && $end->Compare($testDate->SetTime($period->End, true)) >= 0) {
-                Log::Debug('Period %s - %s', $period->Start, $period->End);
-
-                $isPeak = $this->HasPeakTimesDefined() && $this->peakTimes->IsWithinPeak($testDate->SetTime($period->Start));
-                if ($isPeak) {
-                    $peakSlots++;
-                } else {
-                    $slots++;
-                }
+            if ($isPeak) {
+                $peakSlots++;
+            } else {
+                $slots++;
             }
         }
 

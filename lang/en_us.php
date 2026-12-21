@@ -269,6 +269,7 @@ class en_us extends Language
         $strings['PreferenceNoEmail'] = 'Do not notify me';
         $strings['ReservationCreated'] = 'Your reservation was successfully created!';
         $strings['ReservationUpdated'] = 'Your reservation was successfully updated!';
+        $strings['ReservationUpdateAllSkipped'] = 'Every selected occurrence conflicted. The affected bookings were removed.';
         $strings['ReservationRemoved'] = 'Your reservation was removed';
         $strings['ReservationRequiresApproval'] = 'One or more of the resources reserved require approval before usage.  This reservation will be pending until it is approved.';
         $strings['YourReferenceNumber'] = 'Your reference number is %s';
@@ -894,6 +895,7 @@ class en_us extends Language
         $strings['AttachmentLoadingError'] = 'Sorry, there was a problem loading the requested file.';
         $strings['InvalidAttachmentExtension'] = 'You can only upload files of type: %s';
         $strings['AttachmentUploadFailed'] = 'The file %s could not be uploaded. The maximum upload size is %s MB.';
+        $strings['ReservationAttachmentChangesIncomplete'] = 'The reservation was saved, but some attachment changes could not be completed.';
         $strings['InvalidStartSlot'] = 'The start date and time requested is not valid.';
         $strings['InvalidEndSlot'] = 'The end date and time requested is not valid.';
         $strings['MaxParticipantsError'] = '%s can only support %s participants.';

@@ -167,8 +167,10 @@ class ReservationUpdatePresenter implements IReservationUpdatePresenter
         $successfullySaved = $this->handler->Handle($reservationSeries, $this->page);
 
         if ($successfullySaved) {
-            $this->page->SetRequiresApproval($reservationSeries->RequiresApproval());
-            $this->page->SetReferenceNumber($reservationSeries->CurrentInstance()->ReferenceNumber());
+            $current = $reservationSeries->CurrentInstance();
+            $savedOccurrence = !$reservationSeries->IsMarkedForDelete($current->ReservationId());
+            $this->page->SetRequiresApproval($savedOccurrence && $reservationSeries->RequiresApproval());
+            $this->page->SetReferenceNumber($savedOccurrence ? $current->ReferenceNumber() : null);
         }
     }
 

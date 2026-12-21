@@ -42,11 +42,12 @@ class ReservationMovePresenterTest extends TestBase
         $this->page = new FakeReservationMovePage();
 
         $this->presenter = new ReservationMovePresenter(
-            $this->page,
-            $this->persistenceService,
-            $this->handler,
-            $this->resourceRepository,
-            $this->fakeUser
+            page: $this->page,
+            persistenceService: $this->persistenceService,
+            handler: $this->handler,
+            resourceRepository: $this->resourceRepository,
+            scheduleRepository: $this->createStub(IScheduleRepository::class),
+            userSession: $this->fakeUser
         );
     }
 
@@ -108,6 +109,38 @@ class ReservationMovePresenterTest extends TestBase
 
         $this->assertEquals($newResource, $expectedSeries->Resource());
         $this->assertEquals(1, count($expectedSeries->AllResources()));
+    }
+
+    public function testMissingDestinationScheduleFailsBeforePricingOrSaving(): void
+    {
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::CREDITS_ENABLED, value: true);
+        $page = $this->createMock(IReservationMovePage::class);
+        $page->method('GetStartDate')->willReturn('2099-05-01 12:00');
+        $page->method('GetOriginalResourceId')->willReturn(1);
+        $page->method('GetResourceId')->willReturn(2);
+        $page->expects($this->once())->method('SetSaveSuccessfulMessage')->with(false);
+        $page->expects($this->once())->method('SetErrors')->with([Resources::GetInstance()->GetString('InvalidReservationData')]);
+
+        $source = new FakeBookableResource(1);
+        $source->SetScheduleId(11);
+        $destination = new FakeBookableResource(2);
+        $destination->SetScheduleId(22);
+        $series = (new ExistingReservationSeriesBuilder())->WithPrimaryResource($source)->Build();
+        $this->persistenceService->method('LoadByReferenceNumber')->willReturn($series);
+        $this->resourceRepository->expects($this->once())->method('LoadById')->with(2)->willReturn($destination);
+        $schedules = $this->createMock(IScheduleRepository::class);
+        $schedules->expects($this->once())->method('LoadById')->with(22)->willReturn(null);
+        $schedules->expects($this->never())->method('GetLayout');
+        $this->handler->expects($this->never())->method('Handle');
+        $presenter = new ReservationMovePresenter(
+            page: $page,
+            persistenceService: $this->persistenceService,
+            handler: $this->handler,
+            resourceRepository: $this->resourceRepository,
+            scheduleRepository: $schedules,
+            userSession: $this->fakeUser
+        );
+        $presenter->PageLoad();
     }
 
     public function testRemovesDuplicateResource()
