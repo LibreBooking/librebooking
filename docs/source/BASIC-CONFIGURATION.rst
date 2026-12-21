@@ -218,6 +218,28 @@ For reliable email delivery, configure SMTP settings:
 **phpmailer.smtp.password**
   SMTP password.
 
+Administrators see a warning banner at the top of every page when the email
+settings leave users stuck:
+
+- ``email.enabled`` is true, but the ``smtp`` mailer has an empty
+  ``phpmailer.smtp.host``. The ``mail`` and ``sendmail`` mailers cannot be
+  checked without sending.
+- ``email.enabled`` is false, but ``registration.require.email.activation``
+  is true: new users stay pending until an administrator activates them.
+- ``email.enabled`` is false, but ``password.disable.reset`` is false: the
+  reset email is never sent. Single sign-on plugins hide the reset
+  themselves, but the check does not load them. Where reset is not needed,
+  setting ``password.disable.reset`` to true removes the warning; note that
+  it also turns off password change on the profile page.
+
+Email turned off is not a problem in itself; the configuration page shows
+which settings depend on it.
+
+Administrators are also warned when the database has not been upgraded to
+the schema the installed release needs, for example after new release files
+were copied without running the upgrade. The warning links to the installer
+(``Web/install/``), which runs the upgrade.
+
 User Registration
 -----------------
 

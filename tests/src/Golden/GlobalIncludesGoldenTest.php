@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace LibreBooking\Tests\Golden;
 
 use AvailableLanguage;
+use LibreBooking\Application\Admin\AdminCheck;
+use LibreBooking\Application\Admin\AdminWarning;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Resources;
 use TwigRenderer;
@@ -112,6 +114,10 @@ class GlobalIncludesGoldenTest extends GoldenTemplateTestCase
             'logout after inactivity' => [['ShouldLogout' => true, 'SessionTimeoutSeconds' => self::SESSION_TIMEOUT_SECONDS]],
             'no company' => [['CompanyName' => '']],
             'impersonation' => [self::IMPERSONATING],
+            'warnings for administrators' => [['AdminChecks' => [self::adminCheck(
+                new AdminWarning(messageKey: 'EmailNotConfiguredWarning', linkPath: 'admin/manage_configuration.php', linkKey: 'EmailSettingsLink'),
+                new AdminWarning(messageKey: 'DatabaseUpgradePendingWarning'),
+            )]]],
             'title from a key' => [['TitleKey' => 'ViewReservationHeading', 'TitleArgs' => 'R1']],
             // The translation has a placeholder, which must not be left in the title
             'title from a key with empty arguments' => [['TitleKey' => 'EditReservationHeading', 'TitleArgs' => '']],
@@ -122,6 +128,23 @@ class GlobalIncludesGoldenTest extends GoldenTemplateTestCase
             'entities in the names' => [self::NAMES_WITH_ENTITIES],
             'entities in the names with an SVG logo' => [self::NAMES_WITH_ENTITIES + self::SVG_LOGO],
         ];
+    }
+
+    private static function adminCheck(AdminWarning ...$warnings): AdminCheck
+    {
+        return new class (array_values($warnings)) implements AdminCheck {
+            /**
+             * @param list<AdminWarning> $warnings
+             */
+            public function __construct(private readonly array $warnings)
+            {
+            }
+
+            public function warnings(): array
+            {
+                return $this->warnings;
+            }
+        };
     }
 
     /**
