@@ -56,6 +56,26 @@ class LoginGoldenTest extends GoldenTemplateTestCase
         $this->assertEnginesMatch(templateName: 'login', vars: $vars + self::loginVariables());
     }
 
+    public function testTwigLoginHidesOnlyTheLoginPagesNavigationLink(): void
+    {
+        $renderer = $this->twigRenderer();
+        $renderer->environment()->enableAutoReload();
+        $guest = ['LoggedIn' => false] + self::loginVariables();
+
+        $login = $renderer->render(templateName: 'login.twig', vars: $guest);
+        $this->assertStringContainsString('id="login"', $login);
+        $this->assertStringContainsString('type="submit"', $login);
+        $this->assertStringNotContainsString('id="navLogIn"', $login);
+
+        $guestHeader = $renderer->render(templateName: 'globalheader.twig', vars: $guest);
+        $this->assertSame(1, substr_count(haystack: $guestHeader, needle: 'id="navLogIn"'));
+        $this->assertStringNotContainsString('id="navSignOut"', $guestHeader);
+
+        $signedInHeader = $renderer->render(templateName: 'globalheader.twig', vars: self::pageVariables());
+        $this->assertSame(1, substr_count(haystack: $signedInHeader, needle: 'id="navSignOut"'));
+        $this->assertStringNotContainsString('id="navLogIn"', $signedInHeader);
+    }
+
     /**
      * @return array<string, array{array<string, mixed>}>
      */

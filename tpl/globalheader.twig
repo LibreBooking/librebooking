@@ -449,7 +449,7 @@
                         {% if LoggedIn is defined and LoggedIn %}
                             <li class="nav-item" id="navSignOut"><a class="nav-link link-primary"
                                     href="{{ Path }}logout.php">{{ translate('SignOut') }}</a></li>
-                        {% else %}
+                        {% elseif not HideLoginLink|default(false) %}
                             <li class="nav-item" id="navLogIn"><a class="nav-link  link-primary"
                                     href="{{ Path }}index.php">{{ translate('LogIn') }}</a></li>
                         {% endif %}
