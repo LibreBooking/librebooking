@@ -1,12 +1,12 @@
 <div class="form-group {if isset($class)}{$class}{/if}">
     {if isset($readonly) && $readonly && isset($tooltip) && $tooltip}
-        <span class="customAttribute readonly">{$attribute->Label()}{if $attribute->Required() && !$searchmode}
+        <span class="customAttribute readonly">{$attribute->Label()|escape:'html':'UTF-8':false}{if $attribute->Required() && !$searchmode}
                 <i class="bi bi-asterisk text-danger align-top text-small"></i>
             {/if}:</span>
     {else}
         <label
             class="customAttribute {if isset($readonly) && $readonly}readonly{elseif isset($searchmode) && $searchmode}search{else}standard{/if} fw-bold"
-            for="{$attributeId}">{$attribute->Label()}{if $attribute->Required() && !$searchmode}
+            for="{$attributeId}">{$attribute->Label()|escape:'html':'UTF-8':false}{if $attribute->Required() && !$searchmode}
                 <i class="bi bi-asterisk text-danger align-top text-small"></i>
             {/if}{include file='Controls/Attributes/Description.tpl'}</label>
     {/if}

@@ -33,14 +33,23 @@ class FakeCustomAttribute extends CustomAttribute
      */
     public function __construct($id = 1, $isRequiredOk = true, $isRegexOk = true, $entityIds = [], $adminOnly = false)
     {
-        $this->id = $id;
-        $this->label = "fakeCustomAttribute$id";
+        parent::__construct(
+            id: $id,
+            label: "fakeCustomAttribute$id",
+            type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
+            category: CustomAttributeCategory::RESERVATION,
+            regex: null,
+            required: false,
+            possibleValues: null,
+            sortOrder: 0,
+            entityIds: [],
+            adminOnly: $adminOnly
+        );
+        // A reservation attribute has no entity ids; the fake sets them anyway.
         $this->entityIds = is_array($entityIds) ? $entityIds : [$entityIds];
 
         $this->_IsRequiredSatisfied = $isRequiredOk;
         $this->_IsConstraintSatisfied = $isRegexOk;
-        $this->adminOnly = $adminOnly;
-        $this->category = CustomAttributeCategory::RESERVATION;
     }
 
     public function SatisfiesRequired(mixed $value): bool
@@ -70,8 +79,16 @@ class TestCustomAttribute extends CustomAttribute
      */
     public function __construct($id, $label, $entityIds = [])
     {
-        $this->id = $id;
-        $this->label = $label;
-        $this->entityIds = is_array($entityIds) ? $entityIds : [$entityIds];
+        parent::__construct(
+            id: $id,
+            label: $label,
+            type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
+            category: CustomAttributeCategory::USER,
+            regex: null,
+            required: false,
+            possibleValues: null,
+            sortOrder: 0,
+            entityIds: is_array($entityIds) ? $entityIds : [$entityIds]
+        );
     }
 }
