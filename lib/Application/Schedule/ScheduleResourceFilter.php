@@ -1,5 +1,6 @@
 <?php
 
+use LibreBooking\Domain\Attribute\AccessContext;
 use LibreBooking\Domain\Attribute\AttributeSubject;
 
 interface IScheduleResourceFilter
@@ -135,6 +136,8 @@ class ScheduleResourceFilter implements IScheduleResourceFilter
         }
 
         $resourceIds = [];
+        // the filter matches the stored values; it does not show them
+        $matchAllValues = new AccessContext(isOwner: true, isAdmin: true);
 
         foreach ($resources as $resource) {
             $resourceIds[] = $resource->GetId();
@@ -158,6 +161,7 @@ class ScheduleResourceFilter implements IScheduleResourceFilter
             if (!empty($this->ResourceAttributes)) {
                 $values = $resourceAttributeValues->GetAttributes(
                     entityId: $resource->GetId(),
+                    viewer: $matchAllValues,
                     subject: AttributeSubject::forResource(
                         resourceId: (int) $resource->GetId(),
                         resourceTypeId: empty($resource->GetResourceTypeId()) ? null : (int) $resource->GetResourceTypeId(),
@@ -188,7 +192,7 @@ class ScheduleResourceFilter implements IScheduleResourceFilter
                     // there's a filter but this resource doesn't have a resource type
                     continue;
                 }
-                $values = $resourceTypeAttributeValues->GetAttributes($resource->GetResourceTypeId());
+                $values = $resourceTypeAttributeValues->GetAttributes(entityId: $resource->GetResourceTypeId(), viewer: $matchAllValues);
 
                 /** var @attribute AttributeValue */
                 foreach ($this->ResourceTypeAttributes as $attribute) {

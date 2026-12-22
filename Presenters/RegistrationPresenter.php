@@ -5,6 +5,7 @@ require_once(ROOT_DIR . 'lib/Common/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
 require_once(ROOT_DIR . 'Presenters/ActionPresenter.php');
 
+use LibreBooking\Application\Attribute\AttributeViewerAccess;
 use LibreBooking\Domain\Attribute\AccessContext;
 
 class RegisterActions
@@ -105,10 +106,11 @@ class RegistrationPresenter extends ActionPresenter
         $this->BounceIfNotAllowingRegistration();
 
         $attributes = $this->attributeService->GetAttributes(CustomAttributeCategory::USER);
-        $this->page->SetAttributes(array_values(array_filter(
-            array: $attributes->GetAttributes(subject: $this->attributeService->NewUserSubject()),
-            callback: static fn (LBAttribute $attribute): bool => !$attribute->AdminOnly(),
-        )));
+        $this->page->SetAttributes($attributes->GetAttributes(
+            entityId: null,
+            viewer: AttributeViewerAccess::forOwner(),
+            subject: $this->attributeService->NewUserSubject(),
+        ));
 
         $this->page->SetCaptchaImageUrl($this->captchaService->GetImageUrl());
         $this->PopulateTimezones();
@@ -135,13 +137,14 @@ class RegistrationPresenter extends ActionPresenter
             additionalFields: $additionalFields,
             attributeValues: $this->page->GetAttributeValues(),
             acceptTerms: $this->page->GetTermsOfServiceAcknowledgement(),
-            attributeAccess: AccessContext::owner()
+            attributeAccess: AttributeViewerAccess::forOwner()
         );
 
         $context = new WebLoginContext(new LoginData(false, $language));
         $plugin = PluginManager::Instance()->LoadPostRegistration();
         $plugin->HandleSelfRegistration($user, $this->page, $context);
     }
+
 
     /**
      * @return AttributeValue[]

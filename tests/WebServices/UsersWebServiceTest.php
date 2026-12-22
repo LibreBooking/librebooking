@@ -4,6 +4,16 @@ declare(strict_types=1);
 
 require_once(ROOT_DIR . 'WebServices/UsersWebService.php');
 
+use LibreBooking\Domain\Attribute\AccessContext;
+use LibreBooking\Domain\Attribute\AttributeAccess;
+use LibreBooking\Domain\Attribute\AttributeAccessLevel;
+use LibreBooking\Domain\Attribute\AttributeCategory;
+use LibreBooking\Domain\Attribute\AttributeDefinition;
+use LibreBooking\Domain\Attribute\AttributeScope;
+use LibreBooking\Domain\Attribute\AttributeType;
+use LibreBooking\Domain\Attribute\ScopeCondition;
+use LibreBooking\Domain\Attribute\ScopeDimension;
+
 class UsersWebServiceTest extends TestBase
 {
     /**
@@ -80,7 +90,7 @@ class UsersWebServiceTest extends TestBase
                 ->with($this->equalTo(CustomAttributeCategory::USER))
                 ->willReturn($attributes);
 
-        $expectedResponse = new UsersResponse($this->server, $userList, [1 => 'fakeCustomAttribute1', 2 => 'fakeCustomAttribute2']);
+        $expectedResponse = new UsersResponse($this->server, $userList, $attributes, $this->server->GetSession());
 
         $this->service->GetUsers();
 
@@ -119,7 +129,7 @@ class UsersWebServiceTest extends TestBase
                 ->with($this->equalTo(CustomAttributeCategory::USER), $this->equalTo([$userId]))
                 ->willReturn($attributes);
 
-        $expectedResponse = new UserResponse($this->server, $user, $attributes);
+        $expectedResponse = new UserResponse($this->server, $user, $attributes, AccessContext::nobody());
 
         $this->service->GetUser($userId);
 
@@ -150,7 +160,7 @@ class UsersWebServiceTest extends TestBase
                 ->with($this->equalTo(CustomAttributeCategory::USER), $this->equalTo([$userId]))
                 ->willReturn($attributes);
 
-        $expectedResponse = new UserResponse($this->server, $user, $attributes);
+        $expectedResponse = new UserResponse($this->server, $user, $attributes, AccessContext::nobody());
 
         $this->service->GetUser($userId);
 
@@ -241,11 +251,114 @@ class UsersWebServiceTest extends TestBase
                 ->with($this->equalTo(CustomAttributeCategory::USER), $this->equalTo([$userId]))
                 ->willReturn($attributes);
 
-        $expectedResponse = new UserResponse($this->server, $user, $attributes);
+        $expectedResponse = new UserResponse($this->server, $user, $attributes, AccessContext::nobody());
 
         $this->service->GetUser($userId);
 
         $this->assertEquals($expectedResponse, $this->server->_LastResponse);
+    }
+
+    public function testTheUserListApiAppliesScopeAndViewLevel(): void
+    {
+        $authorization = new FakeAuthorizationService();
+        $this->fakePluginManager->authorizationPlugin = $authorization;
+        $me = $this->server->GetSession()->UserId;
+        $other = 999;
+        $this->attributeService->method('GetByCategory')->willReturn(self::UserAttributes());
+        $this->userRepositoryFactory->method('Create')->willReturn($this->userRepository);
+        $this->userRepository->method('GetList')->willReturn(new PageableData([
+            self::ListedUser(userId: $me, groupIds: ['7']),
+            self::ListedUser(userId: $other, groupIds: []),
+        ]));
+        $values = function (): array {
+            $this->assertInstanceOf(UsersResponse::class, $this->server->_LastResponse);
+
+            return array_map(
+                callback: static fn (UserItemResponse $user): array => array_map(
+                    callback: static fn (CustomAttributeResponse $attribute): ?string => $attribute->value,
+                    array: $user->customAttributes,
+                ),
+                array: $this->server->_LastResponse->users,
+            );
+        };
+
+        $this->service->GetUsers();
+        $this->assertSame([['everyone', 'group 7', 'owner'], ['everyone']], $values(), 'as a user');
+
+        $this->server->GetSession()->IsAdmin = true;
+        $this->service->GetUsers();
+        $this->assertSame([['everyone', 'group 7', 'admin', 'owner'], ['everyone', 'admin', 'owner']], $values(), 'as their admin');
+    }
+
+    public function testTheUserApiAppliesScopeAndViewLevel(): void
+    {
+        $authorization = new FakeAuthorizationService();
+        $this->fakePluginManager->authorizationPlugin = $authorization;
+        $userId = 999;
+        $user = new FakeUser($userId);
+        $attributes = new AttributeList();
+        foreach (self::UserAttributes() as $attribute) {
+            $attributes->AddDefinition($attribute);
+            $attributes->AddValue(new AttributeEntityValue(attributeId: $attribute->Id(), entityId: $userId, value: $attribute->Label()));
+        }
+        $this->attributeService->method('GetAttributes')->willReturn($attributes);
+        $this->userRepositoryFactory->method('Create')->willReturn($this->userRepository);
+        $this->userRepository->method('LoadById')->willReturn($user);
+        $values = function (): array {
+            $this->assertInstanceOf(UserResponse::class, $this->server->_LastResponse);
+
+            return array_map(callback: static fn (CustomAttributeResponse $attribute): ?string => $attribute->value, array: $this->server->_LastResponse->customAttributes);
+        };
+
+        $this->service->GetUser($userId);
+        $this->assertSame(['everyone'], $values(), 'as another user');
+
+        $authorization->_IsAdminFor = true;
+        $this->service->GetUser($userId);
+        $this->assertSame(['everyone', 'admin', 'owner'], $values(), 'as their admin');
+
+        $user->SetGroups([new UserGroup(groupId: 7, groupName: 'g')]);
+        $this->service->GetUser($userId);
+        $this->assertSame(['everyone', 'group 7', 'admin', 'owner'], $values(), 'as the admin of a member of group 7');
+    }
+
+    /**
+     * @return CustomAttribute[]
+     */
+    private static function UserAttributes(): array
+    {
+        $attribute = static fn (int $id, string $label, AttributeAccessLevel $viewLevel, AttributeScope $scope = new AttributeScope()): CustomAttribute => CustomAttribute::FromDefinition(definition: new AttributeDefinition(
+            id: $id,
+            label: $label,
+            type: AttributeType::SingleLineText,
+            category: AttributeCategory::User,
+            scope: $scope,
+            access: new AttributeAccess(viewLevel: $viewLevel, editLevel: AttributeAccessLevel::Admin),
+        ));
+
+        return [
+            $attribute(id: 1, label: 'everyone', viewLevel: AttributeAccessLevel::Everyone),
+            $attribute(id: 2, label: 'group 7', viewLevel: AttributeAccessLevel::Everyone, scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Group, ids: [7])])),
+            $attribute(id: 3, label: 'admin', viewLevel: AttributeAccessLevel::Admin),
+            $attribute(id: 4, label: 'owner', viewLevel: AttributeAccessLevel::Owner),
+        ];
+    }
+
+    /**
+     * @param string[] $groupIds as the user list query returns them
+     */
+    private static function ListedUser(int $userId, array $groupIds): UserItemView
+    {
+        $user = new UserItemView();
+        $user->Id = $userId;
+        $user->DateCreated = Date::Now();
+        $user->LastLogin = Date::Now();
+        $user->GroupIds = $groupIds;
+        foreach (self::UserAttributes() as $attribute) {
+            $user->Attributes->Add($attribute->Id(), $attribute->Label());
+        }
+
+        return $user;
     }
 
     private function HideUsers($hide)

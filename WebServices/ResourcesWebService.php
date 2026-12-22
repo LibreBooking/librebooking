@@ -14,6 +14,8 @@ require_once(ROOT_DIR . 'WebServices/Responses/Resource/ResourceReference.php');
 require_once(ROOT_DIR . 'WebServices/Responses/Resource/ResourceTypesResponse.php');
 require_once(ROOT_DIR . 'WebServices/Responses/Resource/ResourceGroupsResponse.php');
 
+use LibreBooking\Application\Attribute\AttributeViewerAccess;
+
 class ResourcesWebService
 {
     public function __construct(
@@ -97,7 +99,12 @@ class ResourcesWebService
             $resourceIds[] = $resource->GetId();
         }
         $attributes = $this->attributeService->GetAttributes(CustomAttributeCategory::RESOURCE, $resourceIds);
-        $this->server->WriteResponse(new ResourcesResponse($this->server, $resources, $attributes));
+        $this->server->WriteResponse(new ResourcesResponse(
+            server: $this->server,
+            resources: $resources,
+            attributes: $attributes,
+            viewer: $this->server->GetSession(),
+        ));
     }
 
     /**
@@ -121,7 +128,12 @@ class ResourcesWebService
             $this->server->WriteResponse(RestResponse::NotFound(), RestResponse::NOT_FOUND_CODE);
         } else {
             $attributes = $this->attributeService->GetAttributes(CustomAttributeCategory::RESOURCE, [$resourceId]);
-            $this->server->WriteResponse(new ResourceResponse($this->server, $resource, $attributes));
+            $this->server->WriteResponse(new ResourceResponse(
+                server: $this->server,
+                resource: $resource,
+                attributes: $attributes,
+                viewer: (new AttributeViewerAccess())->forResource(viewer: $this->server->GetSession(), resource: $resource),
+            ));
         }
     }
 

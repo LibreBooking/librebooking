@@ -1,5 +1,6 @@
 <?php
 
+use LibreBooking\Domain\Attribute\AccessContext;
 use LibreBooking\Domain\Attribute\AttributeSubject;
 
 interface IEntityAttributeList
@@ -18,10 +19,12 @@ interface IEntityAttributeList
 
     /**
      * @param $entityId int|null
+     * @param AccessContext $viewer who sees the values; attributes whose view
+     *                              level hides them from the viewer are left out
      * @param AttributeSubject|null $subject what the attributes are for; by default the entity alone
-     * @return array|LBAttribute[] the attributes whose scope applies, with the entity's values
+     * @return array|LBAttribute[] the attributes whose scope applies and that the viewer may see, with the entity's values
      */
-    public function GetAttributes($entityId = null, ?AttributeSubject $subject = null);
+    public function GetAttributes($entityId, AccessContext $viewer, ?AttributeSubject $subject = null);
 }
 
 class AttributeList implements IEntityAttributeList
@@ -62,10 +65,13 @@ class AttributeList implements IEntityAttributeList
         $this->values[$attributeEntityValue->EntityId][$attributeEntityValue->AttributeId] = $attributeEntityValue->Value;
     }
 
-    public function GetAttributes($entityId = null, ?AttributeSubject $subject = null)
+    public function GetAttributes($entityId, AccessContext $viewer, ?AttributeSubject $subject = null)
     {
         $attributes = [];
         foreach ($this->GetDefinitions(entityId: $entityId, subject: $subject) as $attributeId => $definition) {
+            if (!$definition->Access()->canView(context: $viewer)) {
+                continue;
+            }
             $value = empty($entityId) ? null : ($this->values[$entityId][$attributeId] ?? null);
             $attributes[] = new LBAttribute(attributeDefinition: $definition, value: $value);
         }

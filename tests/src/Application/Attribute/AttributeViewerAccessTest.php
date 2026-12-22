@@ -6,10 +6,13 @@ namespace LibreBooking\Tests\Application\Attribute;
 
 use FakeAuthorizationService;
 use FakeBookableResource;
+use FakeUserRepository;
 use LibreBooking\Application\Attribute\AttributeViewerAccess;
 use LibreBooking\Domain\Attribute\AccessContext;
 use NullUserSession;
 use TestBase;
+use User;
+use UserGroup;
 use UserSession;
 
 class AttributeViewerAccessTest extends TestBase
@@ -165,6 +168,23 @@ class AttributeViewerAccessTest extends TestBase
         $this->authorization->_CanReserveFor = true;
         $this->authorization->_IsAdminFor = true;
         $this->authorization->_CanEditForResource = true;
+    }
+
+    public function testAListedUserIsAdministeredByAnAdminOfOneOfTheirGroups(): void
+    {
+        $this->viewer->IsGroupAdmin = true;
+        $viewerUser = new User();
+        $viewerUser->WithOwnedGroups([new UserGroup(groupId: 7, groupName: 'seven')]);
+        $users = new FakeUserRepository();
+        $users->_User = $viewerUser;
+        $access = new AttributeViewerAccess(authorizationService: $this->authorization, userRepository: $users);
+
+        $this->assertTrue($access->forListedUser(viewer: $this->viewer, userId: 5, groupIds: [3, 7])->isAdmin);
+        $this->assertFalse($access->forListedUser(viewer: $this->viewer, userId: 6, groupIds: [3])->isAdmin);
+        $this->assertTrue($access->forListedUser(viewer: $this->viewer, userId: self::VIEWER_ID, groupIds: [])->isOwner);
+
+        $this->viewer->AllowAdminPrivileges = false;
+        $this->assertFalse($access->forListedUser(viewer: $this->viewer, userId: 5, groupIds: [7])->isAdmin);
     }
 
     private function access(): AttributeViewerAccess

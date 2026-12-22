@@ -5,6 +5,9 @@ require_once(ROOT_DIR . 'Domain/Access/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Reservation/namespace.php');
 
+use LibreBooking\Application\Attribute\AttributeViewerAccess;
+use LibreBooking\Domain\Attribute\AttributeSubject;
+
 interface IUserDetailsPopupPage
 {
     /**
@@ -116,14 +119,12 @@ class UserDetailsPopupPresenter
 
         if ($this->privacyFilter->CanViewUser($currentUser, null, $user->Id())) {
             $this->page->SetCanViewUser(true);
-            $attributes = $this->attributeService->GetByCategory(CustomAttributeCategory::USER);
-            if (!$currentUser->IsAdmin) {
-                $attributes = array_values(array_filter(
-                    array: $attributes,
-                    callback: static fn (CustomAttribute $attribute): bool => !$attribute->AdminOnly(),
-                ));
-            }
-            $this->page->BindAttributes($attributes);
+            $userId = (int) $user->Id();
+            $this->page->BindAttributes(array_values(CustomAttribute::VisibleTo(
+                attributes: $this->attributeService->GetByCategory(CustomAttributeCategory::USER),
+                subject: $user->AttributeSubject(),
+                viewer: (new AttributeViewerAccess())->forUser(viewer: $currentUser, userId: $userId),
+            )));
             $this->page->BindUser($user);
         } else {
             $this->page->SetCanViewUser(false);

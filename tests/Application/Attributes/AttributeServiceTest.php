@@ -96,8 +96,8 @@ class AttributeServiceTest extends TestBase
             new LBAttribute($attributes[1], 'value2'),
             new LBAttribute($attributes[2], 'value3'),
             new LBAttribute($attributes[5], null),
-        ], $attributeList->GetAttributes(1));
-        $this->assertEquals([new LBAttribute($attributes[0], null), new LBAttribute($attributes[1], null), new LBAttribute($attributes[3], 'value20')], $attributeList->GetAttributes(20));
+        ], $attributeList->GetAttributes(entityId: 1, viewer: AccessContext::nobody()));
+        $this->assertEquals([new LBAttribute($attributes[0], null), new LBAttribute($attributes[1], null), new LBAttribute($attributes[3], 'value20')], $attributeList->GetAttributes(entityId: 20, viewer: AccessContext::nobody()));
         $this->assertEquals(['label1', 'label2', 'label3', 'label4', 'label5', 'label6'], $attributeList->GetLabels());
     }
 

@@ -6,6 +6,8 @@ require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
 require_once(ROOT_DIR . 'WebServices/Responses/UsersResponse.php');
 require_once(ROOT_DIR . 'WebServices/Responses/UserResponse.php');
 
+use LibreBooking\Application\Attribute\AttributeViewerAccess;
+
 class UsersWebService
 {
     /**
@@ -50,14 +52,14 @@ class UsersWebService
         $repository = $this->repositoryFactory->Create($this->server->GetSession());
         $data = $repository->GetList(null, null, null, null, $filter->GetFilter(), AccountStatus::ACTIVE);
 
-        $attributeLabels = [];
-        foreach ($attributes as $attribute) {
-            $attributeLabels[$attribute->Id()] = $attribute->Label();
-        }
+        $usersResponse = new UsersResponse(
+            server: $this->server,
+            users: $data->Results(),
+            attributes: $attributes,
+            viewer: $this->server->GetSession(),
+        );
 
-        $usersResponse = new UsersResponse($this->server, $data->Results(), $attributeLabels);
-
-        unset($data, $attributeLabels);
+        unset($data);
 
 
         $this->server->WriteResponse($usersResponse);
@@ -90,14 +92,15 @@ class UsersWebService
         }
 
         $attributes = $this->attributeService->GetAttributes(CustomAttributeCategory::USER, [$userId]);
+        $viewer = (new AttributeViewerAccess())->forUser(viewer: $userSession, userId: $userId);
 
         if ($userId == $userSession->UserId || !$hideUsers || $userSession->IsAdmin) {
-            $response = new UserResponse($this->server, $user, $attributes);
+            $response = new UserResponse(server: $this->server, user: $user, attributes: $attributes, viewer: $viewer);
         } else {
             $me = $repository->LoadById($userSession->UserId);
 
             if ($me->IsAdminFor($user)) {
-                $response = new UserResponse($this->server, $user, $attributes);
+                $response = new UserResponse(server: $this->server, user: $user, attributes: $attributes, viewer: $viewer);
             } else {
                 $response = RestResponse::Unauthorized();
                 $responseCode = RestResponse::UNAUTHORIZED_CODE;

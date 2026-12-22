@@ -1,5 +1,6 @@
 <?php
 
+use LibreBooking\Domain\Attribute\AccessContext;
 use LibreBooking\Domain\Attribute\AttributeAccess;
 use LibreBooking\Domain\Attribute\AttributeAccessLevel;
 use LibreBooking\Domain\Attribute\AttributeCategory;
@@ -199,6 +200,19 @@ class CustomAttribute
     public static function ApplyingTo(array $attributes, AttributeSubject $subject): array
     {
         return array_filter(array: $attributes, callback: static fn (CustomAttribute $attribute): bool => $attribute->Scope()->appliesTo(subject: $subject));
+    }
+
+    /**
+     * @param CustomAttribute[] $attributes
+     * @return CustomAttribute[] those whose scope applies to the subject and
+     *                           whose view level shows them to the viewer, keys kept
+     */
+    public static function VisibleTo(array $attributes, AttributeSubject $subject, AccessContext $viewer): array
+    {
+        return array_filter(
+            array: self::ApplyingTo(attributes: $attributes, subject: $subject),
+            callback: static fn (CustomAttribute $attribute): bool => $attribute->Access()->canView(context: $viewer),
+        );
     }
 
     public function Access(): AttributeAccess

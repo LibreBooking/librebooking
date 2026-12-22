@@ -1,6 +1,8 @@
 <?php
 
+use LibreBooking\Application\Attribute\AttributeViewerAccess;
 use LibreBooking\Calendar\IcsMethod;
+use LibreBooking\Domain\Attribute\AccessContext;
 
 require_once(ROOT_DIR . 'lib/Email/namespace.php');
 require_once(ROOT_DIR . 'Pages/Pages.php');
@@ -65,6 +67,24 @@ abstract class ReservationEmailMessage extends EmailMessage
      * @return string
      */
     abstract protected function GetTemplateName();
+
+    /**
+     * Who the email goes to, for the reservation: the attribute values in the
+     * email are those this recipient may see. Each message decides for its
+     * recipient, since the same reservation is sent to its owner, its
+     * participants and guests, and whoever it is shared with.
+     */
+    abstract protected function RecipientAccess(): AccessContext;
+
+
+    /**
+     * Participants, invitees, guests and share recipients see what everyone
+     * may see.
+     */
+    protected static function OtherRecipient(): AccessContext
+    {
+        return AccessContext::nobody();
+    }
 
     public function To()
     {
@@ -135,10 +155,11 @@ abstract class ReservationEmailMessage extends EmailMessage
         $this->Set('GoogleCalendarUrl', $googleCalendarUrl);
 
         $this->Set('ResourceNames', $context->ResourceNames());
-        $this->Set('Resources', $context->Resources());
+        $recipient = $this->RecipientAccess();
+        $this->Set('Resources', $context->Resources(recipient: $recipient));
         $this->Set('Accessories', $this->reservationSeries->Accessories());
 
-        $attributeValues = $context->ReservationAttributes();
+        $attributeValues = $context->ReservationAttributes(recipient: $recipient);
         $this->Set('Attributes', $attributeValues);
 
         $createdBy = $context->CreatedBy();

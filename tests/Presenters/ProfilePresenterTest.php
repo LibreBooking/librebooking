@@ -6,6 +6,7 @@ require_once(ROOT_DIR . 'Pages/ProfilePage.php');
 require_once(ROOT_DIR . 'Presenters/ProfilePresenter.php');
 
 use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
+use LibreBooking\Domain\Attribute\AttributeAccess;
 use LibreBooking\Domain\Attribute\AttributeAccessLevel;
 use LibreBooking\Domain\Attribute\AttributeCategory;
 use LibreBooking\Domain\Attribute\AttributeDefinition;
@@ -118,6 +119,28 @@ class ProfilePresenterTest extends TestBase
             category: AttributeCategory::User,
             scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Group, ids: [7])]),
         ));
+    }
+
+    public function testTheProfileShowsWhatTheOwnerMaySeeEvenToAnAdmin(): void
+    {
+        $this->fakeUser->IsAdmin = true;
+        $list = new AttributeList();
+        foreach (AttributeAccessLevel::cases() as $i => $viewLevel) {
+            $list->AddDefinition(CustomAttribute::FromDefinition(definition: new AttributeDefinition(
+                id: $i + 1,
+                label: $viewLevel->value,
+                type: AttributeType::SingleLineText,
+                category: AttributeCategory::User,
+                access: new AttributeAccess(viewLevel: $viewLevel, editLevel: AttributeAccessLevel::Admin),
+            )));
+        }
+        $this->attributeService->_EntityAttributeList = $list;
+        $page = $this->createMock(IProfilePage::class);
+        $page->expects($this->once())->method('SetAttributes')->with($this->callback(
+            static fn (array $attributes): bool => array_map(callback: static fn (LBAttribute $a): string => $a->Label(), array: $attributes) === ['everyone', 'owner']
+        ));
+
+        (new ProfilePresenter($page, $this->userRepository, $this->attributeService))->PageLoad();
     }
 
     /**

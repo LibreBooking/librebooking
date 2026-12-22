@@ -3,6 +3,8 @@
 require_once(ROOT_DIR . 'lib/Email/namespace.php');
 require_once(ROOT_DIR . 'lib/Email/Messages/ReservationEmailTemplateContext.php');
 
+use LibreBooking\Domain\Attribute\AccessContext;
+
 // TODO: Need a way to unit test this
 class ReservationCreatedEmailAdmin extends EmailMessage
 {
@@ -18,8 +20,18 @@ class ReservationCreatedEmailAdmin extends EmailMessage
 
     private string $timezone;
 
-    public function __construct(UserDto $adminDto, User $reservationOwner, ReservationSeries $reservationSeries, BookableResource $primaryResource, IAttributeRepository $attributeRepository)
-    {
+    /**
+     * @param User $adminUser the recipient, who sees a resource's admin-level
+     *                        values only as an admin of that resource
+     */
+    public function __construct(
+        UserDto $adminDto,
+        User $reservationOwner,
+        ReservationSeries $reservationSeries,
+        BookableResource $primaryResource,
+        IAttributeRepository $attributeRepository,
+        protected User $adminUser
+    ) {
         parent::__construct($adminDto->Language());
 
         $this->adminDto = $adminDto;
@@ -98,10 +110,14 @@ class ReservationCreatedEmailAdmin extends EmailMessage
         $this->Set('ReservationUrl', Pages::RESERVATION . '?' . QueryStringKeys::REFERENCE_NUMBER . '=' . $currentInstance->ReferenceNumber());
 
         $this->Set('ResourceNames', $context->ResourceNames());
-        $this->Set('Resources', $context->Resources(true));
+        // admin notifications go to admins for the reservation (application
+        // admins, admins of its resource and of its owner's groups), who see
+        // what admins may see of it; of each resource, only its admins do
+        $recipient = AccessContext::admin();
+        $this->Set('Resources', $context->ResourcesForAdmin(admin: $this->adminUser));
         $this->Set('Accessories', $this->reservationSeries->Accessories());
 
-        $this->Set('Attributes', $context->ReservationAttributes());
+        $this->Set('Attributes', $context->ReservationAttributes(recipient: $recipient));
 
         $createdBy = $context->CreatedBy();
         if ($createdBy != null) {

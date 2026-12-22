@@ -3,6 +3,8 @@
 require_once(ROOT_DIR . 'lib/Application/Reporting/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
 
+use LibreBooking\Application\Attribute\ReportAttributeVisibility;
+
 class CustomReport implements IReport
 {
     /**
@@ -21,45 +23,44 @@ class CustomReport implements IReport
     /**
      * @param array $rows
      * @param IAttributeRepository $attributeRepository
+     * @param UserSession $viewer who sees the report; attribute values the
+     *                            viewer may not see are left out (see ReportAttributeVisibility)
      */
-    public function __construct($rows, IAttributeRepository $attributeRepository)
-    {
+    public function __construct(
+        $rows,
+        IAttributeRepository $attributeRepository,
+        UserSession $viewer,
+        ?IResourceRepository $resourceRepository = null,
+        ?IUserRepository $userRepository = null
+    ) {
         $this->resultCount = count($rows);
+
+        $definitions = [];
 
         $this->cols = new ReportColumns();
         if (count($rows) > 0) {
             foreach ($rows[0] as $columnName => $value) {
-                if ($columnName == ColumnNames::ATTRIBUTE_LIST) {
-                    $attributes = $attributeRepository->GetByCategory(CustomAttributeCategory::RESERVATION);
-
-                    foreach ($attributes as $attribute) {
-                        $this->cols->AddAttribute(CustomAttributeCategory::RESERVATION, $attribute->Id(), $attribute->Label());
-                    }
-                } elseif ($columnName == ColumnNames::USER_ATTRIBUTE_LIST) {
-                    $attributes = $attributeRepository->GetByCategory(CustomAttributeCategory::USER);
-
-                    foreach ($attributes as $attribute) {
-                        $this->cols->AddAttribute(CustomAttributeCategory::USER, $attribute->Id(), $attribute->Label());
-                    }
-                } elseif ($columnName == ColumnNames::RESOURCE_ATTRIBUTE_LIST) {
-                    $attributes = $attributeRepository->GetByCategory(CustomAttributeCategory::RESOURCE);
-
-                    foreach ($attributes as $attribute) {
-                        $this->cols->AddAttribute(CustomAttributeCategory::RESOURCE, $attribute->Id(), $attribute->Label());
-                    }
-                } elseif ($columnName == ColumnNames::RESOURCE_TYPE_ATTRIBUTE_LIST) {
-                    $attributes = $attributeRepository->GetByCategory(CustomAttributeCategory::RESOURCE_TYPE);
-
-                    foreach ($attributes as $attribute) {
-                        $this->cols->AddAttribute(CustomAttributeCategory::RESOURCE_TYPE, $attribute->Id(), $attribute->Label());
-                    }
-                } else {
+                $category = ReportAttributeVisibility::LIST_COLUMNS[$columnName] ?? null;
+                if ($category === null) {
                     $this->cols->Add($columnName);
+                    continue;
+                }
+
+                $definitions[$category] = [];
+                foreach ($attributeRepository->GetByCategory($category) as $attribute) {
+                    $definitions[$category][$attribute->Id()] = $attribute;
+                    $this->cols->AddAttribute(attributeTypeId: $category, attributeId: $attribute->Id(), label: $attribute->Label());
                 }
             }
         }
 
-        $this->data = new CustomReportData($rows);
+        $visibility = new ReportAttributeVisibility(
+            viewer: $viewer,
+            definitions: $definitions,
+            resourceRepository: $resourceRepository ?? new ResourceRepository(),
+            userRepository: $userRepository ?? new UserRepository(),
+        );
+        $this->data = new CustomReportData($visibility->visibleRows(rows: $rows));
     }
 
     /**

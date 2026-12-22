@@ -9,6 +9,8 @@ require_once(ROOT_DIR . 'lib/Application/Authentication/namespace.php');
 
 use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
 use LibreBooking\Domain\Attribute\AccessContext;
+use LibreBooking\Domain\Attribute\AttributeAccess;
+use LibreBooking\Domain\Attribute\AttributeAccessLevel;
 use LibreBooking\Domain\Attribute\AttributeCategory;
 use LibreBooking\Domain\Attribute\AttributeDefinition;
 use LibreBooking\Domain\Attribute\AttributeScope;
@@ -265,16 +267,23 @@ class RegisterPresenterTest extends TestBase
         $this->assertEquals($expectedAttributes, $this->page->_Attributes);
     }
 
-    public function testDoesNotShowAdminOnlyAttributes(): void
+    public function testShowsWhatTheFutureOwnerMaySee(): void
     {
-        $visible = new LBAttribute(new FakeCustomAttribute(id: 1));
-        $adminOnly = new LBAttribute(new FakeCustomAttribute(id: 2, adminOnly: true));
-
-        $this->ExpectAttributeServiceCalled([$adminOnly, $visible]);
+        $list = new AttributeList();
+        foreach (AttributeAccessLevel::cases() as $i => $viewLevel) {
+            $list->AddDefinition(CustomAttribute::FromDefinition(definition: new AttributeDefinition(
+                id: $i + 1,
+                label: $viewLevel->value,
+                type: AttributeType::SingleLineText,
+                category: AttributeCategory::User,
+                access: new AttributeAccess(viewLevel: $viewLevel, editLevel: AttributeAccessLevel::Admin),
+            )));
+        }
+        $this->attributeService->method('GetAttributes')->willReturn($list);
 
         $this->presenter->PageLoad();
 
-        $this->assertSame([$visible], $this->page->_Attributes);
+        $this->assertSame(['everyone', 'owner'], array_map(callback: static fn (LBAttribute $a): string => $a->Label(), array: $this->page->_Attributes));
     }
 
     public function testRegistersAttributeValuesAsTheOwner(): void

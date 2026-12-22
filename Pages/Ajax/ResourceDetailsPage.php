@@ -4,6 +4,8 @@ require_once(ROOT_DIR . 'Pages/SecurePage.php');
 require_once(ROOT_DIR . 'Domain/Access/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
 
+use LibreBooking\Application\Attribute\AttributeViewerAccess;
+
 class ResourceDetailsPage extends Page implements IResourceDetailsPage
 {
     /**
@@ -19,7 +21,7 @@ class ResourceDetailsPage extends Page implements IResourceDetailsPage
 
     public function PageLoad()
     {
-        $this->presenter->PageLoad();
+        $this->presenter->PageLoad(viewer: ServiceLocator::GetServer()->GetUserSession());
 
         $this->Display('Ajax/resource_popup.tpl');
     }
@@ -128,20 +130,32 @@ class ResourceDetailsPresenter
         $this->attributeService = $attributeService;
     }
 
-    public function PageLoad()
+    /**
+     * @param UserSession|null $viewer who opened the popup; anonymous on a public schedule
+     */
+    public function PageLoad(?UserSession $viewer)
     {
         $resourceId = $this->page->GetResourceId();
         $resource = $this->resourceRepository->LoadById($resourceId);
         $this->page->BindResource($resource);
+        $viewerAccess = new AttributeViewerAccess();
 
         $attributeList = $this->attributeService->GetAttributes(CustomAttributeCategory::RESOURCE, $resourceId);
-        $this->page->BindAttributes($attributeList->GetAttributes(entityId: $resourceId, subject: $resource->AttributeSubject()));
+        $this->page->BindAttributes($attributeList->GetAttributes(
+            entityId: $resourceId,
+            viewer: $viewerAccess->forResource(viewer: $viewer, resource: $resource),
+            subject: $resource->AttributeSubject(),
+        ));
 
         if ($resource->HasResourceType()) {
-            $resourceType = $this->resourceRepository->LoadResourceType($resource->GetResourceTypeId());
-            $attributeList = $this->attributeService->GetAttributes(CustomAttributeCategory::RESOURCE_TYPE, $resource->GetResourceTypeId());
+            $resourceTypeId = $resource->GetResourceTypeId();
+            $resourceType = $this->resourceRepository->LoadResourceType($resourceTypeId);
+            $attributeList = $this->attributeService->GetAttributes(CustomAttributeCategory::RESOURCE_TYPE, $resourceTypeId);
 
-            $this->page->BindResourceType($resourceType, $attributeList->GetAttributes($resource->GetResourceTypeId()));
+            $this->page->BindResourceType(resourceType: $resourceType, attributes: $attributeList->GetAttributes(
+                entityId: $resourceTypeId,
+                viewer: $viewerAccess->forResourceType(viewer: $viewer),
+            ));
         }
     }
 }

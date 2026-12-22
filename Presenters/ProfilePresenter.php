@@ -7,6 +7,7 @@ require_once(ROOT_DIR . 'lib/Common/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
 require_once(ROOT_DIR . 'Presenters/ActionPresenter.php');
 
+use LibreBooking\Application\Attribute\AttributeViewerAccess;
 use LibreBooking\Domain\Attribute\AccessContext;
 use LibreBooking\Domain\Attribute\AttributeSubject;
 
@@ -87,7 +88,7 @@ class ProfilePresenter extends ActionPresenter
         $user->ChangeAttributeValues(values: $this->attributeService->ApplyEdit(
             category: CustomAttributeCategory::USER,
             subject: $user->AttributeSubject(),
-            access: AccessContext::owner(),
+            access: AttributeViewerAccess::forOwner(),
             stored: $user->AttributeValues(),
             submitted: $this->page->GetAttributeValues(),
         ));
@@ -192,21 +193,13 @@ class ProfilePresenter extends ActionPresenter
 
     private function GetAttributes(User $user)
     {
-        $allAttributes = [];
-
         $userId = (int) $user->Id();
         $attributes = $this->attributeService->GetAttributes(CustomAttributeCategory::USER, $userId);
-        $asList = $attributes->GetAttributes(
+
+        return $attributes->GetAttributes(
             entityId: $userId,
+            viewer: AttributeViewerAccess::forOwner(),
             subject: $user->AttributeSubject()
         );
-
-        foreach ($asList as $a) {
-            if (!$a->AdminOnly()) {
-                $allAttributes[] = $a;
-            }
-        }
-
-        return $allAttributes;
     }
 }

@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 require_once(ROOT_DIR . 'WebServices/Responses/Account/AccountResponse.php');
+require_once(ROOT_DIR . 'WebServices/Controllers/AccountController.php');
+
+use LibreBooking\Application\Attribute\AttributeViewerAccess;
 
 class AccountResponseTest extends TestBase
 {
@@ -17,7 +20,7 @@ class AccountResponseTest extends TestBase
             WebServices::UpdatePassword => '/Users/:userId/Password',
         ];
 
-        $response = new AccountResponse($server, new FakeUser(5), new FakeAttributeList());
+        $response = new AccountResponse($server, new FakeUser(5), new FakeAttributeList(), AttributeViewerAccess::forOwner());
 
         $this->assertEquals(
             [

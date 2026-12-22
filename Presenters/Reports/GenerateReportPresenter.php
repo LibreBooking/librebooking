@@ -108,7 +108,15 @@ class GenerateReportPresenter extends ActionPresenter
         $range = $this->GetRange();
         $filter = $this->GetFilter();
 
-        $report = $this->reportingService->GenerateCustomReport($usage, $selection, $groupBy, $range, $filter, $this->user->Timezone);
+        $report = $this->reportingService->GenerateCustomReport(
+            usage: $usage,
+            selection: $selection,
+            groupBy: $groupBy,
+            range: $range,
+            filter: $filter,
+            timezone: $this->user->Timezone,
+            viewer: $this->user,
+        );
 
         $this->page->BindReport(
             report: $report,

@@ -4,6 +4,12 @@ declare(strict_types=1);
 
 require_once(ROOT_DIR . 'WebServices/AccountWebService.php');
 
+use LibreBooking\Domain\Attribute\AttributeAccess;
+use LibreBooking\Domain\Attribute\AttributeAccessLevel;
+use LibreBooking\Domain\Attribute\AttributeCategory;
+use LibreBooking\Domain\Attribute\AttributeDefinition;
+use LibreBooking\Domain\Attribute\AttributeType;
+
 class AccountWebServiceTest extends TestBase
 {
     /**
@@ -131,6 +137,34 @@ class AccountWebServiceTest extends TestBase
         $this->assertEquals(new FailedResponse($errors), $this->server->_LastResponse);
         $this->assertEquals(RestResponse::BAD_REQUEST_CODE, $this->server->_LastResponseCode);
     }
+
+    public function testTheAccountApiHidesValuesTheUserMayNotSee(): void
+    {
+        $userId = 5;
+        $session = new WebServiceUserSession($userId);
+        $session->IsAdmin = true;
+        $this->server->SetSession($session);
+        $this->controller->_User = new FakeUser($userId);
+        foreach (AttributeAccessLevel::cases() as $i => $viewLevel) {
+            $this->controller->_Attributes->AddDefinition(CustomAttribute::FromDefinition(definition: new AttributeDefinition(
+                id: $i + 1,
+                label: $viewLevel->value,
+                type: AttributeType::SingleLineText,
+                category: AttributeCategory::User,
+                access: new AttributeAccess(viewLevel: $viewLevel, editLevel: AttributeAccessLevel::Admin),
+            )));
+            $this->controller->_Attributes->AddValue(new AttributeEntityValue(attributeId: $i + 1, entityId: $userId, value: $viewLevel->value));
+        }
+
+        $this->service->GetAccount();
+
+        // the account is the owner's own: as on the profile, values only admins may see stay on the admin endpoints
+        $this->assertInstanceOf(AccountResponse::class, $this->server->_LastResponse);
+        $this->assertSame(['everyone', 'owner'], array_map(
+            callback: static fn (CustomAttributeResponse $attribute): ?string => $attribute->value,
+            array: $this->server->_LastResponse->customAttributes,
+        ));
+    }
 }
 
 class FakeAccountController implements IAccountController
@@ -140,6 +174,14 @@ class FakeAccountController implements IAccountController
      */
     public $_Result;
     public $_LastRequest;
+    public User $_User;
+    public AttributeList $_Attributes;
+
+    public function __construct()
+    {
+        $this->_User = new FakeUser();
+        $this->_Attributes = new AttributeList();
+    }
 
     public function Create(CreateAccountRequest $request)
     {
@@ -161,11 +203,11 @@ class FakeAccountController implements IAccountController
 
     public function LoadUser(WebServiceUserSession $session)
     {
-        return new FakeUser();
+        return $this->_User;
     }
 
     public function GetUserAttributes(WebServiceUserSession $session)
     {
-        return new AttributeList();
+        return $this->_Attributes;
     }
 }

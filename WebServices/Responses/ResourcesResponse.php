@@ -1,6 +1,9 @@
 <?php
 
 require_once(ROOT_DIR . 'lib/WebService/namespace.php');
+require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
+
+use LibreBooking\Application\Attribute\AttributeViewerAccess;
 
 class ResourcesResponse extends RestResponse
 {
@@ -13,11 +16,18 @@ class ResourcesResponse extends RestResponse
      * @param IRestServer $server
      * @param array|BookableResource[] $resources
      * @param IEntityAttributeList $attributes
+     * @param UserSession|null $viewer who asks
      */
-    public function __construct(IRestServer $server, $resources, $attributes)
+    public function __construct(IRestServer $server, $resources, $attributes, ?UserSession $viewer)
     {
+        $viewerAccess = new AttributeViewerAccess();
         foreach ($resources as $resource) {
-            $this->resources[] = new ResourceResponse($server, $resource, $attributes);
+            $this->resources[] = new ResourceResponse(
+                server: $server,
+                resource: $resource,
+                attributes: $attributes,
+                viewer: $viewerAccess->forResource(viewer: $viewer, resource: $resource),
+            );
         }
     }
 

@@ -6,6 +6,7 @@ namespace LibreBooking\Application\Attribute;
 
 use IAuthorizationService;
 use IResource;
+use IUserRepository;
 use LibreBooking\Domain\Attribute\AccessContext;
 use PluginManager;
 use ReservationItemView;
@@ -30,12 +31,14 @@ use UserSession;
  */
 class AttributeViewerAccess
 {
+    private ?User $viewerUser = null;
+
     /**
      * @var array<string, AccessContext> by viewer, owner and resource
      */
     private array $itemAccess = [];
 
-    public function __construct(private ?IAuthorizationService $authorizationService = null)
+    public function __construct(private ?IAuthorizationService $authorizationService = null, private ?IUserRepository $userRepository = null)
     {
     }
 
@@ -72,6 +75,28 @@ class AttributeViewerAccess
         return new AccessContext(
             isOwner: (int) $viewer->UserId === $userId,
             isAdmin: $viewer->AllowAdminPrivileges && $this->authorization()->IsAdminFor($viewer, $userId),
+        );
+    }
+
+    /**
+     * As ForUser, for a list whose users' groups are known: a group admin is
+     * admin for a listed user in a group they administer, decided from the
+     * viewer's groups, loaded once, instead of loading every listed user.
+     * This is the rule of the built-in authorization service.
+     *
+     * @param int[] $groupIds the listed user's groups
+     */
+    public function forListedUser(?UserSession $viewer, int $userId, array $groupIds): AccessContext
+    {
+        if (!self::isSignedIn(viewer: $viewer)) {
+            return AccessContext::nobody();
+        }
+
+        $isGroupAdmin = $viewer->IsGroupAdmin && $groupIds !== [] && $this->viewerUser(viewer: $viewer)->IsGroupAdminFor($groupIds);
+
+        return new AccessContext(
+            isOwner: (int) $viewer->UserId === $userId,
+            isAdmin: $viewer->AllowAdminPrivileges && ($viewer->IsAdmin || $isGroupAdmin),
         );
     }
 
@@ -145,6 +170,11 @@ class AttributeViewerAccess
         }
 
         return false;
+    }
+
+    private function viewerUser(UserSession $viewer): User
+    {
+        return $this->viewerUser ??= ($this->userRepository ?? new UserRepository())->LoadById($viewer->UserId);
     }
 
     private function authorization(): IAuthorizationService
