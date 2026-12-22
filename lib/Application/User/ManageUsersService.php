@@ -264,7 +264,7 @@ class ManageUsersService implements IManageUsersService
     {
         $user->ChangeAttributeValues(values: $this->attributeService->ApplyEdit(
             category: CustomAttributeCategory::USER,
-            subject: AttributeSubject::forUser(userId: $userId),
+            subject: $user->AttributeSubject(),
             access: self::AdminAccess(),
             stored: $user->AttributeValues(),
             submitted: $submitted,

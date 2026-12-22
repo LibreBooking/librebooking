@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require_once(ROOT_DIR . 'Domain/namespace.php');
 
+use LibreBooking\Domain\Attribute\AttributeSubject;
 use LibreBooking\Domain\Attribute\AttributeValues;
 
 class UserTest extends TestBase
@@ -237,5 +238,15 @@ class UserTest extends TestBase
 
         $this->assertFalse($user->AttributeValuesChanged());
         $this->assertSame('a', $user->AttributeValues()->value(attributeId: 1));
+    }
+
+    public function testTheAttributeSubjectIsTheUserWithTheirGroups(): void
+    {
+        $user = new User();
+        $user->WithId(5);
+        $user->WithGroups([new UserGroup(groupId: 7, groupName: 'seven')]);
+
+        $this->assertEquals(AttributeSubject::forUser(userId: 5, groupIds: [7]), $user->AttributeSubject());
+        $this->assertEquals(AttributeSubject::forUser(userId: null), (new User())->AttributeSubject());
     }
 }

@@ -55,6 +55,7 @@ class CustomAttributeValidationRuleTest extends TestBase
 
         $this->attributeRepository = $this->createMock('IAttributeRepository');
         $this->userRepository = $this->createMock('IUserRepository');
+        $this->userRepository->method('LoadGroups')->willReturn([]);
 
         $this->reservation = new TestReservationSeries();
         $this->user = new FakeUser(1);
@@ -222,6 +223,7 @@ class CustomAttributeValidationRuleTest extends TestBase
 
         $this->userRepository = $this->createMock('IUserRepository');
         $this->userRepository->method('LoadById')->willReturnCallback(fn ($userId) => $userId === $this->user->Id() ? $this->user : $this->booker);
+        $this->userRepository->method('LoadGroups')->willReturn([]);
         $rule = new CustomAttributeValidationRule(attributeService: new AttributeService($this->attributeRepository), userRepository: $this->userRepository);
 
         $this->assertTrue($rule->Validate($this->reservation, null)->IsValid());

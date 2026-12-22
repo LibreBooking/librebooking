@@ -106,7 +106,7 @@ class RegistrationPresenter extends ActionPresenter
 
         $attributes = $this->attributeService->GetAttributes(CustomAttributeCategory::USER);
         $this->page->SetAttributes(array_values(array_filter(
-            array: $attributes->GetAttributes(),
+            array: $attributes->GetAttributes(subject: $this->attributeService->NewUserSubject()),
             callback: static fn (LBAttribute $attribute): bool => !$attribute->AdminOnly(),
         )));
 

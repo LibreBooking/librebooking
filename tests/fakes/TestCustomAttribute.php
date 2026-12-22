@@ -45,11 +45,6 @@ class FakeCustomAttribute extends CustomAttribute
     {
         return $this->fakeEntityIds !== [];
     }
-
-    public function AppliesToEntity($entityId)
-    {
-        return $this->fakeEntityIds === [] || in_array(needle: $entityId, haystack: $this->fakeEntityIds);
-    }
 }
 
 class TestCustomAttribute extends CustomAttribute

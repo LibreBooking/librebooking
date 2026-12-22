@@ -137,12 +137,31 @@ class AttributeScopeTest extends TestBase
 
     public function testEachCategoryHasItsScopeDimensions(): void
     {
-        $this->assertSame([ScopeDimension::User], AttributeCategory::User->scopeDimensions());
+        $this->assertSame([ScopeDimension::User, ScopeDimension::Group], AttributeCategory::User->scopeDimensions());
         $this->assertSame([ScopeDimension::Resource, ScopeDimension::ResourceType, ScopeDimension::Schedule], AttributeCategory::Resource->scopeDimensions());
         $this->assertSame([ScopeDimension::ResourceType], AttributeCategory::ResourceType->scopeDimensions());
         $this->assertSame(
-            [ScopeDimension::User, ScopeDimension::Resource, ScopeDimension::ResourceType, ScopeDimension::Schedule],
+            [ScopeDimension::User, ScopeDimension::Group, ScopeDimension::Resource, ScopeDimension::ResourceType, ScopeDimension::Schedule],
             AttributeCategory::Reservation->scopeDimensions()
         );
+    }
+
+    public function testAGroupConditionMatchesTheUsersGroups(): void
+    {
+        $scope = AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Group, ids: [4, 6])]);
+
+        $this->assertTrue($scope->appliesTo(subject: AttributeSubject::forUser(userId: 1, groupIds: [2, 6])));
+        $this->assertFalse($scope->appliesTo(subject: AttributeSubject::forUser(userId: 1, groupIds: [2])));
+        $this->assertFalse($scope->appliesTo(subject: AttributeSubject::forUser(userId: 1)));
+        $this->assertFalse($scope->appliesTo(subject: AttributeSubject::forUser(userId: null)));
+    }
+
+    public function testAReservationAttributeLimitedToAGroupFollowsTheOwnersGroups(): void
+    {
+        $scope = AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Group, ids: [4])]);
+
+        $this->assertTrue($scope->appliesTo(subject: AttributeSubject::forReservation(ownerId: 1, resourceIds: [2], resourceTypeIds: [], scheduleIds: [1], ownerGroupIds: [4])));
+        $this->assertFalse($scope->appliesTo(subject: AttributeSubject::forReservation(ownerId: 1, resourceIds: [2], resourceTypeIds: [], scheduleIds: [1], ownerGroupIds: [5])));
+        $this->assertFalse($scope->appliesTo(subject: AttributeSubject::forReservation(ownerId: 1, resourceIds: [2], resourceTypeIds: [], scheduleIds: [1])));
     }
 }

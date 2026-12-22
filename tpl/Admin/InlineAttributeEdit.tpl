@@ -1,4 +1,4 @@
-{if $attribute->AppliesToEntity($id)}
+{* The caller includes only attributes that apply to the entity $id *}
     {assign var=type value=$attribute->Type()}
     {* Separator between the IDs: without it, attribute 1 of entity 23 and
        attribute 12 of entity 3 would both be "inline123" *}
@@ -250,4 +250,3 @@
         </script>
     {/if}
 </div>
-{/if}

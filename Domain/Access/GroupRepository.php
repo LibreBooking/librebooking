@@ -2,6 +2,8 @@
 
 require_once(ROOT_DIR . 'Domain/Values/ResourcePermissionType.php');
 
+use LibreBooking\Domain\Attribute\ScopeDimension;
+
 interface IGroupRepository
 {
     /**
@@ -227,7 +229,10 @@ class GroupRepository implements IGroupRepository, IGroupViewRepository
 
     public function Remove(Group $group)
     {
-        ServiceLocator::GetDatabase()->Execute(new DeleteGroupCommand($group->Id()));
+        $db = ServiceLocator::GetDatabase();
+        $db->Execute(new DeleteGroupCommand($group->Id()));
+        // Keeps the group where it is a limit's last id (see DELETE_ENTITY_SCOPE).
+        $db->Execute(new DeleteEntityScopeCommand(dimension: ScopeDimension::Group->value, entityId: (int) $group->Id()));
 
         $this->_cache->Remove($group->Id());
     }

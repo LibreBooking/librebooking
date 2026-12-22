@@ -1,5 +1,7 @@
 <?php
 
+use LibreBooking\Domain\Attribute\AttributeSubject;
+
 require_once(ROOT_DIR . 'lib/Common/Validators/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
 require_once(ROOT_DIR . 'WebServices/Validators/RequestRequiredValueValidator.php');
@@ -86,7 +88,10 @@ class ResourceRequestValidator implements IResourceRequestValidator
             category: CustomAttributeCategory::RESOURCE,
             attributes: $attributes,
             entityId: $resourceId,
-            isAdmin: true
+            isAdmin: true,
+            subjects: [
+                AttributeSubject::forResource(resourceId: empty($resourceId) ? null : (int) $resourceId, resourceTypeId: empty($request->typeId) ? null : (int) $request->typeId, scheduleId: empty($request->scheduleId) ? null : (int) $request->scheduleId),
+            ]
         );
 
         foreach ($validators as $validator) {

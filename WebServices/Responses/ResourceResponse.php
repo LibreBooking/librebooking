@@ -73,7 +73,7 @@ class ResourceResponse extends RestResponse
         $this->peakCreditsPerSlot = $resource->GetPeakCreditsPerSlot();
         $this->maxConcurrentReservations = $resource->GetMaxConcurrentReservations();
 
-        $attributeValues = $attributes->GetAttributes($resourceId);
+        $attributeValues = $attributes->GetAttributes(entityId: $resourceId, subject: $resource->AttributeSubject());
 
         $i = 0;
         foreach ($attributeValues as $av) {

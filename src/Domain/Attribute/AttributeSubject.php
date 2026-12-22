@@ -16,9 +16,15 @@ final class AttributeSubject
     {
     }
 
-    public static function forUser(?int $userId): self
+    /**
+     * @param int[] $groupIds the user's groups
+     */
+    public static function forUser(?int $userId, array $groupIds = []): self
     {
-        return new self(ids: [ScopeDimension::User->value => self::known(ids: [$userId])]);
+        return new self(ids: [
+            ScopeDimension::User->value => self::known(ids: [$userId]),
+            ScopeDimension::Group->value => self::known(ids: $groupIds),
+        ]);
     }
 
     public static function forResource(?int $resourceId, ?int $resourceTypeId, ?int $scheduleId): self
@@ -39,11 +45,13 @@ final class AttributeSubject
      * @param int[] $resourceIds the booked resources
      * @param int[] $resourceTypeIds their resource types
      * @param int[] $scheduleIds their schedules
+     * @param int[] $ownerGroupIds the owner's groups
      */
-    public static function forReservation(?int $ownerId, array $resourceIds, array $resourceTypeIds, array $scheduleIds): self
+    public static function forReservation(?int $ownerId, array $resourceIds, array $resourceTypeIds, array $scheduleIds, array $ownerGroupIds = []): self
     {
         return new self(ids: [
             ScopeDimension::User->value => self::known(ids: [$ownerId]),
+            ScopeDimension::Group->value => self::known(ids: $ownerGroupIds),
             ScopeDimension::Resource->value => self::known(ids: $resourceIds),
             ScopeDimension::ResourceType->value => self::known(ids: $resourceTypeIds),
             ScopeDimension::Schedule->value => self::known(ids: $scheduleIds),

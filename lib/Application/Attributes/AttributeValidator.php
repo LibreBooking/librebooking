@@ -1,5 +1,7 @@
 <?php
 
+use LibreBooking\Domain\Attribute\AttributeSubject;
+
 require_once(ROOT_DIR . 'lib/Common/Validators/namespace.php');
 
 class AttributeValidator extends ValidatorBase
@@ -40,8 +42,11 @@ class AttributeValidator extends ValidatorBase
      * @param $attributes AttributeValue|array|AttributeValue[]
      * @param $entityId int
      * @param bool $isAdmin
+     * @param list<AttributeSubject> $subjects the subjects the values are
+     *                                         saved with, each checked; none
+     *                                         to check the entity's subject
      */
-    public function __construct(IAttributeService $service, $category, $attributes, $entityId = null, $isAdmin = false)
+    public function __construct(IAttributeService $service, $category, $attributes, $entityId = null, $isAdmin = false, private array $subjects = [])
     {
         $this->service = $service;
         $this->category = $category;
@@ -60,9 +65,13 @@ class AttributeValidator extends ValidatorBase
             return;
         }
 
-        $result = $this->service->Validate(category: $this->category, attributeValues: $this->attributes, entityIds: $this->entityId, isAdmin: $this->isAdmin);
-        $this->isValid = $result->IsValid();
-        $this->messages = $result->Errors();
+        $this->isValid = true;
+        $this->messages = [];
+        foreach ($this->subjects === [] ? [null] : $this->subjects as $subject) {
+            $result = $this->service->Validate(category: $this->category, attributeValues: $this->attributes, entityIds: $this->entityId, isAdmin: $this->isAdmin, subject: $subject);
+            $this->isValid = $this->isValid && $result->IsValid();
+            $this->messages = array_values(array_unique(array: array_merge($this->messages, (array) $result->Errors())));
+        }
     }
 
     public function Messages()

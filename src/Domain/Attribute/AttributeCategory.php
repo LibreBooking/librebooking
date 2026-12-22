@@ -36,10 +36,10 @@ enum AttributeCategory: int
     public function scopeDimensions(): array
     {
         return match ($this) {
-            self::User => [ScopeDimension::User],
+            self::User => [ScopeDimension::User, ScopeDimension::Group],
             self::Resource => [ScopeDimension::Resource, ScopeDimension::ResourceType, ScopeDimension::Schedule],
             self::ResourceType => [ScopeDimension::ResourceType],
-            self::Reservation => [ScopeDimension::User, ScopeDimension::Resource, ScopeDimension::ResourceType, ScopeDimension::Schedule],
+            self::Reservation => [ScopeDimension::User, ScopeDimension::Group, ScopeDimension::Resource, ScopeDimension::ResourceType, ScopeDimension::Schedule],
         };
     }
 }

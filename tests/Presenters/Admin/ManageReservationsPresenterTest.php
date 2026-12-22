@@ -42,6 +42,7 @@ class ManageReservationsPresenterTest extends TestBase
         $this->resourceRepository = $this->createMock('IResourceRepository');
         $this->attributeService = $this->createMock('IAttributeService');
         $this->userRepository = $this->createMock('IUserRepository');
+        $this->userRepository->method('LoadGroups')->willReturn([]);
         $this->termsOfServiceRepository = $this->createMock('ITermsOfServiceRepository');
 
         $this->presenter = new ManageReservationsPresenter(

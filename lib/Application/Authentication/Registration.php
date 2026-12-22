@@ -7,7 +7,6 @@ require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
 
 use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
 use LibreBooking\Domain\Attribute\AccessContext;
-use LibreBooking\Domain\Attribute\AttributeSubject;
 
 class Registration implements IRegistration
 {
@@ -126,7 +125,7 @@ class Registration implements IRegistration
         if ($attributeValues !== null && !$attributeValues->isEmpty()) {
             $user->ChangeAttributeValues(values: $this->attributeService->ApplyEdit(
                 category: CustomAttributeCategory::USER,
-                subject: AttributeSubject::forUser(userId: null),
+                subject: $this->attributeService->NewUserSubject(groupIds: UserGroup::Ids(groups: $groups ?? [])),
                 access: $attributeAccess,
                 stored: $user->AttributeValues(),
                 submitted: $attributeValues,

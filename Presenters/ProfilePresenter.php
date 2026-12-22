@@ -64,9 +64,7 @@ class ProfilePresenter extends ActionPresenter
         $this->page->SetOrganization($user->GetAttribute(UserAttribute::Organization));
         $this->page->SetPosition($user->GetAttribute(UserAttribute::Position));
 
-        $userId = $userSession->UserId;
-
-        $this->page->SetAttributes($this->GetAttributes($userId));
+        $this->page->SetAttributes($this->GetAttributes(user: $user));
 
         $this->PopulateTimezones();
         $this->PopulateHomepages();
@@ -88,7 +86,7 @@ class ProfilePresenter extends ActionPresenter
         $user->ChangeAttributes($this->page->GetPhone(), $this->page->GetOrganization(), $this->page->GetPosition());
         $user->ChangeAttributeValues(values: $this->attributeService->ApplyEdit(
             category: CustomAttributeCategory::USER,
-            subject: AttributeSubject::forUser(userId: (int) $userSession->UserId),
+            subject: $user->AttributeSubject(),
             access: AccessContext::owner(),
             stored: $user->AttributeValues(),
             submitted: $this->page->GetAttributeValues(),
@@ -192,12 +190,16 @@ class ProfilePresenter extends ActionPresenter
         $this->page->SetHomepages($homepageValues, $homepageOutput);
     }
 
-    private function GetAttributes($userId)
+    private function GetAttributes(User $user)
     {
         $allAttributes = [];
 
+        $userId = (int) $user->Id();
         $attributes = $this->attributeService->GetAttributes(CustomAttributeCategory::USER, $userId);
-        $asList = $attributes->GetAttributes($userId);
+        $asList = $attributes->GetAttributes(
+            entityId: $userId,
+            subject: $user->AttributeSubject()
+        );
 
         foreach ($asList as $a) {
             if (!$a->AdminOnly()) {

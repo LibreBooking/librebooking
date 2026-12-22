@@ -238,6 +238,27 @@ class CustomAttributeTest extends TestBase
         $this->assertSame([], $user->EntityDescriptions());
     }
 
+    public function testAnAttributeIsLimitedToEntitiesWhenEveryCaseNamesThem(): void
+    {
+        $user = CustomAttribute::Create(label: 'Badge', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::USER, regex: null, required: false, possibleValues: null, sortOrder: 1);
+        $this->assertFalse($user->LimitedToEntities(), 'no limit');
+        $user->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [3])]));
+        $this->assertTrue($user->LimitedToEntities(), 'single users');
+        $user->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Group, ids: [3])]));
+        $this->assertFalse($user->LimitedToEntities(), 'a group');
+        $user->ChangeScope(scope: new AttributeScope(cases: [
+            new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [3])]),
+            new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::Group, ids: [4])]),
+        ]));
+        $this->assertFalse($user->LimitedToEntities(), 'single users or a group');
+
+        $reservation = CustomAttribute::Create(label: 'Room setup', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESERVATION, regex: null, required: false, possibleValues: null, sortOrder: 1);
+        $reservation->ChangeScope(scope: $this->twoCases());
+        $this->assertTrue($reservation->LimitedToEntities(), 'a user, or a resource');
+        $reservation->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Schedule, ids: [1])]));
+        $this->assertFalse($reservation->LimitedToEntities(), 'a schedule');
+    }
+
     public function testLegacySettersReplaceTheScopeWithOneCase(): void
     {
         $attribute = CustomAttribute::Create(label: 'Room setup', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESERVATION, regex: null, required: false, possibleValues: null, sortOrder: 1);

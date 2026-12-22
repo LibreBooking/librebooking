@@ -135,7 +135,7 @@ class ResourceDetailsPresenter
         $this->page->BindResource($resource);
 
         $attributeList = $this->attributeService->GetAttributes(CustomAttributeCategory::RESOURCE, $resourceId);
-        $this->page->BindAttributes($attributeList->GetAttributes($resourceId));
+        $this->page->BindAttributes($attributeList->GetAttributes(entityId: $resourceId, subject: $resource->AttributeSubject()));
 
         if ($resource->HasResourceType()) {
             $resourceType = $this->resourceRepository->LoadResourceType($resource->GetResourceTypeId());

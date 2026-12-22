@@ -168,6 +168,39 @@ class AttributeValueCleanupDatabaseTest extends DatabaseTestCase
         $this->assertSame([self::EXISTING_USER], $cases[1]->condition(dimension: ScopeDimension::User)?->ids);
     }
 
+    public function testDeletingAGroupRemovesItsIdFromLimits(): void
+    {
+        $deleted = $this->group();
+        $kept = $this->group();
+        $twoGroups = $this->groupAttribute(groupIds: [$deleted, $kept]);
+        $this->assertSame([['group' => ['Cleanup group ' . $deleted, 'Cleanup group ' . $kept]]], $this->attributes->LoadById($twoGroups)->ScopeDescriptions());
+
+        (new GroupRepository())->Remove(new Group(id: $deleted, name: ''));
+
+        $this->assertSame([$kept], $this->scopeEntityIds(attributeId: $twoGroups));
+    }
+
+    /**
+     * @param int[] $groupIds
+     */
+    private function groupAttribute(array $groupIds): int
+    {
+        $id = $this->attribute(category: CustomAttributeCategory::USER);
+        $attribute = $this->attributes->LoadById($id);
+        $attribute->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Group, ids: $groupIds)]));
+        $this->attributes->Update($attribute);
+
+        return $id;
+    }
+
+    private function group(): int
+    {
+        $id = $this->insert(table: 'groups', column: 'group_id', sql: "INSERT INTO `groups` (`name`) VALUES ('Cleanup group')");
+        $this->database->Execute(new AdHocCommand("UPDATE `groups` SET `name` = 'Cleanup group {$id}' WHERE `group_id` = {$id}"));
+
+        return $id;
+    }
+
     /**
      * @param int[] $entityIds
      */

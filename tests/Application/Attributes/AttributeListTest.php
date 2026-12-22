@@ -4,6 +4,15 @@ declare(strict_types=1);
 
 require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
 
+use LibreBooking\Domain\Attribute\AttributeCategory;
+use LibreBooking\Domain\Attribute\AttributeDefinition;
+use LibreBooking\Domain\Attribute\AttributeScope;
+use LibreBooking\Domain\Attribute\AttributeSubject;
+use LibreBooking\Domain\Attribute\AttributeType;
+use LibreBooking\Domain\Attribute\ScopeCase;
+use LibreBooking\Domain\Attribute\ScopeCondition;
+use LibreBooking\Domain\Attribute\ScopeDimension;
+
 class AttributeListTest extends TestBase
 {
     public function testCanGetLabelsOfAllAttributes()
@@ -63,5 +72,29 @@ class AttributeListTest extends TestBase
         $values = $list->GetAttributes($entityId);
 
         $this->assertEquals([new LBAttribute($attribute1, 'att1')], $values);
+    }
+
+    public function testATwoCaseAttributeAppliesOnlyWhereOneOfItsCasesApplies(): void
+    {
+        // the user 400, or a member of group 7
+        $attribute = CustomAttribute::FromDefinition(definition: new AttributeDefinition(
+            id: 1,
+            label: 'a1',
+            type: AttributeType::SingleLineText,
+            category: AttributeCategory::User,
+            scope: new AttributeScope(cases: [
+                new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [400])]),
+                new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::Group, ids: [7])]),
+            ]),
+        ));
+        $list = new AttributeList();
+        $list->AddDefinition($attribute);
+        $list->AddValue(new AttributeEntityValue(attributeId: 1, entityId: 500, value: 'v'));
+
+        $this->assertEquals([new LBAttribute($attribute)], $list->GetAttributes(400));
+        $this->assertSame([], $list->GetAttributes(500));
+        $this->assertSame([], $list->GetAttributes());
+        $this->assertEquals([new LBAttribute(attributeDefinition: $attribute, value: 'v')], $list->GetAttributes(500, AttributeSubject::forUser(userId: 500, groupIds: [7])));
+        $this->assertSame([], $list->GetDefinitions(500, AttributeSubject::forUser(userId: 500, groupIds: [8])));
     }
 }

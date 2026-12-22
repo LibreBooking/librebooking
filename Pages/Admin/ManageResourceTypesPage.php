@@ -34,8 +34,9 @@ interface IManageResourceTypesPage extends IActionPage
 
     /**
      * @param CustomAttribute[] $attributeList
+     * @param array<int, CustomAttribute[]> $attributesByType the attributes that apply to each resource type, by type id
      */
-    public function BindAttributeList(array $attributeList): void;
+    public function BindAttributeList(array $attributeList, array $attributesByType): void;
 
     /**
      * @param ResourceTypeJson[] $resourceTypes
@@ -122,10 +123,12 @@ class ManageResourceTypesPage extends ActionPage implements IManageResourceTypes
 
     /**
      * @param CustomAttribute[] $attributeList
+     * @param array<int, CustomAttribute[]> $attributesByType
      */
-    public function BindAttributeList(array $attributeList): void
+    public function BindAttributeList(array $attributeList, array $attributesByType): void
     {
         $this->Set('AttributeList', $attributeList);
+        $this->Set('AttributesByType', $attributesByType);
     }
 
     public function GetId(): ?int

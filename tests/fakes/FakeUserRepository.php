@@ -23,6 +23,11 @@ class FakeUserRepository implements IUserRepository
     public $_Exists = null;
 
     /**
+     * @var array<int, UserGroup[]> what LoadGroups() returns, by user id
+     */
+    public array $_GroupsByUserId = [];
+
+    /**
      * @var array{0:mixed, 1:mixed}|null Page number and size passed to GetList()
      */
     public $_GetListPaging = null;
@@ -205,7 +210,7 @@ class FakeUserRepository implements IUserRepository
      */
     public function LoadGroups($userId, $roleLevels = null)
     {
-        return [];
+        return $this->_GroupsByUserId[$userId] ?? [];
     }
 
     /**

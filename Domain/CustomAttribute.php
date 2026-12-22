@@ -6,6 +6,7 @@ use LibreBooking\Domain\Attribute\AttributeCategory;
 use LibreBooking\Domain\Attribute\AttributeDefinition;
 use LibreBooking\Domain\Attribute\AttributeDefinitionMapper;
 use LibreBooking\Domain\Attribute\AttributeScope;
+use LibreBooking\Domain\Attribute\AttributeSubject;
 use LibreBooking\Domain\Attribute\AttributeType;
 use LibreBooking\Domain\Attribute\ScopeCondition;
 use LibreBooking\Domain\Attribute\ScopeDimension;
@@ -124,6 +125,27 @@ class CustomAttribute
     }
 
     /**
+     * Whether every case of the scope names particular entities: users,
+     * resources or resource types for a reservation attribute, the entities
+     * it describes otherwise. Such an attribute is left out where values are
+     * entered for many entities at once (imports, bulk edit).
+     */
+    public function LimitedToEntities(): bool
+    {
+        $dimensions = $this->definition->category === AttributeCategory::Reservation
+            ? [ScopeDimension::User, ScopeDimension::Resource, ScopeDimension::ResourceType]
+            : [$this->definition->category->ownDimension()];
+        foreach ($this->definition->scope->cases as $case) {
+            $namesEntities = array_filter(array: $dimensions, callback: static fn (ScopeDimension $dimension): bool => $case->condition(dimension: $dimension) !== null);
+            if ($namesEntities === []) {
+                return false;
+            }
+        }
+
+        return !$this->definition->scope->isEmpty();
+    }
+
+    /**
      * @return array|string[]
      */
     public function EntityDescriptions()
@@ -168,6 +190,15 @@ class CustomAttribute
     public function Scope(): AttributeScope
     {
         return $this->definition->scope;
+    }
+
+    /**
+     * @param CustomAttribute[] $attributes
+     * @return CustomAttribute[] those whose scope applies to the subject, keys kept
+     */
+    public static function ApplyingTo(array $attributes, AttributeSubject $subject): array
+    {
+        return array_filter(array: $attributes, callback: static fn (CustomAttribute $attribute): bool => $attribute->Scope()->appliesTo(subject: $subject));
     }
 
     public function Access(): AttributeAccess
@@ -232,18 +263,6 @@ class CustomAttribute
     public function IsPrivate()
     {
         return $this->definition->access->viewLevel === AttributeAccessLevel::Owner;
-    }
-
-    /**
-     * @param $entityId
-     * @return bool
-     */
-    public function AppliesToEntity($entityId)
-    {
-        if ($this->UniquePerEntity()) {
-            return in_array($entityId, $this->EntityIds());
-        }
-        return true;
     }
 
     /**
