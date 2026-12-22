@@ -1,5 +1,7 @@
 <?php
 
+use LibreBooking\Domain\Attribute\AttributeSubject;
+
 require_once(ROOT_DIR . 'lib/Common/Validators/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
 require_once(ROOT_DIR . 'WebServices/Validators/RequestRequiredValueValidator.php');
@@ -58,7 +60,7 @@ class UserRequestValidator implements IUserRequestValidator
         $validators[] = new UniqueEmailValidator($this->userRepository, $createRequest->emailAddress);
         $validators[] = new UniqueUserNameValidator($this->userRepository, $createRequest->userName);
 
-        return $this->Validate($createRequest, $validators);
+        return $this->Validate(request: $createRequest, additionalValidators: $validators, subjects: [$this->attributeService->NewUserSubject(groupIds: $createRequest->groups ?? [])]);
     }
 
     public function ValidateUpdateRequest($userId, $updateRequest)
@@ -70,10 +72,13 @@ class UserRequestValidator implements IUserRequestValidator
         $validators[] = new UniqueEmailValidator($this->userRepository, $updateRequest->emailAddress, $userId);
         $validators[] = new UniqueUserNameValidator($this->userRepository, $updateRequest->userName, $userId);
 
+        $subjects = $updateRequest->groups === null ? [] : [AttributeSubject::forUser(userId: (int) $userId, groupIds: array_values(array_unique(array: array_map(callback: intval(...), array: $updateRequest->groups))))];
+
         return $this->Validate(
             request: $updateRequest,
             additionalValidators: $validators,
-            userId: $userId
+            userId: $userId,
+            subjects: $subjects
         );
     }
 
@@ -93,12 +98,14 @@ class UserRequestValidator implements IUserRequestValidator
      * @param UserRequestBase $request The user creation or update request.
      * @param IValidator[] $additionalValidators Additional validators specific to the operation.
      * @param int|null $userId ID of the user being updated, or null when creating one.
+     * @param list<AttributeSubject> $subjects see AttributeValidator
      * @return list<string> Validation errors, empty on success.
      */
     private function Validate(
         UserRequestBase $request,
         array $additionalValidators = [],
-        ?int $userId = null
+        ?int $userId = null,
+        array $subjects = []
     ): array {
         $validators = $additionalValidators;
         $validators[] = new RequestRequiredValueValidator($request->firstName, 'firstName');
@@ -116,7 +123,8 @@ class UserRequestValidator implements IUserRequestValidator
             category: CustomAttributeCategory::USER,
             attributes: $attributes,
             entityId: $userId,
-            isAdmin: true
+            isAdmin: true,
+            subjects: $subjects
         );
 
         $errors = [];

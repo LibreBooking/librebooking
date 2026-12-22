@@ -164,4 +164,53 @@ class AttributeScopeTest extends TestBase
         $this->assertFalse($scope->appliesTo(subject: AttributeSubject::forReservation(ownerId: 1, resourceIds: [2], resourceTypeIds: [], scheduleIds: [1], ownerGroupIds: [5])));
         $this->assertFalse($scope->appliesTo(subject: AttributeSubject::forReservation(ownerId: 1, resourceIds: [2], resourceTypeIds: [], scheduleIds: [1])));
     }
+
+    public function testAScopeHasAtMostAsManyCasesAsTheColumnNumbers(): void
+    {
+        $case = new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [1])]);
+
+        $this->assertCount(AttributeScope::MAX_CASES, (new AttributeScope(cases: array_fill(start_index: 0, count: AttributeScope::MAX_CASES, value: $case)))->cases);
+
+        $this->expectException(InvalidArgumentException::class);
+        new AttributeScope(cases: array_fill(start_index: 0, count: AttributeScope::MAX_CASES + 1, value: $case));
+    }
+
+    public function testParsesSubmittedCases(): void
+    {
+        $scope = AttributeScope::parse(
+            cases: [[['dimension' => 'resource', 'ids' => ['2', 1]], (object) ['dimension' => 'schedule', 'ids' => [3]]], [['dimension' => 'group', 'ids' => [4]]]],
+            category: AttributeCategory::Reservation
+        );
+
+        $this->assertEquals(new AttributeScope(cases: [
+            new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::Resource, ids: [1, 2]), new ScopeCondition(dimension: ScopeDimension::Schedule, ids: [3])]),
+            new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::Group, ids: [4])]),
+        ]), $scope);
+    }
+
+    /**
+     * @return array<string, array{mixed, string}>
+     */
+    public static function invalidSubmittedScopes(): array
+    {
+        return [
+            'not a list' => ['user', 'A scope must be a list of cases'],
+            'a case that is not a list' => [[['dimension' => 'user', 'ids' => [1]]], 'A scope case must be a list of conditions'],
+            'an empty case' => [[[]], 'A scope case needs at least one condition'],
+            'an unknown dimension' => [[[['dimension' => 'room', 'ids' => [1]]]], 'A scope condition needs a dimension'],
+            'a dimension the category does not have' => [[[['dimension' => 'schedule', 'ids' => [1]]]], 'A User attribute cannot be limited by schedule'],
+            'ids that are not whole numbers' => [[[['dimension' => 'user', 'ids' => ['1.5']]]], 'The ids of user must be a list of whole numbers'],
+            'no ids' => [[[['dimension' => 'user', 'ids' => []]]], 'A scope condition needs at least one id'],
+            'a dimension twice' => [[[['dimension' => 'user', 'ids' => [1]], ['dimension' => 'user', 'ids' => [2]]]], 'A scope case has at most one condition per dimension'],
+        ];
+    }
+
+    #[DataProvider('invalidSubmittedScopes')]
+    public function testRejectsAnInvalidSubmittedScope(mixed $cases, string $message): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage($message);
+
+        AttributeScope::parse(cases: $cases, category: AttributeCategory::User);
+    }
 }

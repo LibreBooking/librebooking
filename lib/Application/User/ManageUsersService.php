@@ -21,6 +21,7 @@ interface IManageUsersService
      * @param $language string
      * @param $homePageId int
      * @param $extraAttributes array|string[]
+     * @param int[] $groupIds the groups the user is created in; attributes limited to them are checked for the user
      * @return User|null null when the current session is not an application administrator
      */
     public function AddUser(
@@ -33,7 +34,8 @@ interface IManageUsersService
         $language,
         $homePageId,
         $extraAttributes,
-        SubmittedAttributeValues $customAttributes
+        SubmittedAttributeValues $customAttributes,
+        array $groupIds = []
     );
 
     /**
@@ -44,9 +46,12 @@ interface IManageUsersService
      * @param $lastName string
      * @param $timezone string
      * @param $extraAttributes string[]|array
+     * @param int[]|null $groupIds the groups the user is saved with, which
+     *                             decide where an attribute applies; null
+     *                             for the user's current groups
      * @return User|null null when the current session is not an application administrator
      */
-    public function UpdateUser($userId, $username, $email, $firstName, $lastName, $timezone, $extraAttributes, SubmittedAttributeValues $customAttributes);
+    public function UpdateUser($userId, $username, $email, $firstName, $lastName, $timezone, $extraAttributes, SubmittedAttributeValues $customAttributes, ?array $groupIds = null);
 
     /**
      * Changes one value and keeps the others.
@@ -143,7 +148,8 @@ class ManageUsersService implements IManageUsersService
         $language,
         $homePageId,
         $extraAttributes,
-        SubmittedAttributeValues $customAttributes
+        SubmittedAttributeValues $customAttributes,
+        array $groupIds = []
     ) {
         $currentUser = ServiceLocator::GetServer()->GetUserSession();
         if (!$currentUser->IsAdmin) {
@@ -151,6 +157,11 @@ class ManageUsersService implements IManageUsersService
             Log::Error('AddUser denied. UserId=%s is not an application administrator', $currentUser->UserId);
             return null;
         }
+
+        $groups = $groupIds === [] ? null : array_map(
+            callback: static fn (int $groupId): UserGroup => new UserGroup(groupId: $groupId, groupName: ''),
+            array: array_values(array_unique(array: array_map(callback: intval(...), array: $groupIds)))
+        );
 
         $user = $this->registration->Register(
             login: $username,
@@ -163,6 +174,8 @@ class ManageUsersService implements IManageUsersService
             homepageId: $homePageId,
             additionalFields: $extraAttributes,
             attributeValues: $customAttributes,
+            groups: $groups,
+            acceptTerms: false,
             attributeAccess: self::AdminAccess()
         );
 
@@ -231,7 +244,7 @@ class ManageUsersService implements IManageUsersService
         }
     }
 
-    public function UpdateUser($userId, $username, $email, $firstName, $lastName, $timezone, $extraAttributes, SubmittedAttributeValues $customAttributes)
+    public function UpdateUser($userId, $username, $email, $firstName, $lastName, $timezone, $extraAttributes, SubmittedAttributeValues $customAttributes, ?array $groupIds = null)
     {
         $currentUser = ServiceLocator::GetServer()->GetUserSession();
         if (!$currentUser->IsAdmin) {
@@ -252,19 +265,20 @@ class ManageUsersService implements IManageUsersService
             $attributes->Get(UserAttribute::Position)
         );
 
-        $this->ChangeAttributeValues(user: $user, userId: (int) $userId, submitted: $customAttributes);
+        $this->ChangeAttributeValues(user: $user, userId: (int) $userId, submitted: $customAttributes, groupIds: $groupIds);
         $this->userRepository->Update($user);
 
         return $user;
     }
 
     /**
+     * @param int[]|null $groupIds the groups the user is saved with; null for the current ones
      */
-    private function ChangeAttributeValues(User $user, int $userId, SubmittedAttributeValues $submitted): void
+    private function ChangeAttributeValues(User $user, int $userId, SubmittedAttributeValues $submitted, ?array $groupIds = null): void
     {
         $user->ChangeAttributeValues(values: $this->attributeService->ApplyEdit(
             category: CustomAttributeCategory::USER,
-            subject: $user->AttributeSubject(),
+            subject: $groupIds === null ? $user->AttributeSubject() : AttributeSubject::forUser(userId: $userId, groupIds: array_values(array_unique(array: array_map(callback: intval(...), array: $groupIds)))),
             access: self::AdminAccess(),
             stored: $user->AttributeValues(),
             submitted: $submitted,

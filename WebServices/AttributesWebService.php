@@ -25,7 +25,11 @@ class AttributesWebService
     /**
      * @name GetCategoryAttributes
      * @description Gets all custom attribute definitions for the requested category
-     * Categories are RESERVATION = 1, USER = 2, RESOURCE = 4
+     * Categories are RESERVATION = 1, USER = 2, RESOURCE = 4, RESOURCE_TYPE = 5
+     * Each definition has a type (1 single line, 2 multi line, 3 select list, 4 checkbox, 5 datetime), a description,
+     * a viewLevel and an editLevel (everyone, owner or admin) and a scope: a list of cases, each a list of {dimension, ids} conditions.
+     * An empty scope means everywhere. The old fields appliesToIds, adminOnly, isPrivate, secondaryCategoryId and secondaryEntityIds
+     * are still returned, but the scope fields among them are only filled when the scope is a single case.
      * @response CustomAttributesResponse
      * @return void
      * @param int $categoryId
@@ -39,7 +43,11 @@ class AttributesWebService
 
     /**
      * @name GetAttribute
-     * @description Gets all custom attribute definitions for the requested attribute
+     * @description Gets the custom attribute definition for the requested attribute
+     * Types are 1 (single line), 2 (multi line), 3 (select list), 4 (checkbox), 5 (datetime) and categories 1 (reservation), 2 (user), 4 (resource), 5 (resource type).
+     * The definition has a description, a viewLevel and an editLevel (everyone, owner or admin) and a scope: a list of cases, each a list of {dimension, ids} conditions.
+     * An empty scope means everywhere. The old fields appliesToIds, adminOnly, isPrivate, secondaryCategoryId and secondaryEntityIds
+     * are still returned, but the scope fields among them are only filled when the scope is a single case.
      * @response CustomAttributeDefinitionResponse
      * @return void
      * @param int $attributeId

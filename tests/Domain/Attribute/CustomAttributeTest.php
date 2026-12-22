@@ -130,6 +130,37 @@ class CustomAttributeTest extends TestBase
         $this->assertFalse($attribute->IsPrivate());
     }
 
+    public function testMakingAPrivateAttributePrivateKeepsItsEditLevel(): void
+    {
+        $attribute = CustomAttribute::Create(label: 'Cost centre', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESERVATION, regex: null, required: false, possibleValues: null, sortOrder: 1);
+        $access = new AttributeAccess(viewLevel: AttributeAccessLevel::Owner, editLevel: AttributeAccessLevel::Admin);
+        $attribute->ChangeAccess(access: $access);
+
+        $attribute->WithIsPrivate(isPrivate: true);
+
+        $this->assertEquals($access, $attribute->Access());
+    }
+
+    public function testMakingAnAttributePrivateKeepsAStricterEditLevel(): void
+    {
+        $attribute = CustomAttribute::Create(label: 'Cost centre', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESERVATION, regex: null, required: false, possibleValues: null, sortOrder: 1);
+        $attribute->ChangeAccess(access: new AttributeAccess(viewLevel: AttributeAccessLevel::Everyone, editLevel: AttributeAccessLevel::Admin));
+
+        $attribute->WithIsPrivate(isPrivate: true);
+
+        $this->assertEquals(new AttributeAccess(viewLevel: AttributeAccessLevel::Owner, editLevel: AttributeAccessLevel::Admin), $attribute->Access());
+    }
+
+    public function testMakingAnAttributePublicKeepsItsEditLevel(): void
+    {
+        $attribute = CustomAttribute::Create(label: 'Cost centre', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESERVATION, regex: null, required: false, possibleValues: null, sortOrder: 1);
+        $attribute->ChangeAccess(access: new AttributeAccess(viewLevel: AttributeAccessLevel::Owner, editLevel: AttributeAccessLevel::Admin));
+
+        $attribute->WithIsPrivate(isPrivate: false);
+
+        $this->assertEquals(new AttributeAccess(viewLevel: AttributeAccessLevel::Everyone, editLevel: AttributeAccessLevel::Admin), $attribute->Access());
+    }
+
     public function testIgnoresAnUnknownSecondaryCategory(): void
     {
         $attribute = CustomAttribute::Create(label: 'Room setup', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESERVATION, regex: null, required: false, possibleValues: null, sortOrder: 1);
@@ -191,6 +222,16 @@ class CustomAttributeTest extends TestBase
         $this->expectException(InvalidArgumentException::class);
 
         $attribute->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Resource, ids: [1])]));
+    }
+
+    public function testChangeScopeCannotTakeMoreCasesThanTheColumnNumbers(): void
+    {
+        $attribute = CustomAttribute::Create(label: 'Badge', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::USER, regex: null, required: false, possibleValues: null, sortOrder: 1);
+        $case = new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [1])]);
+
+        $this->expectException(InvalidArgumentException::class);
+
+        $attribute->ChangeScope(scope: new AttributeScope(cases: array_fill(start_index: 0, count: AttributeScope::MAX_CASES + 1, value: $case)));
     }
 
     public function testChangeScopeAndAccessReplaceThem(): void
