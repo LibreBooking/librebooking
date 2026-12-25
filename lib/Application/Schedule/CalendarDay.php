@@ -19,9 +19,6 @@ class CalendarDay implements ICalendarDay, ICalendarSegment
      */
     private $date;
 
-    /**
-     * @var bool
-     */
     private bool $isHighlighted = false;
 
     /**

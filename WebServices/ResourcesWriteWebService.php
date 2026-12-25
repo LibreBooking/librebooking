@@ -27,7 +27,6 @@ class ResourcesWriteWebService
      */
     public function Create()
     {
-        /** @var ResourceRequest $request */
         $request = new ResourceRequest($this->server->GetRequest());
 
         Log::Debug(
@@ -64,7 +63,6 @@ class ResourcesWriteWebService
      */
     public function Update(int $resourceId)
     {
-        /** @var ResourceRequest $request */
         $request = new ResourceRequest($this->server->GetRequest());
 
         Log::Debug(

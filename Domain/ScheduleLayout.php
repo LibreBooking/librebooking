@@ -962,9 +962,6 @@ class LayoutPeriod
      */
     public $End;
 
-    /**
-     * @var int
-     */
     public int $PeriodType;
 
     /**
