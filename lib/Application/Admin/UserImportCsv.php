@@ -2,6 +2,8 @@
 
 class UserImportCsvRow
 {
+    public int $rowNumber = 0;
+
     public $username;
     public $email;
     public $firstName = 'imported';
@@ -186,6 +188,7 @@ class UserImportCsv
             $row = new UserImportCsvRow($values, $headers, $this->attributes);
 
             if ($row->IsValid()) {
+                $row->rowNumber = $i;
                 $rows[] = $row;
             } else {
                 // no values: they include the plaintext password

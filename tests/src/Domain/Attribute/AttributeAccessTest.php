@@ -48,7 +48,7 @@ class AttributeAccessTest extends TestBase
         $owner = AccessContext::owner();
 
         $this->assertTrue($access->canView(context: $owner));
-        $this->assertFalse($access->editLevel->allows(context: $owner));
+        $this->assertFalse($access->canEdit(context: $owner));
     }
 
     public function testByDefaultEveryoneSeesItAndTheOwnerChangesIt(): void

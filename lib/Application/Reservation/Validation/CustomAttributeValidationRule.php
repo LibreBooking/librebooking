@@ -1,5 +1,8 @@
 <?php
 
+use LibreBooking\Domain\Attribute\AccessContext;
+use LibreBooking\Domain\Attribute\AttributeSubject;
+
 class CustomAttributeValidationRule implements IReservationValidationRule
 {
     /**
@@ -20,9 +23,6 @@ class CustomAttributeValidationRule implements IReservationValidationRule
 
     public function Validate($reservationSeries, $retryParameters)
     {
-        $resources = Resources::GetInstance();
-        $errorMessage = new StringBuilder();
-
         $user = $this->userRepository->LoadById($reservationSeries->UserId());
         $bookedBy = $this->userRepository->LoadById($reservationSeries->BookedBy()->UserId);
         // Repository roles must not restore privileges removed from the booking context.
@@ -32,50 +32,65 @@ class CustomAttributeValidationRule implements IReservationValidationRule
                 || $bookedBy->IsResourceAdminForOneOf($reservationSeries->AllResources());
         }
 
-        $result = $this->attributeService->Validate(CustomAttributeCategory::RESERVATION, $reservationSeries->AttributeValues(), [], false, $isAdminUser);
+        $resources = $reservationSeries->AllResources();
+        $subject = AttributeSubject::forReservation(
+            ownerId: (int) $reservationSeries->UserId(),
+            resourceIds: array_map(callback: static fn (BookableResource $resource): int => (int) $resource->GetId(), array: $resources),
+            resourceTypeIds: array_values(array_map(
+                callback: static fn (BookableResource $resource): int => (int) $resource->GetResourceTypeId(),
+                array: array_filter(array: $resources, callback: static fn (BookableResource $resource): bool => !empty($resource->GetResourceTypeId())),
+            )),
+            scheduleIds: array_map(callback: static fn (BookableResource $resource): int => (int) $resource->GetScheduleId(), array: $resources),
+        );
 
-        $isValid = $result->IsValid();
+        $submitted = [];
+        foreach ($reservationSeries->AttributeValues() as $value) {
+            $submitted[(int) $value->AttributeId] = $value->Value;
+        }
 
-        if (!$isValid) {
-            // make sure the failures are for attributes that apply to this reservation
-            foreach ($result->InvalidAttributes() as $invalidAttribute) {
-                $secondaryCategory = $invalidAttribute->Attribute->SecondaryCategory();
-                $secondaryEntityIds = $invalidAttribute->Attribute->SecondaryEntityIds();
+        // The booker is the owner or may book for the owner: earlier rules reject anyone else.
+        $result = $this->attributeService->Check(
+            category: CustomAttributeCategory::RESERVATION,
+            subject: $subject,
+            access: new AccessContext(isOwner: true, isAdmin: $isAdminUser),
+            submitted: $submitted,
+            unchanged: $this->UnchangedIds(reservationSeries: $reservationSeries, submitted: $submitted),
+        );
 
-                if ($secondaryCategory == CustomAttributeCategory::USER && !in_array($reservationSeries->UserId(), $secondaryEntityIds)) {
-                    // the attribute applies to a different user
-                    continue;
-                }
-                if ($secondaryCategory == CustomAttributeCategory::RESOURCE && count(array_intersect($secondaryEntityIds, $reservationSeries->AllResourceIds())) == 0) {
-                    // the attribute is not for a resource that is being booked
-                    continue;
-                }
-                if ($secondaryCategory == CustomAttributeCategory::RESOURCE_TYPE) {
-                    $appliesToResourceType = false;
-                    foreach ($reservationSeries->AllResources() as $resource) {
-                        if ($appliesToResourceType) {
-                            // don't keep checking if we already know it applies to this resource type
-                            break;
-                        }
-                        if (in_array($resource->GetResourceTypeId(), $secondaryEntityIds)) {
-                            $appliesToResourceType = true;
-                        }
-                    }
+        if ($result->IsValid()) {
+            return new ReservationRuleResult(isValid: true, errorMessage: '');
+        }
 
-                    if (!$appliesToResourceType) {
-                        // the attribute is for a resource type that is not being booked
-                        continue;
-                    }
-                }
+        $errorMessage = new StringBuilder();
+        foreach ($result->Errors() as $error) {
+            $errorMessage->Append($error);
+        }
+        $errorMessage->PrependLine(Resources::GetInstance()->GetString('CustomAttributeErrors'));
 
-                $errorMessage->Append($invalidAttribute->Error);
+        return new ReservationRuleResult(isValid: false, errorMessage: $errorMessage->ToString());
+    }
+
+    /**
+     * The attributes of an existing reservation whose value was not added or
+     * changed, so that a stored value that no longer fits does not block an
+     * unrelated change such as moving the reservation.
+     *
+     * @param array<int, string|null> $submitted
+     * @return list<int>
+     */
+    private function UnchangedIds(ReservationSeries $reservationSeries, array $submitted): array
+    {
+        if (!$reservationSeries instanceof ExistingReservationSeries) {
+            return [];
+        }
+
+        $changed = [];
+        foreach ($reservationSeries->GetEvents() as $event) {
+            if ($event instanceof AttributeAddedEvent) {
+                $changed[] = (int) $event->AttributeId();
             }
         }
 
-        if ($errorMessage->Count() > 0) {
-            $errorMessage->PrependLine($resources->GetString('CustomAttributeErrors'));
-        }
-
-        return new ReservationRuleResult($errorMessage->Count() == 0, $errorMessage->ToString());
+        return array_values(array_diff(array_keys($submitted), $changed));
     }
 }

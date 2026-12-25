@@ -5,26 +5,6 @@ declare(strict_types=1);
 class FakeCustomAttribute extends CustomAttribute
 {
     /**
-     * @var bool
-     */
-    public $_IsRequiredSatisfied = true;
-
-    /**
-     * @var bool
-     */
-    public $_IsConstraintSatisfied = true;
-
-    /**
-     * @var mixed
-     */
-    public $_RequiredValueChecked;
-
-    /**
-     * @var mixed
-     */
-    public $_ConstraintValueChecked;
-
-    /**
      * A reservation attribute has no entity ids, and a scope cannot hold
      * them; the fake keeps its own.
      *
@@ -34,8 +14,8 @@ class FakeCustomAttribute extends CustomAttribute
 
     /**
      * @param int $id
-     * @param bool $isRequiredOk
-     * @param bool $isRegexOk
+     * @param bool $isRequiredOk false makes any value an error
+     * @param bool $isRegexOk false makes any value an error
      * @param int|int[]|null $entityIds a single id is wrapped in a list
      * @param bool $adminOnly
      */
@@ -46,7 +26,7 @@ class FakeCustomAttribute extends CustomAttribute
             label: "fakeCustomAttribute$id",
             type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
             category: CustomAttributeCategory::RESERVATION,
-            regex: null,
+            regex: $isRequiredOk && $isRegexOk ? null : '/^$/', // matches no value
             required: false,
             possibleValues: null,
             sortOrder: 0,
@@ -54,21 +34,6 @@ class FakeCustomAttribute extends CustomAttribute
             adminOnly: $adminOnly
         );
         $this->fakeEntityIds = is_array($entityIds) ? $entityIds : [$entityIds];
-
-        $this->_IsRequiredSatisfied = $isRequiredOk;
-        $this->_IsConstraintSatisfied = $isRegexOk;
-    }
-
-    public function SatisfiesRequired(mixed $value): bool
-    {
-        $this->_RequiredValueChecked = $value;
-        return $this->_IsRequiredSatisfied;
-    }
-
-    public function SatisfiesConstraint(mixed $value): bool
-    {
-        $this->_ConstraintValueChecked = $value;
-        return $this->_IsConstraintSatisfied;
     }
 
     public function EntityIds()

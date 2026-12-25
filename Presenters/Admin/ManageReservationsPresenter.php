@@ -10,6 +10,8 @@ require_once(ROOT_DIR . 'lib/Application/Admin/ReservationImportCsv.php');
 require_once(ROOT_DIR . 'lib/Application/Admin/CsvImportResult.php');
 require_once(ROOT_DIR . 'lib/FileSystem/namespace.php');
 
+use LibreBooking\Domain\Attribute\AttributeCheck;
+
 class ManageReservationsActions
 {
     public const UpdateAttribute = 'updateAttribute';
@@ -473,7 +475,6 @@ class ManageReservationsPresenter extends ActionPresenter
         }
 
         for ($i = 0; $i < count($rows); $i++) {
-            $rowNum = $i + 1;
             $row = $rows[$i];
             try {
                 $resources = [];
@@ -498,6 +499,11 @@ class ManageReservationsPresenter extends ActionPresenter
                     foreach ($row->attributes as $label => $value) {
                         if (!empty($value) && array_key_exists($label, $attributesIndexed)) {
                             $attribute = $attributesIndexed[$label];
+                            $reason = AttributeCheck::checkValue(definition: $attribute->Definition(), value: $value);
+                            if ($reason !== null) {
+                                $messages[] = sprintf('Invalid value for %s in row %d', htmlspecialchars(string: $attribute->Label(), flags: ENT_QUOTES, double_encode: false), $row->rowNumber);
+                                continue;
+                            }
                             $reservation->AddAttributeValue(new AttributeValue($attribute->Id(), $value));
                         }
                     }
@@ -506,10 +512,10 @@ class ManageReservationsPresenter extends ActionPresenter
 
                     $importCount++;
                 } else {
-                    $messages[] = 'Invalid data in row ' . $rowNum . '. Ensure the user and resource in this row exist.';
+                    $messages[] = 'Invalid data in row ' . $row->rowNumber . '. Ensure the user and resource in this row exist.';
                 }
             } catch (Exception $ex) {
-                $messages[] = 'Invalid data in row ' . $rowNum;
+                $messages[] = 'Invalid data in row ' . $row->rowNumber;
                 Log::Error('Error importing reservations. %s', $ex);
             }
         }

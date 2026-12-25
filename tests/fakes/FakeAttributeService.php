@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use LibreBooking\Domain\Attribute\AccessContext;
+use LibreBooking\Domain\Attribute\AttributeSubject;
+
 class FakeAttributeService implements IAttributeService
 {
     /**
@@ -33,11 +36,15 @@ class FakeAttributeService implements IAttributeService
      * @param $category int|CustomAttributeCategory
      * @param $attributeValues AttributeValue[]|array
      * @param $entityIds int[]
-     * @param bool $ignoreEmpty
      * @param bool $isAdmin
      * @return AttributeServiceValidationResult
      */
-    public function Validate($category, $attributeValues, $entityIds = [], $ignoreEmpty = false, $isAdmin = false)
+    public function Validate($category, $attributeValues, $entityIds = [], $isAdmin = false)
+    {
+        return $this->_ValidationResult;
+    }
+
+    public function Check(int $category, AttributeSubject $subject, AccessContext $access, array $submitted, array $unchanged = []): AttributeServiceValidationResult
     {
         return $this->_ValidationResult;
     }

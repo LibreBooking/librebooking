@@ -428,6 +428,87 @@ class ManageUsersPresenterTest extends TestBase
         $this->assertEquals(['User is not an admin'], $this->page->_ImportResult->messages);
     }
 
+    /**
+     * @return array<string, array{string, string}>
+     */
+    public static function importedLabels(): array
+    {
+        return [
+            'html in the label is escaped' => ['<b>Colour</b>', 'Invalid value for &lt;b&gt;Colour&lt;/b&gt; in row 1'],
+            'an encoded label is not encoded twice' => ['R&amp;D', 'Invalid value for R&amp;D in row 1'],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('importedLabels')]
+    public function testAnInvalidImportedValueNamesTheLabelAsText(string $label, string $message): void
+    {
+        [, $result] = $this->ImportUsersWithColourAttribute(label: $label, possibleValues: 'a,b', csvRows: ['u1,u1@example.com,c']);
+
+        $this->assertSame([$message], $result->messages);
+    }
+
+    public function testTheReportedRowIsTheCsvRowEvenAfterASkippedRow()
+    {
+        [$users, $result] = $this->ImportUsersWithColourAttribute(
+            label: 'Colour',
+            possibleValues: 'a,b',
+            csvRows: ['u1,u1@example.com,a', 'u2,,a', 'u3,u3@example.com,c']
+        );
+
+        $this->assertSame(2, $result->importCount);
+        $this->assertSame([2], $result->skippedRows);
+        $this->assertSame('a', $users[0]->GetAttributeValue(7));
+        $this->assertNull($users[1]->GetAttributeValue(7));
+        $this->assertSame(['Invalid value for Colour in row 3'], $result->messages);
+    }
+
+    public function testAnImportedValueWithSpecialCharactersMatchesTheStoredOption()
+    {
+        // the admin page stores options HTML-encoded, and the CSV row class
+        // encodes the cell the same way
+        [$users, $result] = $this->ImportUsersWithColourAttribute(label: 'Colour', possibleValues: 'R&amp;D,b', csvRows: ['u1,u1@example.com,R&D']);
+
+        $this->assertSame([], $result->messages);
+        $this->assertSame('R&amp;D', $users[0]->GetAttributeValue(7));
+    }
+
+    /**
+     * Imports one user per CSV row (a row without an email is skipped) for
+     * a select attribute with the given options.
+     *
+     * @param string[] $csvRows username,email,value
+     * @return array{0: FakeUser[], 1: CsvImportResult}
+     */
+    private function ImportUsersWithColourAttribute(string $label, string $possibleValues, array $csvRows): array
+    {
+        $this->fakeUser->IsAdmin = true;
+        $this->attributeService->_ByCategory[CustomAttributeCategory::USER] = [
+            new CustomAttribute(
+                id: 7,
+                label: $label,
+                type: CustomAttributeTypes::SELECT_LIST,
+                category: CustomAttributeCategory::USER,
+                regex: null,
+                required: false,
+                possibleValues: $possibleValues,
+                sortOrder: 0
+            ),
+        ];
+        $this->page->_ImportFile = new FakeUploadedFile();
+        $this->page->_ImportFile->Contents = implode(separator: "\n", array: ["username,email,{$label}", ...$csvRows]);
+        $this->groupViewRepository->method('GetList')->willReturn(new PageableData([]));
+
+        $users = array_map(
+            fn (int $id): FakeUser => new FakeUser(userId: $id, email: "u{$id}@example.com"),
+            range(start: 1, end: count($csvRows))
+        );
+        $this->manageUsersService->method('AddUser')->willReturnOnConsecutiveCalls(...$users);
+
+        $this->presenter->ImportUsers();
+
+        return [$users, $this->page->_ImportResult];
+    }
+
     public function testInviteUsersIsDeniedWhenNotApplicationAdmin()
     {
         $this->fakeUser->IsAdmin = false;
@@ -1135,9 +1216,11 @@ class FakeManageUsersPage extends FakeActionPageBase implements IManageUsersPage
         // TODO: Implement ShowTemplateCSV() method.
     }
 
+    public ?UploadedFile $_ImportFile = null;
+
     public function GetImportFile()
     {
-        return new UploadedFile([
+        return $this->_ImportFile ?? new UploadedFile([
             'name' => 'users.csv',
             'tmp_name' => __FILE__,
             'type' => 'text/csv',
