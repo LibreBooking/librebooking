@@ -29,7 +29,6 @@ class UsersWriteWebService
      */
     public function Create()
     {
-        /** @var CreateUserRequest $request */
         $request = new CreateUserRequest($this->server->GetRequest());
 
         Log::Debug('UsersWriteWebService.Create() User=%s', $this->server->GetSession()->UserId);
@@ -65,7 +64,6 @@ class UsersWriteWebService
      */
     public function Update(int $userId)
     {
-        /** @var UpdateUserRequest $request */
         $request = new UpdateUserRequest($this->server->GetRequest());
 
         Log::Debug('UsersWriteWebService.Update() User=%s', $this->server->GetSession()->UserId);
@@ -132,7 +130,6 @@ class UsersWriteWebService
     {
         Log::Debug('UsersWriteWebService.UpdatePassword() User=%s', $this->server->GetSession()->UserId);
 
-        /** @var UpdateUserPasswordRequest $request */
         $request = new UpdateUserPasswordRequest($this->server->GetRequest());
 
         $result = $this->controller->UpdatePassword($userId, $request->password, $this->server->GetSession());
