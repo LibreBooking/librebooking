@@ -164,8 +164,6 @@ class ReservationListingTest extends TestBase
     }
 
     /**
-     * @param $startDateString
-     * @param $endDateString
      * @return ReservationItemView
      */
     private function GetReservation($startDateString, $endDateString, $resourceId = 1)

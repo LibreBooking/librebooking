@@ -7,7 +7,6 @@ interface IRepeatOptions
     /**
      * Gets array of DateRange objects
      *
-     * @param DateRange $startingRange
      * @return array|DateRange[]
      */
     public function GetDates(DateRange $startingRange);
@@ -653,7 +652,6 @@ class RepeatOptionsFactory
     }
 
     /**
-     * @param IRepeatOptionsComposite $composite
      * @param string $terminationDateTimezone
      * @return IRepeatOptions
      */

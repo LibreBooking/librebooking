@@ -109,7 +109,6 @@ namespace Booked {
          * of them.
          *
          * @param float|int|string $amount
-         * @return int
          */
         public function ToStripe($amount): int
         {

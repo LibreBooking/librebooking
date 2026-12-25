@@ -58,7 +58,6 @@ class AccountWebService
             return;
         }
 
-        /** @var CreateAccountRequest $request */
         $request = new CreateAccountRequest($this->server->GetRequest());
 
         Log::Debug('AccountWebService.Create()');
@@ -91,7 +90,6 @@ class AccountWebService
      */
     public function Update(int $userId)
     {
-        /** @var UpdateAccountRequest $request */
         $request = new UpdateAccountRequest($this->server->GetRequest());
 
         Log::Debug('AccountWebService.Update()');
@@ -124,7 +122,6 @@ class AccountWebService
      */
     public function UpdatePassword(int $userId)
     {
-        /** @var UpdateAccountPasswordRequest $request */
         $request = new UpdateAccountPasswordRequest($this->server->GetRequest());
 
         Log::Debug('AccountWebService.UpdatePassword()');

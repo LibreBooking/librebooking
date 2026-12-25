@@ -688,7 +688,6 @@ class SmartyPage extends Smarty
     /**
      * Create pagination links
      * @param array $params Contains 'pageInfo' (PageInfo object)
-     * @param Template $template
      * @return string HTML pagination markup
      */
     public function CreatePagination(array $params, Template $template): string
@@ -749,7 +748,6 @@ class SmartyPage extends Smarty
     /**
      * Create a single pagination link
      * @param array $params Contains 'page', 'size', optional 'text'
-     * @param Template $template
      * @return string HTML link
      */
     private function CreatePageLink(array $params, Template $template): string

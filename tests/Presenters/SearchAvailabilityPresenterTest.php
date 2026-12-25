@@ -387,7 +387,6 @@ class SearchAvailabilityPresenterTest extends TestBase
     }
 
     /**
-     * @param Date $date
      * @param string $start
      * @param string $end
      * @return EmptyReservationSlot

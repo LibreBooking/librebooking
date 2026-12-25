@@ -15,8 +15,6 @@ interface IConfigurationSettings
     /**
      * Builds a merged config array from current and new settings.
      *
-     * @param array $currentSettings
-     * @param array $newSettings
      * @param bool $keepMissingKeys   If true, retains keys that exist only in current config.
      * @param bool $preserveExisting  If true, keeps existing values in $currentSettings for keys that are also present in $newSettings,
      *                                adding only new keys from $newSettings without overwriting user-defined values.

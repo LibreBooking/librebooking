@@ -27,16 +27,8 @@ interface IReservationPage extends IPage
      */
     public function BindResourceGroups($groups);
 
-    /**
-     * @param SchedulePeriod $selectedStart
-     * @param Date $startDate
-     */
     public function SetSelectedStart(SchedulePeriod $selectedStart, Date $startDate);
 
-    /**
-     * @param SchedulePeriod $selectedEnd
-     * @param Date $endDate
-     */
     public function SetSelectedEnd(SchedulePeriod $selectedEnd, Date $endDate);
 
     /**
@@ -44,9 +36,6 @@ interface IReservationPage extends IPage
      */
     public function SetRepeatTerminationDate($repeatTerminationDate);
 
-    /**
-     * @param UserDto $user
-     */
     public function SetReservationUser(UserDto $user);
 
     /**
@@ -79,9 +68,6 @@ interface IReservationPage extends IPage
      */
     public function SetAttachments($attachments);
 
-    /**
-     * @param $canChangeUser
-     */
     public function SetCanChangeUser($canChangeUser);
 
     /**
@@ -126,9 +112,6 @@ interface IReservationPage extends IPage
      */
     public function SetEndReminder($reminderValue, $reminderInterval);
 
-    /**
-     * @param DateRange $availability
-     */
     public function SetAvailability(DateRange $availability);
 
     /**

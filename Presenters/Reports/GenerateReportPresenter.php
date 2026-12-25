@@ -33,14 +33,6 @@ class GenerateReportPresenter extends ActionPresenter
      */
     private $groupRepo;
 
-    /**
-     * @param IGenerateReportPage $page
-     * @param UserSession $user
-     * @param IReportingService $reportingService
-     * @param IResourceRepository $resourceRepo
-     * @param IScheduleRepository $scheduleRepo
-     * @param IGroupViewRepository $groupRepo
-     */
     public function __construct(
         IGenerateReportPage $page,
         UserSession $user,

@@ -30,7 +30,6 @@ class FakeAccessoryRepository implements IAccessoryRepository
     }
 
     /**
-     * @param Accessory $accessory
      * @return int
      */
     public function Add(Accessory $accessory)
@@ -40,7 +39,6 @@ class FakeAccessoryRepository implements IAccessoryRepository
     }
 
     /**
-     * @param Accessory $accessory
      * @return void
      */
     public function Update(Accessory $accessory)

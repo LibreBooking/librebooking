@@ -293,9 +293,7 @@ class SearchAvailabilityPresenter extends ActionPresenter
     }
 
     /**
-     * @param AvailableOpeningView $availableOpening
      * @param DateRange[] $repeatDates
-     * @param ResourceDto $resource
      * @param DateDiff $requestedLength
      * @return bool
      */
@@ -347,10 +345,6 @@ class SearchAvailabilityPresenter extends ActionPresenter
     }
 
     /**
-     * @param $dateRange
-     * @param $scheduleId
-     * @param $targetTimezone
-     * @param $resourceId
      * @return IScheduleLayout
      */
     private function GetLayout($dateRange, $scheduleId, $targetTimezone, $resourceId)

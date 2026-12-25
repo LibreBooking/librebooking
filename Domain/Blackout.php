@@ -76,9 +76,6 @@ class BlackoutSeries
     }
 
     /**
-     * @param $userId
-     * @param $title
-     * @param DateRange $blackoutDate
      * @return BlackoutSeries
      */
     public static function Create($userId, $title, DateRange $blackoutDate)
@@ -250,9 +247,6 @@ class BlackoutSeries
         return in_array($resourceId, $this->resourceIds);
     }
 
-    /**
-     * @param IRepeatOptions $repeatOptions
-     */
     public function Repeats(IRepeatOptions $repeatOptions)
     {
         $this->WithRepeatOptions($repeatOptions);
@@ -354,9 +348,6 @@ class BlackoutSeries
         return $this->blackouts[$this->ToKey($this->blackoutDate)];
     }
 
-    /**
-     * @param DateRange $date
-     */
     private function ToKey(DateRange $date): int
     {
         return $date->GetBegin()->Timestamp();
@@ -453,9 +444,6 @@ class Blackout
         return $this->date->GetEnd();
     }
 
-    /**
-     * @param DateRange $date
-     */
     public function SetDate(DateRange $date)
     {
         $this->date = $date;

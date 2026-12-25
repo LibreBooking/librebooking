@@ -103,7 +103,6 @@ class ResourcesWebService
     /**
      * @name GetResource
      * @description Loads a specific resource by id
-     * @param int $resourceId
      * @response ResourceResponse
      * @return void
      */
@@ -167,7 +166,6 @@ class ResourcesWebService
      * Optional query string parameter: dateTime. If no dateTime is requested the current datetime will be used.
      * Optional query string parameter: resourceId, used when the resource is not given in the route.
      * @response ResourcesAvailabilityResponse
-     * @param int|null $resourceId
      * @return void
      */
     public function GetAvailability(?int $resourceId = null)

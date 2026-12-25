@@ -287,8 +287,6 @@ class ReportCommandBuilder
     }
 
     /**
-     * @param Date $start
-     * @param Date $end
      * @return ReportCommandBuilder
      */
     public function Within(Date $start, Date $end)

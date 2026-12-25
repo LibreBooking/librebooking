@@ -98,7 +98,6 @@ class FakeDatabase extends Database
 
     /**
      * Set this to array(array())
-     * @param $rows
      */
     public function SetRows($rows)
     {
@@ -226,7 +225,6 @@ class FakeDBConnection implements IDbConnection
     }
 
     /**
-     * @param ISqlCommand $command
      * @param int $limit
      * @param int $offset
      * @return IReader to iterate over

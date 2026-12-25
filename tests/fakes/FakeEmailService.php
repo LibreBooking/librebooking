@@ -17,7 +17,6 @@ class FakeEmailService implements IEmailService
     public $_LastMessage = null;
 
     /**
-     * @param IEmailMessage $emailMessage
      * @see IEmailService::Send()
      */
     public function Send(IEmailMessage $emailMessage)

@@ -63,24 +63,17 @@ class ReminderRepository implements IReminderRepository
         ServiceLocator::GetDatabase()->Query(new DeleteReminderCommand($reminder_id));
     }
 
-    /**
-     * @param $user_id
-     */
     public function DeleteReminderByUser($user_id)
     {
         ServiceLocator::GetDatabase()->Query(new DeleteReminderByUserCommand($user_id));
     }
 
-    /**
-     * @param $user_id
-     */
     public function DeleteReminderByRefNumber($refnumber)
     {
         ServiceLocator::GetDatabase()->Query(new DeleteReminderByRefNumberCommand($refnumber));
     }
 
     /**
-     * @param Date $now
      * @param ReservationReminderType|int $reminderType
      * @return ReminderNotice[]|array
      */
@@ -129,13 +122,11 @@ interface IReminderRepository
 
     /**
      * @abstract
-     * @param $user_id
      */
     public function DeleteReminderByUser($user_id);
 
     /**
      * @abstract
-     * @param $refnumber
      */
     public function DeleteReminderByRefNumber($refnumber);
 }

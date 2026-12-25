@@ -16,19 +16,16 @@ interface IUserSessionRepository
     public function LoadBySessionToken($sessionToken): ?WebServiceUserSession;
 
     /**
-     * @param WebServiceUserSession $session
      * @return void
      */
     public function Add(WebServiceUserSession $session);
 
     /**
-     * @param WebServiceUserSession $session
      * @return void
      */
     public function Update(WebServiceUserSession $session);
 
     /**
-     * @param WebServiceUserSession $session
      * @return void
      */
     public function Delete(WebServiceUserSession $session);

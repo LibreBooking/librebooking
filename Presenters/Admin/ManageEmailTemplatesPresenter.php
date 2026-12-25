@@ -36,7 +36,6 @@ class ManageEmailTemplatesPresenter extends ActionPresenter
     }
 
     /**
-     * @param $language
      * @return string
      */
     private function GetTemplatePath($language)

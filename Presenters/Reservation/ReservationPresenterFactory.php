@@ -9,43 +9,31 @@ require_once(ROOT_DIR . 'Presenters/Reservation/ReservationWaitlistPresenter.php
 interface IReservationPresenterFactory
 {
     /**
-     * @param IReservationSavePage $savePage
-     * @param UserSession $userSession
      * @return ReservationSavePresenter
      */
     public function Create(IReservationSavePage $savePage, UserSession $userSession);
 
     /**
-     * @param IReservationUpdatePage $updatePage
-     * @param UserSession $userSession
      * @return ReservationUpdatePresenter
      */
     public function Update(IReservationUpdatePage $updatePage, UserSession $userSession);
 
     /**
-     * @param IReservationDeletePage $deletePage
-     * @param UserSession $userSession
      * @return ReservationDeletePresenter
      */
     public function Delete(IReservationDeletePage $deletePage, UserSession $userSession);
 
     /**
-     * @param IReservationApprovalPage $approvePage
-     * @param UserSession $userSession
      * @return ReservationApprovalPresenter
      */
     public function Approve(IReservationApprovalPage $approvePage, UserSession $userSession);
 
     /**
-     * @param IReservationWaitlistPage $page
-     * @param UserSession $userSession
      * @return ReservationWaitlistPresenter
      */
     public function JoinWaitlist(IReservationWaitlistPage $page, UserSession $userSession);
 
     /**
-     * @param IReservationCheckinPage $page
-     * @param UserSession $userSession
      * @return ReservationCheckinPresenter
      */
     public function Checkin(IReservationCheckinPage $page, UserSession $userSession);

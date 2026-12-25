@@ -40,9 +40,6 @@ class AnnouncementRepository implements IAnnouncementRepository
         return $announcements;
     }
 
-    /**
-     * @param Announcement $announcement
-     */
     public function Add(Announcement $announcement)
     {
         $db = ServiceLocator::GetDatabase();
@@ -113,14 +110,8 @@ interface IAnnouncementRepository
      */
     public function GetAll($sortField = null, $sortDirection = null);
 
-    /**
-     * @param Announcement $announcement
-     */
     public function Add(Announcement $announcement);
 
-    /**
-     * @param Announcement $announcement
-     */
     public function Update(Announcement $announcement);
 
     /**

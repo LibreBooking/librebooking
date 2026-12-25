@@ -37,7 +37,6 @@ interface IReservationListing extends IResourceReservationListing
     public function ForResource($resourceId);
 
     /**
-     * @param Date $date
      * @param int $resourceId
      * @return array|ReservationListItem[]
      */

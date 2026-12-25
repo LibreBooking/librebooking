@@ -3,7 +3,6 @@
 interface IReservationRetryOptions
 {
     /**
-     * @param ReservationSeries $series
      * @param ReservationRetryParameter[] $retryParameters
      */
     public function AdjustReservation(ReservationSeries $series, $retryParameters);

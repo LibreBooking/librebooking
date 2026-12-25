@@ -54,14 +54,6 @@ class ManageGroupsPresenter extends ActionPresenter
      */
     private $resourcePermissionService;
 
-    /**
-     * @param IManageGroupsPage $page
-     * @param IGroupRepository&IGroupViewRepository $groupRepository
-     * @param IResourceRepository $resourceRepository
-     * @param IScheduleRepository $scheduleRepository
-     * @param IUserRepository $userRepository
-     * @param IResourcePermissionService|null $resourcePermissionService
-     */
     public function __construct(
         IManageGroupsPage $page,
         IGroupRepository&IGroupViewRepository $groupRepository,

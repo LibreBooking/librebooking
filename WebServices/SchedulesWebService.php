@@ -49,7 +49,6 @@ class SchedulesWebService
      * @name GetSchedule
      * @description Loads a specific schedule by id
      * @response ScheduleResponse
-     * @param int $scheduleId
      * @return void
      */
     public function GetSchedule(int $scheduleId)
@@ -71,7 +70,6 @@ class SchedulesWebService
      * If no dates are provided the default schedule dates will be returned.
      * If dates do not include the timezone offset, the timezone of the authenticated user will be assumed.
      * @response ScheduleSlotsResponse
-     * @param int $scheduleId
      * @return void
      */
     public function GetSlots(int $scheduleId)

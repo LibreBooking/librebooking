@@ -3,8 +3,6 @@
 interface IResourceAvailabilityStrategy
 {
     /**
-     * @param Date $startDate
-     * @param Date $endDate
      * @param int[]|int|null $resourceIds
      * @return array|IReservedItemView[]
      */

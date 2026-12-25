@@ -113,8 +113,6 @@ class ReservationAttributesPresenter
     }
 
     /**
-     * @param UserSession $userSession
-     * @param $requestedUserId
      * @return bool
      */
     private function CanReserveFor(UserSession $userSession, $requestedUserId)

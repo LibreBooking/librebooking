@@ -160,7 +160,6 @@ class ReportDefinition implements IReportDefinition
      * @param CustomAttributes|null $attributes
      * @param array $formattedRow
      * @param string $key
-     * @param ReportColumn $column
      */
     private function AddCustomAttributes($category, $attributes, &$formattedRow, $key, ReportColumn $column)
     {

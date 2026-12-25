@@ -10,7 +10,6 @@ class GroupsResponse extends RestResponse
     public $groups;
 
     /**
-     * @param IRestServer $server
      * @param array|GroupItemView[] $groups
      */
     public function __construct(IRestServer $server, $groups)

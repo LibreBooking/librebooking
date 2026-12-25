@@ -162,7 +162,6 @@ interface IManageUsersPage extends IPageable, IActionPage
     public function GetUpdateOnImport();
 
     /**
-     * @param User $user
      * @param CustomAttribute[] $attributes
      */
     public function ShowUserUpdate(User $user, $attributes);

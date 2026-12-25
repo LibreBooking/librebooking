@@ -5,7 +5,6 @@ require_once(ROOT_DIR . 'Domain/ReservationWaitlistRequest.php');
 interface IReservationWaitlistRepository
 {
     /**
-     * @param ReservationWaitlistRequest $request
      * @return int
      */
     public function Add(ReservationWaitlistRequest $request);
@@ -20,16 +19,12 @@ interface IReservationWaitlistRepository
      */
     public function LoadById($waitlistId): ?ReservationWaitlistRequest;
 
-    /**
-     * @param ReservationWaitlistRequest $request
-     */
     public function Delete(ReservationWaitlistRequest $request);
 }
 
 class ReservationWaitlistRepository implements IReservationWaitlistRepository
 {
     /**
-     * @param ReservationWaitlistRequest $request
      * @return int
      */
     public function Add(ReservationWaitlistRequest $request)

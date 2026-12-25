@@ -66,9 +66,6 @@ class ResourceAvailabilityRule implements IReservationValidationRule
     }
 
     /**
-     * @param Reservation $instance
-     * @param ReservationSeries $series
-     * @param IReservedItemView $existingItem
      * @param BookableResource[] $keyedResources
      * @return bool
      */

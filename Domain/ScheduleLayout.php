@@ -54,27 +54,18 @@ interface ILayoutCreation extends ILayoutTimezone, IDailyScheduleLayout
 interface IScheduleLayout extends ILayoutCreation
 {
     /**
-     * @param Date $layoutDate
      * @param bool $hideBlockedPeriods
      * @return SchedulePeriod[]|array of SchedulePeriod objects
      */
     public function GetLayout(Date $layoutDate, $hideBlockedPeriods = false);
 
     /**
-     * @param Date $date
      * @return SchedulePeriod|null period which occurs at this datetime. Includes start time, excludes end time. null if no match is found
      */
     public function GetPeriod(Date $date): ?SchedulePeriod;
 
-    /**
-     * @param Date $startDate
-     * @param Date $endDate
-     */
     public function GetSlotCount(Date $startDate, Date $endDate): SlotCount;
 
-    /**
-     * @param PeakTimes $peakTimes
-     */
     public function ChangePeakTimes(PeakTimes $peakTimes);
 
     public function RemovePeakTimes();
@@ -211,8 +202,6 @@ class ScheduleLayout implements IScheduleLayout, ILayoutCreation
     }
 
     /**
-     * @param Date $start
-     * @param Date $end
      * @return bool
      */
     protected function SpansMidnight(Date $start, Date $end)
@@ -221,7 +210,6 @@ class ScheduleLayout implements IScheduleLayout, ILayoutCreation
     }
 
     /**
-     * @param Date $layoutDate
      * @param bool $hideBlockedPeriods
      * @return array|SchedulePeriod[]
      */
@@ -503,8 +491,6 @@ class ScheduleLayout implements IScheduleLayout, ILayoutCreation
     /**
      * Returns the period which occurs at this datetime (includes start time,
      * excludes end time), or null if no period matches.
-     *
-     * @param Date $date
      */
     public function GetPeriod(Date $date): ?SchedulePeriod
     {
@@ -976,9 +962,6 @@ class LayoutPeriod
      */
     public $End;
 
-    /**
-     * @var int
-     */
     public int $PeriodType;
 
     /**
@@ -1114,7 +1097,6 @@ class CustomScheduleLayout extends ScheduleLayout implements IScheduleLayout
     /**
      * @param string $targetTimezone
      * @param int $scheduleId
-     * @param IScheduleRepository $repository
      */
     public function __construct($targetTimezone, $scheduleId, IScheduleRepository $repository)
     {
@@ -1196,7 +1178,6 @@ class CustomScheduleLayout extends ScheduleLayout implements IScheduleLayout
     }
 
     /**
-     * @param Date $layoutDate
      * @return int
      */
     private function GetCacheKey(Date $layoutDate)

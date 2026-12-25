@@ -29,7 +29,6 @@ class UsersWriteWebService
      */
     public function Create()
     {
-        /** @var CreateUserRequest $request */
         $request = new CreateUserRequest($this->server->GetRequest());
 
         Log::Debug('UsersWriteWebService.Create() User=%s', $this->server->GetSession()->UserId);
@@ -61,12 +60,10 @@ class UsersWriteWebService
      * @description Updates an existing user
      * @request UpdateUserRequest
      * @response UserUpdatedResponse
-     * @param int $userId
      * @return void
      */
     public function Update(int $userId)
     {
-        /** @var UpdateUserRequest $request */
         $request = new UpdateUserRequest($this->server->GetRequest());
 
         Log::Debug('UsersWriteWebService.Update() User=%s', $this->server->GetSession()->UserId);
@@ -97,7 +94,6 @@ class UsersWriteWebService
      * @name DeleteUser
      * @description Deletes an existing user
      * @response DeletedResponse
-     * @param int $userId
      * @return void
      */
     public function Delete(int $userId)
@@ -128,14 +124,12 @@ class UsersWriteWebService
      * @description Updates the password for an existing user
      * @request UpdateUserPasswordRequest
      * @response UserUpdatedResponse
-     * @param int $userId
      * @return void
      */
     public function UpdatePassword(int $userId)
     {
         Log::Debug('UsersWriteWebService.UpdatePassword() User=%s', $this->server->GetSession()->UserId);
 
-        /** @var UpdateUserPasswordRequest $request */
         $request = new UpdateUserPasswordRequest($this->server->GetRequest());
 
         $result = $this->controller->UpdatePassword($userId, $request->password, $this->server->GetSession());

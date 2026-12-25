@@ -20,8 +20,6 @@ class FakeResourceAvailabilityStrategy implements IResourceAvailabilityStrategy
     public $_End;
 
     /**
-     * @param Date $startDate
-     * @param Date $endDate
      * @param int[] $resourceIds
      * @return array|IReservedItemView[]
      */

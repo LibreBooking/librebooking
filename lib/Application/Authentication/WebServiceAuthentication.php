@@ -33,10 +33,6 @@ class WebServiceAuthentication implements IWebServiceAuthentication
     private $authentication;
     private $userSessionRepository;
 
-    /**
-     * @param IAuthentication $authentication
-     * @param IUserSessionRepository $userSessionRepository
-     */
     public function __construct(IAuthentication $authentication, IUserSessionRepository $userSessionRepository)
     {
         $this->authentication = $authentication;

@@ -189,8 +189,6 @@ class ReservationSeries
     }
 
     /**
-     * @param Reservation $r1
-     * @param Reservation $r2
      * @return int
      */
     protected function SortReservations(Reservation $r1, Reservation $r2)
@@ -263,12 +261,10 @@ class ReservationSeries
 
     /**
      * @param int $userId
-     * @param BookableResource $resource
      * @param string $title
      * @param string $description
      * @param DateRange $reservationDate
      * @param IRepeatOptions $repeatOptions
-     * @param UserSession $bookedBy
      * @return ReservationSeries
      */
     public static function Create(
@@ -292,16 +288,12 @@ class ReservationSeries
         return $series;
     }
 
-    /**
-     * @param DateRange $reservationDate
-     */
     protected function UpdateDuration(DateRange $reservationDate)
     {
         $this->AddNewCurrentInstance($reservationDate);
     }
 
     /**
-     * @param IRepeatOptions $repeatOptions
      * @throws Exception
      */
     protected function Repeats(IRepeatOptions $repeatOptions)
@@ -339,7 +331,6 @@ class ReservationSeries
     }
 
     /**
-     * @param Reservation $reservation
      * @return bool
      * @throws Exception
      */
@@ -387,7 +378,6 @@ class ReservationSeries
     }
 
     /**
-     * @param DateRange $reservationDate
      * @return bool
      */
     protected function InstanceStartsOnDate(DateRange $reservationDate)
@@ -402,7 +392,6 @@ class ReservationSeries
     }
 
     /**
-     * @param DateRange $reservationDate
      * @return Reservation|null newly created instance
      */
     protected function AddNewInstance(DateRange $reservationDate): Reservation|null
@@ -436,9 +425,6 @@ class ReservationSeries
         return $reservation->ReferenceNumber();
     }
 
-    /**
-     * @param BookableResource $resource
-     */
     public function AddResource(BookableResource $resource)
     {
         $this->_additionalResources[] = $resource;
@@ -550,7 +536,6 @@ class ReservationSeries
     }
 
     /**
-     * @param Reservation $current
      * @return void
      */
     protected function SetCurrentInstance(Reservation $current)
@@ -567,7 +552,6 @@ class ReservationSeries
     }
 
     /**
-     * @param Reservation $instance
      * @return bool
      * @throws Exception
      */
@@ -586,7 +570,6 @@ class ReservationSeries
     }
 
     /**
-     * @param ReservationAccessory $accessory
      * @return void
      */
     public function AddAccessory(ReservationAccessory $accessory)
@@ -594,16 +577,12 @@ class ReservationSeries
         $this->_accessories[] = $accessory;
     }
 
-    /**
-     * @param AttributeValue $attributeValue
-     */
     public function AddAttributeValue(AttributeValue $attributeValue)
     {
         $this->_attributeValues[$attributeValue->AttributeId] = $attributeValue;
     }
 
     /**
-     * @param $customAttributeId
      * @return mixed
      */
     public function GetAttributeValue($customAttributeId)
@@ -633,9 +612,6 @@ class ReservationSeries
         return $this->addedAttachments;
     }
 
-    /**
-     * @param ReservationAttachment $attachment
-     */
     public function AddAttachment(ReservationAttachment $attachment)
     {
         $this->addedAttachments[] = $attachment;

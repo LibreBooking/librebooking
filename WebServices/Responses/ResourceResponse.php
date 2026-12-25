@@ -36,7 +36,6 @@ class ResourceResponse extends RestResponse
     public $maxConcurrentReservations;
 
     /**
-     * @param IRestServer $server
      * @param BookableResource $resource
      * @param IEntityAttributeList $attributes
      */

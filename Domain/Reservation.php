@@ -669,10 +669,6 @@ class Reservation
         return $res1->StartDate()->Compare($res2->StartDate());
     }
 
-    /**
-     * @param Date $checkinDate
-     * @param Date $checkoutDate
-     */
     public function WithCheckin(Date $checkinDate, Date $checkoutDate)
     {
         $this->checkinDate = $checkinDate;

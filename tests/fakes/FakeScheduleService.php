@@ -41,7 +41,6 @@ class FakeScheduleService implements IScheduleService
 
     /**
      * @param int $scheduleId
-     * @param ILayoutFactory $layoutFactory
      * @param IReservationListing $reservationListing
      * @return IDailyLayout
      */

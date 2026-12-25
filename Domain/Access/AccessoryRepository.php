@@ -15,13 +15,11 @@ interface IAccessoryRepository
     public function LoadAll();
 
     /**
-     * @param Accessory $accessory
      * @return int
      */
     public function Add(Accessory $accessory);
 
     /**
-     * @param Accessory $accessory
      * @return void
      */
     public function Update(Accessory $accessory);
@@ -59,7 +57,6 @@ class AccessoryRepository implements IAccessoryRepository
     }
 
     /**
-     * @param Accessory $accessory
      * @return int
      */
     public function Add(Accessory $accessory)
@@ -68,7 +65,6 @@ class AccessoryRepository implements IAccessoryRepository
     }
 
     /**
-     * @param Accessory $accessory
      * @return void
      */
     public function Update(Accessory $accessory)

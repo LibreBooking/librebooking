@@ -12,7 +12,6 @@ class SlimServiceMetadataTestHandlers
      * across two lines
      * @request RestResponse
      * @response RestResponse
-     * @return void
      */
     public function Tagged(): void
     {
@@ -22,7 +21,6 @@ class SlimServiceMetadataTestHandlers
      * Summary line before the tags.
      * @name LeadingSummary
      * @response RestResponse
-     * @return void
      */
     public function LeadingSummary(): void
     {
@@ -32,7 +30,6 @@ class SlimServiceMetadataTestHandlers
      * @name BlankLine
      *
      * @response RestResponse
-     * @return void
      */
     public function BlankLine(): void
     {

@@ -24,18 +24,11 @@ interface IScheduleRepository
      */
     public function LoadByPublicId($publicId);
 
-    /**
-     * @param Schedule $schedule
-     */
     public function Update(Schedule $schedule);
 
-    /**
-     * @param Schedule $schedule
-     */
     public function Delete(Schedule $schedule);
 
     /**
-     * @param Schedule $schedule
      * @param int $copyLayoutFromScheduleId
      * @return int $insertedScheduleId
      */
@@ -50,20 +43,16 @@ interface IScheduleRepository
 
     /**
      * @param int $scheduleId
-     * @param ILayoutCreation $layout
      */
     public function AddScheduleLayout($scheduleId, ILayoutCreation $layout);
 
     /**
-     * @param Date $date
      * @param int $scheduleId
      * @return SchedulePeriod[]
      */
     public function GetCustomLayoutPeriods(Date $date, $scheduleId);
 
     /**
-     * @param Date $start
-     * @param Date $end
      * @param int $scheduleId
      * @return SchedulePeriod[]
      */
@@ -81,20 +70,16 @@ interface IScheduleRepository
 
     /**
      * @param int $scheduleId
-     * @param IScheduleLayout $layout
      */
     public function UpdatePeakTimes($scheduleId, IScheduleLayout $layout);
 
     /**
      * @param int $scheduleId
-     * @param Date $start
-     * @param Date $end
      */
     public function AddCustomLayoutPeriod($scheduleId, Date $start, Date $end);
 
     /**
      * @param int $scheduleId
-     * @param Date $start
      */
     public function DeleteCustomLayoutPeriod($scheduleId, Date $start);
 
@@ -112,7 +97,6 @@ interface ILayoutFactory
     public function CreateLayout();
 
     /**
-     * @param IScheduleRepository $repository
      * @param int $scheduleId
      * @return IScheduleLayout
      */

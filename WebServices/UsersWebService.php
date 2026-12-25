@@ -67,7 +67,6 @@ class UsersWebService
      * @name GetUser
      * @description Loads the requested user by Id
      * @response UserResponse
-     * @param int $userId
      * @return void
      */
     public function GetUser(int $userId)

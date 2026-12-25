@@ -54,7 +54,6 @@ class SlotLabelFactory
 
     /**
      * @static
-     * @param ReservationItemView $reservation
      * @return string
      */
     public static function Create(ReservationItemView $reservation)
@@ -64,7 +63,6 @@ class SlotLabelFactory
     }
 
     /**
-     * @param ReservationItemView $reservation
      * @param string $format
      * @param bool $hideUser true when the caller already knows that the owner's
      *        details are private for this user, whatever this class would decide

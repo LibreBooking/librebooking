@@ -299,9 +299,6 @@ interface IManageResourcesPage extends IUpdateResourcePage, IActionPage, IPageab
 
     public function SetAttributeValueAsJson($attributeValue);
 
-    /**
-     * @param ResourceGroupTree $resourceGroups
-     */
     public function BindResourceGroups(ResourceGroupTree $resourceGroups);
 
     /**
@@ -358,9 +355,6 @@ interface IManageResourcesPage extends IUpdateResourcePage, IActionPage, IPageab
      */
     public function GetUpdateOnImport();
 
-    /**
-     * @param BookableResource $resource
-     */
     public function BindResourceImages(BookableResource $resource);
 
     /**
@@ -489,7 +483,6 @@ class ManageResourcesPage extends ActionPage implements IManageResourcesPage
     }
 
     /**
-     * @param PageInfo $pageInfo
      * @return void
      */
     public function BindPageInfo(PageInfo $pageInfo)
@@ -883,9 +876,6 @@ class ManageResourcesPage extends ActionPage implements IManageResourcesPage
         return $this->GetFormInt(key: FormKeys::PERMISSION_TYPE);
     }
 
-    /**
-     * @param ResourceGroupTree $resourceGroups
-     */
     public function BindResourceGroups(ResourceGroupTree $resourceGroups)
     {
         $this->SetScriptJson(var: 'ResourceGroups', value: $resourceGroups->GetGroups(false));

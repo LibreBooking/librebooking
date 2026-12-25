@@ -73,10 +73,6 @@ class ReservationResponse extends RestResponse
     public $autoReleaseMinutes;
 
     /**
-     * @param IRestServer $server
-     * @param ReservationView $reservation
-     * @param IPrivacyFilter $privacyFilter
-     * @param IReservationAuthorization $reservationAuthorization
      * @param array|CustomAttribute[]|LBAttribute[] $attributes the attributes
      *        the user may see: every one given is put in the response
      */

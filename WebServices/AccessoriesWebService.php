@@ -47,7 +47,6 @@ class AccessoriesWebService
     /**
      * @name GetAccessory
      * @description Loads a specific accessory by id
-     * @param int $accessoryId
      * @response AccessoryResponse
      * @return void
      */

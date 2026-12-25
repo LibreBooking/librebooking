@@ -48,11 +48,7 @@ class BufferSlot implements IReservationSlot
     protected $_endPeriod;
 
     /**
-     * @param SchedulePeriod $begin
-     * @param SchedulePeriod $end
-     * @param Date $displayDate
      * @param int $periodSpan
-     * @param ReservationItemView $reservation
      */
     public function __construct(
         SchedulePeriod $begin,

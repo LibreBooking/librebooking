@@ -7,32 +7,27 @@ require_once(ROOT_DIR . 'Domain/SchedulePeriod.php');
 interface IDailyLayout
 {
     /**
-     * @param Date $date
      * @param int $resourceId
      * @return array|IReservationSlot[]
      */
     public function GetLayout(Date $date, $resourceId);
 
     /**
-     * @param Date $date
      * @return bool
      */
     public function IsDateReservable(Date $date);
 
     /**
-     * @param Date $displayDate
      * @return string[]
      */
     public function GetLabels(Date $displayDate);
 
     /**
-     * @param Date $displayDate
      * @return SchedulePeriod[]
      */
     public function GetPeriods(Date $displayDate);
 
     /**
-     * @param Date $date
      * @param int $resourceId
      * @return DailyReservationSummary
      */
@@ -56,10 +51,6 @@ class DailyLayout implements IDailyLayout
      */
     private $_scheduleLayout;
 
-    /**
-     * @param IReservationListing $listing
-     * @param IScheduleLayout $layout
-     */
     public function __construct(IReservationListing $listing, IScheduleLayout $layout)
     {
         $this->_reservationListing = $listing;
@@ -186,8 +177,6 @@ class DailyLayout implements IDailyLayout
 interface IDailyLayoutFactory
 {
     /**
-     * @param IReservationListing $listing
-     * @param IScheduleLayout $layout
      * @return IDailyLayout
      */
     public function Create(IReservationListing $listing, IScheduleLayout $layout);

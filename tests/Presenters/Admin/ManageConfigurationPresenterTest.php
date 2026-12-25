@@ -464,17 +464,11 @@ class FakeManageConfigurationPage extends FakeActionPageBase implements IManageC
         $this->_ConfigFileWritable = $isFileWritable;
     }
 
-    /**
-     * @param ConfigSetting $configSetting
-     */
     public function AddSectionSetting(ConfigSetting $configSetting)
     {
         $this->_SectionSettings[$configSetting->Section][] = $configSetting;
     }
 
-    /**
-     * @param ConfigSetting $configSetting
-     */
     public function AddSetting(ConfigSetting $configSetting)
     {
         $this->_Settings[] = $configSetting;

@@ -411,7 +411,6 @@ class FakeReportingRepository implements IReportingRepository
     public $_DeletedReport;
 
     /**
-     * @param ReportCommandBuilder $commandBuilder
      * @return array
      */
     public function GetCustomReport(ReportCommandBuilder $commandBuilder)
@@ -419,9 +418,6 @@ class FakeReportingRepository implements IReportingRepository
         return $this->_CustomReportData;
     }
 
-    /**
-     * @param SavedReport $report
-     */
     public function SaveCustomReport(SavedReport $report)
     {
         $this->_LastSavedReport = $report;

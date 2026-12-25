@@ -13,7 +13,6 @@ class ResourceStatusChangeEmail extends EmailMessage
 
     /**
      * @param string $to
-     * @param BookableResource $resource
      * @param string $message
      * @param string $language
      */

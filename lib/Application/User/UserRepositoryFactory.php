@@ -7,7 +7,6 @@ require_once(ROOT_DIR . 'lib/Application/Admin/GroupAdminUserRepository.php');
 interface IUserRepositoryFactory
 {
     /**
-     * @param UserSession $session
      * @return IUserRepository
      */
     public function Create(UserSession $session);

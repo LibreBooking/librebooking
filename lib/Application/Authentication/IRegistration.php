@@ -29,7 +29,6 @@ interface IRegistration
 
     /**
      * Add or update a user who has already been authenticated
-     * @param AuthenticatedUser $user
      * @param bool $insertOnly
      * @param bool $overwritePassword
      * @return void

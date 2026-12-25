@@ -21,10 +21,6 @@ class BooleanConverter implements IConvert
         return in_array($stringValue, ['true', 'false', '1', '0', ''], true);
     }
 
-    /**
-     * @param mixed $value
-     * @return bool
-     */
     public static function ConvertValue(mixed $value): bool
     {
         if (is_bool($value)) {

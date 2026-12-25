@@ -50,7 +50,6 @@ class FakeScheduleLayout implements IScheduleLayout
     }
 
     /**
-     * @param Date $layoutDate
      * @param bool $hideBlockedPeriods
      * @return SchedulePeriod[]|array of SchedulePeriod objects
      */
@@ -64,7 +63,6 @@ class FakeScheduleLayout implements IScheduleLayout
     }
 
     /**
-     * @param Date $date
      * @param SchedulePeriod[] $layout
      */
     public function _AddDailyLayout(Date $date, $layout)
@@ -73,7 +71,6 @@ class FakeScheduleLayout implements IScheduleLayout
     }
 
     /**
-     * @param Date $date
      * @return SchedulePeriod|null period which occurs at this datetime. Includes start time, excludes end time. null if no match is found
      */
     public function GetPeriod(Date $date): ?SchedulePeriod
@@ -83,9 +80,6 @@ class FakeScheduleLayout implements IScheduleLayout
     }
 
     /**
-     * @param Date $startDate
-     * @param Date $endDate
-     * @return SlotCount
      * @internal param $scheduleId
      */
     public function GetSlotCount(Date $startDate, Date $endDate): SlotCount

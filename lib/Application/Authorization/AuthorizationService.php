@@ -4,34 +4,29 @@ interface IRoleService
 {
     /**
      * @abstract
-     * @param User $user
      * @return bool
      */
     public function IsApplicationAdministrator(User $user);
 
     /**
      * @abstract
-     * @param User $user
      * @return bool
      */
     public function IsResourceAdministrator(User $user);
 
     /**
      * @abstract
-     * @param User $user
      * @return bool
      */
     public function IsGroupAdministrator(User $user);
 
     /**
      * @abstract
-     * @param User $user
      * @return bool
      */
     public function IsScheduleAdministrator(User $user);
 
     /**
-     * @param UserSession $userSession
      * @param int $otherUserId
      * @return bool
      */
@@ -64,15 +59,11 @@ interface IAuthorizationService extends IRoleService
     public function CanApproveFor(UserSession $approver, $approveForId);
 
     /**
-     * @param UserSession $userSession
-     * @param IResource $resource
      * @return bool
      */
     public function CanEditForResource(UserSession $userSession, IResource $resource);
 
     /**
-     * @param UserSession $userSession
-     * @param IResource $resource
      * @return bool
      */
     public function CanApproveForResource(UserSession $userSession, IResource $resource);
@@ -130,7 +121,6 @@ class AuthorizationService implements IAuthorizationService
     }
 
     /**
-     * @param User $user
      * @return bool
      */
     public function IsApplicationAdministrator(User $user)
@@ -143,7 +133,6 @@ class AuthorizationService implements IAuthorizationService
     }
 
     /**
-     * @param User $user
      * @return bool
      */
     public function IsResourceAdministrator(User $user)
@@ -152,7 +141,6 @@ class AuthorizationService implements IAuthorizationService
     }
 
     /**
-     * @param User $user
      * @return bool
      */
     public function IsGroupAdministrator(User $user)
@@ -161,7 +149,6 @@ class AuthorizationService implements IAuthorizationService
     }
 
     /**
-     * @param User $user
      * @return bool
      */
     public function IsScheduleAdministrator(User $user)
@@ -170,7 +157,6 @@ class AuthorizationService implements IAuthorizationService
     }
 
     /**
-     * @param UserSession $userSession
      * @param int $otherUserId
      * @return bool
      */
@@ -192,8 +178,6 @@ class AuthorizationService implements IAuthorizationService
     }
 
     /**
-     * @param UserSession $userSession
-     * @param IResource $resource
      * @return bool
      */
     public function CanEditForResource(UserSession $userSession, IResource $resource)
@@ -212,8 +196,6 @@ class AuthorizationService implements IAuthorizationService
     }
 
     /**
-     * @param UserSession $userSession
-     * @param IResource $resource
      * @return bool
      */
     public function CanApproveForResource(UserSession $userSession, IResource $resource)

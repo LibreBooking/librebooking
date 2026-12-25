@@ -14,7 +14,6 @@ interface IReservationHandler
 {
     /**
      * @param ReservationSeries|ExistingReservationSeries $reservationSeries
-     * @param IReservationSaveResultsView $view
      * @return bool if the reservation was handled or not
      */
     public function Handle($reservationSeries, IReservationSaveResultsView $view);
@@ -57,7 +56,6 @@ class ReservationHandler implements IReservationHandler
     /**
      * @static
      * @param string $reservationAction one of the ReservationAction constants
-     * @param UserSession $session
      * @return IReservationHandler
      */
     public static function Create($reservationAction, IReservationPersistenceService $persistenceService, UserSession $session)
@@ -76,7 +74,6 @@ class ReservationHandler implements IReservationHandler
 
     /**
      * @param ReservationSeries|ExistingReservationSeries $reservationSeries
-     * @param IReservationSaveResultsView $view
      * @return bool if the reservation was handled or not
      * @throws Exception
      */
