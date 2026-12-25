@@ -173,8 +173,6 @@ class LoginPresenter
 
     /**
      * Returns a user-facing message for known LDAP failures, or null for generic auth failures.
-     *
-     * @return string|null
      */
     private function GetLdapErrorMessage(Throwable $ex): ?string
     {

@@ -261,8 +261,6 @@ class ManageConfigurationPresenter extends ActionPresenter
      * through this settings page without setting a key, so subscription links
      * do not remain broken until an unrelated schedule/resource/user toggle
      * triggers key generation.
-     *
-     * @return array
      */
     private function EnableIcsSubscriptionIfNeeded(array $mergedSettings): array
     {

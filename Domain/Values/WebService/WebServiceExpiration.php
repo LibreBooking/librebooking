@@ -2,17 +2,11 @@
 
 class WebServiceExpiration
 {
-    /**
-     * @return bool
-     */
     public static function IsExpired(string $expirationTime): bool
     {
         return Date::Parse($expirationTime, 'UTC')->LessThan(Date::Now());
     }
 
-    /**
-     * @return string
-     */
     public static function Create(): string
     {
         $minutes = Configuration::Instance()->GetKey(ConfigKeys::INACTIVITY_TIMEOUT, new IntConverter());

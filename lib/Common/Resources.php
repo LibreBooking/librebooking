@@ -7,7 +7,6 @@ interface IResourceLocalization
     /**
      * @abstract
      * @param array|string $args
-     * @return string
      */
     public function GetString($key, $args = []): string;
 
