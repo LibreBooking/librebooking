@@ -729,6 +729,106 @@ class InstallerDatabaseTest extends DatabaseTestCase
     }
 
     /**
+     * The 4.3 upgrade moves where an attribute applies into
+     * custom_attribute_scope and the admin-only and private flags into the
+     * view and edit levels. Secondary ids may hold spaces and a trailing comma.
+     */
+    public function testUpgradeMovesScopeAndLevels(): void
+    {
+        $this->createPaymentTableBeforeTheRepair(columns: [self::PAYMENT_COLUMNS]);
+        $database = '`' . $this->installDbName . '`';
+        // Replaces the minimal table with the one schema 2.8 created.
+        $this->execute(sql: "DROP TABLE $database.`custom_attributes`");
+        $this->execute(
+            sql: "CREATE TABLE $database.`custom_attributes` (
+                `custom_attribute_id` mediumint(8) unsigned NOT NULL AUTO_INCREMENT,
+                `display_label` varchar(50) NOT NULL,
+                `display_type` tinyint(2) unsigned NOT NULL,
+                `attribute_category` tinyint(2) unsigned NOT NULL,
+                `validation_regex` varchar(50) DEFAULT NULL,
+                `is_required` tinyint(1) unsigned NOT NULL,
+                `possible_values` text DEFAULT NULL,
+                `sort_order` tinyint(2) unsigned DEFAULT NULL,
+                `admin_only` tinyint(1) unsigned DEFAULT NULL,
+                `secondary_category` tinyint(2) unsigned DEFAULT NULL,
+                `secondary_entity_ids` varchar(2000) DEFAULT NULL,
+                `is_private` tinyint(1) unsigned DEFAULT NULL,
+                PRIMARY KEY (`custom_attribute_id`),
+                KEY `attribute_category` (`attribute_category`),
+                KEY `display_label` (`display_label`)
+            ) ENGINE=InnoDB DEFAULT CHARACTER SET utf8"
+        );
+        $this->execute(
+            sql: "CREATE TABLE $database.`custom_attribute_entities` (
+                `custom_attribute_id` mediumint(8) unsigned NOT NULL,
+                `entity_id` mediumint(8) unsigned NOT NULL,
+                PRIMARY KEY (`custom_attribute_id`,`entity_id`),
+                CONSTRAINT `custom_attribute_entities_ibfk_1` FOREIGN KEY (`custom_attribute_id`)
+                    REFERENCES `custom_attributes` (`custom_attribute_id`) ON DELETE CASCADE
+            ) ENGINE=InnoDB DEFAULT CHARACTER SET utf8"
+        );
+        $this->execute(
+            sql: "INSERT INTO $database.`custom_attributes` (`custom_attribute_id`, `display_label`, `display_type`,
+                `attribute_category`, `is_required`, `admin_only`, `secondary_category`, `secondary_entity_ids`, `is_private`)
+                VALUES (1, 'Badge', 1, 2, 0, 1, NULL, NULL, NULL),
+                    -- 0 and an id above the column maximum are not ids
+                    (2, 'Room setup', 1, 1, 0, NULL, 4, '0, 5, 6, 99999999,', 1),
+                    (3, 'Floor', 1, 4, 0, NULL, NULL, NULL, NULL),
+                    (4, 'Cost centre', 1, 1, 0, 1, 5, '3', 1),
+                    (5, 'Room size', 1, 4, 0, NULL, NULL, NULL, 1)"
+        );
+        $this->execute(
+            sql: "INSERT INTO $database.`custom_attribute_entities` (`custom_attribute_id`, `entity_id`)
+                VALUES (1, 10), (1, 11), (3, 20)"
+        );
+
+        $results = $this->installer()->Upgrade();
+
+        $this->assertAllSuccessful(results: $results);
+        $this->assertSame(
+            [
+                ['1', 'user', '10'],
+                ['1', 'user', '11'],
+                ['2', 'resource', '5'],
+                ['2', 'resource', '6'],
+                ['3', 'resource', '20'],
+                ['4', 'resource_type', '3'],
+            ],
+            array_map(
+                callback: array_values(...),
+                array: $this->rows(
+                    sql: "SELECT `custom_attribute_id`, `dimension`, `entity_id` FROM $database.`custom_attribute_scope` ORDER BY 1, 2, 3"
+                )
+            )
+        );
+        $this->assertSame(
+            [
+                ['1', 'admin', 'admin'],
+                ['2', 'owner', 'owner'],
+                ['3', 'everyone', 'owner'],
+                ['4', 'admin', 'admin'],
+                // Private only ever hid reservation attribute values.
+                ['5', 'everyone', 'owner'],
+            ],
+            array_map(
+                callback: array_values(...),
+                array: $this->rows(
+                    sql: "SELECT `custom_attribute_id`, `view_level`, `edit_level` FROM $database.`custom_attributes` ORDER BY 1"
+                )
+            )
+        );
+        $this->assertNotContains('custom_attribute_entities', $this->tableNames(databaseName: $this->installDbName));
+        $this->assertSame(
+            '0',
+            $this->scalar(
+                sql: "SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = '{$this->installDbName}'
+                    AND TABLE_NAME = 'custom_attributes'
+                    AND COLUMN_NAME IN ('admin_only', 'is_private', 'secondary_category', 'secondary_entity_ids')"
+            )
+        );
+    }
+
+    /**
      * Leaves the install database at the schema version before the repair,
      * holding only the version table and an empty `payment_configuration`
      * with the given columns. The repair touches no other table.

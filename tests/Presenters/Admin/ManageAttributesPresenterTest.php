@@ -96,7 +96,8 @@ class ManageAttributesPresenterTest extends TestBase
         $sortOrder = 5;
         $entityIds = [1,2,3];
         $isPrivate = true;
-        $adminOnly = true;
+        // Admin only wins over private, so the update turns admin only off.
+        $adminOnly = false;
         $secondaryEntityIds = [1029, 2028];
 
         $this->page->_label = $label;
@@ -113,7 +114,7 @@ class ManageAttributesPresenterTest extends TestBase
         $this->page->_isPrivate = $isPrivate;
         $this->page->_description = '  Shown as help next to the field  ';
 
-        $expectedAttribute = CustomAttribute::Create('', CustomAttributeTypes::CHECKBOX, CustomAttributeCategory::RESERVATION, null, false, null, $sortOrder, $entityIds, $adminOnly);
+        $expectedAttribute = CustomAttribute::Create('', CustomAttributeTypes::CHECKBOX, CustomAttributeCategory::RESERVATION, null, false, null, $sortOrder, $entityIds, true);
 
         $this->attributeRepository->expects($this->once())
                 ->method('LoadById')

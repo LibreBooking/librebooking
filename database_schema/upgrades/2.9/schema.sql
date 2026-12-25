@@ -86,7 +86,17 @@ ALTER TABLE `blackout_instances` DEFAULT CHARSET utf8mb4;
 ALTER TABLE `blackout_series` DEFAULT CHARSET utf8mb4;
 ALTER TABLE `blackout_series_resources` DEFAULT CHARSET utf8mb4;
 ALTER TABLE `credit_log` DEFAULT CHARSET utf8mb4;
-ALTER TABLE `custom_attribute_entities` DEFAULT CHARSET utf8mb4;
+-- The 4.3 upgrade replaces custom_attribute_entities, so it may be gone
+-- when this script runs again.
+SET @attribute_entities_sql := IF(
+    (SELECT COUNT(*) FROM information_schema.TABLES
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'custom_attribute_entities') = 1,
+    'ALTER TABLE `custom_attribute_entities` DEFAULT CHARSET utf8mb4',
+    'SELECT 1'
+);
+PREPARE stmt FROM @attribute_entities_sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
 ALTER TABLE `custom_attribute_values` DEFAULT CHARSET utf8mb4;
 ALTER TABLE `custom_attributes` DEFAULT CHARSET utf8mb4;
 ALTER TABLE `custom_time_blocks` DEFAULT CHARSET utf8mb4;

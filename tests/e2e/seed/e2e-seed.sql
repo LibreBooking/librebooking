@@ -43,12 +43,11 @@ insert into `custom_attributes` (`custom_attribute_id`,`display_label`,`display_
   (3, 'Test Number', 1, 4, null, false, null),
   (4, 'Test String', 1, 4, null, false, null),
   -- Limited to Conference Room 2 (attribute-edit-keeps-limit.spec.ts).
-  (5, 'Limited Text', 1, 4, null, false, null);
+  (5, 'Limited Text', 1, 4, null, false, null),
+  (6, 'Limited Reservation Text', 1, 1, null, false, null);
 
-insert into `custom_attributes` (`custom_attribute_id`,`display_label`,`display_type`,`attribute_category`,`validation_regex`,`is_required`,`possible_values`,`secondary_category`,`secondary_entity_ids`) VALUES
-  (6, 'Limited Reservation Text', 1, 1, null, false, null, 4, '2');
-
-insert into `custom_attribute_entities` (`custom_attribute_id`, `entity_id`) values (5, 2);
+-- Both are limited to Conference Room 2.
+insert into `custom_attribute_scope` (`custom_attribute_id`, `dimension`, `entity_id`) values (5, 'resource', 2), (6, 'resource', 2);
 
 -- A reservation for tomorrow, inside the default date filter of the manage
 -- reservations page (bulk-selection.spec.ts). Owned by user 1 on resource 1.

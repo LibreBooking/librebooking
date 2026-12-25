@@ -14,4 +14,17 @@ enum AttributeCategory: int
     case User = 2;
     case Resource = 4;
     case ResourceType = 5;
+
+    /**
+     * The scope dimension of the entities this category describes; reservations have none.
+     */
+    public function ownDimension(): ?ScopeDimension
+    {
+        return match ($this) {
+            self::Reservation => null,
+            self::User => ScopeDimension::User,
+            self::Resource => ScopeDimension::Resource,
+            self::ResourceType => ScopeDimension::ResourceType,
+        };
+    }
 }
