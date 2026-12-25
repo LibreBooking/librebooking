@@ -2,6 +2,14 @@
 
 declare(strict_types=1);
 
+use LibreBooking\Domain\Attribute\AttributeCategory;
+use LibreBooking\Domain\Attribute\AttributeDefinition;
+use LibreBooking\Domain\Attribute\AttributeScope;
+use LibreBooking\Domain\Attribute\AttributeType;
+use LibreBooking\Domain\Attribute\ScopeCase;
+use LibreBooking\Domain\Attribute\ScopeCondition;
+use LibreBooking\Domain\Attribute\ScopeDimension;
+
 class SlotLabelFactoryTest extends TestBase
 {
     private const OWNER_ID = 999;
@@ -219,6 +227,70 @@ class SlotLabelFactoryTest extends TestBase
         $factory = new SlotLabelFactory(null, null, $attributeRepository);
 
         $this->assertEquals('fakeCustomAttribute1: 1, fakeCustomAttribute2: 2', $factory->Format($this->reservation));
+    }
+
+    public function testAnAttributeLimitedToUsersFollowsTheOwnerNotTheViewer(): void
+    {
+        $limited = new FakeCustomAttribute(id: 1);
+        $limited->WithSecondaryEntities(category: CustomAttributeCategory::USER, entityIds: [self::OWNER_ID]);
+
+        $this->assertSame('fakeCustomAttribute1: v', $this->AttributesLabel(attribute: $limited));
+
+        $this->reservation->OwnerId = $this->fakeUser->UserId;
+        $this->assertSame('', $this->AttributesLabel(attribute: $limited));
+    }
+
+    public function testAnAttributeLimitedToResourcesFollowsTheBookedResource(): void
+    {
+        $limited = new FakeCustomAttribute(id: 1);
+        $limited->WithSecondaryEntities(category: CustomAttributeCategory::RESOURCE, entityIds: [5]);
+        $this->reservation->ResourceId = 5;
+
+        $this->assertSame('fakeCustomAttribute1: v', $this->AttributesLabel(attribute: $limited));
+
+        $this->reservation->ResourceId = 6;
+        $this->assertSame('', $this->AttributesLabel(attribute: $limited));
+    }
+
+    public function testATwoCaseAttributeAppliesOnlyWhereOneOfItsCasesApplies(): void
+    {
+        // resource type 3, or an owner in group 4
+        $attribute = CustomAttribute::FromDefinition(definition: new AttributeDefinition(
+            id: 1,
+            label: 'two cases',
+            type: AttributeType::SingleLineText,
+            category: AttributeCategory::Reservation,
+            scope: new AttributeScope(cases: [
+                new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::ResourceType, ids: [3])]),
+                new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::Group, ids: [4])]),
+            ]),
+        ));
+
+        $this->reservation->ResourceTypeId = 3;
+        $this->assertSame('two cases: v', $this->AttributesLabel(attribute: $attribute));
+
+        $this->reservation->ResourceTypeId = 2;
+        $this->reservation->WithOwnerGroupIds(ownerGroupIds: [4]);
+        $this->assertSame('two cases: v', $this->AttributesLabel(attribute: $attribute));
+
+        $this->reservation->WithOwnerGroupIds(ownerGroupIds: [5]);
+        $this->assertSame('', $this->AttributesLabel(attribute: $attribute));
+    }
+
+    /**
+     * The {reservationAttributes} label of the reservation, owned by OWNER_ID, with the value v.
+     */
+    private function AttributesLabel(CustomAttribute $attribute): string
+    {
+        $attributeRepository = new FakeAttributeRepository();
+        $attributeRepository->_CustomAttributes = [$attribute];
+        $this->reservation->Attributes = new CustomAttributes();
+        $this->reservation->Attributes->Add($attribute->Id(), 'v');
+        $this->reservation->OwnerId ??= self::OWNER_ID;
+        $this->reservation->ParticipantIds = [$this->fakeUser->UserId];
+        $factory = new SlotLabelFactory(user: $this->fakeUser, authorizationService: new FakeAuthorizationService(), attributeRepository: $attributeRepository);
+
+        return $factory->Format(reservation: $this->reservation, format: '{reservationAttributes}');
     }
 
     public function testHidesUserDetails()

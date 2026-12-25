@@ -1,5 +1,7 @@
 <?php
 
+use LibreBooking\Domain\Attribute\AttributeSubject;
+
 interface IScheduleResourceFilter
 {
     /**
@@ -154,7 +156,14 @@ class ScheduleResourceFilter implements IScheduleResourceFilter
 
             $resourceAttributesPass = true;
             if (!empty($this->ResourceAttributes)) {
-                $values = $resourceAttributeValues->GetAttributes($resource->GetId());
+                $values = $resourceAttributeValues->GetAttributes(
+                    entityId: $resource->GetId(),
+                    subject: AttributeSubject::forResource(
+                        resourceId: (int) $resource->GetId(),
+                        resourceTypeId: empty($resource->GetResourceTypeId()) ? null : (int) $resource->GetResourceTypeId(),
+                        scheduleId: empty($resource->GetScheduleId()) ? null : (int) $resource->GetScheduleId(),
+                    )
+                );
 
                 /** var @attribute AttributeValue */
                 foreach ($this->ResourceAttributes as $attribute) {

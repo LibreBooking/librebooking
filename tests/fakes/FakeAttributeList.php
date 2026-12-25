@@ -27,7 +27,7 @@ class FakeAttributeList implements IEntityAttributeList
      * @param null $entityId
      * @return array|CustomAttribute[]
      */
-    public function GetDefinitions($entityId = null): array
+    public function GetDefinitions($entityId = null, ?\LibreBooking\Domain\Attribute\AttributeSubject $subject = null): array
     {
         return [];
     }
@@ -36,7 +36,7 @@ class FakeAttributeList implements IEntityAttributeList
      * @param $entityId int|null
      * @return array|LBAttribute[]
      */
-    public function GetAttributes($entityId = null): array
+    public function GetAttributes($entityId = null, ?\LibreBooking\Domain\Attribute\AttributeSubject $subject = null): array
     {
         if ($entityId !== null && array_key_exists($entityId, $this->_entityAttributes)) {
             return $this->_entityAttributes[$entityId];

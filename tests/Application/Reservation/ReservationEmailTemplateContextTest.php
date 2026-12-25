@@ -4,7 +4,14 @@ declare(strict_types=1);
 
 require_once(ROOT_DIR . 'lib/Email/Messages/ReservationEmailTemplateContext.php');
 
+use LibreBooking\Domain\Attribute\AttributeCategory;
+use LibreBooking\Domain\Attribute\AttributeDefinition;
+use LibreBooking\Domain\Attribute\AttributeScope;
+use LibreBooking\Domain\Attribute\AttributeType;
 use LibreBooking\Domain\Attribute\AttributeValues;
+use LibreBooking\Domain\Attribute\ScopeCase;
+use LibreBooking\Domain\Attribute\ScopeCondition;
+use LibreBooking\Domain\Attribute\ScopeDimension;
 
 class ReservationEmailTemplateContextTest extends TestBase
 {
@@ -310,6 +317,38 @@ class ReservationEmailTemplateContextTest extends TestBase
 
         $this->assertNotNull($createdBy);
         $this->assertEquals('first last', (string)$createdBy);
+    }
+
+    public function testATwoCaseReservationAttributeAppliesOnlyWhereOneOfItsCasesApplies(): void
+    {
+        $series = new TestReservationSeries();
+        $series->WithOwnerId(10);
+        $series->WithResource(new FakeBookableResource(100, 'Primary'));
+        $attributeRepository = new FakeAttributeRepository();
+        // resource 999, or an owner in group 4
+        $attributeRepository->_CustomAttributes = [self::TwoCaseAttribute(
+            category: AttributeCategory::Reservation,
+            first: new ScopeCondition(dimension: ScopeDimension::Resource, ids: [999]),
+            second: new ScopeCondition(dimension: ScopeDimension::Group, ids: [4]),
+        )];
+        $member = new FakeUser(10);
+        $member->WithGroups([new UserGroup(groupId: 4, groupName: 'members')]);
+        $other = new FakeUser(10);
+        $other->WithGroups([new UserGroup(groupId: 5, groupName: 'others')]);
+
+        $this->assertCount(1, (new ReservationEmailTemplateContext($series, $member, $attributeRepository))->ReservationAttributes());
+        $this->assertSame([], (new ReservationEmailTemplateContext($series, $other, $attributeRepository))->ReservationAttributes());
+    }
+
+    private static function TwoCaseAttribute(AttributeCategory $category, ScopeCondition $first, ScopeCondition $second): CustomAttribute
+    {
+        return CustomAttribute::FromDefinition(definition: new AttributeDefinition(
+            id: 1,
+            label: 'two cases',
+            type: AttributeType::SingleLineText,
+            category: $category,
+            scope: new AttributeScope(cases: [new ScopeCase(conditions: [$first]), new ScopeCase(conditions: [$second])]),
+        ));
     }
 
     private function createResourceAttribute(

@@ -6,7 +6,14 @@ require_once(ROOT_DIR . 'Presenters/Admin/ManageUsersPresenter.php');
 require_once(ROOT_DIR . 'Pages/Admin/ManageUsersPage.php');
 
 use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
+use LibreBooking\Domain\Attribute\AttributeCategory;
+use LibreBooking\Domain\Attribute\AttributeDefinition;
+use LibreBooking\Domain\Attribute\AttributeScope;
+use LibreBooking\Domain\Attribute\AttributeType;
 use LibreBooking\Domain\Attribute\AttributeValues;
+use LibreBooking\Domain\Attribute\ScopeCase;
+use LibreBooking\Domain\Attribute\ScopeCondition;
+use LibreBooking\Domain\Attribute\ScopeDimension;
 
 class ManageUsersPresenterTest extends TestBase
 {
@@ -115,6 +122,40 @@ class ManageUsersPresenterTest extends TestBase
         $this->assertEquals($userList->PageInfo(), $this->page->_BoundPageInfo);
         $this->assertEquals($resourceList, $this->page->_BoundResources);
         $this->assertEquals($attributeList, $this->page->_BoundAttributes);
+    }
+
+    public function testTheListShowsEachUserTheAttributesThatApplyToThem(): void
+    {
+        $everywhere = FakeAttributeService::UserAttribute(id: 1);
+        $forUser1 = CustomAttribute::Create(label: 'user 1', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::USER, regex: null, required: false, possibleValues: null, sortOrder: 0, entityIds: [1]);
+        // user 1, or a member of group 7
+        $twoCases = CustomAttribute::FromDefinition(definition: new AttributeDefinition(
+            id: 3,
+            label: 'two cases',
+            type: AttributeType::SingleLineText,
+            category: AttributeCategory::User,
+            scope: new AttributeScope(cases: [
+                new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [1])]),
+                new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::Group, ids: [7])]),
+            ]),
+        ));
+        $this->attributeService->_ByCategory[CustomAttributeCategory::USER] = [$everywhere, $forUser1, $twoCases];
+        $users = [];
+        foreach ([1 => [], 2 => ['7'], 3 => ['8']] as $userId => $groupIds) {
+            $users[] = $user = new UserItemView();
+            $user->Id = $userId;
+            $user->GroupIds = $groupIds;
+        }
+        $this->userRepo->_UserList = new PageableData($users);
+        $this->userRepo->_User = new FakeUser();
+        $this->groupViewRepository->method('GetList')->willReturn(new PageableData([]));
+
+        $this->presenter->PageLoad();
+
+        $this->assertSame(
+            [1 => [$everywhere, $forUser1, $twoCases], 2 => [0 => $everywhere, 2 => $twoCases], 3 => [$everywhere]],
+            $this->page->_BoundAttributesByUser
+        );
     }
 
     public function testGetsSelectedResourcesFromPageAndAssignsPermission()
@@ -944,6 +985,60 @@ class ManageUsersPresenterTest extends TestBase
         $this->assertEquals($this->page->_BoundUpdateAttributes, $attributes);
     }
 
+    public function testTheUpdateDialogListsTheAttributesThatApplyToTheUser(): void
+    {
+        $this->page->_UserId = 1;
+        $user = new FakeUser(1);
+        $user->WithGroups([new UserGroup(groupId: 7, groupName: 'members')]);
+        $this->userRepo->_User = $user;
+        $everywhere = FakeAttributeService::UserAttribute(id: 1);
+        $forUser1 = self::LimitedUserAttribute(id: 2, dimension: ScopeDimension::User, ids: [1]);
+        $forUser2 = self::LimitedUserAttribute(id: 3, dimension: ScopeDimension::User, ids: [2]);
+        $forGroup7 = self::LimitedUserAttribute(id: 4, dimension: ScopeDimension::Group, ids: [7]);
+        $forGroup8 = self::LimitedUserAttribute(id: 5, dimension: ScopeDimension::Group, ids: [8]);
+        $list = new AttributeList();
+        foreach ([$everywhere, $forUser1, $forUser2, $forGroup7, $forGroup8] as $attribute) {
+            $list->AddDefinition($attribute);
+        }
+        $this->attributeService->_EntityAttributeList = $list;
+
+        $this->presenter->ShowUpdate();
+
+        $this->assertSame([1 => $everywhere, 2 => $forUser1, 4 => $forGroup7], $this->page->_BoundUpdateAttributes);
+    }
+
+    public function testTheImportGivesANewUserTheDefaultGroupsForItsAttributes(): void
+    {
+        $this->fakeUser->IsAdmin = true;
+        $this->attributeService->_ByCategory[CustomAttributeCategory::USER] = [
+            self::LimitedUserAttribute(id: 7, dimension: ScopeDimension::Group, ids: [7]),
+        ];
+        $this->attributeService->_DefaultGroupIds = [7];
+        $this->page->_ImportFile = new FakeUploadedFile();
+        $this->page->_ImportFile->Contents = implode(separator: "\n", array: ['username,email,Colour', 'u1,u1@example.com,a']);
+        $this->groupViewRepository->method('GetList')->willReturn(new PageableData([]));
+        $user = new FakeUser(userId: 1, email: 'u1@example.com');
+        $this->manageUsersService->method('AddUser')->willReturn($user);
+
+        $this->presenter->ImportUsers();
+
+        $this->assertSame('a', $user->GetAttributeValue(7));
+    }
+
+    /**
+     * @param int[] $ids
+     */
+    private static function LimitedUserAttribute(int $id, ScopeDimension $dimension, array $ids): CustomAttribute
+    {
+        return CustomAttribute::FromDefinition(definition: new AttributeDefinition(
+            id: $id,
+            label: $id === 7 ? 'Colour' : "attribute {$id}",
+            type: AttributeType::SingleLineText,
+            category: AttributeCategory::User,
+            scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: $dimension, ids: $ids)]),
+        ));
+    }
+
     private function CreatePresenterWithImpersonationService($impersonationService)
     {
         return new ManageUsersPresenter(
@@ -1008,6 +1103,11 @@ class ManageUsersPresenterTest extends TestBase
 
 class FakeManageUsersPage extends FakeActionPageBase implements IManageUsersPage
 {
+    /**
+     * @var array<int, CustomAttribute[]>
+     */
+    public array $_BoundAttributesByUser = [];
+
     /**
      * @var CsvImportResult
      */
@@ -1222,9 +1322,10 @@ class FakeManageUsersPage extends FakeActionPageBase implements IManageUsersPage
         return $this->_Language;
     }
 
-    public function BindAttributeList($attributeList)
+    public function BindAttributeList($attributeList, array $attributesByUser)
     {
         $this->_BoundAttributes = $attributeList;
+        $this->_BoundAttributesByUser = $attributesByUser;
     }
 
     public function GetAttributeValues(): SubmittedAttributeValues

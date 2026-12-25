@@ -4,6 +4,13 @@ declare(strict_types=1);
 
 require_once(ROOT_DIR . 'Presenters/Admin/ManageResourceTypesPresenter.php');
 
+use LibreBooking\Domain\Attribute\AttributeCategory;
+use LibreBooking\Domain\Attribute\AttributeDefinition;
+use LibreBooking\Domain\Attribute\AttributeScope;
+use LibreBooking\Domain\Attribute\AttributeType;
+use LibreBooking\Domain\Attribute\ScopeCase;
+use LibreBooking\Domain\Attribute\ScopeCondition;
+use LibreBooking\Domain\Attribute\ScopeDimension;
 use LibreBooking\Domain\Attribute\AttributeValues;
 
 class ManageResourceTypesPresenterTest extends TestBase
@@ -64,7 +71,32 @@ class ManageResourceTypesPresenterTest extends TestBase
         $this->page
                 ->expects($this->once())
         ->method('BindAttributeList')
-        ->with($this->equalTo($attributes));
+        ->with($this->equalTo($attributes), $this->equalTo([1 => $attributes]));
+
+        $this->presenter->PageLoad();
+    }
+
+    public function testATwoCaseAttributeIsListedOnlyForTheTypesOfItsCases(): void
+    {
+        $types = [new ResourceType(id: 1, name: 'one', description: ''), new ResourceType(id: 2, name: 'two', description: ''), new ResourceType(id: 3, name: 'three', description: '')];
+        $everywhere = FakeAttributeService::ResourceTypeAttribute(id: 1);
+        $twoCases = CustomAttribute::FromDefinition(definition: new AttributeDefinition(
+            id: 2,
+            label: 'two cases',
+            type: AttributeType::SingleLineText,
+            category: AttributeCategory::ResourceType,
+            scope: new AttributeScope(cases: [
+                new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::ResourceType, ids: [1])]),
+                new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::ResourceType, ids: [2])]),
+            ]),
+        ));
+        $this->resourceRepository->method('GetResourceTypes')->willReturn($types);
+        $this->attributeService->method('GetByCategory')->willReturn([$everywhere, $twoCases]);
+
+        $this->page->expects($this->once())->method('BindAttributeList')->with(
+            [$everywhere, $twoCases],
+            [1 => [$everywhere, $twoCases], 2 => [$everywhere, $twoCases], 3 => [$everywhere]]
+        );
 
         $this->presenter->PageLoad();
     }

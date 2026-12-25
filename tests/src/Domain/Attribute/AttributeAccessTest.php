@@ -8,6 +8,7 @@ use InvalidArgumentException;
 use LibreBooking\Domain\Attribute\AccessContext;
 use LibreBooking\Domain\Attribute\AttributeAccess;
 use LibreBooking\Domain\Attribute\AttributeAccessLevel;
+use PHPUnit\Framework\Attributes\DataProvider;
 use TestBase;
 
 class AttributeAccessTest extends TestBase
@@ -76,5 +77,34 @@ class AttributeAccessTest extends TestBase
         $this->expectException(InvalidArgumentException::class);
 
         new AttributeAccess(viewLevel: $view, editLevel: $edit);
+    }
+
+    public function testWithLevelsChangesOnlyTheSubmittedLevels(): void
+    {
+        $access = new AttributeAccess(viewLevel: AttributeAccessLevel::Owner, editLevel: AttributeAccessLevel::Admin);
+
+        $this->assertEquals(new AttributeAccess(viewLevel: AttributeAccessLevel::Everyone, editLevel: AttributeAccessLevel::Admin), $access->withLevels(viewLevel: 'everyone', editLevel: null));
+        $this->assertEquals($access, $access->withLevels(viewLevel: null, editLevel: null));
+    }
+
+    /**
+     * @return array<string, array{mixed, mixed, string}>
+     */
+    public static function invalidLevels(): array
+    {
+        return [
+            'an unknown view level' => ['nobody', null, 'Unknown view level'],
+            'an edit level that is not text' => [null, ['admin'], 'Unknown edit level'],
+            'a pair that is not allowed' => ['admin', 'owner', 'Edit level owner is not allowed with view level admin'],
+        ];
+    }
+
+    #[DataProvider('invalidLevels')]
+    public function testWithLevelsRejectsInvalidLevels(mixed $viewLevel, mixed $editLevel, string $message): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage($message);
+
+        (new AttributeAccess())->withLevels(viewLevel: $viewLevel, editLevel: $editLevel);
     }
 }

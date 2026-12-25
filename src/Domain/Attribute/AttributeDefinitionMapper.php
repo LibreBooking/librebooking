@@ -37,7 +37,8 @@ final class AttributeDefinitionMapper
     }
 
     /**
-     * @return list<array{ScopeDimension, int}> every pair of the scope column, in column order, so it lines up with the descriptions column
+     * @return list<array{int, ScopeDimension, int}> every case, dimension and id of the scope column,
+     *         in column order, so it lines up with the descriptions column
      */
     public static function scopePairs(?string $text): array
     {
@@ -47,33 +48,36 @@ final class AttributeDefinitionMapper
 
         return array_map(
             callback: static function (string $pair): array {
-                [$dimension, $id] = explode(separator: ':', string: $pair, limit: 2);
+                [$case, $dimension, $id] = explode(separator: ':', string: $pair, limit: 3);
 
-                return [ScopeDimension::from($dimension), (int)$id];
+                return [(int)$case, ScopeDimension::from($dimension), (int)$id];
             },
             array: explode(separator: '!sep!', string: $text)
         );
     }
 
     /**
-     * @param string|null $text the scope column: dimension:id pairs separated by !sep!
+     * @param string|null $text the scope column: case:dimension:id entries separated by !sep!
+     * @return AttributeScope the cases in ascending case number
      */
     public static function scope(?string $text): AttributeScope
     {
         $ids = [];
-        foreach (self::scopePairs(text: $text) as [$dimension, $id]) {
-            if ($id < 1) {
-                continue; // a literal 0 in old data is no entity
+        foreach (self::scopePairs(text: $text) as [$case, $dimension, $id]) {
+            $ids[$case][$dimension->value][] = $id;
+        }
+        ksort($ids);
+
+        $cases = [];
+        foreach ($ids as $caseIds) {
+            $conditions = [];
+            foreach ($caseIds as $dimension => $dimensionIds) {
+                $conditions[] = new ScopeCondition(dimension: ScopeDimension::from($dimension), ids: $dimensionIds);
             }
-            $ids[$dimension->value][] = $id;
+            $cases[] = new ScopeCase(conditions: $conditions);
         }
 
-        $conditions = [];
-        foreach ($ids as $dimension => $dimensionIds) {
-            $conditions[] = new ScopeCondition(dimension: ScopeDimension::from($dimension), ids: $dimensionIds);
-        }
-
-        return new AttributeScope(conditions: $conditions);
+        return new AttributeScope(cases: $cases);
     }
 
     /**

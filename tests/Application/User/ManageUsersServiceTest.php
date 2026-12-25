@@ -6,6 +6,12 @@ require_once(ROOT_DIR . 'lib/Application/User/ManageUsersService.php');
 
 use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
 use LibreBooking\Domain\Attribute\AccessContext;
+use LibreBooking\Domain\Attribute\AttributeType;
+use LibreBooking\Domain\Attribute\AttributeDefinition;
+use LibreBooking\Domain\Attribute\AttributeCategory;
+use LibreBooking\Domain\Attribute\AttributeScope;
+use LibreBooking\Domain\Attribute\ScopeCondition;
+use LibreBooking\Domain\Attribute\ScopeDimension;
 
 class ManageUsersServiceTest extends TestBase
 {
@@ -30,6 +36,8 @@ class ManageUsersServiceTest extends TestBase
      */
     private $passwordEncryption;
 
+    private FakeAttributeService $attributeService;
+
     public function setUp(): void
     {
         parent::setup();
@@ -41,6 +49,7 @@ class ManageUsersServiceTest extends TestBase
         $this->passwordEncryption = new FakePasswordEncryption();
         $attributeService = new FakeAttributeService();
         $attributeService->_ByCategory[CustomAttributeCategory::USER] = [FakeAttributeService::UserAttribute(id: 1)];
+        $this->attributeService = $attributeService;
 
         $this->service = new ManageUsersService(
             registration: $this->registration,
@@ -50,6 +59,22 @@ class ManageUsersServiceTest extends TestBase
             passwordEncryption: $this->passwordEncryption,
             attributeService: $attributeService,
         );
+    }
+
+    public function testAddingAUserRegistersItInTheGivenGroups(): void
+    {
+        $this->fakeUser->IsAdmin = true;
+        $groups = null;
+        $this->registration->expects($this->once())->method('Register')->willReturnCallback(
+            static function (mixed ...$arguments) use (&$groups): FakeUser {
+                $groups = $arguments[10]; // Register's $groups
+                return new FakeUser(5);
+            }
+        );
+
+        $this->service->AddUser('un', 'user@example.com', 'f', 'l', 'pw', 'UTC', 'en_us', 1, [], SubmittedAttributeValues::fromArray(values: [1 => 'value']), [4, 2, 4]);
+
+        $this->assertSame([4, 2], UserGroup::Ids(groups: $groups));
     }
 
     public function testAddsUser()
@@ -189,6 +214,26 @@ class ManageUsersServiceTest extends TestBase
 
         $this->assertNull($this->userRepo->_DeletedUserId);
         $this->assertEquals(0, count($this->fakeEmailService->_Messages));
+    }
+
+    public function testAnUpdateAppliesTheValuesToTheGroupsTheUserIsSavedWith(): void
+    {
+        $this->fakeUser->IsAdmin = true;
+        $this->attributeService->_ByCategory[AttributeCategory::User->value] = [
+            CustomAttribute::FromDefinition(definition: new AttributeDefinition(
+                id: 2,
+                label: 'members of 9',
+                type: AttributeType::SingleLineText,
+                category: AttributeCategory::User,
+                scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Group, ids: [9])]),
+            )),
+        ];
+        $user = new FakeUser(5);
+        $this->userRepo->_User = $user;
+
+        $this->service->UpdateUser(userId: 5, username: 'un', email: 'user@example.com', firstName: 'f', lastName: 'l', timezone: 'UTC', extraAttributes: [], customAttributes: SubmittedAttributeValues::fromArray(values: [2 => 'v']), groupIds: [9]);
+
+        $this->assertSame('v', $user->GetAttributeValue(2));
     }
 
     public function testUpdatesUser()

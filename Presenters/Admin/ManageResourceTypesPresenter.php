@@ -62,7 +62,11 @@ class ManageResourceTypesPresenter extends ActionPresenter
         //		}
 
         $attributeList = $this->attributeService->GetByCategory(CustomAttributeCategory::RESOURCE_TYPE);
-        $this->page->BindAttributeList($attributeList);
+        $attributesByType = [];
+        foreach ($types as $type) {
+            $attributesByType[$type->Id()] = CustomAttribute::ApplyingTo(attributes: $attributeList, subject: AttributeSubject::forResourceType(resourceTypeId: (int) $type->Id()));
+        }
+        $this->page->BindAttributeList(attributeList: $attributeList, attributesByType: $attributesByType);
 
         $this->page->BindResourceTypes($types);
     }

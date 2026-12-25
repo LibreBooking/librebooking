@@ -9,6 +9,13 @@ require_once(ROOT_DIR . 'lib/Application/Authentication/namespace.php');
 
 use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
 use LibreBooking\Domain\Attribute\AccessContext;
+use LibreBooking\Domain\Attribute\AttributeCategory;
+use LibreBooking\Domain\Attribute\AttributeDefinition;
+use LibreBooking\Domain\Attribute\AttributeScope;
+use LibreBooking\Domain\Attribute\AttributeSubject;
+use LibreBooking\Domain\Attribute\AttributeType;
+use LibreBooking\Domain\Attribute\ScopeCondition;
+use LibreBooking\Domain\Attribute\ScopeDimension;
 
 class RegisterPresenterTest extends TestBase
 {
@@ -53,6 +60,7 @@ class RegisterPresenterTest extends TestBase
         $this->fakeReg = new FakeRegistration();
         $this->captcha = $this->createMock('ICaptchaService');
         $this->attributeService = $this->createMock('IAttributeService');
+        $this->attributeService->method('NewUserSubject')->willReturn(AttributeSubject::forUser(userId: null));
         $this->termsOfServiceRepository = new FakeTermsOfServiceRepository();
 
         $this->presenter = new RegistrationPresenter(
@@ -277,6 +285,35 @@ class RegisterPresenterTest extends TestBase
 
         $this->assertEquals(SubmittedAttributeValues::fromArray(values: [1 => '2']), $this->fakeReg->_AttributeValues);
         $this->assertEquals(AccessContext::owner(), $this->fakeReg->_AttributeAccess);
+    }
+
+    public function testSignUpAsksAndRequiresAnAttributeOfADefaultGroup(): void
+    {
+        $forDefaultGroup = CustomAttribute::FromDefinition(definition: new AttributeDefinition(
+            id: 3,
+            label: 'default group',
+            type: AttributeType::SingleLineText,
+            category: AttributeCategory::User,
+            required: true,
+            scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Group, ids: [7])]),
+        ));
+        $attributeRepository = new FakeAttributeRepository();
+        $attributeRepository->_CustomAttributes = [$forDefaultGroup];
+        $attributeRepository->_EntityValues = [];
+        $groupRepository = new FakeGroupViewRepository();
+        $groupRepository->_AddGroup(new GroupItemView(groupId: 7, groupName: 'default', adminGroupName: null, isDefault: 1));
+        $attributeService = new AttributeService(attributeRepository: $attributeRepository, groupRepository: $groupRepository);
+        $presenter = new RegistrationPresenter($this->page, $this->fakeReg, $this->captcha, $attributeService, $this->termsOfServiceRepository);
+
+        $presenter->PageLoad();
+        $this->assertEquals([new LBAttribute($forDefaultGroup)], $this->page->_Attributes);
+
+        $this->page->_AttributeValues = [3 => ''];
+        $this->page->_Action = RegisterActions::Register;
+        $presenter->ProcessAction();
+        $validator = $this->page->_Validators['additionalattributes'];
+        $validator->Validate();
+        $this->assertFalse($validator->IsValid());
     }
 
     private function ExpectAttributeServiceCalled($attributes = [])

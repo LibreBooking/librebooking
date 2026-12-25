@@ -4,6 +4,8 @@ require_once(ROOT_DIR . 'WebServices/Responses/CustomAttributes/CustomAttributeR
 require_once(ROOT_DIR . 'WebServices/Responses/ResourceItemResponse.php');
 require_once(ROOT_DIR . 'WebServices/Responses/Group/GroupItemResponse.php');
 
+use LibreBooking\Domain\Attribute\AttributeSubject;
+
 class UserResponse extends RestResponse
 {
     public $id;
@@ -49,7 +51,10 @@ class UserResponse extends RestResponse
         $this->currentCredits = $user->GetCurrentCredits();
         $this->reservationColor = $user->GetPreference(UserPreferences::RESERVATION_COLOR);
 
-        $attributeValues = $attributes->GetAttributes($userId);
+        $attributeValues = $attributes->GetAttributes(
+            entityId: $userId,
+            subject: $user->AttributeSubject()
+        );
 
         if (!empty($attributeValues)) {
             foreach ($attributeValues as $av) {

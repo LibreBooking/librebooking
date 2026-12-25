@@ -1,5 +1,7 @@
 <?php
 
+use LibreBooking\Domain\Attribute\AttributeSubject;
+
 class SlotLabelFactory
 {
     /**
@@ -161,13 +163,9 @@ class SlotLabelFactory
 
         if (BookedStringHelper::Contains($label, '{reservationAttributes}')) {
             $attributesLabel = new StringBuilder();
+            $subject = self::ReservationSubject(reservation: $reservation);
             foreach ($this->ReservationAttributes() as $attribute) {
-                $entityIds = [$this->user->UserId];
-                // check if this is a unique custom attribute
-                $applies = (!$attribute->UniquePerEntity() && !$attribute->HasSecondaryEntities()) ||
-                    (($attribute->UniquePerEntity() && count(array_intersect($entityIds, $attribute->EntityIds()))) ||
-                        ($attribute->HasSecondaryEntities() && count(array_intersect($entityIds, $attribute->SecondaryEntityIds()))));
-                if ($applies && $this->CanViewAttribute(attribute: $attribute, reservation: $reservation)) {
+                if ($attribute->Scope()->appliesTo(subject: $subject) && $this->CanViewAttribute(attribute: $attribute, reservation: $reservation)) {
                     $attributesLabel->Append($attribute->Label() . ': ' . $reservation->GetAttributeValue($attribute->Id()) . ', ');
                 }
             }
@@ -195,6 +193,20 @@ class SlotLabelFactory
         }
 
         return $value;
+    }
+
+    /**
+     * The reservation as an attribute scope sees it: its owner with their groups and the slot's resource.
+     */
+    private static function ReservationSubject(ReservationItemView $reservation): AttributeSubject
+    {
+        return AttributeSubject::forReservation(
+            ownerId: empty($reservation->OwnerId) ? null : (int) $reservation->OwnerId,
+            resourceIds: empty($reservation->ResourceId) ? [] : [(int) $reservation->ResourceId],
+            resourceTypeIds: empty($reservation->ResourceTypeId) ? [] : [(int) $reservation->ResourceTypeId],
+            scheduleIds: empty($reservation->ScheduleId) ? [] : [(int) $reservation->ScheduleId],
+            ownerGroupIds: $reservation->OwnerGroupIds(),
+        );
     }
 
     /**

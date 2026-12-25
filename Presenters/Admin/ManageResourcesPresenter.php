@@ -14,6 +14,7 @@ use BaconQrCode\Renderer\GDLibRenderer;
 use BaconQrCode\Writer;
 use LibreBooking\Domain\Attribute\AccessContext;
 use LibreBooking\Domain\Attribute\AttributeCheck;
+use LibreBooking\Domain\Attribute\AttributeSubject;
 
 class ManageResourcesActions
 {
@@ -191,8 +192,11 @@ class ManageResourcesPresenter extends ActionPresenter
         $groups = $this->groupRepository->GetGroupsByRole(RoleLevel::RESOURCE_ADMIN);
         $this->page->BindAdminGroups($groups);
 
-        $attributeList = $this->attributeService->GetByCategory(CustomAttributeCategory::RESOURCE);
-        $this->page->BindAttributeList($attributeList);
+        $attributesByResource = [];
+        foreach ($resources as $resource) {
+            $attributesByResource[$resource->GetResourceId()] = CustomAttribute::ApplyingTo(attributes: $resourceAttributes, subject: $resource->AttributeSubject());
+        }
+        $this->page->BindAttributeList(attributeList: $resourceAttributes, attributesByResource: $attributesByResource);
 
         $this->InitializeFilter($filterValues, $resourceAttributes);
 
@@ -657,15 +661,19 @@ class ManageResourcesPresenter extends ActionPresenter
     {
         $filters = $filterValues->Attributes;
         $attributeFilters = [];
+        $bulkEditAttributes = [];
         foreach ($resourceAttributes as $attribute) {
             $attributeValue = null;
             if (array_key_exists($attribute->Id(), $filters)) {
                 $attributeValue = $filters[$attribute->Id()];
             }
             $attributeFilters[] = new LBAttribute($attribute, $attributeValue);
+            if (!$attribute->LimitedToEntities()) {
+                $bulkEditAttributes[] = end($attributeFilters);
+            }
         }
 
-        $this->page->BindAttributeFilters($attributeFilters);
+        $this->page->BindAttributeFilters(attributeFilters: $attributeFilters, bulkEditAttributes: $bulkEditAttributes);
         $this->page->SetFilterValues($filterValues);
     }
 
@@ -978,7 +986,7 @@ class ManageResourcesPresenter extends ActionPresenter
         $attributesIndexed = [];
         /** @var CustomAttribute $attribute */
         foreach ($attributes as $attribute) {
-            if (!$attribute->UniquePerEntity()) {
+            if (!$attribute->LimitedToEntities()) {
                 $attributesIndexed[strtolower($attribute->Label())] = $attribute;
             }
         }
@@ -1148,13 +1156,37 @@ class ManageResourcesPresenter extends ActionPresenter
             $attributes = $this->AttributeValuesToValidate();
             $this->page->RegisterValidator(
                 'bulkAttributeValidator',
-                new AttributeValidator(service: $this->attributeService, category: CustomAttributeCategory::RESOURCE, attributes: $attributes, entityId: null, isAdmin: true)
+                new AttributeValidator(
+                    service: $this->attributeService,
+                    category: CustomAttributeCategory::RESOURCE,
+                    attributes: $attributes,
+                    entityId: null,
+                    isAdmin: true,
+                    subjects: array_map(callback: $this->BulkUpdateSubject(...), array: $this->page->GetBulkUpdateResourceIds()),
+                )
             );
         }
 
         if ($action == ManageResourcesActions::ImportResources) {
             $this->page->RegisterValidator('fileExtensionValidator', new FileExtensionValidator('csv', $this->page->GetImportFile()));
         }
+    }
+
+    /**
+     * The subject BulkUpdate() saves the resource with: its schedule and
+     * type after the update.
+     */
+    private function BulkUpdateSubject($resourceId): AttributeSubject
+    {
+        $resource = clone $this->resourceRepository->LoadById($resourceId);
+        if ($this->ChangingDropDown($this->page->GetScheduleId())) {
+            $resource->SetScheduleId($this->page->GetScheduleId());
+        }
+        if ($this->ChangingDropDown($this->page->GetResourceTypeId())) {
+            $resource->SetResourceTypeId($this->page->GetResourceTypeId());
+        }
+
+        return $resource->AttributeSubject();
     }
 
     public function ProcessDataRequest($dataRequest)
@@ -1231,7 +1263,7 @@ class ManageResourcesPresenter extends ActionPresenter
                 $attributes = $this->attributeService->GetByCategory(CustomAttributeCategory::RESOURCE);
                 $importAttributes = [];
                 foreach ($attributes as $attribute) {
-                    if (!$attribute->UniquePerEntity()) {
+                    if (!$attribute->LimitedToEntities()) {
                         $importAttributes[] = $attribute;
                     }
                 }

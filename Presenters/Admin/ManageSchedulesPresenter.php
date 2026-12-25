@@ -670,6 +670,13 @@ class ManageSchedulesPresenter extends ActionPresenter
 
     public function ProcessDataRequest($dataRequest)
     {
+        if ($dataRequest == 'all') {
+            $this->page->SetSchedulesJson(array_map(
+                callback: static fn (Schedule $schedule): array => ['Id' => (int)$schedule->GetId(), 'Name' => $schedule->GetName()],
+                array: array_values($this->manageSchedulesService->GetAll())
+            ));
+        }
+
         if ($dataRequest == 'events') {
             $timezone = ServiceLocator::GetServer()->GetUserSession()->Timezone;
             $start = Date::Parse($this->page->GetCustomLayoutStartRange(), $timezone);

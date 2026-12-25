@@ -2,11 +2,16 @@
 
 declare(strict_types=1);
 
+use LibreBooking\Domain\Attribute\AttributeScope;
 use LibreBooking\Domain\Attribute\AttributeSubject;
+use LibreBooking\Domain\Attribute\ScopeCase;
+use LibreBooking\Domain\Attribute\ScopeCondition;
+use LibreBooking\Domain\Attribute\ScopeDimension;
 
 require_once(__DIR__ . '/DatabaseTestCase.php');
 require_once(ROOT_DIR . 'Domain/Access/namespace.php');
 require_once(ROOT_DIR . 'tests/fakes/namespace.php');
+require_once(ROOT_DIR . 'Presenters/Admin/ManageSchedulesPresenter.php');
 
 /**
  * Attribute values and limit entries are deleted with their user, resource,
@@ -142,6 +147,118 @@ class AttributeValueCleanupDatabaseTest extends DatabaseTestCase
     }
 
     /**
+     * The last id stays per case: the other case has another id, but
+     * removing the id from the first case would make that case empty.
+     */
+    public function testDeletingTheLastIdOfACaseKeepsThatCase(): void
+    {
+        $user = $this->user();
+        $id = $this->attribute(category: CustomAttributeCategory::USER);
+        $attribute = $this->attributes->LoadById($id);
+        $attribute->ChangeScope(scope: new AttributeScope(cases: [
+            new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [$user])]),
+            new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [$user, self::EXISTING_USER])]),
+        ]));
+        $this->attributes->Update($attribute);
+
+        (new UserRepository())->DeleteById($user);
+
+        $cases = $this->attributes->LoadById($id)->Scope()->cases;
+        $this->assertCount(2, $cases);
+        $this->assertSame([$user], $cases[0]->condition(dimension: ScopeDimension::User)?->ids);
+        $this->assertSame([self::EXISTING_USER], $cases[1]->condition(dimension: ScopeDimension::User)?->ids);
+    }
+
+    public function testDeletingAGroupRemovesItsIdFromLimits(): void
+    {
+        $deleted = $this->group();
+        $kept = $this->group();
+        $twoGroups = $this->groupAttribute(groupIds: [$deleted, $kept]);
+        $this->assertSame([['group' => ['Cleanup group ' . $deleted, 'Cleanup group ' . $kept]]], $this->attributes->LoadById($twoGroups)->ScopeDescriptions());
+
+        (new GroupRepository())->Remove(new Group(id: $deleted, name: ''));
+
+        $this->assertSame([$kept], $this->scopeEntityIds(attributeId: $twoGroups));
+    }
+
+    public function testDeletingAScheduleCleansUpItsHiddenResources(): void
+    {
+        $schedule = $this->schedule();
+        $hidden = $this->resource(scheduleId: $schedule, status: ResourceStatus::HIDDEN);
+        $values = $this->attribute(category: CustomAttributeCategory::RESOURCE);
+        $twoResources = $this->attribute(category: CustomAttributeCategory::RESOURCE, entityIds: [$hidden, self::EXISTING_RESOURCE]);
+        $onlyTheHidden = $this->attribute(category: CustomAttributeCategory::RESOURCE, entityIds: [$hidden]);
+        $this->value(attributeId: $values, entityId: $hidden, category: CustomAttributeCategory::RESOURCE);
+        $this->value(attributeId: $values, entityId: self::EXISTING_RESOURCE, category: CustomAttributeCategory::RESOURCE);
+
+        $this->deleteSchedule(scheduleId: $schedule);
+
+        $this->assertSame([self::EXISTING_RESOURCE], $this->valueEntityIds(attributeId: $values));
+        $this->assertSame([self::EXISTING_RESOURCE], $this->scopeEntityIds(attributeId: $twoResources));
+        // The last id stays, so that the limit matches nobody.
+        $this->assertSame([$hidden], $this->scopeEntityIds(attributeId: $onlyTheHidden));
+    }
+
+    public function testDeletingAScheduleRemovesItFromLimits(): void
+    {
+        $schedule = $this->schedule();
+        $twoSchedules = $this->limitedAttribute(dimension: ScopeDimension::Schedule, ids: [$schedule, self::SCHEDULE]);
+
+        $this->deleteSchedule(scheduleId: $schedule);
+
+        $this->assertSame([self::SCHEDULE], $this->scopeEntityIds(attributeId: $twoSchedules));
+    }
+
+    private function deleteSchedule(int $scheduleId): void
+    {
+        (new ManageScheduleService(new ScheduleRepository(), new ResourceRepository()))->Delete($scheduleId, self::SCHEDULE);
+    }
+
+    private function schedule(): int
+    {
+        return $this->insert(
+            table: 'schedules',
+            column: 'schedule_id',
+            sql: "INSERT INTO `schedules` (`name`, `isdefault`, `weekdaystart`, `daysvisible`, `layout_id`)
+                VALUES ('" . uniqid(prefix: 'cleanup') . "', 0, 0, 7, (SELECT `layout_id` FROM `schedules` WHERE `schedule_id` = " . self::SCHEDULE . '))'
+        );
+    }
+
+    /**
+     * @param int[] $ids
+     */
+    private function limitedAttribute(ScopeDimension $dimension, array $ids): int
+    {
+        $id = $this->attribute(category: CustomAttributeCategory::RESOURCE);
+        $attribute = $this->attributes->LoadById($id);
+        $attribute->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: $dimension, ids: $ids)]));
+        $this->attributes->Update($attribute);
+
+        return $id;
+    }
+
+    /**
+     * @param int[] $groupIds
+     */
+    private function groupAttribute(array $groupIds): int
+    {
+        $id = $this->attribute(category: CustomAttributeCategory::USER);
+        $attribute = $this->attributes->LoadById($id);
+        $attribute->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Group, ids: $groupIds)]));
+        $this->attributes->Update($attribute);
+
+        return $id;
+    }
+
+    private function group(): int
+    {
+        $id = $this->insert(table: 'groups', column: 'group_id', sql: "INSERT INTO `groups` (`name`) VALUES ('Cleanup group')");
+        $this->database->Execute(new AdHocCommand("UPDATE `groups` SET `name` = 'Cleanup group {$id}' WHERE `group_id` = {$id}"));
+
+        return $id;
+    }
+
+    /**
      * @param int[] $entityIds
      */
     private function attribute(int $category, array $entityIds = []): int
@@ -171,12 +288,12 @@ class AttributeValueCleanupDatabaseTest extends DatabaseTestCase
         );
     }
 
-    private function resource(): int
+    private function resource(int $scheduleId = self::SCHEDULE, int $status = ResourceStatus::AVAILABLE): int
     {
         return $this->insert(
             table: 'resources',
             column: 'resource_id',
-            sql: "INSERT INTO `resources` (`name`, `requires_approval`, `schedule_id`) VALUES ('Cleanup test', 0, " . self::SCHEDULE . ')'
+            sql: "INSERT INTO `resources` (`name`, `requires_approval`, `schedule_id`, `status_id`) VALUES ('Cleanup test', 0, {$scheduleId}, {$status})"
         );
     }
 

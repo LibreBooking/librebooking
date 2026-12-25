@@ -366,4 +366,15 @@ class ManageSchedulesPresenterTest extends TestBase
         $presenter = new ManageSchedulesPresenter($this->page, $this->service, $this->groupRepo);
         $presenter->UpdateLayoutSlot();
     }
+
+    public function testListsAllSchedulesForPickers(): void
+    {
+        $this->scheduleRepo->method('GetAll')->willReturn([new Schedule(1, 'Main', true, 0, 7), new Schedule(4, 'Lab', false, 0, 7)]);
+        $this->page->expects($this->once())
+                ->method('SetSchedulesJson')
+                ->with($this->identicalTo([['Id' => 1, 'Name' => 'Main'], ['Id' => 4, 'Name' => 'Lab']]));
+
+        $presenter = new ManageSchedulesPresenter($this->page, $this->service, $this->groupRepo);
+        $presenter->ProcessDataRequest('all');
+    }
 }

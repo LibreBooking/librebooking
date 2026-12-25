@@ -15,6 +15,7 @@ use LibreBooking\Domain\Attribute\AttributeSubject;
 use LibreBooking\Domain\Attribute\AttributeType;
 use LibreBooking\Domain\Attribute\AttributeValue as TypedAttributeValue;
 use LibreBooking\Domain\Attribute\AttributeValues;
+use LibreBooking\Domain\Attribute\ScopeCase;
 use LibreBooking\Domain\Attribute\ScopeCondition;
 use LibreBooking\Domain\Attribute\ScopeDimension;
 
@@ -368,6 +369,29 @@ class AttributeServiceTest extends TestBase
         $this->assertFalse($forEntity5->IsValid());
     }
 
+    public function testAResourceIsCheckedAgainstItsTypeAndSchedule(): void
+    {
+        $this->attributeRepository->_CustomAttributes = [
+            FakeAttributeService::ResourceSelectLimitedTo(id: 1, dimension: ScopeDimension::Schedule, entityId: 3),
+            FakeAttributeService::ResourceSelectLimitedTo(id: 2, dimension: ScopeDimension::ResourceType, entityId: 2),
+        ];
+        $resource = BookableResource::CreateNew(resourceName: 'room', scheduleId: 3);
+        $resource->SetResourceId(7);
+        $resource->SetResourceTypeId(2);
+        $resourceRepository = $this->createMock(IResourceRepository::class);
+        $resourceRepository->method('LoadById')->with(7)->willReturn($resource);
+        $service = new AttributeService(attributeRepository: $this->attributeRepository, resourceRepository: $resourceRepository);
+
+        $result = $service->Validate(
+            category: CustomAttributeCategory::RESOURCE,
+            attributeValues: [new AttributeValue(attributeId: 1, value: 'c'), new AttributeValue(attributeId: 2, value: 'c')],
+            entityIds: 7,
+            isAdmin: true,
+        );
+
+        $this->assertCount(2, $result->Errors());
+    }
+
     public function testAnAdminMayLeaveARequiredValueEmpty(): void
     {
         $this->attributeRepository->_CustomAttributes = [
@@ -534,7 +558,7 @@ class AttributeServiceTest extends TestBase
                 label: 'forSchedule',
                 type: AttributeType::SingleLineText,
                 category: AttributeCategory::Reservation,
-                scope: new AttributeScope(conditions: [new ScopeCondition(dimension: ScopeDimension::Schedule, ids: [9])])
+                scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Schedule, ids: [9])])
             )
         )];
 
@@ -645,6 +669,120 @@ class AttributeServiceTest extends TestBase
             reservationView: new ReservationView(),
             requestedUserId: 0,
             requestedResourceIds: [1]
+        ));
+    }
+
+    public function testTheBookingFormUsesTheRequestedOwnersGroups(): void
+    {
+        $this->attributeRepository->_CustomAttributes = [$this->GroupAttribute(category: AttributeCategory::Reservation, groupId: 7)];
+        $this->WithGroups(groupIds: [1 => [8], 2 => [7]]);
+        $reservation = new ReservationView();
+        $reservation->OwnerId = 1;
+
+        $forOwner = $this->attributeService->GetReservationAttributes(userSession: $this->fakeUser, reservationView: $reservation, requestedUserId: 0);
+        $forRequestedUser = $this->attributeService->GetReservationAttributes(userSession: $this->fakeUser, reservationView: $reservation, requestedUserId: 2);
+
+        $this->assertSame([], $forOwner);
+        $this->assertCount(1, $forRequestedUser);
+    }
+
+    public function testATwoCaseReservationAttributeAppliesOnlyWhereOneOfItsCasesApplies(): void
+    {
+        // resource 10, or an owner in group 7
+        $this->attributeRepository->_CustomAttributes = [CustomAttribute::FromDefinition(definition: new AttributeDefinition(
+            id: 1,
+            label: 'two cases',
+            type: AttributeType::SingleLineText,
+            category: AttributeCategory::Reservation,
+            scope: new AttributeScope(cases: [
+                new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::Resource, ids: [10])]),
+                new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::Group, ids: [7])]),
+            ]),
+        ))];
+        $this->WithGroups(groupIds: [1 => [8], 2 => [7]]);
+        $this->resourceService->_AllResources = [new TestResourceDto(10), new TestResourceDto(11)];
+
+        $attributes = fn (int $userId, int $resourceId): array => $this->attributeService->GetReservationAttributes(
+            userSession: $this->fakeUser,
+            reservationView: new ReservationView(),
+            requestedUserId: $userId,
+            requestedResourceIds: [$resourceId]
+        );
+
+        $this->assertCount(1, $attributes(1, 10));
+        $this->assertCount(1, $attributes(2, 11));
+        $this->assertSame([], $attributes(1, 11));
+    }
+
+    public function testGroupsAreLoadedPerUser(): void
+    {
+        $required = CustomAttribute::FromDefinition(definition: new AttributeDefinition(
+            id: 1,
+            label: 'members of 7',
+            type: AttributeType::SingleLineText,
+            category: AttributeCategory::User,
+            required: true,
+            scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Group, ids: [7])]),
+        ));
+        $this->attributeRepository->_CustomAttributes = [$required];
+        $userRepository = $this->WithGroups(groupIds: [5 => [7], 6 => [8]]);
+        // a guard against loading the groups again for every check: once per user
+        $userRepository->expects($this->exactly(2))->method('LoadGroups');
+
+        $this->assertFalse($this->attributeService->Validate(category: CustomAttributeCategory::USER, attributeValues: [], entityIds: [5])->IsValid());
+        $this->assertTrue($this->attributeService->Validate(category: CustomAttributeCategory::USER, attributeValues: [], entityIds: [6])->IsValid());
+        $this->assertFalse($this->attributeService->Validate(category: CustomAttributeCategory::USER, attributeValues: [], entityIds: [5])->IsValid());
+        $this->assertTrue($this->attributeService->Validate(category: CustomAttributeCategory::USER, attributeValues: [], entityIds: [])->IsValid());
+    }
+
+    public function testANewUserIsCheckedAgainstTheAttributesOfTheDefaultGroups(): void
+    {
+        $this->attributeRepository->_CustomAttributes = [CustomAttribute::FromDefinition(definition: new AttributeDefinition(
+            id: 1,
+            label: 'default group',
+            type: AttributeType::Select,
+            category: AttributeCategory::User,
+            options: ['a', 'b'],
+            scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Group, ids: [7])]),
+        ))];
+        $groupRepository = new FakeGroupViewRepository();
+        $groupRepository->_AddGroup(new GroupItemView(groupId: 7, groupName: 'default', adminGroupName: null, isDefault: 1));
+        $groupRepository->_AddGroup(new GroupItemView(groupId: 8, groupName: 'other', adminGroupName: null, isDefault: 0));
+        $service = new AttributeService(attributeRepository: $this->attributeRepository, groupRepository: $groupRepository);
+        $invalid = [new AttributeValue(attributeId: 1, value: 'c')];
+
+        $this->assertFalse($service->Validate(category: CustomAttributeCategory::USER, attributeValues: $invalid, entityIds: null)->IsValid());
+        $this->assertFalse($service->Validate(category: CustomAttributeCategory::USER, attributeValues: $invalid)->IsValid());
+        $this->assertEquals(AttributeSubject::forUser(userId: null, groupIds: [9, 7]), $service->NewUserSubject(groupIds: [9]));
+    }
+
+    /**
+     * A new service whose users are in these groups.
+     *
+     * @param array<int, int[]> $groupIds by user id
+     */
+    private function WithGroups(array $groupIds): IUserRepository&\PHPUnit\Framework\MockObject\MockObject
+    {
+        $userRepository = $this->createMock(IUserRepository::class);
+        $userRepository->method('LoadGroups')->willReturnCallback(
+            static fn ($userId): array => array_map(callback: static fn (int $id): UserGroup => new UserGroup(groupId: $id, groupName: "group {$id}"), array: $groupIds[$userId] ?? [])
+        );
+        $this->attributeService = new AttributeService(attributeRepository: $this->attributeRepository, userRepository: $userRepository);
+        $this->authorizationService->_CanReserveFor = true;
+        $this->attributeService->SetAuthorizationService($this->authorizationService);
+        $this->attributeService->SetResourceService($this->resourceService);
+
+        return $userRepository;
+    }
+
+    private function GroupAttribute(AttributeCategory $category, int $groupId): CustomAttribute
+    {
+        return CustomAttribute::FromDefinition(definition: new AttributeDefinition(
+            id: 1,
+            label: "group {$groupId}",
+            type: AttributeType::SingleLineText,
+            category: $category,
+            scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Group, ids: [$groupId])]),
         ));
     }
 

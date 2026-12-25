@@ -30,8 +30,8 @@ class Queries
 		VALUES (@display_label, @display_type, @attribute_category, @validation_regex, @is_required, @possible_values, @sort_order, @view_level, @edit_level, @description)';
 
     public const ADD_ATTRIBUTE_SCOPE =
-        'INSERT INTO `custom_attribute_scope` (`custom_attribute_id`, `dimension`, `entity_id`)
-				VALUES (@custom_attribute_id, @scope_dimension, @entity_id)';
+        'INSERT INTO `custom_attribute_scope` (`custom_attribute_id`, `case_no`, `dimension`, `entity_id`)
+				VALUES (@custom_attribute_id, @scope_case, @scope_dimension, @entity_id)';
 
     public const ADD_ATTRIBUTE_VALUE =
         'INSERT INTO `custom_attribute_values` (`custom_attribute_id`, `attribute_category`, `attribute_value`, `entity_id`)
@@ -236,14 +236,42 @@ class Queries
     /**
      * Removes an entity's id from every attribute limit in a dimension, except
      * where it is the limit's last id: an empty limit would apply everywhere.
+     * A limit is the condition of one case of an attribute.
      */
     public const DELETE_ENTITY_SCOPE =
         'DELETE `s` FROM `custom_attribute_scope` `s`
-		INNER JOIN (SELECT `custom_attribute_id` FROM `custom_attribute_scope`
+		INNER JOIN (SELECT `custom_attribute_id`, `case_no` FROM `custom_attribute_scope`
 			WHERE `dimension` = @scope_dimension
-			GROUP BY `custom_attribute_id` HAVING COUNT(*) > 1) `m`
-		  ON `m`.`custom_attribute_id` = `s`.`custom_attribute_id`
+			GROUP BY `custom_attribute_id`, `case_no` HAVING COUNT(*) > 1) `m`
+		  ON `m`.`custom_attribute_id` = `s`.`custom_attribute_id` AND `m`.`case_no` = `s`.`case_no`
 		WHERE `s`.`dimension` = @scope_dimension AND `s`.`entity_id` = @entity_id';
+
+    public const DELETE_ORPHANED_RESOURCE_ATTRIBUTE_VALUES =
+        'DELETE `cav` FROM `custom_attribute_values` `cav`
+		LEFT JOIN `resources` `r` ON `r`.`resource_id` = `cav`.`entity_id`
+		WHERE `cav`.`attribute_category` = 4 AND `r`.`resource_id` IS NULL';
+
+    /**
+     * Removes the ids of entities that no longer exist from the limits of one
+     * dimension. A limit is the condition of one case of an attribute. If a
+     * limit still has ids of existing entities, all missing ids go, otherwise
+     * its highest id stays: an empty limit would apply everywhere. The table
+     * and id column of the dimension's entity are filled in with sprintf().
+     */
+    public const DELETE_ORPHANED_SCOPE_ENTITIES =
+        'DELETE `s` FROM `custom_attribute_scope` `s`
+		INNER JOIN (
+			SELECT `k`.`custom_attribute_id`, `k`.`case_no`,
+				SUM(`e`.`%2$s` IS NOT NULL) AS `existing`,
+				MAX(IF(`e`.`%2$s` IS NULL, `k`.`entity_id`, NULL)) AS `kept`
+			FROM `custom_attribute_scope` `k`
+			LEFT JOIN `%1$s` `e` ON `e`.`%2$s` = `k`.`entity_id`
+			WHERE `k`.`dimension` = @scope_dimension
+			GROUP BY `k`.`custom_attribute_id`, `k`.`case_no`) `m`
+		  ON `m`.`custom_attribute_id` = `s`.`custom_attribute_id` AND `m`.`case_no` = `s`.`case_no`
+		LEFT JOIN `%1$s` `e` ON `e`.`%2$s` = `s`.`entity_id`
+		WHERE `s`.`dimension` = @scope_dimension AND `e`.`%2$s` IS NULL
+			AND (`m`.`existing` > 0 OR `s`.`entity_id` <> `m`.`kept`)';
 
     public const DELETE_ATTRIBUTE_COLOR_RULES = 'DELETE FROM `reservation_color_rules` WHERE `custom_attribute_id` = @custom_attribute_id';
 
@@ -525,14 +553,15 @@ class Queries
 		FROM `announcements` `a` WHERE `a`.`announcementid` = @announcementid';
 
     public const GET_ATTRIBUTES_BASE_QUERY = 'SELECT `a`.*,
-				(SELECT GROUP_CONCAT(CONCAT(`s`.`dimension`, ":", `s`.`entity_id`) ORDER BY `s`.`dimension`, `s`.`entity_id` SEPARATOR "!sep!")
+				(SELECT GROUP_CONCAT(CONCAT(`s`.`case_no`, ":", `s`.`dimension`, ":", `s`.`entity_id`) ORDER BY `s`.`case_no`, `s`.`dimension`, `s`.`entity_id` SEPARATOR "!sep!")
 					FROM `custom_attribute_scope` `s` WHERE `s`.`custom_attribute_id` = `a`.`custom_attribute_id`) as `scope`,
 				(SELECT GROUP_CONCAT(COALESCE(CASE `s`.`dimension`
 						WHEN "user" THEN (SELECT CONCAT(`u`.`fname`, " ", `u`.`lname`) FROM `users` `u` WHERE `u`.`user_id` = `s`.`entity_id`)
+						WHEN "group" THEN (SELECT `g`.`name` FROM `groups` `g` WHERE `g`.`group_id` = `s`.`entity_id`)
 						WHEN "resource" THEN (SELECT `r`.`name` FROM `resources` `r` WHERE `r`.`resource_id` = `s`.`entity_id`)
 						WHEN "resource_type" THEN (SELECT `rt`.`resource_type_name` FROM `resource_types` `rt` WHERE `rt`.`resource_type_id` = `s`.`entity_id`)
 						WHEN "schedule" THEN (SELECT `sc`.`name` FROM `schedules` `sc` WHERE `sc`.`schedule_id` = `s`.`entity_id`)
-						END, "") ORDER BY `s`.`dimension`, `s`.`entity_id` SEPARATOR "!sep!")
+						END, "") ORDER BY `s`.`case_no`, `s`.`dimension`, `s`.`entity_id` SEPARATOR "!sep!")
 					FROM `custom_attribute_scope` `s` WHERE `s`.`custom_attribute_id` = `a`.`custom_attribute_id`) as `scope_descriptions`
 				FROM `custom_attributes` `a`';
 
@@ -1300,7 +1329,7 @@ class QueryBuilder
 
     public static $SELECT_LIST_FRAGMENT = '`ri`.*, `rs`.`date_created` as `date_created`, `rs`.`last_modified` as `last_modified`, `rs`.`description` as `description`, `rs`.`status_id` as `status_id`, `rs`.`title`, `rs`.`repeat_type`, `rs`.`repeat_options`,
 					`owner`.`fname` as `owner_fname`, `owner`.`lname` as `owner_lname`, `owner`.`user_id` as `owner_id`, `owner`.`phone` as `owner_phone`, `owner`.`position` as `owner_position`, `owner`.`organization` as `owner_organization`, `owner`.`email` as `email`, `owner`.`language`, `owner`.`timezone`,
-					`resources`.`name`, `resources`.`resource_id`, `resources`.`schedule_id`, `resources`.`status_id` as `resource_status_id`, `resources`.`resource_status_reason_id`, `resources`.`buffer_time`, `resources`.`color`, `resources`.`enable_check_in`, `resources`.`auto_release_minutes`, `resources`.`admin_group_id` as `resource_admin_group_id`,
+					`resources`.`name`, `resources`.`resource_id`, `resources`.`schedule_id`, `resources`.`resource_type_id`, `resources`.`status_id` as `resource_status_id`, `resources`.`resource_status_reason_id`, `resources`.`buffer_time`, `resources`.`color`, `resources`.`enable_check_in`, `resources`.`auto_release_minutes`, `resources`.`admin_group_id` as `resource_admin_group_id`,
 					`ru`.`reservation_user_level`, `schedules`.`admin_group_id` as `schedule_admin_group_id`,
 					`start_reminder`.`minutes_prior` AS `start_reminder_minutes`, `end_reminder`.`minutes_prior` AS `end_reminder_minutes`,
 					(SELECT GROUP_CONCAT(`groups`.`group_id`)

@@ -91,30 +91,6 @@ class LBAttribute
     }
 
     /**
-     * @return bool
-     */
-    public function UniquePerEntity()
-    {
-        return $this->attributeDefinition->UniquePerEntity();
-    }
-
-    /**
-     * @return CustomAttributeCategory|int|null
-     */
-    public function SecondaryCategory()
-    {
-        return $this->attributeDefinition->SecondaryCategory();
-    }
-
-    /**
-     * @return int[]|null
-     */
-    public function SecondaryEntityId()
-    {
-        return $this->attributeDefinition->SecondaryEntityIds();
-    }
-
-    /**
      * @return string|null
      */
     public function Description()

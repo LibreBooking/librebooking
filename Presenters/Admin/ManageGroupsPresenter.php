@@ -212,6 +212,12 @@ class ManageGroupsPresenter extends ActionPresenter
             case 'template':
                 $this->page->ShowTemplateCsv();
                 return;
+            case 'all':
+                $response = array_map(
+                    callback: static fn (GroupItemView $group): array => ['Id' => (int)$group->Id, 'Name' => $group->Name],
+                    array: $this->groupRepository->GetList()->Results()
+                );
+                break;
         }
 
         $this->page->SetJsonResponse($response);

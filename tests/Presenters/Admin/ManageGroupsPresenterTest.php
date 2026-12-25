@@ -245,6 +245,16 @@ class ManageGroupsPresenterTest extends TestBase
         $this->assertEquals(0, $this->page->_ImportResult->importCount);
         $this->assertEquals(['User is not an admin'], $this->page->_ImportResult->messages);
     }
+
+    public function testListsAllGroupsForPickers(): void
+    {
+        $this->page->_DataRequest = 'all';
+        $this->groupRepository->method('GetList')->willReturn(new PageableData([new GroupItemView(3, 'Staff'), new GroupItemView(8, 'External')]));
+
+        $this->presenter->ProcessDataRequest();
+
+        $this->assertSame([['Id' => 3, 'Name' => 'Staff'], ['Id' => 8, 'Name' => 'External']], $this->page->_JsonResponse);
+    }
 }
 
 class FakeManageGroupsPage extends FakeActionPageBase implements IManageGroupsPage
@@ -286,8 +296,17 @@ class FakeManageGroupsPage extends FakeActionPageBase implements IManageGroupsPa
         return 10;
     }
 
+    public $_JsonResponse;
+    public ?string $_DataRequest = null;
+
     public function SetJsonResponse($response)
     {
+        $this->_JsonResponse = $response;
+    }
+
+    public function GetDataRequest()
+    {
+        return $this->_DataRequest;
     }
 
     public function GetUserId(): ?int

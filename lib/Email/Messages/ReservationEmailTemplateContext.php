@@ -3,6 +3,8 @@
 require_once(ROOT_DIR . 'Domain/Access/namespace.php');
 require_once(ROOT_DIR . 'Domain/Values/RoleLevel.php');
 
+use LibreBooking\Application\Attribute\ReservationAttributeAccess;
+
 class ReservationEmailTemplateContext
 {
     /** @var array<int, Schedule>|null */
@@ -72,33 +74,14 @@ class ReservationEmailTemplateContext
     {
         $attributes = $this->attributeRepository->GetByCategory(CustomAttributeCategory::RESERVATION);
         $attributeValues = [];
-        $resourceIds = $this->reservationSeries->AllResourceIds();
-        $resourceTypeIds = [];
-        // Precompute resource type IDs used by this reservation so RESOURCE_TYPE-scoped
-        // attributes can be matched without recomputing inside the loop.
-        foreach ($this->reservationSeries->AllResources() as $resource) {
-            $resourceTypeId = $resource->GetResourceTypeId();
-            if (!empty($resourceTypeId)) {
-                $resourceTypeIds[] = $resourceTypeId;
-            }
-        }
-        $ownerId = $this->reservationOwner->Id();
+        $subject = ReservationAttributeAccess::seriesSubject(
+            series: $this->reservationSeries,
+            ownerGroupIds: UserGroup::Ids(groups: $this->reservationOwner->Groups())
+        );
 
         foreach ($attributes as $attribute) {
-            if ($attribute->HasSecondaryEntities()) {
-                $secondaryEntityIds = $attribute->SecondaryEntityIds();
-                // Secondary entity IDs are category-specific, so we must branch by
-                // SecondaryCategory() to avoid matching across incompatible ID domains.
-                $applies = match ($attribute->SecondaryCategory()) {
-                    CustomAttributeCategory::RESOURCE => count(array_intersect($resourceIds, $secondaryEntityIds)) > 0,
-                    CustomAttributeCategory::RESOURCE_TYPE => count(array_intersect($resourceTypeIds, $secondaryEntityIds)) > 0,
-                    CustomAttributeCategory::USER => in_array($ownerId, $secondaryEntityIds),
-                    default => false,
-                };
-
-                if (!$applies) {
-                    continue;
-                }
+            if (!$attribute->Scope()->appliesTo(subject: $subject)) {
+                continue;
             }
 
             $attributeValues[] = new LBAttribute(
@@ -177,7 +160,7 @@ class ReservationEmailTemplateContext
                 continue;
             }
 
-            if ($attribute->AppliesToEntity($resource->GetId())) {
+            if ($attribute->Scope()->appliesTo(subject: $resource->AttributeSubject())) {
                 $resourceAttributeValues[] = new LBAttribute(
                     attributeDefinition: $attribute,
                     value: $resource->GetAttributeValue($attribute->Id())
