@@ -4,6 +4,14 @@ declare(strict_types=1);
 
 require_once(ROOT_DIR . 'WebServices/ResourcesWebService.php');
 
+use LibreBooking\Domain\Attribute\AccessContext;
+use LibreBooking\Domain\Attribute\AttributeAccess;
+use LibreBooking\Domain\Attribute\AttributeAccessLevel;
+use LibreBooking\Domain\Attribute\AttributeCategory;
+use LibreBooking\Domain\Attribute\AttributeDefinition;
+use LibreBooking\Domain\Attribute\AttributeType;
+use LibreBooking\Domain\Attribute\AttributeValues;
+
 class ResourcesWebServiceTest extends TestBase
 {
     /**
@@ -43,6 +51,50 @@ class ResourcesWebServiceTest extends TestBase
         );
     }
 
+    public function testTheResourceApiHidesAdminOnlyValuesFromUsers(): void
+    {
+        $resourceId = 8282;
+        $resource = new FakeBookableResource($resourceId);
+        $attributes = new AttributeList();
+        $entityValues = [];
+        foreach ([1 => AttributeAccessLevel::Everyone, 2 => AttributeAccessLevel::Admin] as $id => $viewLevel) {
+            $attributes->AddDefinition(CustomAttribute::FromDefinition(definition: new AttributeDefinition(
+                id: $id,
+                label: $viewLevel->value,
+                type: AttributeType::SingleLineText,
+                category: AttributeCategory::Resource,
+                access: new AttributeAccess(viewLevel: $viewLevel, editLevel: AttributeAccessLevel::Admin),
+            )));
+            $entityValues[$id] = $viewLevel->value;
+        }
+        $attributes->AddValues(entityId: $resourceId, values: AttributeValues::fromArray(values: $entityValues));
+        $this->repository->method('LoadById')->willReturn($resource);
+        $this->repository->method('GetUserResourceIdList')->willReturn([$resourceId]);
+        $this->repository->method('GetUserResourceList')->willReturn([$resource]);
+        $this->attributeService->method('GetAttributes')->willReturn($attributes);
+        $authorization = new FakeAuthorizationService();
+        $this->fakePluginManager->authorizationPlugin = $authorization;
+        $this->server->SetSession(new WebServiceUserSession(10));
+        $values = function (): array {
+            $response = $this->server->_LastResponse;
+            $response = $response instanceof ResourcesResponse ? $response->resources[0] : $response;
+            $this->assertInstanceOf(ResourceResponse::class, $response);
+
+            return array_map(callback: static fn (CustomAttributeResponse $attribute): ?string => $attribute->value, array: $response->customAttributes);
+        };
+
+        $this->service->GetResource($resourceId);
+        $this->assertSame(['everyone'], $values(), 'one resource, as a user');
+        $this->service->GetAll();
+        $this->assertSame(['everyone'], $values(), 'all resources, as a user');
+
+        $authorization->_CanEditForResource = true;
+        $this->service->GetResource($resourceId);
+        $this->assertSame(['everyone', 'admin'], $values(), 'one resource, as its admin');
+        $this->service->GetAll();
+        $this->assertSame(['everyone', 'admin'], $values(), 'all resources, as their admin');
+    }
+
     #[\PHPUnit\Framework\Attributes\DataProvider('adminGroupIds')]
     public function testGetsResourceById(int|string|null $adminGroupId, ?int $expectedAdminGroupId)
     {
@@ -65,14 +117,14 @@ class ResourcesWebServiceTest extends TestBase
         $this->attributeService->expects($this->once())
                                ->method('GetAttributes')
                                ->with(
-                                   $this->equalTo(CustomAttributeCategory::RESOURCE),
+                                   $this->equalTo(AttributeCategory::Resource->value),
                                    $this->equalTo([$resourceId])
                                )
                                ->willReturn($attributes);
 
         $this->service->GetResource($resourceId);
 
-        $this->assertEquals(new ResourceResponse($this->server, $resource, $attributes), $this->server->_LastResponse);
+        $this->assertEquals(new ResourceResponse($this->server, $resource, $attributes, AccessContext::nobody()), $this->server->_LastResponse);
         $response = json_decode(json_encode($this->server->_LastResponse), true);
         $this->assertArrayHasKey('adminGroupId', $response);
         $this->assertSame($expectedAdminGroupId, $response['adminGroupId']);
@@ -120,7 +172,7 @@ class ResourcesWebServiceTest extends TestBase
         $this->attributeService->expects($this->once())
                                ->method('GetAttributes')
                                ->with(
-                                   $this->equalTo(CustomAttributeCategory::RESOURCE),
+                                   $this->equalTo(AttributeCategory::Resource->value),
                                    $this->equalTo([$resourceId, $unassignedResourceId])
                                )
                                ->willReturn($attributes);
@@ -133,7 +185,7 @@ class ResourcesWebServiceTest extends TestBase
         $this->assertNull($response->resources[1]->adminGroupId);
 
         $this->assertEquals(
-            new ResourcesResponse($this->server, $resources, $attributes),
+            new ResourcesResponse($this->server, $resources, $attributes, null),
             $this->server->_LastResponse
         );
     }
@@ -165,7 +217,7 @@ class ResourcesWebServiceTest extends TestBase
         $this->attributeService->expects($this->once())
                                ->method('GetAttributes')
                                ->with(
-                                   $this->equalTo(CustomAttributeCategory::RESOURCE),
+                                   $this->equalTo(AttributeCategory::Resource->value),
                                    $this->equalTo([$matchingResourceId])
                                )
                                ->willReturn($attributes);
@@ -173,7 +225,7 @@ class ResourcesWebServiceTest extends TestBase
         $this->service->GetAll();
 
         $this->assertEquals(
-            new ResourcesResponse($this->server, [$matchingResource], $attributes),
+            new ResourcesResponse($this->server, [$matchingResource], $attributes, null),
             $this->server->_LastResponse
         );
     }
@@ -212,7 +264,7 @@ class ResourcesWebServiceTest extends TestBase
         $this->attributeService->expects($this->once())
                                ->method('GetAttributes')
                                ->with(
-                                   $this->equalTo(CustomAttributeCategory::RESOURCE),
+                                   $this->equalTo(AttributeCategory::Resource->value),
                                    $this->equalTo([$resourceId1, $resourceId2])
                                )
                                ->willReturn($attributes);
@@ -220,7 +272,7 @@ class ResourcesWebServiceTest extends TestBase
         $this->service->GetAll();
 
         $this->assertEquals(
-            new ResourcesResponse($this->server, [$resource1, $resource2], $attributes),
+            new ResourcesResponse($this->server, [$resource1, $resource2], $attributes, null),
             $this->server->_LastResponse
         );
     }
@@ -388,7 +440,7 @@ class ResourcesWebServiceTest extends TestBase
         $this->attributeService->expects($this->once())
                                ->method('GetAttributes')
                                ->with(
-                                   $this->equalTo(CustomAttributeCategory::RESOURCE),
+                                   $this->equalTo(AttributeCategory::Resource->value),
                                    $this->equalTo([$matchingResourceId])
                                )
                                ->willReturn($attributes);
@@ -396,7 +448,7 @@ class ResourcesWebServiceTest extends TestBase
         $this->service->GetAll();
 
         $this->assertEquals(
-            new ResourcesResponse($this->server, [$matchingResource], $attributes),
+            new ResourcesResponse($this->server, [$matchingResource], $attributes, null),
             $this->server->_LastResponse
         );
     }
@@ -465,7 +517,7 @@ class ResourcesWebServiceTest extends TestBase
         $this->attributeService->expects($this->once())
                                ->method('GetAttributes')
                                ->with(
-                                   $this->equalTo(CustomAttributeCategory::RESOURCE),
+                                   $this->equalTo(AttributeCategory::Resource->value),
                                    $this->equalTo([$resourceId1, $resourceId2])
                                )
                                ->willReturn($attributes);
@@ -473,7 +525,7 @@ class ResourcesWebServiceTest extends TestBase
         $this->service->GetAll();
 
         $this->assertEquals(
-            new ResourcesResponse($this->server, [$resource1, $resource2], $attributes),
+            new ResourcesResponse($this->server, [$resource1, $resource2], $attributes, null),
             $this->server->_LastResponse
         );
     }
@@ -523,7 +575,7 @@ class ResourcesWebServiceTest extends TestBase
         $this->attributeService->expects($this->once())
                                ->method('GetAttributes')
                                ->with(
-                                   $this->equalTo(CustomAttributeCategory::RESOURCE),
+                                   $this->equalTo(AttributeCategory::Resource->value),
                                    $this->equalTo([$matchingResourceId])
                                )
                                ->willReturn($attributes);
@@ -531,7 +583,7 @@ class ResourcesWebServiceTest extends TestBase
         $this->service->GetAll();
 
         $this->assertEquals(
-            new ResourcesResponse($this->server, [$matchingResource], $attributes),
+            new ResourcesResponse($this->server, [$matchingResource], $attributes, null),
             $this->server->_LastResponse
         );
     }

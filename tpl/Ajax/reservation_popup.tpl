@@ -119,9 +119,9 @@
                 {if $attributes|default:array()|count > 0}
                     <div class="attributes-block mt-2">
                         {foreach from=$attributes item=attribute}
-                            {assign var=attr value="att`$attribute->Id()`"}
+                            {assign var=attr value="att`$attribute.definition->Id()`"}
                             {capture name="attr"}
-                                <div>{control type="AttributeControl" attribute=$attribute readonly=true tooltip=true}</div>
+                                <div>{control type="AttributeControl" attribute=$attribute.definition value=$attribute.value readonly=true tooltip=true}</div>
                             {/capture}
                             {$smarty.capture.attr}
                             {$formatter->Add($attr, $smarty.capture.attr)}

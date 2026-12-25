@@ -7,6 +7,8 @@ require_once(ROOT_DIR . 'WebServices/Requests/Account/CreateAccountRequest.php')
 require_once(ROOT_DIR . 'WebServices/Requests/Account/UpdateAccountRequest.php');
 require_once(ROOT_DIR . 'WebServices/Requests/Account/UpdateAccountPasswordRequest.php');
 
+use LibreBooking\Domain\Attribute\AttributeCategory;
+
 interface IAccountRequestValidator
 {
     /**
@@ -110,18 +112,15 @@ class AccountRequestValidator implements IAccountRequestValidator
 
         $attributes = [];
         foreach ($request->GetCustomAttributes() as $attribute) {
-            $attributes[] = new AttributeValue($attribute->attributeId, $attribute->attributeValue);
+            $attributes[(int) $attribute->attributeId] = (string) ($attribute->attributeValue ?? '');
         }
         if ($userId !== null && $attributes !== []) {
             // An update keeps the values it does not send, so they count as sent.
-            $sent = array_map(callback: static fn (AttributeValue $value): int => (int) $value->AttributeId, array: $attributes);
             foreach ($this->userRepository->LoadById($userId)->AttributeValues()->all() as $id => $value) {
-                if (!in_array(needle: $id, haystack: $sent, strict: true)) {
-                    $attributes[] = new AttributeValue($id, $value->value);
-                }
+                $attributes[$id] ??= $value->value;
             }
         }
-        $validators[] = new AttributeValidator(service: $this->attributeService, category: CustomAttributeCategory::USER, attributes: $attributes, entityId: $userId);
+        $validators[] = new AttributeValidator(service: $this->attributeService, category: AttributeCategory::User->value, attributes: $attributes, entityId: $userId);
 
         $errors = [];
         /** @var IValidator $validator */

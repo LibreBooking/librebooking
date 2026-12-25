@@ -5,6 +5,10 @@ require_once(ROOT_DIR . 'Domain/Access/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Reservation/namespace.php');
 
+use LibreBooking\Application\Attribute\AttributeViewerAccess;
+use LibreBooking\Domain\Attribute\AttributeSubject;
+use LibreBooking\Domain\Attribute\AttributeCategory;
+
 interface IUserDetailsPopupPage
 {
     /**
@@ -19,7 +23,7 @@ interface IUserDetailsPopupPage
     public function SetCanViewUser($canView);
 
     /**
-     * @param CustomAttribute[] $attributes
+     * @param array<int, array{definition: CustomAttribute, value: ?string}> $attributes the visible attributes with their values
      */
     public function BindAttributes($attributes);
 
@@ -58,7 +62,7 @@ class UserDetailsPopupPage extends Page implements IUserDetailsPopupPage
     }
 
     /**
-     * @param CustomAttribute[] $attributes
+     * @param array<int, array{definition: CustomAttribute, value: ?string}> $attributes the visible attributes with their values
      */
     public function BindAttributes($attributes)
     {
@@ -116,14 +120,13 @@ class UserDetailsPopupPresenter
 
         if ($this->privacyFilter->CanViewUser($currentUser, null, $user->Id())) {
             $this->page->SetCanViewUser(true);
-            $attributes = $this->attributeService->GetByCategory(CustomAttributeCategory::USER);
-            if (!$currentUser->IsAdmin) {
-                $attributes = array_values(array_filter(
-                    array: $attributes,
-                    callback: static fn (CustomAttribute $attribute): bool => !$attribute->AdminOnly(),
-                ));
-            }
-            $this->page->BindAttributes($attributes);
+            $userId = (int) $user->Id();
+            $this->page->BindAttributes(CustomAttribute::VisibleValues(
+                attributes: $this->attributeService->GetByCategory(AttributeCategory::User->value),
+                subject: $user->AttributeSubject(),
+                viewer: (new AttributeViewerAccess())->forUser(viewer: $currentUser, userId: $userId),
+                values: $user->AttributeValues(),
+            ));
             $this->page->BindUser($user);
         } else {
             $this->page->SetCanViewUser(false);

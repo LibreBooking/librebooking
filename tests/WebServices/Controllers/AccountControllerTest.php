@@ -8,6 +8,7 @@ use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
 use LibreBooking\Domain\Attribute\AccessContext;
 use LibreBooking\Domain\Attribute\AttributeAccessLevel;
 use LibreBooking\Domain\Attribute\AttributeValues;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 class AccountControllerTest extends TestBase
 {
@@ -50,7 +51,7 @@ class AccountControllerTest extends TestBase
         $this->userRepository = new FakeUserRepository();
         $this->passwordEncryption = new FakePasswordEncryption();
         $this->attributeService = new FakeAttributeService();
-        $this->attributeService->_ByCategory[CustomAttributeCategory::USER] = [
+        $this->attributeService->_ByCategory[AttributeCategory::User->value] = [
             FakeAttributeService::UserAttribute(id: 1),
             FakeAttributeService::UserAttribute(id: 2),
         ];
@@ -144,7 +145,7 @@ class AccountControllerTest extends TestBase
     {
         $request = $this->UpdateRequest();
         $request->customAttributes = [new AttributeValueRequest(1, 'not mine to set')];
-        $this->attributeService->_ByCategory[CustomAttributeCategory::USER] = [
+        $this->attributeService->_ByCategory[AttributeCategory::User->value] = [
             FakeAttributeService::UserAttribute(id: 1, editLevel: AttributeAccessLevel::Admin),
         ];
         $this->userRepository->_User->WithAttributeValues(values: AttributeValues::fromArray(values: [1 => 'set by an admin']));

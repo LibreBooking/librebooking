@@ -52,9 +52,7 @@ class ManageReservationsPageTest extends TestBase
 
         $attributeValue = AttributeFormParser::GetInlineAttributeValue(name: $page->GetName(), value: $page->GetValue());
 
-        $this->assertNotNull($attributeValue);
-        $this->assertSame('5', $attributeValue->AttributeId);
-        $this->assertSame('1', $attributeValue->Value);
+        $this->assertSame([5 => '1'], $attributeValue);
     }
 
     private function CreatePage(): ManageReservationsPage

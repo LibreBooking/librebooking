@@ -6,6 +6,7 @@ require_once(ROOT_DIR . 'Pages/ProfilePage.php');
 require_once(ROOT_DIR . 'Presenters/ProfilePresenter.php');
 
 use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
+use LibreBooking\Domain\Attribute\AttributeAccess;
 use LibreBooking\Domain\Attribute\AttributeAccessLevel;
 use LibreBooking\Domain\Attribute\AttributeCategory;
 use LibreBooking\Domain\Attribute\AttributeDefinition;
@@ -38,7 +39,7 @@ class ProfilePresenterTest extends TestBase
         $this->userRepository = new FakeUserRepository();
         $this->userRepository->_User = new FakeUser($this->fakeUser->UserId);
         $this->attributeService = new FakeAttributeService();
-        $this->attributeService->_ByCategory[CustomAttributeCategory::USER] = [
+        $this->attributeService->_ByCategory[AttributeCategory::User->value] = [
             FakeAttributeService::UserAttribute(id: self::TEXT_ATTRIBUTE_ID),
             FakeAttributeService::UserAttribute(id: self::ADMIN_ATTRIBUTE_ID, editLevel: AttributeAccessLevel::Admin),
             FakeAttributeService::UserAttribute(id: self::CHECKBOX_ATTRIBUTE_ID, type: AttributeType::Checkbox),
@@ -81,7 +82,7 @@ class ProfilePresenterTest extends TestBase
 
     public function testAUserWhoLeftTheGroupKeepsTheValue(): void
     {
-        $this->attributeService->_ByCategory[CustomAttributeCategory::USER][] = $this->GroupSevenAttribute();
+        $this->attributeService->_ByCategory[AttributeCategory::User->value][] = $this->GroupSevenAttribute();
         $this->userRepository->_User->WithGroups([new UserGroup(groupId: 8, groupName: 'other')]);
         $this->Stored(values: [4 => 'kept']);
         $this->page->method('GetAttributeValues')->willReturn(SubmittedAttributeValues::fromArray(values: [4 => 'changed']));
@@ -105,7 +106,7 @@ class ProfilePresenterTest extends TestBase
 
         $this->userRepository->_User->WithGroups([new UserGroup(groupId: 7, groupName: 'members')]);
         $page = $this->createMock(IProfilePage::class);
-        $page->expects($this->once())->method('SetAttributes')->with([new LBAttribute($groupAttribute)]);
+        $page->expects($this->once())->method('SetAttributes')->with([['definition' => $groupAttribute, 'value' => null, 'readonly' => false]]);
         (new ProfilePresenter($page, $this->userRepository, $this->attributeService))->PageLoad();
     }
 
@@ -118,6 +119,50 @@ class ProfilePresenterTest extends TestBase
             category: AttributeCategory::User,
             scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Group, ids: [7])]),
         ));
+    }
+
+    public function testTheProfileShowsWhatTheOwnerMaySeeEvenToAnAdmin(): void
+    {
+        $this->fakeUser->IsAdmin = true;
+        $list = new AttributeList();
+        foreach (AttributeAccessLevel::cases() as $i => $viewLevel) {
+            $list->AddDefinition(CustomAttribute::FromDefinition(definition: new AttributeDefinition(
+                id: $i + 1,
+                label: $viewLevel->value,
+                type: AttributeType::SingleLineText,
+                category: AttributeCategory::User,
+                access: new AttributeAccess(viewLevel: $viewLevel, editLevel: AttributeAccessLevel::Admin),
+            )));
+        }
+        $this->attributeService->_EntityAttributeList = $list;
+        $page = $this->createMock(IProfilePage::class);
+        $page->expects($this->once())->method('SetAttributes')->with($this->callback(
+            static fn (array $attributes): bool => array_map(callback: static fn (array $a): string => $a['definition']->Label(), array: $attributes) === ['everyone', 'owner']
+        ));
+
+        (new ProfilePresenter($page, $this->userRepository, $this->attributeService))->PageLoad();
+    }
+
+    public function testAValueTheOwnerMayNotChangeIsShownReadOnly(): void
+    {
+        $list = new AttributeList();
+        foreach ([AttributeAccessLevel::Owner, AttributeAccessLevel::Admin] as $i => $editLevel) {
+            $list->addDefinition(CustomAttribute::FromDefinition(definition: new AttributeDefinition(
+                id: $i + 1,
+                label: $editLevel->value,
+                type: AttributeType::SingleLineText,
+                category: AttributeCategory::User,
+                required: true,
+                access: new AttributeAccess(viewLevel: AttributeAccessLevel::Everyone, editLevel: $editLevel),
+            )));
+        }
+        $this->attributeService->_EntityAttributeList = $list;
+        $page = $this->createMock(IProfilePage::class);
+        $page->expects($this->once())->method('SetAttributes')->with($this->callback(
+            static fn (array $attributes): bool => array_column(array: $attributes, column_key: 'readonly') === [false, true]
+        ));
+
+        (new ProfilePresenter($page, $this->userRepository, $this->attributeService))->PageLoad();
     }
 
     /**

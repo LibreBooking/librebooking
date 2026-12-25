@@ -6,14 +6,17 @@ require_once(ROOT_DIR . 'Presenters/ActionPresenter.php');
 require_once(ROOT_DIR . 'lib/Application/Admin/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Reservation/namespace.php');
+require_once(ROOT_DIR . 'lib/Application/Schedule/SlotLabelFactory.php');
 require_once(ROOT_DIR . 'lib/Application/Admin/ReservationImportCsv.php');
 require_once(ROOT_DIR . 'lib/Application/Admin/CsvImportResult.php');
 require_once(ROOT_DIR . 'lib/FileSystem/namespace.php');
 
+use LibreBooking\Application\Attribute\AttributeViewerAccess;
 use LibreBooking\Application\Attribute\ReservationAttributeAccess;
 use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
 use LibreBooking\Domain\Attribute\AccessContext;
 use LibreBooking\Domain\Attribute\AttributeCheck;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 class ManageReservationsActions
 {
@@ -143,11 +146,7 @@ class ManageReservationsPresenter extends ActionPresenter
             $startOffset = $this->GetDateOffsetFromToday($startDate, $userTimezone);
             $endOffset = $this->GetDateOffsetFromToday($endDate, $userTimezone);
 
-            $formFilters = $this->page->GetAttributeFilters();
-            $filters = [];
-            foreach ($formFilters as $filter) {
-                $filters[$filter->Id] = $filter->Value;
-            }
+            $filters = $this->page->GetAttributeFilters();
 
             $filterPreferences->SetFilterStartDateDelta($startOffset == null ? -14 : $startOffset);
             $filterPreferences->SetFilterEndDateDelta($endOffset == null ? 14 : $endOffset);
@@ -168,15 +167,14 @@ class ManageReservationsPresenter extends ActionPresenter
             $filterPreferences->Update();
         }
 
-        $reservationAttributes = $this->attributeService->GetByCategory(CustomAttributeCategory::RESERVATION);
+        $reservationAttributes = $this->attributeService->GetByCategory(AttributeCategory::Reservation->value);
+        // the page lists only reservations the viewer administers
+        $filterAttributes = AttributeFilter::Offered(definitions: $reservationAttributes, viewer: AttributeViewerAccess::forSomeEntity(viewer: $session));
+        $filters = iterator_to_array(iterator: AttributeFormParser::GetAttributeValues(posted: $filters));
 
         $attributeFilters = [];
-        foreach ($reservationAttributes as $attribute) {
-            $attributeValue = null;
-            if (is_array($filters) && array_key_exists($attribute->Id(), $filters)) {
-                $attributeValue = $filters[$attribute->Id()];
-            }
-            $attributeFilters[] = new LBAttribute($attribute, $attributeValue);
+        foreach ($filterAttributes as $attribute) {
+            $attributeFilters[] = ['definition' => $attribute, 'value' => $filters[$attribute->Id()] ?? null];
         }
 
         $this->page->SetStartDate($startDate);
@@ -197,20 +195,21 @@ class ManageReservationsPresenter extends ActionPresenter
         $this->page->SetMissedCheckout($missedCheckout);
 
         $filter = new ReservationFilter(
-            $startDate,
-            $endDate,
-            $referenceNumber,
-            $scheduleId,
-            $resourceId,
-            $userId,
-            $reservationStatusId,
-            $resourceStatusId,
-            $resourceReasonId,
-            $attributeFilters,
-            $title,
-            $description,
-            $missedCheckin,
-            $missedCheckout
+            startDate: $startDate,
+            endDate: $endDate,
+            referenceNumber: $referenceNumber,
+            scheduleId: $scheduleId,
+            resourceId: $resourceId,
+            userId: $userId,
+            statusId: $reservationStatusId,
+            resourceStatusId: $resourceStatusId,
+            resourceStatusReasonId: $resourceReasonId,
+            attributeValues: $filters,
+            title: $title,
+            description: $description,
+            missedCheckin: $missedCheckin,
+            missedCheckout: $missedCheckout,
+            attributeDefinitions: $filterAttributes,
         );
 
         // CSV exports contain every matching reservation, not just one page.
@@ -228,6 +227,9 @@ class ManageReservationsPresenter extends ActionPresenter
         /** @var ReservationItemView[] $reservationList */
         $reservationList = $reservations->Results();
         $this->page->BindReservations($reservationList);
+        $this->page->BindAttributesByReservation(
+            $this->VisibleAttributes(reservations: $reservationList, attributes: $reservationAttributes, viewer: $session)
+        );
         $this->page->BindPageInfo($reservations->PageInfo());
 
         $seriesIds = [];
@@ -241,6 +243,33 @@ class ManageReservationsPresenter extends ActionPresenter
         } else {
             $this->page->ShowPage();
         }
+    }
+
+    /**
+     * The values each listed reservation shows the viewer: those whose
+     * attribute applies to it and that the viewer may see on it (see
+     * AttributeViewerAccess::forReservation, with the listed resource).
+     *
+     * @param ReservationItemView[] $reservations
+     * @param CustomAttribute[] $attributes
+     * @return array<array-key, array<int, array{definition: CustomAttribute, value: ?string}>>
+     *         by the key of the row in $reservations (the list has a row
+     *         per resource of a reservation), then attribute id
+     */
+    private function VisibleAttributes(array $reservations, array $attributes, UserSession $viewer): array
+    {
+        $viewerAccess = new AttributeViewerAccess();
+        $visible = [];
+        foreach ($reservations as $rowKey => $reservation) {
+            $visible[$rowKey] = CustomAttribute::VisibleValues(
+                attributes: $attributes,
+                subject: $reservation->AttributeSubject(),
+                viewer: $viewerAccess->forReservationItem(viewer: $viewer, reservation: $reservation),
+                values: $reservation->AttributeValues(),
+            );
+        }
+
+        return $visible;
     }
 
     private function GetDate($dateString, $timezone, $defaultDays)
@@ -352,7 +381,7 @@ class ManageReservationsPresenter extends ActionPresenter
             );
             $this->page->SetReservationJson($rv);
         } elseif ($dataRequest == 'template') {
-            $attributes = $this->attributeService->GetByCategory(CustomAttributeCategory::RESERVATION);
+            $attributes = $this->attributeService->GetByCategory(AttributeCategory::Reservation->value);
             $importAttributes = [];
             foreach ($attributes as $attribute) {
                 if (!$attribute->LimitedToEntities()) {
@@ -398,8 +427,8 @@ class ManageReservationsPresenter extends ActionPresenter
             return;
         }
 
-        $attributeId = $inlineAttribute->AttributeId;
-        $attributeValue = $inlineAttribute->Value;
+        $attributeId = array_key_first($inlineAttribute);
+        $attributeValue = $inlineAttribute[$attributeId];
         Log::Debug(
             'Updating reservation attribute. UserId=%s, AttributeId=%s, AttributeValue=%s, ReferenceNumber=%s',
             $userSession->UserId,
@@ -420,9 +449,9 @@ class ManageReservationsPresenter extends ActionPresenter
     }
 
     /**
-     * @return AttributeValue|null null when the submitted attribute name or value is not usable
+     * @return array<int, string>|null the value by attribute id; null when the submitted attribute name or value is not usable
      */
-    private function GetInlineAttributeValue(): ?AttributeValue
+    private function GetInlineAttributeValue(): ?array
     {
         return AttributeFormParser::GetInlineAttributeValue(
             name: $this->page->GetName(),
@@ -447,7 +476,7 @@ class ManageReservationsPresenter extends ActionPresenter
             $resourcesIndexed[strtolower($resource->GetName())] = $resource;
         }
 
-        $attributes = $this->attributeService->GetByCategory(CustomAttributeCategory::RESERVATION);
+        $attributes = $this->attributeService->GetByCategory(AttributeCategory::Reservation->value);
         /** @var CustomAttribute[] $attributesIndexed */
         $attributesIndexed = [];
         /** @var CustomAttribute $attribute */
@@ -513,7 +542,7 @@ class ManageReservationsPresenter extends ActionPresenter
                         }
                     }
                     $reservation->ChangeAttributeValues(values: $this->attributeService->ApplyEdit(
-                        category: CustomAttributeCategory::RESERVATION,
+                        category: AttributeCategory::Reservation->value,
                         subject: $attributeAccess->subject(series: $reservation),
                         access: AccessContext::admin(),
                         stored: $reservation->AttributeValues(),

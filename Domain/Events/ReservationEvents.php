@@ -1,5 +1,7 @@
 <?php
 
+use LibreBooking\Domain\Attribute\AttributeValue;
+
 class SeriesEventPriority
 {
     public const Highest = 10;
@@ -408,26 +410,17 @@ class AccessoryRemovedEvent extends SeriesEvent
  */
 class AttributeAddedEvent extends SeriesEvent
 {
-    /**
-     * @return int
-     */
-    public function AttributeId()
+    public function AttributeId(): int
     {
-        return $this->attribute->AttributeId;
+        return $this->attribute->attributeId;
     }
 
-    /**
-     * @return mixed
-     */
-    public function Value()
+    public function Value(): string
     {
-        return $this->attribute->Value;
+        return $this->attribute->value;
     }
 
-    /**
-     * @var \AttributeValue
-     */
-    private $attribute;
+    private AttributeValue $attribute;
 
     public function __construct(AttributeValue $attribute, ExistingReservationSeries $series)
     {
@@ -438,7 +431,7 @@ class AttributeAddedEvent extends SeriesEvent
 
     public function __toString()
     {
-        return sprintf('%s%s', get_class($this), $this->attribute->__toString());
+        return sprintf('%s attribute id:%s value:%s', get_class($this), $this->attribute->attributeId, $this->attribute->value);
     }
 }
 
@@ -447,18 +440,12 @@ class AttributeAddedEvent extends SeriesEvent
  */
 class AttributeRemovedEvent extends SeriesEvent
 {
-    /**
-     * @return int
-     */
-    public function AttributeId()
+    public function AttributeId(): int
     {
-        return $this->attribute->AttributeId;
+        return $this->attribute->attributeId;
     }
 
-    /**
-     * @var \AttributeValue
-     */
-    private $attribute;
+    private AttributeValue $attribute;
 
     public function __construct(AttributeValue $attribute, ExistingReservationSeries $series)
     {
@@ -469,7 +456,7 @@ class AttributeRemovedEvent extends SeriesEvent
 
     public function __toString()
     {
-        return sprintf('%s%s', get_class($this), $this->attribute->__toString());
+        return sprintf('%s attribute id:%s value:%s', get_class($this), $this->attribute->attributeId, $this->attribute->value);
     }
 }
 

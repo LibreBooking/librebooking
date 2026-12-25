@@ -6,6 +6,9 @@ require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
 require_once(ROOT_DIR . 'WebServices/Responses/UsersResponse.php');
 require_once(ROOT_DIR . 'WebServices/Responses/UserResponse.php');
 
+use LibreBooking\Application\Attribute\AttributeViewerAccess;
+use LibreBooking\Domain\Attribute\AttributeCategory;
+
 class UsersWebService
 {
     /**
@@ -44,20 +47,20 @@ class UsersWebService
      */
     public function GetUsers()
     {
-        $attributes = $this->attributeService->GetByCategory(CustomAttributeCategory::USER);
+        $attributes = $this->attributeService->GetByCategory(AttributeCategory::User->value);
         $filter = $this->GetUserFilter($attributes);
 
         $repository = $this->repositoryFactory->Create($this->server->GetSession());
         $data = $repository->GetList(null, null, null, null, $filter->GetFilter(), AccountStatus::ACTIVE);
 
-        $attributeLabels = [];
-        foreach ($attributes as $attribute) {
-            $attributeLabels[$attribute->Id()] = $attribute->Label();
-        }
+        $usersResponse = new UsersResponse(
+            server: $this->server,
+            users: $data->Results(),
+            attributes: $attributes,
+            viewer: $this->server->GetSession(),
+        );
 
-        $usersResponse = new UsersResponse($this->server, $data->Results(), $attributeLabels);
-
-        unset($data, $attributeLabels);
+        unset($data);
 
 
         $this->server->WriteResponse($usersResponse);
@@ -89,15 +92,16 @@ class UsersWebService
             return;
         }
 
-        $attributes = $this->attributeService->GetAttributes(CustomAttributeCategory::USER, [$userId]);
+        $attributes = $this->attributeService->GetAttributes(AttributeCategory::User->value, [$userId]);
+        $viewer = (new AttributeViewerAccess())->forUser(viewer: $userSession, userId: $userId);
 
         if ($userId == $userSession->UserId || !$hideUsers || $userSession->IsAdmin) {
-            $response = new UserResponse($this->server, $user, $attributes);
+            $response = new UserResponse(server: $this->server, user: $user, attributes: $attributes, viewer: $viewer);
         } else {
             $me = $repository->LoadById($userSession->UserId);
 
             if ($me->IsAdminFor($user)) {
-                $response = new UserResponse($this->server, $user, $attributes);
+                $response = new UserResponse(server: $this->server, user: $user, attributes: $attributes, viewer: $viewer);
             } else {
                 $response = RestResponse::Unauthorized();
                 $responseCode = RestResponse::UNAUTHORIZED_CODE;
@@ -108,28 +112,33 @@ class UsersWebService
     }
 
     /**
+     * A filter on an attribute whose values the caller may not see for every
+     * user is ignored, so that such values cannot be probed.
+     *
      * @param CustomAttribute[] $attributes
      * @return UserFilter
      */
     private function GetUserFilter($attributes)
     {
-        $attributeFilters = [];
-        foreach ($attributes as $attribute) {
+        $offered = AttributeFilter::Offered(definitions: $attributes, viewer: AttributeViewerAccess::forEveryEntity(viewer: $this->server->GetSession()));
+        $attributeValues = [];
+        foreach ($offered as $attribute) {
             $attributeValue = $this->server->GetQueryString(WebServiceQueryStringKeys::ATTRIBUTE_PREFIX . $attribute->Id());
-            if (!empty($attributeValue)) {
-                $attributeFilters[] = new LBAttribute($attribute, $attributeValue);
+            if (is_string($attributeValue)) {
+                $attributeValues[(int) $attribute->Id()] = $attributeValue;
             }
         }
 
         $filter = new UserFilter(
-            $this->server->GetQueryString(WebServiceQueryStringKeys::USERNAME),
-            $this->server->GetQueryString(WebServiceQueryStringKeys::EMAIL),
-            $this->server->GetQueryString(WebServiceQueryStringKeys::FIRST_NAME),
-            $this->server->GetQueryString(WebServiceQueryStringKeys::LAST_NAME),
-            $this->server->GetQueryString(WebServiceQueryStringKeys::PHONE),
-            $this->server->GetQueryString(WebServiceQueryStringKeys::ORGANIZATION),
-            $this->server->GetQueryString(WebServiceQueryStringKeys::POSITION),
-            $attributeFilters
+            username: $this->server->GetQueryString(WebServiceQueryStringKeys::USERNAME),
+            email: $this->server->GetQueryString(WebServiceQueryStringKeys::EMAIL),
+            firstName: $this->server->GetQueryString(WebServiceQueryStringKeys::FIRST_NAME),
+            lastName: $this->server->GetQueryString(WebServiceQueryStringKeys::LAST_NAME),
+            phone: $this->server->GetQueryString(WebServiceQueryStringKeys::PHONE),
+            organization: $this->server->GetQueryString(WebServiceQueryStringKeys::ORGANIZATION),
+            position: $this->server->GetQueryString(WebServiceQueryStringKeys::POSITION),
+            attributeValues: $attributeValues,
+            attributeDefinitions: $offered
         );
 
         return $filter;

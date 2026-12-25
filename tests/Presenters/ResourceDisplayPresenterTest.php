@@ -5,8 +5,15 @@ declare(strict_types=1);
 use LibreBooking\Application\Attribute\ReservationAttributeAccess;
 use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
 use LibreBooking\Application\Authentication\UserSessionBuilder;
+use LibreBooking\Domain\Attribute\AttributeAccess;
 use LibreBooking\Domain\Attribute\AttributeAccessLevel;
+use LibreBooking\Domain\Attribute\AttributeCategory;
+use LibreBooking\Domain\Attribute\AttributeDefinition;
+use LibreBooking\Domain\Attribute\AttributeScope;
+use LibreBooking\Domain\Attribute\AttributeType;
 use LibreBooking\Domain\Attribute\AttributeValues;
+use LibreBooking\Domain\Attribute\ScopeCondition;
+use LibreBooking\Domain\Attribute\ScopeDimension;
 
 require_once(ROOT_DIR . 'Presenters/ResourceDisplayPresenter.php');
 require_once(ROOT_DIR . 'Pages/ResourceDisplayPage.php');
@@ -317,7 +324,24 @@ class ResourceDisplayPresenterTest extends TestBase
         $this->assertEquals($end, $this->reservationCreateHandler->_LastSeries->CurrentInstance()->EndDate());
     }
 
-    public function testATabletBookingStoresOnlyTheValuesTheGuestMayEdit(): void
+    /**
+     * @return array<string, array{FakeUserSession, AttributeAccess}>
+     */
+    public static function displayBookers(): array
+    {
+        return [
+            // a resource admin's account: an email does not authenticate it
+            'a resource admin' => [new FakeUserSession(123), new AttributeAccess(viewLevel: AttributeAccessLevel::Everyone, editLevel: AttributeAccessLevel::Admin)],
+            // an application admin's account: neither
+            'an application admin' => [new FakeUserSession(isAdmin: true, timezone: 'America/New_York', userId: 123), new AttributeAccess(viewLevel: AttributeAccessLevel::Admin, editLevel: AttributeAccessLevel::Admin)],
+        ];
+    }
+
+    /**
+     * A display booking acts as the owner, never as an admin.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('displayBookers')]
+    public function testATabletBookingStoresOnlyTheValuesTheGuestMayEdit(FakeUserSession $session, AttributeAccess $adminOnly): void
     {
         Date::_SetNow(Date::Parse('2016-03-11 13:46'));
         $this->page->_Email = 'some@user.com';
@@ -326,12 +350,11 @@ class ResourceDisplayPresenterTest extends TestBase
         $this->page->_BeginDate = '2016-03-11';
         $this->page->_Timezone = 'America/New_York';
         $this->page->_AttributeValues = [1 => 'by the guest', 2 => 'admin only'];
-        $this->attributeService->_ByCategory[CustomAttributeCategory::RESERVATION] = [
-            FakeAttributeService::ReservationAttribute(id: 1),
-            FakeAttributeService::ReservationAttribute(id: 2, editLevel: AttributeAccessLevel::Admin),
+        $this->attributeService->_ByCategory[AttributeCategory::Reservation->value] = [
+            $this->RequiredReservationAttribute(id: 1, access: new AttributeAccess()),
+            $this->RequiredReservationAttribute(id: 2, access: $adminOnly),
         ];
-        // the account is a resource admin, but an email does not authenticate it
-        $this->guestUserService->_UserSession = new FakeUserSession(123);
+        $this->guestUserService->_UserSession = $session;
         $this->reservationCreateHandler->_Success = true;
         $this->displayEnabledResource(122, 'pub-122');
         $this->page->_ReservationResourcePublicId = 'pub-122';
@@ -340,6 +363,51 @@ class ResourceDisplayPresenterTest extends TestBase
         $this->presenter->Reserve();
 
         $this->assertEquals(AttributeValues::fromArray(values: [1 => 'by the guest']), $this->reservationCreateHandler->_LastSeries->AttributeValues());
+    }
+
+    public function testTheDisplayAsksForTheRequiredValuesTheWalkUpBookerMayEdit(): void
+    {
+        Date::_SetNow(new Date('2016-03-07 11:28', 'UTC'));
+        $resource = new FakeBookableResource(1);
+        $resource->EnableSubscription();
+        $resource->SetScheduleId(123);
+        $this->resourceRepository->_Resource = $resource;
+        $schedule = new FakeSchedule(123);
+        $schedule->SetTimezone('America/Chicago');
+        $this->scheduleRepository->_Schedule = $schedule;
+        $this->scheduleRepository->_Layout = new ScheduleLayout('America/Chicago');
+        $this->scheduleRepository->_Layout->AppendPeriod(Time::Parse(time: '22:00', timezone: 'America/Chicago'), Time::Parse(time: '22:30', timezone: 'America/Chicago'));
+        $ownerLevel = $this->RequiredReservationAttribute(id: 1, access: new AttributeAccess());
+        $this->attributeService->_ByCategory[AttributeCategory::Reservation->value] = [
+            $ownerLevel,
+            $this->RequiredReservationAttribute(id: 2, access: new AttributeAccess(viewLevel: AttributeAccessLevel::Admin, editLevel: AttributeAccessLevel::Admin)),
+            $this->RequiredReservationAttribute(id: 3, access: new AttributeAccess(), scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Resource, ids: [99])])),
+            FakeAttributeService::ReservationAttribute(id: 4),
+        ];
+        // the booker is not known yet, so a rule on the group may hold
+        $forAGroup = $this->RequiredReservationAttribute(id: 5, access: new AttributeAccess(), scope: AttributeScope::single(conditions: [
+            new ScopeCondition(dimension: ScopeDimension::Group, ids: [7]),
+            new ScopeCondition(dimension: ScopeDimension::Resource, ids: [1]),
+        ]));
+        $this->attributeService->_ByCategory[AttributeCategory::Reservation->value][] = $forAGroup;
+        $this->fakeServer->SetUserSession(new NullUserSession());
+
+        $this->presenter->DisplayResource(resourcePublicId: 'publicId', startDate: null);
+
+        $this->assertEquals([$ownerLevel, $forAGroup], $this->page->_Attributes, 'the owner level one and the one for a group, not the admin only, the one of another resource or the optional one');
+    }
+
+    private function RequiredReservationAttribute(int $id, AttributeAccess $access, ?AttributeScope $scope = null): CustomAttribute
+    {
+        return CustomAttribute::FromDefinition(definition: new AttributeDefinition(
+            id: $id,
+            label: "attribute {$id}",
+            type: AttributeType::SingleLineText,
+            category: AttributeCategory::Reservation,
+            required: true,
+            scope: $scope ?? new AttributeScope(),
+            access: $access,
+        ));
     }
 
     public function testWhenReservationFails()

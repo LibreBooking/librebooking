@@ -28,13 +28,9 @@ interface IManageResourceTypesPage extends IActionPage
     public function GetDescription();
 
     /**
-     * @return AttributeFormElement[]|array
-     */
-    public function GetAttributes();
-
-    /**
      * @param CustomAttribute[] $attributeList
-     * @param array<int, CustomAttribute[]> $attributesByType the attributes that apply to each resource type, by type id
+     * @param array<int, array<int, array{definition: CustomAttribute, value: ?string}>> $attributesByType
+     *        the values each resource type shows the viewer, by type id, then attribute id
      */
     public function BindAttributeList(array $attributeList, array $attributesByType): void;
 
@@ -114,16 +110,8 @@ class ManageResourceTypesPage extends ActionPage implements IManageResourceTypes
     }
 
     /**
-     * @return AttributeFormElement[]|array
-     */
-    public function GetAttributes()
-    {
-        return AttributeFormParser::GetAttributes($this->GetForm(FormKeys::ATTRIBUTE_PREFIX));
-    }
-
-    /**
      * @param CustomAttribute[] $attributeList
-     * @param array<int, CustomAttribute[]> $attributesByType
+     * @param array<int, array<int, array{definition: CustomAttribute, value: ?string}>> $attributesByType
      */
     public function BindAttributeList(array $attributeList, array $attributesByType): void
     {

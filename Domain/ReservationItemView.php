@@ -1,5 +1,8 @@
 <?php
 
+use LibreBooking\Domain\Attribute\AttributeSubject;
+use LibreBooking\Domain\Attribute\AttributeValues;
+
 interface IReservedItemView
 {
     /**
@@ -109,9 +112,10 @@ interface IReservedItemView
     public function IsOwner($userId);
 
     /**
+     * @param UserSession $viewer who sees the label
      * @return string
      */
-    public function GetLabel();
+    public function GetLabel(UserSession $viewer);
 
     /**
      * @return int
@@ -706,8 +710,8 @@ class ReservationItemView implements IReservedItemView
             $item->InviteeIds[] = $u->UserId;
         }
 
-        foreach ($r->Attributes as $a) {
-            $item->Attributes->Add($a->AttributeId, $a->Value);
+        foreach ($r->Attributes->all() as $a) {
+            $item->Attributes->Add($a->attributeId, $a->value);
         }
 
         $item->RepeatInterval = $r->RepeatInterval;
@@ -855,6 +859,26 @@ class ReservationItemView implements IReservedItemView
     public function GetAttributeValue($attributeId)
     {
         return $this->Attributes->Get($attributeId);
+    }
+
+    public function AttributeValues(): AttributeValues
+    {
+        return AttributeValues::fromArray(values: $this->Attributes->All());
+    }
+
+    /**
+     * The reservation as an attribute scope sees it: its owner with their
+     * groups and this item's resource.
+     */
+    public function AttributeSubject(): AttributeSubject
+    {
+        return AttributeSubject::forReservation(
+            ownerId: empty($this->OwnerId) ? null : (int) $this->OwnerId,
+            resourceIds: empty($this->ResourceId) ? [] : [(int) $this->ResourceId],
+            resourceTypeIds: empty($this->ResourceTypeId) ? [] : [(int) $this->ResourceTypeId],
+            scheduleIds: empty($this->ScheduleId) ? [] : [(int) $this->ScheduleId],
+            ownerGroupIds: $this->OwnerGroupIds(),
+        );
     }
 
     public function GetBufferTime(): TimeInterval
@@ -1059,9 +1083,9 @@ class ReservationItemView implements IReservedItemView
         return $this->IsUserOwner($userId);
     }
 
-    public function GetLabel()
+    public function GetLabel(UserSession $viewer)
     {
-        return SlotLabelFactory::Create($this);
+        return SlotLabelFactory::Create(reservation: $this, viewer: $viewer);
     }
 }
 
@@ -1354,7 +1378,7 @@ class BlackoutItemView extends ReservationItemView
         return false;
     }
 
-    public function GetLabel()
+    public function GetLabel(UserSession $viewer)
     {
         return $this->GetTitle();
     }

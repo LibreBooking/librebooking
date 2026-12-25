@@ -351,11 +351,11 @@
                                     </div>
 
                                     {foreach from=$ResourceAttributes item=attribute}
-                                        {control type="AttributeControl" attribute=$attribute searchmode=true namePrefix='r' class="customAttribute mb-2"}
+                                        {control type="AttributeControl" attribute=$attribute.definition value=$attribute.value searchmode=true namePrefix='r' class="customAttribute mb-2"}
                                     {/foreach}
 
                                     {foreach from=$ResourceTypeAttributes item=attribute}
-                                        {control type="AttributeControl" attribute=$attribute searchmode=true namePrefix='rt' class="customAttribute mb-2"}
+                                        {control type="AttributeControl" attribute=$attribute.definition value=$attribute.value searchmode=true namePrefix='rt' class="customAttribute mb-2"}
                                     {/foreach}
 
                                     <div class="d-grid gap-2">
@@ -416,10 +416,10 @@
     <input type="hidden" {formname key=MIN_CAPACITY} value="{if isset($MinCapacityFilter)}{$MinCapacityFilter}{/if}" />
     <input type="hidden" {formname key=RESOURCE_TYPE_ID} value="{$ResourceTypeIdFilter}" />
     {foreach from=$ResourceAttributes item=attribute}
-        <input type="hidden" name="RESOURCE_ATTRIBUTE_ID[{$attribute->Id()}]" value="{$attribute->Value()|escape:'html':'UTF-8':false}" />
+        <input type="hidden" name="RESOURCE_ATTRIBUTE_ID[{$attribute.definition->Id()}]" value="{$attribute.value|escape:'html':'UTF-8':false}" />
     {/foreach}
     {foreach from=$ResourceTypeAttributes item=attribute}
-        <input type="hidden" name="RESOURCE_TYPE_ATTRIBUTE_ID[{$attribute->Id()}]" value="{$attribute->Value()|escape:'html':'UTF-8':false}" />
+        <input type="hidden" name="RESOURCE_TYPE_ATTRIBUTE_ID[{$attribute.definition->Id()}]" value="{$attribute.value|escape:'html':'UTF-8':false}" />
     {/foreach}
     {foreach from=$ResourceIds item=id}
         <input type="hidden" {formname key=RESOURCE_ID multi=true} value="{$id}" />

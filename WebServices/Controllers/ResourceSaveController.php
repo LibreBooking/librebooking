@@ -6,6 +6,7 @@ require_once(ROOT_DIR . 'Domain/Access/ResourceRepository.php');
 
 use LibreBooking\Domain\Attribute\AccessContext;
 use LibreBooking\Domain\Attribute\AttributeValues;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 interface IResourceSaveController
 {
@@ -140,7 +141,7 @@ class ResourceSaveController implements IResourceSaveController
         $submitted = AttributeValueRequest::ToSubmitted(requests: $request->GetCustomAttributes());
         $resource->WithAttributeValues(values: $stored);
         $resource->ChangeAttributeValues(values: $this->attributeService->ApplyEdit(
-            category: CustomAttributeCategory::RESOURCE,
+            category: AttributeCategory::Resource->value,
             subject: $resource->AttributeSubject(),
             access: AccessContext::admin(),
             stored: $stored,

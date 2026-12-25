@@ -83,15 +83,12 @@ class ManageAttributesPresenter extends ActionPresenter
         $scope = $this->ReadScope(category: $attribute->Definition()->category);
         $access = $this->ReadAccess(current: $attribute->Access());
 
-        // Update() also takes the old entity ids and admin only; the scope and levels are set right after.
         $attribute->Update(
             label: $this->page->GetLabel(),
             regex: $this->page->GetValidationExpression(),
             required: $this->page->GetIsRequired(),
             possibleValues: $this->page->GetPossibleValues(),
-            sortOrder: $this->page->GetSortOrder(),
-            entityIds: [],
-            adminOnly: false
+            sortOrder: $this->page->GetSortOrder()
         );
         $attribute->WithDescription($this->page->GetDescription());
         $attribute->ChangeScope(scope: $scope);
@@ -105,7 +102,7 @@ class ManageAttributesPresenter extends ActionPresenter
         $categoryId = $this->page->GetRequestedCategory();
 
         if (empty($categoryId)) {
-            $categoryId = CustomAttributeCategory::RESERVATION;
+            $categoryId = AttributeCategory::Reservation->value;
         }
 
         $this->page->SetCategory($categoryId);

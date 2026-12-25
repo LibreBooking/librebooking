@@ -5,13 +5,13 @@ declare(strict_types=1);
 namespace LibreBooking\Tests\Golden;
 
 use CustomAttribute;
-use CustomAttributeCategory;
-use CustomAttributeTypes;
 use Date;
 use EmptyReservationSlot;
 use IDailyLayout;
 use IReservationSlot;
-use LBAttribute;
+use LibreBooking\Domain\Attribute\AttributeCategory;
+use LibreBooking\Domain\Attribute\AttributeType;
+use NullUserSession;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ReservationItemView;
 use ReservationListItem;
@@ -278,16 +278,16 @@ class MonitorResourceDisplayGoldenTest extends GoldenTemplateTestCase
             'reservation form with terms and an attribute' => [[
                 'AllowReservations' => true,
                 'Terms' => self::terms(),
-                'Attributes' => [new LBAttribute(new CustomAttribute(
+                'Attributes' => [new CustomAttribute(
                     id: 1,
                     label: 'Size &amp; color',
-                    type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
-                    category: CustomAttributeCategory::RESERVATION,
+                    type: AttributeType::SingleLineText->value,
+                    category: AttributeCategory::Reservation->value,
                     regex: '',
                     required: true,
                     possibleValues: '',
                     sortOrder: 1
-                ))],
+                )],
             ]],
         ];
     }
@@ -400,7 +400,7 @@ class MonitorResourceDisplayGoldenTest extends GoldenTemplateTestCase
      */
     private static function labelFactory(): SlotLabelFactory
     {
-        return new class () extends SlotLabelFactory {
+        return new class (user: new NullUserSession()) extends SlotLabelFactory {
             public function Format(ReservationItemView $reservation, $format = null, bool $hideUser = false)
             {
                 return $reservation->Title;

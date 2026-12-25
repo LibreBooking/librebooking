@@ -32,8 +32,8 @@
             <div id="userDetailsAttributes" class="fw-bold">
                 {foreach from=$Attributes item=attribute}
                     <div class="customAttribute">
-                        <span class="label">{$attribute->Label()}</span>
-                        {$User->GetAttributeValue($attribute->Id())|escape:'html':'UTF-8':false}
+                        <span class="label">{$attribute.definition->Label()|escape:'html':'UTF-8':false}</span>
+                        {$attribute.value|escape:'html':'UTF-8':false}
                     </div>
                 {/foreach}
             </div>

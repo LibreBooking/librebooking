@@ -5,9 +5,11 @@ require_once(ROOT_DIR . 'lib/Application/Authentication/namespace.php');
 require_once(ROOT_DIR . 'lib/Email/Messages/AccountDeletedEmail.php');
 require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
 
+use LibreBooking\Application\Attribute\AttributeViewerAccess;
 use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
 use LibreBooking\Domain\Attribute\AccessContext;
 use LibreBooking\Domain\Attribute\AttributeSubject;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 interface IManageUsersService
 {
@@ -57,17 +59,17 @@ interface IManageUsersService
      * Changes one value and keeps the others.
      *
      * @param $userId int
-     * @param $attribute AttributeValue
+     * @param array<int, string> $attribute the one value by attribute id
      */
-    public function ChangeAttribute($userId, $attribute);
+    public function ChangeAttribute($userId, array $attribute);
 
     /**
      * Changes the given values and keeps the others.
      *
      * @param $userId int
-     * @param $attributes AttributeValue[]
+     * @param array<int, string> $attributes by attribute id
      */
-    public function ChangeAttributes($userId, $attributes);
+    public function ChangeAttributes($userId, array $attributes);
 
     /**
      * @param $userId int
@@ -182,7 +184,7 @@ class ManageUsersService implements IManageUsersService
         return $user;
     }
 
-    public function ChangeAttribute($userId, $attribute)
+    public function ChangeAttribute($userId, array $attribute)
     {
         $currentUser = ServiceLocator::GetServer()->GetUserSession();
         if (!$currentUser->IsAdmin) {
@@ -191,10 +193,10 @@ class ManageUsersService implements IManageUsersService
             return;
         }
 
-        $this->ChangeAttributes(userId: $userId, attributes: [$attribute]);
+        $this->ChangeAttributes(userId: $userId, attributes: $attribute);
     }
 
-    public function ChangeAttributes($userId, $attributes)
+    public function ChangeAttributes($userId, array $attributes)
     {
         $currentUser = ServiceLocator::GetServer()->GetUserSession();
         if (!$currentUser->IsAdmin) {
@@ -203,13 +205,8 @@ class ManageUsersService implements IManageUsersService
             return;
         }
 
-        $submitted = [];
-        foreach ($attributes as $attribute) {
-            $submitted[(int) $attribute->AttributeId] = $attribute->Value;
-        }
-
         $user = $this->userRepository->LoadById($userId);
-        $this->ChangeAttributeValues(user: $user, userId: (int) $userId, submitted: SubmittedAttributeValues::fromArray(values: $submitted));
+        $this->ChangeAttributeValues(user: $user, userId: (int) $userId, submitted: SubmittedAttributeValues::fromArray(values: $attributes));
         $this->userRepository->Update($user);
     }
 
@@ -272,21 +269,25 @@ class ManageUsersService implements IManageUsersService
     }
 
     /**
+     * Applies the edit rule as the current session sees the user, as the
+     * edit dialog shows it (see AttributeViewerAccess::forUser): values the
+     * session may not edit for this user are kept.
+     *
      * @param int[]|null $groupIds the groups the user is saved with; null for the current ones
      */
     private function ChangeAttributeValues(User $user, int $userId, SubmittedAttributeValues $submitted, ?array $groupIds = null): void
     {
         $user->ChangeAttributeValues(values: $this->attributeService->ApplyEdit(
-            category: CustomAttributeCategory::USER,
+            category: AttributeCategory::User->value,
             subject: $groupIds === null ? $user->AttributeSubject() : AttributeSubject::forUser(userId: $userId, groupIds: array_values(array_unique(array: array_map(callback: intval(...), array: $groupIds)))),
-            access: self::AdminAccess(),
+            access: (new AttributeViewerAccess())->forUser(viewer: ServiceLocator::GetServer()->GetUserSession(), userId: $userId),
             stored: $user->AttributeValues(),
             submitted: $submitted,
         ));
     }
 
     /**
-     * Only application administrators may add or change users here.
+     * Only application administrators may add users here.
      */
     private static function AdminAccess(): AccessContext
     {

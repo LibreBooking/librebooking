@@ -6,10 +6,17 @@ require_once(ROOT_DIR . 'Presenters/Admin/ManageReservationsPresenter.php');
 
 use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
 use LibreBooking\Domain\Attribute\AccessContext;
+use LibreBooking\Domain\Attribute\AttributeAccess;
+use LibreBooking\Domain\Attribute\AttributeAccessLevel;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 use LibreBooking\Domain\Attribute\AttributeDefinition;
 use LibreBooking\Domain\Attribute\AttributeEdit;
 use LibreBooking\Domain\Attribute\AttributeSubject;
+use LibreBooking\Domain\Attribute\AttributeType;
 use LibreBooking\Domain\Attribute\AttributeValues;
+use LibreBooking\Domain\Attribute\ScopeDimension;
+use LibreBooking\Domain\Attribute\ScopeCondition;
+use LibreBooking\Domain\Attribute\AttributeScope;
 
 class ManageReservationsPresenterTest extends TestBase
 {
@@ -74,10 +81,9 @@ class ManageReservationsPresenterTest extends TestBase
         $searchedUserName = 'some user';
         $searchedResourceStatusId = 292;
         $searchedResourceStatusReasonId = 4292;
-        /** @var TestCustomAttribute[] $customAttributes */
-        $customAttributes = [new TestCustomAttribute(1, 'something')];
-        /** @var LBAttribute[] $attributes */
-        $attributes = [new LBAttribute($customAttributes[0], 'value')];
+        $customAttributes = [self::ReservationAttribute(id: 1)];
+        /** @var list<array{definition: CustomAttribute, value: ?string}> $attributes */
+        $attributes = [['definition' => $customAttributes[0], 'value' => 'value']];
 
         $this->resourceRepository->expects($this->once())
             ->method('GetStatusReasons')
@@ -129,7 +135,7 @@ class ManageReservationsPresenterTest extends TestBase
 
         $this->page->expects($this->atLeastOnce())
             ->method('GetAttributeFilters')
-            ->willReturn([new AttributeFormElement($customAttributes[0]->Id(), 'value')]);
+            ->willReturn([1 => 'value']);
 
         $filter = $this->GetExpectedFilter(
             $defaultStart,
@@ -141,7 +147,8 @@ class ManageReservationsPresenterTest extends TestBase
             $searchedStatusId,
             $searchedResourceStatusId,
             $searchedResourceStatusReasonId,
-            $attributes
+            [1 => 'value'],
+            $customAttributes
         );
 
         $data = new PageableData($this->getReservations());
@@ -159,7 +166,7 @@ class ManageReservationsPresenterTest extends TestBase
 
         $this->attributeService->expects($this->once())
             ->method('GetByCategory')
-            ->with($this->equalTo(CustomAttributeCategory::RESERVATION))
+            ->with($this->equalTo(AttributeCategory::Reservation->value))
             ->willReturn($customAttributes);
 
         $this->page->expects($this->once())
@@ -211,6 +218,81 @@ class ManageReservationsPresenterTest extends TestBase
             ->with($this->equalTo($searchedResourceStatusReasonId));
 
         $this->presenter->PageLoad($userTimezone);
+    }
+
+    public function testTheFilterOffersOnlyAttributesTheViewerMaySee()
+    {
+        $everyone = self::ReservationAttribute(id: 1);
+        $adminOnly = self::ReservationAttribute(id: 2, viewLevel: AttributeAccessLevel::Admin);
+        $this->attributeService->method('GetByCategory')->willReturn([$everyone, $adminOnly]);
+        $this->fakeUser->AllowAdminPrivileges = false;
+        $this->ExpectLoadFilteredPaging(format: null, expectedPageNumber: 3, expectedPageSize: 20);
+
+        $this->page->expects($this->once())->method('SetAttributeFilters')->with([['definition' => $everyone, 'value' => null]]);
+
+        $this->presenter->PageLoad('America/Chicago');
+    }
+
+    public function testTheListShowsOnlyTheValuesTheViewerMaySee()
+    {
+        $everyone = self::ReservationAttribute(id: 1);
+        $adminOnly = self::ReservationAttribute(id: 2, viewLevel: AttributeAccessLevel::Admin);
+        $forOtherResource = self::ReservationAttribute(id: 3);
+        $forOtherResource->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Resource, ids: [99])]));
+        $reservation = new ReservationItemView(referenceNumber: 'ref-1', resourceId: 10, userId: 20, attribute_list: '1=open!sep!2=secret!sep!3=elsewhere');
+        $this->page->method('GetFormat')->willReturn(null);
+        $this->page->method('GetAttributeFilters')->willReturn([]);
+        $this->resourceRepository->method('GetStatusReasons')->willReturn([]);
+        $this->attributeService->method('GetByCategory')->willReturn([$everyone, $adminOnly, $forOtherResource]);
+        $this->reservationsService->method('LoadFiltered')->willReturn(new PageableData([$reservation]));
+        $authorization = new FakeAuthorizationService();
+        $this->fakePluginManager->authorizationPlugin = $authorization;
+        $bound = new stdClass();
+        $this->page->method('BindAttributesByReservation')->willReturnCallback(
+            static function (array $attributes) use ($bound): void {
+                $bound->values = array_column(array: $attributes[0], column_key: 'value');
+            }
+        );
+
+        $this->presenter->PageLoad('America/Chicago');
+        $this->assertSame(['open'], $bound->values, 'not an admin for the reservation');
+
+        $authorization->_CanEditForResource = true;
+        $this->presenter->PageLoad('America/Chicago');
+        $this->assertSame(['open', 'secret'], $bound->values, 'an admin of its resource');
+    }
+
+    public function testEachRowOfAReservationShowsTheValuesOfItsOwnResource()
+    {
+        $forResource1 = self::ReservationAttribute(id: 1);
+        $forResource1->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Resource, ids: [1])]));
+        $adminOnly = self::ReservationAttribute(id: 2, viewLevel: AttributeAccessLevel::Admin);
+        $values = '1=on resource 1!sep!2=secret';
+        $rows = [
+            new ReservationItemView(referenceNumber: 'ref-1', resourceId: 1, userId: 20, attribute_list: $values),
+            new ReservationItemView(referenceNumber: 'ref-1', resourceId: 2, userId: 20, attribute_list: $values),
+        ];
+        $this->page->method('GetFormat')->willReturn(null);
+        $this->page->method('GetAttributeFilters')->willReturn([]);
+        $this->resourceRepository->method('GetStatusReasons')->willReturn([]);
+        $this->attributeService->method('GetByCategory')->willReturn([$forResource1, $adminOnly]);
+        $this->reservationsService->method('LoadFiltered')->willReturn(new PageableData($rows));
+        $this->fakePluginManager->authorizationPlugin = new class () extends FakeAuthorizationService {
+            public function CanEditForResource(UserSession $userSession, IResource $resource)
+            {
+                return $resource->GetId() == 2;
+            }
+        };
+        $bound = new stdClass();
+        $this->page->method('BindAttributesByReservation')->willReturnCallback(
+            static function (array $attributes) use ($bound): void {
+                $bound->values = array_map(callback: static fn (array $row): array => array_column(array: $row, column_key: 'value'), array: $attributes);
+            }
+        );
+
+        $this->presenter->PageLoad('America/Chicago');
+
+        $this->assertSame([0 => ['on resource 1'], 1 => ['secret']], $bound->values);
     }
 
     public function testPageLoadRequestsCurrentPage()
@@ -538,7 +620,7 @@ class ManageReservationsPresenterTest extends TestBase
 
         $this->attributeService->expects($this->once())
             ->method('GetByCategory')
-            ->with($this->equalTo(CustomAttributeCategory::RESERVATION))
+            ->with($this->equalTo(AttributeCategory::Reservation->value))
             ->willReturn($attributes);
         $this->ApplyingTheEditRuleTo(attributes: $attributes);
 
@@ -580,8 +662,8 @@ class ManageReservationsPresenterTest extends TestBase
         $attribute = new CustomAttribute(
             id: 7,
             label: 'Colour',
-            type: CustomAttributeTypes::SELECT_LIST,
-            category: CustomAttributeCategory::RESERVATION,
+            type: AttributeType::Select->value,
+            category: AttributeCategory::Reservation->value,
             regex: null,
             required: false,
             possibleValues: 'a,b',
@@ -618,7 +700,7 @@ class ManageReservationsPresenterTest extends TestBase
         $importFile = new FakeUploadedFile();
         $importFile->Contents = "email,resource names,title,description,begin,end,Count\n" .
             'u@e.com,r1,title,description,1/2/17 8:30 am,1/2/17 9:30 am,0';
-        $attribute = new CustomAttribute(id: 7, label: 'Count', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESERVATION, regex: null, required: false, possibleValues: null, sortOrder: 0);
+        $attribute = new CustomAttribute(id: 7, label: 'Count', type: AttributeType::SingleLineText->value, category: AttributeCategory::Reservation->value, regex: null, required: false, possibleValues: null, sortOrder: 0);
         $added = [];
 
         $this->page->method('GetImportFile')->willReturn($importFile);
@@ -669,7 +751,8 @@ class ManageReservationsPresenterTest extends TestBase
      * @param int $statusId
      * @param int|null $resourceStatusId
      * @param int|null $resourceStatusReasonId
-     * @param LBAttribute[]|null $attributes
+     * @param array<int, string>|null $attributeValues
+     * @param CustomAttribute[] $attributeDefinitions
      * @return ReservationFilter
      */
     private function GetExpectedFilter(
@@ -682,9 +765,33 @@ class ManageReservationsPresenterTest extends TestBase
         $statusId = null,
         $resourceStatusId = null,
         $resourceStatusReasonId = null,
-        $attributes = null
+        $attributeValues = null,
+        array $attributeDefinitions = []
     ) {
-        return new ReservationFilter($startDate, $endDate, $referenceNumber, $scheduleId, $resourceId, $userId, $statusId, $resourceStatusId, $resourceStatusReasonId, $attributes);
+        return new ReservationFilter(
+            startDate: $startDate,
+            endDate: $endDate,
+            referenceNumber: $referenceNumber,
+            scheduleId: $scheduleId,
+            resourceId: $resourceId,
+            userId: $userId,
+            statusId: $statusId,
+            resourceStatusId: $resourceStatusId,
+            resourceStatusReasonId: $resourceStatusReasonId,
+            attributeValues: $attributeValues,
+            attributeDefinitions: $attributeDefinitions,
+        );
+    }
+
+    private static function ReservationAttribute(int $id, AttributeAccessLevel $viewLevel = AttributeAccessLevel::Everyone): CustomAttribute
+    {
+        return CustomAttribute::FromDefinition(definition: new AttributeDefinition(
+            id: $id,
+            label: "attribute {$id}",
+            type: AttributeType::SingleLineText,
+            category: AttributeCategory::Reservation,
+            access: new AttributeAccess(viewLevel: $viewLevel, editLevel: AttributeAccessLevel::Admin),
+        ));
     }
 
     private function getReservations()

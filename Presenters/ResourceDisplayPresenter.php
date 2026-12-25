@@ -8,6 +8,10 @@ require_once(ROOT_DIR . 'Domain/Access/namespace.php');
 require_once(ROOT_DIR . 'Pages/Ajax/IReservationSaveResultsView.php');
 
 use LibreBooking\Application\Attribute\ReservationAttributeAccess;
+use LibreBooking\Application\Attribute\AttributeViewerAccess;
+use LibreBooking\Domain\Attribute\AttributeSubject;
+use LibreBooking\Domain\Attribute\ScopeDimension;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 class ResourceDisplayPresenter extends ActionPresenter
 {
@@ -178,17 +182,22 @@ class ResourceDisplayPresenter extends ActionPresenter
         $reservationSearchRange = new DateRange($reservationDate->GetDate()->ToUtc(), $reservationDate->AddDays(1)->GetDate()->ToUtc());
         $reservations = $this->reservationService->GetReservations($reservationSearchRange, null, $timezone, $resource->GetResourceId());
 
-        $attributes = $this->attributeService->GetReservationAttributes(
-            ServiceLocator::GetServer()->GetUserSession(),
-            new ReservationView(),
-            0,
-            [$resource->GetResourceId()]
+        // The walk-up booker books for themselves: the form asks for the
+        // required values they may store (see Reserve), whoever is signed in
+        // on the device. The owner is not known yet, so a rule on the user
+        // or group may hold and the form asks; the save ignores the value
+        // where it does not.
+        $access = AttributeViewerAccess::forOwner();
+        $subject = AttributeSubject::forReservation(
+            ownerId: null,
+            resourceIds: [(int) $resource->GetResourceId()],
+            resourceTypeIds: empty($resource->GetResourceTypeId()) ? [] : [(int) $resource->GetResourceTypeId()],
+            scheduleIds: [(int) $resource->GetScheduleId()],
         );
-
         $requiredAttributes = [];
-        /** @var LBAttribute $attribute */
-        foreach ($attributes as $attribute) {
-            if ($attribute->Required()) {
+        foreach ($this->attributeService->GetByCategory(AttributeCategory::Reservation->value) as $attribute) {
+            $definition = $attribute->Definition();
+            if ($definition->required && $definition->scope->appliesTo(subject: $subject, unknown: [ScopeDimension::User, ScopeDimension::Group]) && $definition->access->canEdit(context: $access)) {
                 $requiredAttributes[] = $attribute;
             }
         }
@@ -297,9 +306,9 @@ class ResourceDisplayPresenter extends ActionPresenter
         $series->AcceptTerms($this->page->GetTermsOfServiceAcknowledgement());
 
         $series->ChangeAttributeValues(values: $this->attributeService->ApplyEdit(
-            category: CustomAttributeCategory::RESERVATION,
+            category: AttributeCategory::Reservation->value,
             subject: $this->attributeAccess->subject(series: $series),
-            access: $this->attributeAccess->access(series: $series),
+            access: AttributeViewerAccess::forOwner(),
             stored: $series->AttributeValues(),
             submitted: $this->page->GetAttributeValues(),
         ));

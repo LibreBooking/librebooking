@@ -1,7 +1,9 @@
 <?php
 
 require_once(ROOT_DIR . 'lib/WebService/namespace.php');
+require_once(ROOT_DIR . 'WebServices/Responses/CustomAttributes/CustomAttributeResponse.php');
 
+use LibreBooking\Domain\Attribute\AccessContext;
 use LibreBooking\Domain\Attribute\AttributeSubject;
 
 class AccountResponse extends RestResponse
@@ -20,7 +22,10 @@ class AccountResponse extends RestResponse
     public $customAttributes = [];
     public $icsUrl;
 
-    public function __construct(IRestServer $server, User $user, IEntityAttributeList $attributeList)
+    /**
+     * @param AccessContext $viewer who asks, for this account
+     */
+    public function __construct(IRestServer $server, User $user, IEntityAttributeList $attributeList, AccessContext $viewer)
     {
         $this->userId = $user->Id();
         $this->firstName = $user->FirstName();
@@ -34,12 +39,13 @@ class AccountResponse extends RestResponse
         $this->emailAddress = $user->EmailAddress();
         $attributeValues = $attributeList->GetAttributes(
             entityId: $this->userId,
+            viewer: $viewer,
             subject: $user->AttributeSubject()
         );
 
         $i = 0;
         foreach ($attributeValues as $av) {
-            $this->customAttributes[] = new CustomAttributeResponse($server, $av->Id(), $av->Label(), $av->Value());
+            $this->customAttributes[] = new CustomAttributeResponse(server: $server, id: $av['definition']->Id(), label: $av['definition']->Label(), value: $av['value']);
             $i++;
         }
 

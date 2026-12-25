@@ -7,8 +7,10 @@ require_once(ROOT_DIR . 'WebServices/Requests/Account/UpdateAccountPasswordReque
 require_once(ROOT_DIR . 'WebServices/Responses/Account/AccountResponse.php');
 require_once(ROOT_DIR . 'WebServices/Validators/AccountRequestValidator.php');
 
+use LibreBooking\Application\Attribute\AttributeViewerAccess;
 use LibreBooking\Domain\Attribute\AccessContext;
 use LibreBooking\Domain\Attribute\AttributeSubject;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 interface IAccountController
 {
@@ -98,7 +100,7 @@ class AccountController implements IAccountController
             attributeValues: AttributeValueRequest::ToSubmitted(requests: $request->GetCustomAttributes()),
             groups: null,
             acceptTerms: $request->acceptTermsOfService,
-            attributeAccess: self::OwnerAccess()
+            attributeAccess: AttributeViewerAccess::forOwner()
         );
 
         return new AccountControllerResult(
@@ -123,9 +125,9 @@ class AccountController implements IAccountController
         $user->ChangeTimezone($request->GetTimezone());
         $user->ChangeAttributes($request->phone, $request->organization, $request->position);
         $user->ChangeAttributeValues(values: $this->attributeService->ApplyEdit(
-            category: CustomAttributeCategory::USER,
+            category: AttributeCategory::User->value,
             subject: $user->AttributeSubject(),
-            access: self::OwnerAccess(),
+            access: AttributeViewerAccess::forOwner(),
             stored: $user->AttributeValues(),
             submitted: AttributeValueRequest::ToSubmitted(requests: $request->GetCustomAttributes()),
         ));
@@ -137,14 +139,6 @@ class AccountController implements IAccountController
         return new AccountControllerResult($user->Id());
     }
 
-    /**
-     * Account requests are made by the account owner, who may not set the
-     * values only admins may edit.
-     */
-    private static function OwnerAccess(): AccessContext
-    {
-        return AccessContext::owner();
-    }
 
 
     public function UpdatePassword(UpdateAccountPasswordRequest $request, WebServiceUserSession $session)
@@ -170,7 +164,7 @@ class AccountController implements IAccountController
 
     public function GetUserAttributes(WebServiceUserSession $session)
     {
-        return $this->attributeService->GetAttributes(CustomAttributeCategory::USER, [$session->UserId]);
+        return $this->attributeService->GetAttributes(category: AttributeCategory::User->value, entityIds: [$session->UserId]);
     }
 }
 

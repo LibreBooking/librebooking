@@ -6,34 +6,85 @@ require_once(ROOT_DIR . 'lib/Common/namespace.php');
 require_once(ROOT_DIR . 'Domain/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
 
+use LibreBooking\Domain\Attribute\AttributeType;
+use LibreBooking\Domain\Attribute\AttributeCategory;
+
 class AttributeControlTemplatesTest extends TestBase
 {
+    private const FIXTURES = __DIR__ . '/fixtures/attribute-control/';
+
     /**
-     * @return array<string, array{string, int}>
+     * Each type in each mode, with a value, required and with a description.
+     *
+     * @return array<string, array{int, string, string}>
      */
-    public static function templates(): array
+    public static function modes(): array
     {
-        return [
-            'checkbox' => ['Checkbox.tpl', CustomAttributeTypes::CHECKBOX],
-            'date' => ['Date.tpl', CustomAttributeTypes::DATETIME],
-            'multi-line' => ['MultiLineTextbox.tpl', CustomAttributeTypes::MULTI_LINE_TEXTBOX],
-            'select' => ['SelectList.tpl', CustomAttributeTypes::SELECT_LIST],
-            'single-line' => ['SingleLineTextbox.tpl', CustomAttributeTypes::SINGLE_LINE_TEXTBOX],
+        $types = [
+            'checkbox' => [AttributeType::Checkbox->value, '1'],
+            'date' => [AttributeType::DateTime->value, '2026-12-17 10:30:00'],
+            'multi-line' => [AttributeType::MultiLineText->value, "first <line>\nsecond"],
+            'select' => [AttributeType::Select->value, 'green'],
+            'single-line' => [AttributeType::SingleLineText->value, 'A "quoted" <value>'],
         ];
+        $modes = [
+            'edit' => '',
+            'readonly' => 'readonly=true',
+            'tooltip' => 'readonly=true tooltip=true',
+            'search' => 'searchmode=true',
+        ];
+
+        $cases = [];
+        foreach ($types as $typeName => [$type, $value]) {
+            foreach ($modes as $modeName => $params) {
+                $cases["$typeName-$modeName"] = [$type, $value, $params];
+            }
+        }
+
+        return $cases;
     }
 
-    #[\PHPUnit\Framework\Attributes\DataProvider('templates')]
-    public function testTheLabelIsShownAsText(string $template, int $type): void
+    #[\PHPUnit\Framework\Attributes\DataProvider('modes')]
+    public function testTheControlRendersAsBefore(int $type, string $value, string $params): void
     {
-        $output = $this->render(template: $template, type: $type, label: '<b>Badge</b>', options: null);
+        $name = $this->dataName();
+        $output = $this->renderControl(type: $type, value: $value, params: $params);
 
-        $this->assertStringNotContainsString('<b>Badge</b>', $output);
-        $this->assertStringContainsString('&lt;b&gt;Badge&lt;/b&gt;', $output);
+        $this->assertSame(
+            self::Normalized(html: (string) file_get_contents(self::FIXTURES . "$name.html")),
+            self::Normalized(html: $output),
+            "Markup changed: $name"
+        );
+    }
+
+    /**
+     * The markup with each line trimmed and runs of spaces and tabs
+     * collapsed: indentation is not part of what the snapshots pin. An
+     * inline script is kept, but not its code (the date picker setup).
+     */
+    private static function Normalized(string $html): string
+    {
+        $html = preg_replace(pattern: '#<script>.*?</script>#s', replacement: '<script></script>', subject: $html);
+        $lines = array_map(
+            callback: static fn (string $line): string => trim(preg_replace(pattern: '/[ \t]+/', replacement: ' ', subject: $line)),
+            array: explode(separator: "\n", string: $html),
+        );
+
+        return rtrim(implode(separator: "\n", array: $lines), characters: "\n");
+    }
+
+    public function testWithoutAValueNothingIsSelected(): void
+    {
+        $checkbox = $this->renderControl(type: AttributeType::Checkbox->value, value: null, params: 'searchmode=true');
+        $select = $this->renderControl(type: AttributeType::Select->value, value: null, params: '');
+
+        $this->assertStringNotContainsString('selected', $checkbox);
+        $this->assertStringNotContainsString('selected', $select);
     }
 
     public function testSelectOptionsAreShownAsText(): void
     {
-        $output = $this->render(template: 'SelectList.tpl', type: CustomAttributeTypes::SELECT_LIST, label: 'Colour', options: '<i>red</i>,"green"');
+        $output = $this->renderControl(type: AttributeType::Select->value, value: '', params: '', label: 'Colour', options: '<i>red</i>,"green"');
 
         $this->assertStringNotContainsString('<i>red</i>', $output);
         $this->assertStringContainsString('<option value="&lt;i&gt;red&lt;/i&gt;"', $output);
@@ -42,27 +93,33 @@ class AttributeControlTemplatesTest extends TestBase
 
     public function testAnUntickedCheckboxSubmitsABlank(): void
     {
-        $output = $this->render(template: 'Checkbox.tpl', type: CustomAttributeTypes::CHECKBOX, label: 'Agree', options: null);
+        $output = $this->renderControl(type: AttributeType::Checkbox->value, value: null, params: '');
 
         // the browser sends the checkbox's value after the hidden blank, so a ticked box wins
         $this->assertMatchesRegularExpression(
-            '/<input type="hidden" name="psiattribute\[4\]" value="" \/>\s*<input type="checkbox" value="1" id="psiattribute4" name="psiattribute\[4\]"/',
+            '/<input type="hidden" name="([^"]+)" value="" \/>\s*<input type="checkbox" value="1" id="[^"]+" name="\1"/',
             $output
         );
     }
 
-    private function render(string $template, int $type, string $label, ?string $options): string
-    {
+    private function renderControl(
+        int $type,
+        ?string $value,
+        string $params,
+        string $label = 'Badge <b>',
+        ?string $options = 'red,green,<blue>'
+    ): string {
         $attribute = new CustomAttribute(
             id: 4,
             label: $label,
             type: $type,
-            category: CustomAttributeCategory::USER,
+            category: AttributeCategory::User->value,
             regex: null,
-            required: false,
+            required: true,
             possibleValues: $options,
             sortOrder: 1
         );
+        $attribute->WithDescription(description: 'Help <text>');
 
         // FakeResources::GetMonths() returns a string; the date picker setup implodes an array.
         Resources::SetInstance(new class () extends FakeResources {
@@ -78,13 +135,9 @@ class AttributeControlTemplatesTest extends TestBase
         });
 
         $page = new SmartyPage();
-        $page->assign(tpl_var: 'attribute', value: new LBAttribute(attributeDefinition: $attribute, value: ''));
-        $page->assign(tpl_var: 'attributeName', value: 'psiattribute[4]');
-        $page->assign(tpl_var: 'attributeId', value: 'psiattribute4');
-        $page->assign(tpl_var: 'readonly', value: false);
-        $page->assign(tpl_var: 'searchmode', value: false);
-        $page->assign(tpl_var: 'class', value: '');
+        $page->assign(tpl_var: 'attribute', value: $attribute);
+        $page->assign(tpl_var: 'value', value: $value);
 
-        return $page->fetch(template: 'Controls/Attributes/' . $template);
+        return $page->fetch(template: 'string:{control type="AttributeControl" attribute=$attribute value=$value namePrefix="p" idPrefix="i" class="extra" ' . $params . '}');
     }
 }

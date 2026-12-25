@@ -4,6 +4,7 @@ require_once(ROOT_DIR . 'WebServices/Responses/CustomAttributes/CustomAttributeR
 require_once(ROOT_DIR . 'WebServices/Responses/ResourceItemResponse.php');
 require_once(ROOT_DIR . 'WebServices/Responses/Group/GroupItemResponse.php');
 
+use LibreBooking\Domain\Attribute\AccessContext;
 use LibreBooking\Domain\Attribute\AttributeSubject;
 
 class UserResponse extends RestResponse
@@ -32,7 +33,10 @@ class UserResponse extends RestResponse
     /** @var array|GroupItemResponse[] */
     public $groups = [];
 
-    public function __construct(IRestServer $server, User $user, IEntityAttributeList $attributes)
+    /**
+     * @param AccessContext $viewer who asks, for this user (see AttributeViewerAccess::forUser)
+     */
+    public function __construct(IRestServer $server, User $user, IEntityAttributeList $attributes, AccessContext $viewer)
     {
         $userId = $user->Id();
         $this->id = $userId;
@@ -53,12 +57,13 @@ class UserResponse extends RestResponse
 
         $attributeValues = $attributes->GetAttributes(
             entityId: $userId,
+            viewer: $viewer,
             subject: $user->AttributeSubject()
         );
 
         if (!empty($attributeValues)) {
             foreach ($attributeValues as $av) {
-                $this->customAttributes[] = new CustomAttributeResponse($server, $av->Id(), $av->Label(), $av->Value());
+                $this->customAttributes[] = new CustomAttributeResponse(server: $server, id: $av['definition']->Id(), label: $av['definition']->Label(), value: $av['value']);
             }
         }
 

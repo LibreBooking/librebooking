@@ -1,5 +1,7 @@
 <?php
 
+use LibreBooking\Domain\Attribute\AttributeValue;
+
 require_once(ROOT_DIR . 'Domain/Values/ReservationUserLevel.php');
 require_once(ROOT_DIR . 'Domain/Values/ReservationStatus.php');
 require_once(ROOT_DIR . 'Domain/Values/CustomAttributes.php');
@@ -13,6 +15,8 @@ require_once(ROOT_DIR . 'Domain/ReservationAttachmentView.php');
 require_once(ROOT_DIR . 'Domain/AccessoryReservation.php');
 require_once(ROOT_DIR . 'Domain/ReservationItemView.php');
 require_once(ROOT_DIR . 'Domain/ReservationAccessoryView.php');
+
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 interface IReservationViewRepository
 {
@@ -559,16 +563,15 @@ class ReservationViewRepository implements IReservationViewRepository
     {
         $getAttributes = new GetAttributeValuesCommand(
             $reservationView->SeriesId,
-            CustomAttributeCategory::RESERVATION
+            AttributeCategory::Reservation->value
         );
 
         $reader = ServiceLocator::GetDatabase()->Query($getAttributes);
 
         while ($row = $reader->GetRow()) {
             $reservationView->AddAttribute(new AttributeValue(
-                $row[ColumnNames::ATTRIBUTE_ID],
-                $row[ColumnNames::ATTRIBUTE_VALUE],
-                $row[ColumnNames::ATTRIBUTE_LABEL]
+                attributeId: (int) $row[ColumnNames::ATTRIBUTE_ID],
+                value: (string) $row[ColumnNames::ATTRIBUTE_VALUE]
             ));
         }
 

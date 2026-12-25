@@ -6,6 +6,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
 
 require_once(ROOT_DIR . 'lib/Application/Reservation/ReservationHandler.php');
 
+use LibreBooking\Domain\Attribute\AttributeType;
+use LibreBooking\Domain\Attribute\AttributeCategory;
+
 class PreReservationFactoryTest extends TestBase
 {
     private const USER_ID = 123;
@@ -154,8 +157,8 @@ class PreReservationFactoryTest extends TestBase
             case 'attribute':
                 $this->rows[GetAttributesByCategoryCommand::class] = [[
                     ColumnNames::ATTRIBUTE_ID => 1, ColumnNames::ATTRIBUTE_LABEL => 'Required field',
-                    ColumnNames::ATTRIBUTE_TYPE => CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
-                    ColumnNames::ATTRIBUTE_CATEGORY => CustomAttributeCategory::RESERVATION,
+                    ColumnNames::ATTRIBUTE_TYPE => AttributeType::SingleLineText->value,
+                    ColumnNames::ATTRIBUTE_CATEGORY => AttributeCategory::Reservation->value,
                     ColumnNames::ATTRIBUTE_CONSTRAINT => '', ColumnNames::ATTRIBUTE_REQUIRED => true,
                     ColumnNames::ATTRIBUTE_POSSIBLE_VALUES => '', ColumnNames::ATTRIBUTE_SORT_ORDER => 0,
                     ColumnNames::ATTRIBUTE_VIEW_LEVEL => 'everyone', ColumnNames::ATTRIBUTE_EDIT_LEVEL => 'owner',

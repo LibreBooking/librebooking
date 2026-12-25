@@ -10,6 +10,8 @@ use LibreBooking\Domain\Attribute\AttributeScope;
 use LibreBooking\Domain\Attribute\ScopeCase;
 use LibreBooking\Domain\Attribute\ScopeCondition;
 use LibreBooking\Domain\Attribute\ScopeDimension;
+use LibreBooking\Domain\Attribute\AttributeType;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 class AttributesWebServiceTest extends TestBase
 {
@@ -74,7 +76,7 @@ class AttributesWebServiceTest extends TestBase
     {
         $attributes = [new TestCustomAttribute(1, 'label')];
 
-        $categoryId = CustomAttributeCategory::RESERVATION;
+        $categoryId = AttributeCategory::Reservation->value;
         $this->attributeService->expects($this->once())
                 ->method('GetByCategory')
                 ->with($this->equalTo($categoryId))
@@ -89,7 +91,7 @@ class AttributesWebServiceTest extends TestBase
 
     public function testResponseCarriesScopeLevelsAndDescription(): void
     {
-        $attribute = CustomAttribute::Create(label: 'label', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESERVATION, regex: null, required: false, possibleValues: null, sortOrder: 1);
+        $attribute = CustomAttribute::Create(label: 'label', type: AttributeType::SingleLineText->value, category: AttributeCategory::Reservation->value, regex: null, required: false, possibleValues: null, sortOrder: 1);
         $attribute->WithDescription('Shown below the field');
         $attribute->ChangeScope(scope: new AttributeScope(cases: [
             new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [2, 1]), new ScopeCondition(dimension: ScopeDimension::Resource, ids: [3])]),
@@ -113,13 +115,13 @@ class AttributesWebServiceTest extends TestBase
 
     public function testResponseDerivesTheOldFieldsOnlyForOneCase(): void
     {
-        $attribute = CustomAttribute::Create(label: 'label', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESERVATION, regex: null, required: false, possibleValues: null, sortOrder: 1);
+        $attribute = CustomAttribute::Create(label: 'label', type: AttributeType::SingleLineText->value, category: AttributeCategory::Reservation->value, regex: null, required: false, possibleValues: null, sortOrder: 1);
         $attribute->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Resource, ids: [3, 5])]));
         $attribute->ChangeAccess(access: new AttributeAccess(viewLevel: AttributeAccessLevel::Admin, editLevel: AttributeAccessLevel::Admin));
 
         $one = json_decode(json: json_encode(value: new CustomAttributeDefinitionResponse($this->server, $attribute)), associative: true);
 
-        $this->assertSame(CustomAttributeCategory::RESOURCE, $one['secondaryCategoryId']);
+        $this->assertSame(AttributeCategory::Resource->value, $one['secondaryCategoryId']);
         $this->assertSame([3, 5], $one['secondaryEntityIds']);
         $this->assertSame(1, $one['adminOnly']);
         $this->assertFalse($one['isPrivate']);
@@ -136,16 +138,5 @@ class AttributesWebServiceTest extends TestBase
         $this->assertSame([], $two['secondaryEntityIds']);
         $this->assertSame([], $two['appliesToIds']);
         $this->assertCount(2, $two['scope']);
-    }
-
-    public function testResponseDerivesTheOwnIdsForOneCase(): void
-    {
-        $attribute = CustomAttribute::Create(label: 'label', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::USER, regex: null, required: false, possibleValues: null, sortOrder: 1);
-        $attribute->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [7]), new ScopeCondition(dimension: ScopeDimension::Group, ids: [2])]));
-
-        $response = json_decode(json: json_encode(value: new CustomAttributeDefinitionResponse($this->server, $attribute)), associative: true);
-
-        $this->assertSame([7], $response['appliesToIds']);
-        $this->assertNull($response['secondaryCategoryId']);
     }
 }

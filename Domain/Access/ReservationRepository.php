@@ -2,8 +2,9 @@
 
 require_once(ROOT_DIR . 'Domain/namespace.php');
 
-use LibreBooking\Domain\Attribute\AttributeValue as TypedAttributeValue;
+use LibreBooking\Domain\Attribute\AttributeValue;
 use LibreBooking\Domain\Attribute\AttributeValues;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 class ReservationRepository implements IReservationRepository
 {
@@ -176,7 +177,7 @@ class ReservationRepository implements IReservationRepository
                 $attribute->attributeId,
                 $attribute->value,
                 $reservationSeriesId,
-                CustomAttributeCategory::RESERVATION
+                AttributeCategory::Reservation->value
             );
             $database->Execute($insertAttributeValue);
         }
@@ -352,12 +353,12 @@ class ReservationRepository implements IReservationRepository
             }
             $attributeCommand = new GetAttributeValuesCommand(
                 $resource->GetId(),
-                CustomAttributeCategory::RESOURCE
+                AttributeCategory::Resource->value
             );
             $attributeReader = ServiceLocator::GetDatabase()->Query($attributeCommand);
             $values = [];
             while ($attributeRow = $attributeReader->GetRow()) {
-                $values[] = new TypedAttributeValue(
+                $values[] = new AttributeValue(
                     attributeId: (int) $attributeRow[ColumnNames::ATTRIBUTE_ID],
                     value: (string) $attributeRow[ColumnNames::ATTRIBUTE_VALUE],
                 );
@@ -412,11 +413,11 @@ class ReservationRepository implements IReservationRepository
 
     private function PopulateAttributeValues(ExistingReservationSeries $series)
     {
-        $getAttributes = new GetAttributeValuesCommand($series->SeriesId(), CustomAttributeCategory::RESERVATION);
+        $getAttributes = new GetAttributeValuesCommand($series->SeriesId(), AttributeCategory::Reservation->value);
         $reader = ServiceLocator::GetDatabase()->Query($getAttributes);
         $values = [];
         while ($row = $reader->GetRow()) {
-            $values[] = new TypedAttributeValue(
+            $values[] = new AttributeValue(
                 attributeId: (int) $row[ColumnNames::ATTRIBUTE_ID],
                 value: (string) $row[ColumnNames::ATTRIBUTE_VALUE],
             );
@@ -526,9 +527,14 @@ class ReservationRepository implements IReservationRepository
         $command = new GetReservationColorRulesCommand();
         $reader = ServiceLocator::GetDatabase()->Query($command);
 
+        $attributes = new AttributeRepository();
         $rules = [];
         while ($row = $reader->GetRow()) {
-            $rules[] = ReservationColorRule::FromRow($row);
+            $rule = ReservationColorRule::FromRow($row);
+            if ($rule->IsCheckboxNoRule()) {
+                $rule->Scope = $attributes->LoadById($rule->AttributeId)?->Scope();
+            }
+            $rules[] = $rule;
         }
 
         return $rules;
@@ -664,7 +670,7 @@ class ReservationEventMapper
     private function BuildAddAttributeCommand(AttributeAddedEvent $event, ExistingReservationSeries $series)
     {
         return new EventCommand(
-            new AddAttributeValueCommand($event->AttributeId(), $event->Value(), $series->SeriesId(), CustomAttributeCategory::RESERVATION),
+            new AddAttributeValueCommand($event->AttributeId(), $event->Value(), $series->SeriesId(), AttributeCategory::Reservation->value),
             $series
         );
     }

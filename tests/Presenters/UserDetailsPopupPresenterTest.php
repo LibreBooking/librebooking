@@ -4,6 +4,15 @@ declare(strict_types=1);
 
 require_once(ROOT_DIR . 'Pages/Ajax/UserDetailsPopupPage.php');
 
+use LibreBooking\Domain\Attribute\AttributeAccess;
+use LibreBooking\Domain\Attribute\AttributeAccessLevel;
+use LibreBooking\Domain\Attribute\AttributeCategory;
+use LibreBooking\Domain\Attribute\AttributeDefinition;
+use LibreBooking\Domain\Attribute\AttributeScope;
+use LibreBooking\Domain\Attribute\AttributeType;
+use LibreBooking\Domain\Attribute\ScopeCondition;
+use LibreBooking\Domain\Attribute\ScopeDimension;
+
 class UserDetailsPopupPresenterTest extends TestBase
 {
     /**
@@ -78,22 +87,60 @@ class UserDetailsPopupPresenterTest extends TestBase
         $this->privacyFilter->_CanViewUser = true;
         $visible = new FakeCustomAttribute(id: 1);
         $adminOnly = new FakeCustomAttribute(id: 2, adminOnly: true);
-        $this->attributeService->_ByCategory[CustomAttributeCategory::USER] = [$adminOnly, $visible];
+        $this->attributeService->_ByCategory[AttributeCategory::User->value] = [$adminOnly, $visible];
 
         $this->presenter->PageLoad($this->fakeUser);
 
-        $this->assertSame([$visible], $this->page->_Attributes);
+        $this->assertSame([$visible], $this->BoundDefinitions());
     }
 
     public function testAdminOnlyAttributesAreShownToAdministrators(): void
     {
         $this->privacyFilter->_CanViewUser = true;
         $attributes = [new FakeCustomAttribute(id: 1), new FakeCustomAttribute(id: 2, adminOnly: true)];
-        $this->attributeService->_ByCategory[CustomAttributeCategory::USER] = $attributes;
+        $this->attributeService->_ByCategory[AttributeCategory::User->value] = $attributes;
 
         $this->presenter->PageLoad(new FakeUserSession(isAdmin: true));
 
-        $this->assertSame($attributes, $this->page->_Attributes);
+        $this->assertSame($attributes, $this->BoundDefinitions());
+    }
+
+    public function testTheUserPopupAppliesScopeAndViewLevel(): void
+    {
+        $this->privacyFilter->_CanViewUser = true;
+        $this->userRepository->_User = new FakeUser(5);
+        $this->userRepository->_User->SetGroups([new UserGroup(groupId: 7, groupName: 'g')]);
+        $everyone = self::UserAttribute(id: 1, viewLevel: AttributeAccessLevel::Everyone);
+        $owner = self::UserAttribute(id: 2, viewLevel: AttributeAccessLevel::Owner);
+        $inGroup = self::UserAttribute(id: 3, viewLevel: AttributeAccessLevel::Everyone, scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Group, ids: [7])]));
+        $otherGroup = self::UserAttribute(id: 4, viewLevel: AttributeAccessLevel::Everyone, scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Group, ids: [8])]));
+        $this->attributeService->_ByCategory[AttributeCategory::User->value] = [$everyone, $owner, $inGroup, $otherGroup];
+
+        $this->presenter->PageLoad(new FakeUserSession(userId: 6));
+        $this->assertSame([$everyone, $inGroup], $this->BoundDefinitions(), 'another user');
+
+        $this->presenter->PageLoad(new FakeUserSession(userId: 5));
+        $this->assertSame([$everyone, $owner, $inGroup], $this->BoundDefinitions(), 'the user');
+    }
+
+    /**
+     * @return list<CustomAttribute>
+     */
+    private function BoundDefinitions(): array
+    {
+        return array_values(array_map(callback: static fn (array $attribute): CustomAttribute => $attribute['definition'], array: $this->page->_Attributes ?? []));
+    }
+
+    private static function UserAttribute(int $id, AttributeAccessLevel $viewLevel, AttributeScope $scope = new AttributeScope()): CustomAttribute
+    {
+        return CustomAttribute::FromDefinition(definition: new AttributeDefinition(
+            id: $id,
+            label: "a$id",
+            type: AttributeType::SingleLineText,
+            category: AttributeCategory::User,
+            scope: $scope,
+            access: new AttributeAccess(viewLevel: $viewLevel, editLevel: AttributeAccessLevel::Admin),
+        ));
     }
 }
 
@@ -110,7 +157,7 @@ class FakeUserDetailsPopupPage implements IUserDetailsPopupPage
     public $_User;
 
     /**
-     * @var CustomAttribute[]
+     * @var array<int, array{definition: CustomAttribute, value: ?string}>|null
      */
     public $_Attributes;
 
@@ -125,7 +172,7 @@ class FakeUserDetailsPopupPage implements IUserDetailsPopupPage
     }
 
     /**
-     * @param CustomAttribute[] $attributes
+     * @param array<int, array{definition: CustomAttribute, value: ?string}> $attributes
      */
     public function BindAttributes($attributes)
     {

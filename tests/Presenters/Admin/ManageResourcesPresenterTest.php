@@ -6,6 +6,8 @@ require_once(ROOT_DIR . 'Presenters/Admin/ManageResourcesPresenter.php');
 require_once(ROOT_DIR . 'Pages/Admin/ManageResourcesPage.php');
 
 use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
+use LibreBooking\Domain\Attribute\AttributeAccess;
+use LibreBooking\Domain\Attribute\AttributeAccessLevel;
 use LibreBooking\Domain\Attribute\AttributeCategory;
 use LibreBooking\Domain\Attribute\AttributeDefinition;
 use LibreBooking\Domain\Attribute\AttributeScope;
@@ -25,6 +27,8 @@ class ManageResourcesPresenterTest extends TestBase
 
     private FakeAttributeService $attributeService;
 
+    private ResourceFilterValues $filterValues;
+
     public function setUp(): void
     {
         parent::setup();
@@ -40,7 +44,8 @@ class ManageResourcesPresenterTest extends TestBase
 
         $this->page->method('GetPageNumber')->willReturn(3);
         $this->page->method('GetPageSize')->willReturn(20);
-        $this->page->method('GetFilterValues')->willReturn(new ResourceFilterValues());
+        $this->filterValues = new ResourceFilterValues();
+        $this->page->method('GetFilterValues')->willReturn($this->filterValues);
         $this->resourceRepository->method('GetResourceTypes')->willReturn([]);
         $this->resourceRepository->method('GetStatusReasons')->willReturn([]);
         $this->resourceRepository->method('GetResourceGroups')->willReturn(new ResourceGroupTree());
@@ -58,12 +63,12 @@ class ManageResourcesPresenterTest extends TestBase
 
     public function testAnInvalidImportedValueIsNotStoredAndIsReported(): void
     {
-        $this->attributeService->_ByCategory[CustomAttributeCategory::RESOURCE] = [
+        $this->attributeService->_ByCategory[AttributeCategory::Resource->value] = [
             new CustomAttribute(
                 id: 7,
                 label: 'Colour',
-                type: CustomAttributeTypes::SELECT_LIST,
-                category: CustomAttributeCategory::RESOURCE,
+                type: AttributeType::Select->value,
+                category: AttributeCategory::Resource->value,
                 regex: null,
                 required: false,
                 possibleValues: 'a,b',
@@ -125,7 +130,7 @@ class ManageResourcesPresenterTest extends TestBase
                 new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::Schedule, ids: [9])]),
             ]),
         ));
-        $this->attributeService->_ByCategory[CustomAttributeCategory::RESOURCE] = [$everywhere, $forResource1, $twoCases];
+        $this->attributeService->_ByCategory[AttributeCategory::Resource->value] = [$everywhere, $forResource1, $twoCases];
         $resources = [];
         foreach ([1 => 8, 2 => 9, 3 => 8] as $resourceId => $scheduleId) {
             $resources[] = $resource = new FakeBookableResource($resourceId);
@@ -135,14 +140,95 @@ class ManageResourcesPresenterTest extends TestBase
 
         $this->page->expects($this->once())->method('BindAttributeList')->with(
             [$everywhere, $forResource1, $twoCases],
-            [1 => [$everywhere, $forResource1, $twoCases], 2 => [0 => $everywhere, 2 => $twoCases], 3 => [$everywhere]]
+            [
+                1 => [1 => ['definition' => $everywhere, 'value' => null], 2 => ['definition' => $forResource1, 'value' => null], 3 => ['definition' => $twoCases, 'value' => null]],
+                2 => [1 => ['definition' => $everywhere, 'value' => null], 3 => ['definition' => $twoCases, 'value' => null]],
+                3 => [1 => ['definition' => $everywhere, 'value' => null]],
+            ]
         );
         $this->page->expects($this->once())->method('BindAttributeFilters')->with(
-            [new LBAttribute($everywhere), new LBAttribute($forResource1), new LBAttribute($twoCases)],
-            [new LBAttribute($everywhere), new LBAttribute($twoCases)]
+            [['definition' => $everywhere, 'value' => null], ['definition' => $forResource1, 'value' => null], ['definition' => $twoCases, 'value' => null]],
+            [['definition' => $everywhere, 'value' => null], ['definition' => $twoCases, 'value' => null]]
         );
 
         $this->presenter->PageLoad();
+    }
+
+    public function testTheBulkEditorDoesNotTakeTheFilterValues(): void
+    {
+        $building = FakeAttributeService::ResourceAttribute(id: 1);
+        $this->attributeService->_ByCategory[AttributeCategory::Resource->value] = [$building];
+        $this->resourceRepository->method('GetList')->willReturn(new PageableData([]));
+        $this->filterValues->SetAttributes(values: [1 => 'North']);
+
+        $this->page->expects($this->once())->method('BindAttributeFilters')->with(
+            [['definition' => $building, 'value' => 'North']],
+            [['definition' => $building, 'value' => null]]
+        );
+
+        $this->presenter->PageLoad();
+    }
+
+    public function testTheListShowsOnlyTheValuesTheViewerMaySee(): void
+    {
+        $everyone = FakeAttributeService::ResourceAttribute(id: 1);
+        $adminOnly = CustomAttribute::FromDefinition(definition: new AttributeDefinition(
+            id: 2,
+            label: 'admin only',
+            type: AttributeType::SingleLineText,
+            category: AttributeCategory::Resource,
+            access: new AttributeAccess(viewLevel: AttributeAccessLevel::Admin, editLevel: AttributeAccessLevel::Admin),
+        ));
+        $this->attributeService->_ByCategory[AttributeCategory::Resource->value] = [$everyone, $adminOnly];
+        $resource = new FakeBookableResource(5);
+        $resource->ChangeAttributeValues(values: AttributeValues::fromArray(values: [1 => 'open', 2 => 'secret']));
+        $this->resourceRepository->method('GetList')->willReturn(new PageableData([$resource]));
+        $authorization = new FakeAuthorizationService();
+        $this->fakePluginManager->authorizationPlugin = $authorization;
+        $bound = new stdClass();
+        $this->page->method('BindAttributeList')->willReturnCallback(
+            static function (array $attributeList, array $attributesByResource) use ($bound): void {
+                $bound->values = array_column(array: $attributesByResource[5], column_key: 'value');
+            }
+        );
+
+        $this->presenter->PageLoad();
+        $this->assertSame(['open'], $bound->values, 'may not edit the resource');
+
+        $authorization->_CanEditForResource = true;
+        $this->presenter->PageLoad();
+        $this->assertSame(['open', 'secret'], $bound->values, 'may edit the resource');
+    }
+
+    public function testAdminLevelFiltersAreOfferedOnlyToWhoMayEditResources(): void
+    {
+        $everyone = FakeAttributeService::ResourceAttribute(id: 1);
+        $adminOnly = CustomAttribute::FromDefinition(definition: new AttributeDefinition(
+            id: 2,
+            label: 'admin only',
+            type: AttributeType::SingleLineText,
+            category: AttributeCategory::Resource,
+            access: new AttributeAccess(viewLevel: AttributeAccessLevel::Admin, editLevel: AttributeAccessLevel::Admin),
+        ));
+        $this->attributeService->_ByCategory[AttributeCategory::Resource->value] = [$everyone, $adminOnly];
+        $this->resourceRepository->method('GetList')->willReturn(new PageableData([]));
+        $offered = new stdClass();
+        $this->page->method('BindAttributeFilters')->willReturnCallback(
+            static function (array $attributeFilters) use ($offered): void {
+                $offered->ids = array_map(callback: static fn (array $filter): int => $filter['definition']->Id(), array: $attributeFilters);
+            }
+        );
+        $viewer = new FakeUserSession();
+        $this->fakeServer->SetUserSession($viewer);
+
+        $viewer->IsResourceAdmin = false;
+        $viewer->IsGroupAdmin = true;
+        $this->presenter->PageLoad();
+        $this->assertSame([1], $offered->ids, 'a group admin');
+
+        $viewer->IsScheduleAdmin = true;
+        $this->presenter->PageLoad();
+        $this->assertSame([1, 2], $offered->ids, 'a schedule admin');
     }
 
     private function ExpectGetListPaging(?int $expectedPageNumber, ?int $expectedPageSize): void
@@ -251,8 +337,11 @@ class ManageResourcesPresenterTest extends TestBase
 
     public function testChangesAttribute(): void
     {
+        $authorization = new FakeAuthorizationService();
+        $authorization->_CanEditForResource = true;
+        $this->fakePluginManager->authorizationPlugin = $authorization;
         $resourceId = 7;
-        $this->attributeService->_ByCategory[CustomAttributeCategory::RESOURCE] = [
+        $this->attributeService->_ByCategory[AttributeCategory::Resource->value] = [
             FakeAttributeService::ResourceAttribute(id: 5),
             FakeAttributeService::ResourceAttribute(id: 6),
         ];
@@ -277,9 +366,25 @@ class ManageResourcesPresenterTest extends TestBase
         $this->assertSame('other', $resource->GetAttributeValue(6));
     }
 
+    public function testTheInlineEditorChangesNothingForWhoMayNotEditTheResource(): void
+    {
+        $this->fakePluginManager->authorizationPlugin = new FakeAuthorizationService();
+        $this->attributeService->_ByCategory[AttributeCategory::Resource->value] = [FakeAttributeService::ResourceAttribute(id: 5)];
+        $resource = new FakeBookableResource(7);
+        $resource->WithAttributeValues(values: AttributeValues::fromArray(values: [5 => 'old']));
+        $this->page->method('GetResourceId')->willReturn(7);
+        $this->page->method('GetName')->willReturn(FormKeys::ATTRIBUTE_PREFIX . '5');
+        $this->page->method('GetValue')->willReturn('value');
+        $this->resourceRepository->method('LoadById')->willReturn($resource);
+
+        $this->presenter->ChangeAttribute();
+
+        $this->assertSame('old', $resource->GetAttributeValue(5));
+    }
+
     public function testBulkUpdateSkipsAResourceOutsideTheScope(): void
     {
-        $this->attributeService->_ByCategory[CustomAttributeCategory::RESOURCE] = [FakeAttributeService::ResourceAttribute(id: 7, resourceIds: [1])];
+        $this->attributeService->_ByCategory[AttributeCategory::Resource->value] = [FakeAttributeService::ResourceAttribute(id: 7, resourceIds: [1])];
         $inside = new FakeBookableResource(1);
         $outside = new FakeBookableResource(2);
         $this->ConfigureBulkUpdateOfResources(resources: [$inside, $outside], attributeValues: [7 => 'x']);
@@ -292,7 +397,7 @@ class ManageResourcesPresenterTest extends TestBase
 
     public function testBulkUpdateStoresZero(): void
     {
-        $this->attributeService->_ByCategory[CustomAttributeCategory::RESOURCE] = [FakeAttributeService::ResourceAttribute(id: 7)];
+        $this->attributeService->_ByCategory[AttributeCategory::Resource->value] = [FakeAttributeService::ResourceAttribute(id: 7)];
         $resource = new FakeBookableResource(1);
         $this->ConfigureBulkUpdateOfResources(resources: [$resource], attributeValues: [7 => '0']);
 
@@ -303,7 +408,7 @@ class ManageResourcesPresenterTest extends TestBase
 
     public function testBulkUpdateLeavesBlankFieldsUnchanged(): void
     {
-        $this->attributeService->_ByCategory[CustomAttributeCategory::RESOURCE] = [
+        $this->attributeService->_ByCategory[AttributeCategory::Resource->value] = [
             FakeAttributeService::ResourceAttribute(id: 7),
             FakeAttributeService::ResourceAttribute(id: 8),
         ];
@@ -319,7 +424,7 @@ class ManageResourcesPresenterTest extends TestBase
 
     public function testImportStoresZero(): void
     {
-        $this->attributeService->_ByCategory[CustomAttributeCategory::RESOURCE] = [FakeAttributeService::ResourceAttribute(id: 7)];
+        $this->attributeService->_ByCategory[AttributeCategory::Resource->value] = [FakeAttributeService::ResourceAttribute(id: 7)];
         $importFile = new FakeUploadedFile();
         $importFile->Contents = "name,attribute 7\nr1,0";
         $updated = [];

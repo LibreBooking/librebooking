@@ -7,6 +7,7 @@ require_once(ROOT_DIR . 'WebServices/Controllers/UserSaveController.php');
 use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
 use LibreBooking\Domain\Attribute\AttributeAccessLevel;
 use LibreBooking\Domain\Attribute\AttributeValues;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 class UserSaveControllerTest extends TestBase
 {
@@ -239,7 +240,7 @@ class UserSaveControllerTest extends TestBase
         $userRepository->_User = new FakeUser(123);
         $userRepository->_User->WithAttributeValues(values: AttributeValues::fromArray(values: $stored));
         $attributeService = new FakeAttributeService();
-        $attributeService->_ByCategory[CustomAttributeCategory::USER] = $attributes;
+        $attributeService->_ByCategory[AttributeCategory::User->value] = $attributes;
         $this->requestValidator->method('ValidateUpdateRequest')->willReturn(null);
         $this->manageUserServiceFactory->method('CreateAdmin')->willReturn(new ManageUsersService(
             registration: new FakeRegistration(),

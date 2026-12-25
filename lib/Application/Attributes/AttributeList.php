@@ -1,6 +1,9 @@
 <?php
 
+use LibreBooking\Domain\Attribute\AccessContext;
 use LibreBooking\Domain\Attribute\AttributeSubject;
+use LibreBooking\Domain\Attribute\AttributeValues;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 interface IEntityAttributeList
 {
@@ -18,10 +21,12 @@ interface IEntityAttributeList
 
     /**
      * @param $entityId int|null
+     * @param AccessContext $viewer who sees the values; attributes whose view
+     *                              level hides them from the viewer are left out
      * @param AttributeSubject|null $subject what the attributes are for; by default the entity alone
-     * @return array|LBAttribute[] the attributes whose scope applies, with the entity's values
+     * @return list<array{definition: CustomAttribute, value: ?string}> the attributes whose scope applies and that the viewer may see, with the entity's values
      */
-    public function GetAttributes($entityId = null, ?AttributeSubject $subject = null);
+    public function GetAttributes($entityId, AccessContext $viewer, ?AttributeSubject $subject = null);
 }
 
 class AttributeList implements IEntityAttributeList
@@ -32,9 +37,24 @@ class AttributeList implements IEntityAttributeList
     private array $definitions = [];
 
     /**
-     * @var array<int, array<int, mixed>> entity id => attribute id => value
+     * @var array<int, AttributeValues> by entity id
      */
     private array $values = [];
+
+    /**
+     * Marks what the editor may see but not change as read-only: a form shows
+     * its value, not a field.
+     *
+     * @param list<array{definition: CustomAttribute, value: ?string}> $attributes
+     * @return list<array{definition: CustomAttribute, value: ?string, readonly: bool}>
+     */
+    public static function WithReadOnly(array $attributes, AccessContext $editor): array
+    {
+        return array_map(
+            callback: static fn (array $attribute): array => $attribute + ['readonly' => !$attribute['definition']->Access()->canEdit(context: $editor)],
+            array: $attributes,
+        );
+    }
 
     public function AddDefinition(CustomAttribute $attribute)
     {
@@ -54,20 +74,20 @@ class AttributeList implements IEntityAttributeList
         return CustomAttribute::ApplyingTo(attributes: $this->definitions, subject: $subject ?? $this->EntitySubject(entityId: $entityId));
     }
 
-    /**
-     * @param $attributeEntityValue AttributeEntityValue
-     */
-    public function AddValue($attributeEntityValue)
+    public function AddValues(int $entityId, AttributeValues $values): void
     {
-        $this->values[$attributeEntityValue->EntityId][$attributeEntityValue->AttributeId] = $attributeEntityValue->Value;
+        $this->values[$entityId] = $values;
     }
 
-    public function GetAttributes($entityId = null, ?AttributeSubject $subject = null)
+    public function GetAttributes($entityId, AccessContext $viewer, ?AttributeSubject $subject = null)
     {
         $attributes = [];
         foreach ($this->GetDefinitions(entityId: $entityId, subject: $subject) as $attributeId => $definition) {
-            $value = empty($entityId) ? null : ($this->values[$entityId][$attributeId] ?? null);
-            $attributes[] = new LBAttribute(attributeDefinition: $definition, value: $value);
+            if (!$definition->Access()->canView(context: $viewer)) {
+                continue;
+            }
+            $value = empty($entityId) ? null : ($this->values[(int) $entityId] ?? null)?->value(attributeId: (int) $attributeId);
+            $attributes[] = ['definition' => $definition, 'value' => $value];
         }
 
         return $attributes;
@@ -83,9 +103,9 @@ class AttributeList implements IEntityAttributeList
         $category = reset($this->definitions);
 
         return match ($category === false ? null : $category->Category()) {
-            CustomAttributeCategory::RESOURCE => AttributeSubject::forResource(resourceId: $id, resourceTypeId: null, scheduleId: null),
-            CustomAttributeCategory::RESOURCE_TYPE => AttributeSubject::forResourceType(resourceTypeId: $id),
-            CustomAttributeCategory::RESERVATION => AttributeSubject::forReservation(ownerId: null, resourceIds: [], resourceTypeIds: [], scheduleIds: []),
+            AttributeCategory::Resource->value => AttributeSubject::forResource(resourceId: $id, resourceTypeId: null, scheduleId: null),
+            AttributeCategory::ResourceType->value => AttributeSubject::forResourceType(resourceTypeId: $id),
+            AttributeCategory::Reservation->value => AttributeSubject::forReservation(ownerId: null, resourceIds: [], resourceTypeIds: [], scheduleIds: []),
             default => AttributeSubject::forUser(userId: $id),
         };
     }

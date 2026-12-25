@@ -285,11 +285,11 @@
                                     </div>
 
                                     {% for attribute in ResourceAttributes %}
-                                        {{ control('AttributeControl', {attribute: attribute, searchmode: true, namePrefix: 'r', class: 'customAttribute mb-2'}) }}
+                                        {{ control('AttributeControl', {attribute: attribute.definition, value: attribute.value, searchmode: true, namePrefix: 'r', class: 'customAttribute mb-2'}) }}
                                     {% endfor %}
 
                                     {% for attribute in ResourceTypeAttributes %}
-                                        {{ control('AttributeControl', {attribute: attribute, searchmode: true, namePrefix: 'rt', class: 'customAttribute mb-2'}) }}
+                                        {{ control('AttributeControl', {attribute: attribute.definition, value: attribute.value, searchmode: true, namePrefix: 'rt', class: 'customAttribute mb-2'}) }}
                                     {% endfor %}
 
                                     <div class="d-grid gap-2">
@@ -348,10 +348,10 @@
     <input type="hidden" {{ formname('MIN_CAPACITY') }} value="{{ MinCapacityFilter }}" />
     <input type="hidden" {{ formname('RESOURCE_TYPE_ID') }} value="{{ ResourceTypeIdFilter }}" />
     {% for attribute in ResourceAttributes %}
-        <input type="hidden" name="RESOURCE_ATTRIBUTE_ID[{{ attribute.Id() }}]" value="{{ attribute.Value()|escape_once }}" />
+        <input type="hidden" name="RESOURCE_ATTRIBUTE_ID[{{ attribute.definition.Id() }}]" value="{{ attribute.value|escape_once }}" />
     {% endfor %}
     {% for attribute in ResourceTypeAttributes %}
-        <input type="hidden" name="RESOURCE_TYPE_ATTRIBUTE_ID[{{ attribute.Id() }}]" value="{{ attribute.Value()|escape_once }}" />
+        <input type="hidden" name="RESOURCE_TYPE_ATTRIBUTE_ID[{{ attribute.definition.Id() }}]" value="{{ attribute.value|escape_once }}" />
     {% endfor %}
     {% for id in ResourceIds %}
         <input type="hidden" {{ formname(key: 'RESOURCE_ID', multi: true) }} value="{{ id }}" />

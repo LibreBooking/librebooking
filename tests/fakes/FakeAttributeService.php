@@ -19,7 +19,7 @@ use LibreBooking\Domain\Attribute\ScopeDimension;
 class FakeAttributeService implements IAttributeService
 {
     /**
-     * @var LBAttribute[]
+     * @var list<array{definition: CustomAttribute, value: ?string, readonly: bool}>
      */
     public $_ReservationAttributes = [];
 
@@ -39,7 +39,12 @@ class FakeAttributeService implements IAttributeService
     public array $_DefaultGroupIds = [];
 
     /**
-     * @param $category CustomAttributeCategory|int
+     * @var list<AttributeSubject|null> the subjects Validate() was called with
+     */
+    public array $_ValidatedSubjects = [];
+
+    /**
+     * @param $category int
      * @param $entityIds array|int[]|int
      * @return IEntityAttributeList
      */
@@ -49,14 +54,15 @@ class FakeAttributeService implements IAttributeService
     }
 
     /**
-     * @param $category int|CustomAttributeCategory
-     * @param $attributeValues AttributeValue[]|array
+     * @param $category int
+     * @param array<int, string|null> $attributeValues
      * @param $entityIds int[]
      * @param bool $isAdmin
      * @return AttributeServiceValidationResult
      */
     public function Validate($category, $attributeValues, $entityIds = [], $isAdmin = false, ?AttributeSubject $subject = null)
     {
+        $this->_ValidatedSubjects[] = $subject;
 
         return $this->_ValidationResult;
     }
@@ -105,7 +111,7 @@ class FakeAttributeService implements IAttributeService
     }
 
     /**
-     * A reservation attribute that applies to every reservation; limit it with WithSecondaryEntities().
+     * A reservation attribute that applies to every reservation; limit it with ChangeScope().
      */
     public static function ReservationAttribute(
         int $id,
@@ -149,8 +155,8 @@ class FakeAttributeService implements IAttributeService
         return new CustomAttribute(
             id: $id,
             label: "attribute {$id}",
-            type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
-            category: CustomAttributeCategory::RESOURCE,
+            type: AttributeType::SingleLineText->value,
+            category: AttributeCategory::Resource->value,
             regex: null,
             required: false,
             possibleValues: null,
@@ -167,8 +173,8 @@ class FakeAttributeService implements IAttributeService
         return new CustomAttribute(
             id: $id,
             label: "attribute {$id}",
-            type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
-            category: CustomAttributeCategory::RESOURCE_TYPE,
+            type: AttributeType::SingleLineText->value,
+            category: AttributeCategory::ResourceType->value,
             regex: null,
             required: false,
             possibleValues: null,
@@ -177,7 +183,7 @@ class FakeAttributeService implements IAttributeService
     }
 
     /**
-     * @param $category int|CustomAttributeCategory
+     * @param $category int
      * @return array|CustomAttribute[]
      */
     public function GetByCategory($category)
@@ -198,7 +204,7 @@ class FakeAttributeService implements IAttributeService
      * @param UserSession $userSession
      * @param ReservationView $reservationView
      * @param int $requestedUserId
-     * @return LBAttribute[]
+     * @return list<array{definition: CustomAttribute, value: ?string, readonly: bool}>
      */
     public function GetReservationAttributes(UserSession $userSession, ReservationView $reservationView, $requestedUserId = 0, $requestedResourceIds = []): array
     {

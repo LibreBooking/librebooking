@@ -77,7 +77,13 @@ abstract class AdminEmailNotification implements IReservationNotification
             $adminIds[$id] = true;
 
             try {
-                $message = $this->GetMessage($admin, $owner, $reservationSeries, $resource);
+                $message = $this->GetMessage(
+                    admin: $admin,
+                    owner: $owner,
+                    reservationSeries: $reservationSeries,
+                    resource: $resource,
+                    adminUser: $this->userRepo->LoadById($id)
+                );
                 ServiceLocator::GetEmailService()->Send($message);
             } finally {
                 $resources->SetLanguage($originalLanguage);
@@ -91,9 +97,10 @@ abstract class AdminEmailNotification implements IReservationNotification
      * @param User $owner
      * @param ReservationSeries $reservationSeries
      * @param BookableResource $resource
+     * @param User $adminUser the recipient, for what it may see
      * @return IEmailMessage
      */
-    abstract protected function GetMessage($admin, $owner, $reservationSeries, $resource);
+    abstract protected function GetMessage($admin, $owner, $reservationSeries, $resource, User $adminUser);
 
     /**
      * @param ReservationSeries $reservationSeries
@@ -116,9 +123,16 @@ abstract class AdminEmailNotification implements IReservationNotification
 
 class AdminEmailCreatedNotification extends AdminEmailNotification
 {
-    protected function GetMessage($admin, $owner, $reservationSeries, $resource)
+    protected function GetMessage($admin, $owner, $reservationSeries, $resource, User $adminUser)
     {
-        return new ReservationCreatedEmailAdmin($admin, $owner, $reservationSeries, $resource, $this->attributeRepository);
+        return new ReservationCreatedEmailAdmin(
+            adminDto: $admin,
+            reservationOwner: $owner,
+            reservationSeries: $reservationSeries,
+            primaryResource: $resource,
+            attributeRepository: $this->attributeRepository,
+            adminUser: $adminUser
+        );
     }
 
     protected function SendForResourceAdmins(ReservationSeries $reservationSeries)
@@ -148,9 +162,16 @@ class AdminEmailCreatedNotification extends AdminEmailNotification
 
 class AdminEmailUpdatedNotification extends AdminEmailNotification
 {
-    protected function GetMessage($admin, $owner, $reservationSeries, $resource)
+    protected function GetMessage($admin, $owner, $reservationSeries, $resource, User $adminUser)
     {
-        return new ReservationUpdatedEmailAdmin($admin, $owner, $reservationSeries, $resource, $this->attributeRepository);
+        return new ReservationUpdatedEmailAdmin(
+            adminDto: $admin,
+            reservationOwner: $owner,
+            reservationSeries: $reservationSeries,
+            primaryResource: $resource,
+            attributeRepository: $this->attributeRepository,
+            adminUser: $adminUser
+        );
     }
 
     protected function SendForResourceAdmins(ReservationSeries $reservationSeries)
@@ -181,9 +202,16 @@ class AdminEmailUpdatedNotification extends AdminEmailNotification
 
 class AdminEmailDeletedNotification extends AdminEmailNotification
 {
-    protected function GetMessage($admin, $owner, $reservationSeries, $resource)
+    protected function GetMessage($admin, $owner, $reservationSeries, $resource, User $adminUser)
     {
-        return new ReservationDeletedEmailAdmin($admin, $owner, $reservationSeries, $resource, $this->attributeRepository);
+        return new ReservationDeletedEmailAdmin(
+            adminDto: $admin,
+            reservationOwner: $owner,
+            reservationSeries: $reservationSeries,
+            primaryResource: $resource,
+            attributeRepository: $this->attributeRepository,
+            adminUser: $adminUser
+        );
     }
 
     protected function SendForResourceAdmins(ReservationSeries $reservationSeries)
@@ -214,9 +242,16 @@ class AdminEmailDeletedNotification extends AdminEmailNotification
 
 class AdminEmailApprovalNotification extends AdminEmailNotification
 {
-    protected function GetMessage($admin, $owner, $reservationSeries, $resource)
+    protected function GetMessage($admin, $owner, $reservationSeries, $resource, User $adminUser)
     {
-        return new ReservationRequiresApprovalEmailAdmin($admin, $owner, $reservationSeries, $resource, $this->attributeRepository);
+        return new ReservationRequiresApprovalEmailAdmin(
+            adminDto: $admin,
+            reservationOwner: $owner,
+            reservationSeries: $reservationSeries,
+            primaryResource: $resource,
+            attributeRepository: $this->attributeRepository,
+            adminUser: $adminUser
+        );
     }
 
     protected function SendForResourceAdmins(ReservationSeries $reservationSeries)

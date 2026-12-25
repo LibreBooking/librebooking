@@ -211,6 +211,17 @@ class SchedulePresenterTest extends TestBase
         $pageBuilder->BindSchedules($page, $this->schedules, $schedule);
     }
 
+    public function testTheFilterKeepsOnlyValuesOfAttributesTheViewerMayFilterBy(): void
+    {
+        $offered = FakeAttributeService::ResourceAttribute(id: 1);
+        $filter = new ScheduleResourceFilter(scheduleId: 3, resourceAttributes: [1 => 'a', 2 => 'hidden'], resourceTypeAttributes: [5 => 'b']);
+
+        (new SchedulePageBuilder())->BindResourceFilter(page: new FakeSchedulePage(), filter: $filter, resourceCustomAttributes: [$offered], resourceTypeCustomAttributes: []);
+
+        $this->assertSame([1 => 'a'], $filter->ResourceAttributes);
+        $this->assertSame([], $filter->ResourceTypeAttributes);
+    }
+
     public function testScheduleBuilderBindsSubscriptionUrlWhenIcsFeatureIsEnabled()
     {
         $schedule = new FakeSchedule();
@@ -863,16 +874,16 @@ class SchedulePresenterTest extends TestBase
         $page->_FilterSubmitted = true;
         $page->_ResourceTypeId = 1;
         $page->_MaxParticipants = 10;
-        $page->_ResourceAttributes = [new AttributeFormElement(2, 2)];
-        $page->_ResourceTypeAttributes = [new AttributeFormElement(1, 1)];
+        $page->_ResourceAttributes = [2 => '2', 3 => ''];
+        $page->_ResourceTypeAttributes = [1 => '1'];
         $page->_ResourceIds = [1, 2, 3];
         $builder = new SchedulePageBuilder();
 
         $filter = $builder->GetResourceFilter($scheduleId, $page);
 
         $this->assertEquals($page->_ResourceIds, $filter->ResourceIds);
-        $this->assertEquals([new AttributeValue(2, 2)], $filter->ResourceAttributes);
-        $this->assertEquals([new AttributeValue(1, 1)], $filter->ResourceTypeAttributes);
+        $this->assertSame([2 => '2'], $filter->ResourceAttributes);
+        $this->assertSame([1 => '1'], $filter->ResourceTypeAttributes);
     }
 
     public function testGetsResourceFilterFromCookie()
@@ -880,7 +891,14 @@ class SchedulePresenterTest extends TestBase
         $scheduleId = 1;
         $page = new FakeSchedulePage();
 
-        $filter = new ScheduleResourceFilter(1, 2, 3, [new AttributeValue(1, 1)], [new AttributeValue(2, 2)], [1, 2, 3]);
+        $filter = new ScheduleResourceFilter(
+            scheduleId: 1,
+            resourceTypeId: 2,
+            minCapacity: 3,
+            resourceAttributes: [1 => '1'],
+            resourceTypeAttributes: [2 => 'two'],
+            resourceIds: [1, 2, 3]
+        );
         $this->fakeServer->SetCookie(new Cookie('resource_filter' . $scheduleId, json_encode($filter)));
         $page->_FilterSubmitted = false;
         $builder = new SchedulePageBuilder();
@@ -889,6 +907,8 @@ class SchedulePresenterTest extends TestBase
 
         $this->assertEquals($filter->ScheduleId, $builtFilter->ScheduleId);
         $this->assertEquals($filter->ResourceIds, $builtFilter->ResourceIds);
+        $this->assertSame([1 => '1'], $builtFilter->ResourceAttributes);
+        $this->assertSame([2 => 'two'], $builtFilter->ResourceTypeAttributes);
     }
 
     public function testGetsRangeForSpecificDates()
@@ -1134,14 +1154,14 @@ class FakeSchedulePage implements ISchedulePage
     }
 
     /**
-     * @param LBAttribute[] $attributes
+     * @param list<array{definition: CustomAttribute, value: ?string}> $attributes
      */
     public function SetResourceCustomAttributes($attributes)
     {
     }
 
     /**
-     * @param LBAttribute[] $attributes
+     * @param list<array{definition: CustomAttribute, value: ?string}> $attributes
      */
     public function SetResourceTypeCustomAttributes($attributes)
     {
@@ -1172,7 +1192,7 @@ class FakeSchedulePage implements ISchedulePage
     }
 
     /**
-     * @return AttributeFormElement[]|array
+     * @return array<int, string>
      */
     public function GetResourceAttributes()
     {
@@ -1180,7 +1200,7 @@ class FakeSchedulePage implements ISchedulePage
     }
 
     /**
-     * @return AttributeFormElement[]|array
+     * @return array<int, string>
      */
     public function GetResourceTypeAttributes()
     {

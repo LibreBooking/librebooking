@@ -7,6 +7,8 @@ require_once(ROOT_DIR . 'lib/Application/Admin/namespace.php');
 use LibreBooking\Application\Attribute\ReservationAttributeAccess;
 use LibreBooking\Domain\Attribute\AttributeAccessLevel;
 use LibreBooking\Domain\Attribute\AttributeValues;
+use LibreBooking\Domain\Attribute\AttributeValue;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 class ManageReservationsServiceTest extends TestBase
 {
@@ -132,7 +134,7 @@ class ManageReservationsServiceTest extends TestBase
 
     public function testTheInlineEditChangesOnlyThatAttribute(): void
     {
-        $this->attributeService->_ByCategory[CustomAttributeCategory::RESERVATION] = [
+        $this->attributeService->_ByCategory[AttributeCategory::Reservation->value] = [
             FakeAttributeService::ReservationAttribute(id: 1),
             FakeAttributeService::ReservationAttribute(id: 2),
         ];
@@ -154,7 +156,7 @@ class ManageReservationsServiceTest extends TestBase
 
     public function testTheInlineEditReportsAValueItCannotApply(): void
     {
-        $this->attributeService->_ByCategory[CustomAttributeCategory::RESERVATION] = [
+        $this->attributeService->_ByCategory[AttributeCategory::Reservation->value] = [
             FakeAttributeService::ReservationAttribute(id: 1, editLevel: AttributeAccessLevel::Admin),
         ];
         $booker = new FakeUser(1);

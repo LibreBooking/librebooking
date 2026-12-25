@@ -1,9 +1,16 @@
 <?php
 
+use LibreBooking\Domain\Attribute\AccessContext;
+
 require_once(ROOT_DIR . 'lib/Email/Messages/ReservationEmailMessage.php');
 
 class GuestAddedEmail extends ReservationEmailMessage
 {
+    protected function RecipientAccess(): AccessContext
+    {
+        return self::OtherRecipient();
+    }
+
     /**
      * @var string
      */

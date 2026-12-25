@@ -24,7 +24,7 @@
     {if $Attributes|default:array()|count > 0}
         {foreach from=$Attributes item=attribute}
             <br />
-            <div>{control type="AttributeControl" attribute=$attribute readonly=true}</div>
+            <div>{control type="AttributeControl" attribute=$attribute.definition value=$attribute.value readonly=true}</div>
         {/foreach}
     {/if}
 </p>

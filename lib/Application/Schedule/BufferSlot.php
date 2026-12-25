@@ -104,7 +104,7 @@ class BufferSlot implements IReservationSlot
         return $this->_periodSpan;
     }
 
-    public function Label($factory = null): ?string
+    public function Label(SlotLabelFactory $factory): ?string
     {
         return null;
     }

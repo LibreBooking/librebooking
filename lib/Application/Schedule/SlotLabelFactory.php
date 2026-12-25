@@ -1,13 +1,16 @@
 <?php
 
-use LibreBooking\Domain\Attribute\AttributeSubject;
+
+use LibreBooking\Application\Attribute\AttributeViewerAccess;
+use LibreBooking\Domain\Attribute\AccessContext;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 class SlotLabelFactory
 {
     /**
-     * @var null|UserSession
+     * @var UserSession
      */
-    private $user = null;
+    private $user;
 
     /**
      * @var IAuthorizationService
@@ -24,22 +27,15 @@ class SlotLabelFactory
      */
     private ?array $reservationAttributes = null;
 
-    /**
-     * @var array<int, bool> by owner id: whether the user can book for the owner
-     */
-    private array $canReserveFor = [];
+    private AttributeViewerAccess $viewerAccess;
+
 
     /**
-     * @var array<int, bool> by owner id: whether the user is an admin for the owner
+     * @param UserSession $user who sees the labels; a NullUserSession for anonymous viewers
      */
-    private array $isAdminFor = [];
-
-    public function __construct($user = null, $authorizationService = null, $attributeRepository = null)
+    public function __construct(UserSession $user, $authorizationService = null, $attributeRepository = null)
     {
         $this->user = $user;
-        if ($this->user == null) {
-            $this->user = ServiceLocator::GetServer()->GetUserSession();
-        }
 
         $this->authorizationService = $authorizationService;
         if ($this->authorizationService == null) {
@@ -47,6 +43,7 @@ class SlotLabelFactory
             // as the reservation pages
             $this->authorizationService = PluginManager::Instance()->LoadAuthorization();
         }
+        $this->viewerAccess = new AttributeViewerAccess(authorizationService: $this->authorizationService);
 
         $this->attributeRepository = $attributeRepository;
         if ($this->attributeRepository == null) {
@@ -55,13 +52,12 @@ class SlotLabelFactory
     }
 
     /**
-     * @static
-     * @param ReservationItemView $reservation
+     * @param UserSession $viewer who sees the label
      * @return string
      */
-    public static function Create(ReservationItemView $reservation)
+    public static function Create(ReservationItemView $reservation, UserSession $viewer)
     {
-        $f = new SlotLabelFactory();
+        $f = new SlotLabelFactory(user: $viewer);
         return $f->Format($reservation);
     }
 
@@ -163,9 +159,8 @@ class SlotLabelFactory
 
         if (BookedStringHelper::Contains($label, '{reservationAttributes}')) {
             $attributesLabel = new StringBuilder();
-            $subject = self::ReservationSubject(reservation: $reservation);
             foreach ($this->ReservationAttributes() as $attribute) {
-                if ($attribute->Scope()->appliesTo(subject: $subject) && $this->CanViewAttribute(attribute: $attribute, reservation: $reservation)) {
+                if ($this->CanViewAttribute(attribute: $attribute, reservation: $reservation)) {
                     $attributesLabel->Append($attribute->Label() . ': ' . $reservation->GetAttributeValue($attribute->Id()) . ', ');
                 }
             }
@@ -176,9 +171,10 @@ class SlotLabelFactory
     }
 
     /**
-     * The value of a custom attribute, when the attribute's private and admin
-     * only rules show it to this user. The value of an attribute that is not
-     * defined any more is not shown, because its rules are not known.
+     * The value of a custom attribute, when the attribute applies to the
+     * reservation and its view level shows it to this user. The value of an
+     * attribute that is not defined any more is not shown, because its rules
+     * are not known.
      */
     private function VisibleAttributeValue(ReservationItemView $reservation, int $attributeId): string
     {
@@ -196,27 +192,13 @@ class SlotLabelFactory
     }
 
     /**
-     * The reservation as an attribute scope sees it: its owner with their groups and the slot's resource.
-     */
-    private static function ReservationSubject(ReservationItemView $reservation): AttributeSubject
-    {
-        return AttributeSubject::forReservation(
-            ownerId: empty($reservation->OwnerId) ? null : (int) $reservation->OwnerId,
-            resourceIds: empty($reservation->ResourceId) ? [] : [(int) $reservation->ResourceId],
-            resourceTypeIds: empty($reservation->ResourceTypeId) ? [] : [(int) $reservation->ResourceTypeId],
-            scheduleIds: empty($reservation->ScheduleId) ? [] : [(int) $reservation->ScheduleId],
-            ownerGroupIds: $reservation->OwnerGroupIds(),
-        );
-    }
-
-    /**
      * @return CustomAttribute[] indexed by attribute id
      */
     private function ReservationAttributes(): array
     {
         if ($this->reservationAttributes === null) {
             $this->reservationAttributes = [];
-            $attributes = $this->attributeRepository->GetByCategory(category: CustomAttributeCategory::RESERVATION);
+            $attributes = $this->attributeRepository->GetByCategory(category: AttributeCategory::Reservation->value);
             foreach ($attributes as $attribute) {
                 $this->reservationAttributes[$attribute->Id()] = $attribute;
             }
@@ -226,39 +208,18 @@ class SlotLabelFactory
     }
 
     /**
-     * The same rules as AttributeService::GetReservationAttributes: a private
-     * attribute is for those who can book for the owner, an admin only
-     * attribute for the owner's admins.
+     * Whether the attribute applies to the reservation and this user may see
+     * its value (see AttributeViewerAccess::forReservation, with the slot's
+     * resource as the booked resource).
      */
     private function CanViewAttribute(CustomAttribute $attribute, ReservationItemView $reservation): bool
     {
-        if (!$attribute->IsPrivate() && !$attribute->AdminOnly()) {
-            return true;
-        }
-
-        if (!$this->user->IsLoggedIn()) {
+        $definition = $attribute->Definition();
+        if (!$definition->scope->appliesTo(subject: $reservation->AttributeSubject())) {
             return false;
         }
 
-        // The authorization service can be a plugin, whose parameter names
-        // are its own: these calls stay positional.
-        $ownerId = (int)$reservation->OwnerId;
-        if ($attribute->IsPrivate()) {
-            $this->canReserveFor[$ownerId] ??= $this->user->UserId == $ownerId
-                || $this->authorizationService->CanReserveFor($this->user, $ownerId);
-            if (!$this->canReserveFor[$ownerId]) {
-                return false;
-            }
-        }
-
-        if ($attribute->AdminOnly()) {
-            $this->isAdminFor[$ownerId] ??= (bool)$this->authorizationService->IsAdminFor($this->user, $ownerId);
-            if (!$this->isAdminFor[$ownerId]) {
-                return false;
-            }
-        }
-
-        return true;
+        return $definition->access->canView(context: $this->viewerAccess->forReservationItem(viewer: $this->user, reservation: $reservation));
     }
 
     protected function GetFullName(ReservationItemView $reservation)
@@ -294,6 +255,10 @@ class SlotLabelFactory
 
 class NullSlotLabelFactory extends SlotLabelFactory
 {
+    public function __construct()
+    {
+    }
+
     public function Format(ReservationItemView $reservation, $format = null, bool $hideUser = false)
     {
         return '';

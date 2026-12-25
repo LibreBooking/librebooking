@@ -41,7 +41,7 @@
     {/foreach}
     "
     {foreach from=$AttributeList item=attribute name=attributeLoop}
-        ,"{$user->GetAttributeValue($attribute->Id())|escape_csv}"
+        ,"{$AttributesByUser[$user->Id][$attribute->Id()].value|escape_csv}"
     {/foreach}
     {linebreak}
 {/foreach}

@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use LibreBooking\Domain\Attribute\AttributeValue;
+use LibreBooking\Domain\Attribute\AttributeCategory;
+
 class ReservationViewRepositoryTest extends TestBase
 {
     /**
@@ -82,7 +85,7 @@ class ReservationViewRepositoryTest extends TestBase
         $getReservationResources = new GetReservationResourcesCommand($seriesId);
         $getParticipants = new GetReservationParticipantsCommand($reservationId);
         $getAccessories = new GetReservationAccessoriesCommand($seriesId);
-        $getAttributes = new GetAttributeValuesCommand($seriesId, CustomAttributeCategory::RESERVATION);
+        $getAttributes = new GetAttributeValuesCommand($seriesId, AttributeCategory::Reservation->value);
         $getAttachments = new GetReservationAttachmentsCommand($seriesId);
         $getReminders = new GetReservationReminders($seriesId);
         $getGuests = new GetReservationGuestsCommand($reservationId);
@@ -268,8 +271,8 @@ class ReservationViewRepositoryTest extends TestBase
             new ReservationAccessoryView($accessory2, $quantity2, $accessoryName2, $accessoryQuantity2),
         ];
 
-        $expectedView->AddAttribute(new AttributeValue($attributeId1, $attributeValue1, $attributeLabel1));
-        $expectedView->AddAttribute(new AttributeValue($attributeId2, $attributeValue2, $attributeLabel2));
+        $expectedView->AddAttribute(new AttributeValue($attributeId1, $attributeValue1));
+        $expectedView->AddAttribute(new AttributeValue($attributeId2, $attributeValue2));
 
         $expectedView->AddAttachment(new ReservationAttachmentView($fileId1, $seriesId, $fileName1));
         $expectedView->AddAttachment(new ReservationAttachmentView($fileId2, $seriesId, $fileName2));

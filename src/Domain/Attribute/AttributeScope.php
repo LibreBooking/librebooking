@@ -114,13 +114,16 @@ final class AttributeScope
         return new ScopeCondition(dimension: $dimension, ids: $ids);
     }
 
-    public function appliesTo(AttributeSubject $subject): bool
+    /**
+     * @param ScopeDimension[] $unknown dimensions not known yet, whose conditions count as met
+     */
+    public function appliesTo(AttributeSubject $subject, array $unknown = []): bool
     {
         if ($this->cases === []) {
             return true;
         }
         foreach ($this->cases as $case) {
-            if ($case->appliesTo(subject: $subject)) {
+            if ($case->appliesTo(subject: $subject, unknown: $unknown)) {
                 return true;
             }
         }

@@ -7,6 +7,8 @@ use LibreBooking\Domain\Attribute\AttributeSubject;
 use LibreBooking\Domain\Attribute\ScopeCase;
 use LibreBooking\Domain\Attribute\ScopeCondition;
 use LibreBooking\Domain\Attribute\ScopeDimension;
+use LibreBooking\Domain\Attribute\AttributeType;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 require_once(__DIR__ . '/DatabaseTestCase.php');
 require_once(ROOT_DIR . 'Domain/Access/namespace.php');
@@ -65,15 +67,15 @@ class AttributeValueCleanupDatabaseTest extends DatabaseTestCase
 
     public function testDeletingAUserDeletesItsValues(): void
     {
-        $userAttribute = $this->attribute(category: CustomAttributeCategory::USER);
-        $reservationAttribute = $this->attribute(category: CustomAttributeCategory::RESERVATION);
+        $userAttribute = $this->attribute(category: AttributeCategory::User->value);
+        $reservationAttribute = $this->attribute(category: AttributeCategory::Reservation->value);
         $user = $this->user();
         $usersSeries = $this->series(ownerId: $user, resourceId: self::EXISTING_RESOURCE);
         $otherSeries = $this->series(ownerId: self::EXISTING_USER, resourceId: self::EXISTING_RESOURCE);
-        $this->value(attributeId: $userAttribute, entityId: $user, category: CustomAttributeCategory::USER);
-        $this->value(attributeId: $userAttribute, entityId: self::EXISTING_USER, category: CustomAttributeCategory::USER);
-        $this->value(attributeId: $reservationAttribute, entityId: $usersSeries, category: CustomAttributeCategory::RESERVATION);
-        $this->value(attributeId: $reservationAttribute, entityId: $otherSeries, category: CustomAttributeCategory::RESERVATION);
+        $this->value(attributeId: $userAttribute, entityId: $user, category: AttributeCategory::User->value);
+        $this->value(attributeId: $userAttribute, entityId: self::EXISTING_USER, category: AttributeCategory::User->value);
+        $this->value(attributeId: $reservationAttribute, entityId: $usersSeries, category: AttributeCategory::Reservation->value);
+        $this->value(attributeId: $reservationAttribute, entityId: $otherSeries, category: AttributeCategory::Reservation->value);
 
         (new UserRepository())->DeleteById($user);
 
@@ -84,15 +86,15 @@ class AttributeValueCleanupDatabaseTest extends DatabaseTestCase
 
     public function testDeletingAResourceDeletesItsValuesAndItsReservationsValues(): void
     {
-        $resourceAttribute = $this->attribute(category: CustomAttributeCategory::RESOURCE);
-        $reservationAttribute = $this->attribute(category: CustomAttributeCategory::RESERVATION);
+        $resourceAttribute = $this->attribute(category: AttributeCategory::Resource->value);
+        $reservationAttribute = $this->attribute(category: AttributeCategory::Reservation->value);
         $resource = $this->resource();
         $resourcesSeries = $this->series(ownerId: self::EXISTING_USER, resourceId: $resource);
         $otherSeries = $this->series(ownerId: self::EXISTING_USER, resourceId: self::EXISTING_RESOURCE);
-        $this->value(attributeId: $resourceAttribute, entityId: $resource, category: CustomAttributeCategory::RESOURCE);
-        $this->value(attributeId: $resourceAttribute, entityId: self::EXISTING_RESOURCE, category: CustomAttributeCategory::RESOURCE);
-        $this->value(attributeId: $reservationAttribute, entityId: $resourcesSeries, category: CustomAttributeCategory::RESERVATION);
-        $this->value(attributeId: $reservationAttribute, entityId: $otherSeries, category: CustomAttributeCategory::RESERVATION);
+        $this->value(attributeId: $resourceAttribute, entityId: $resource, category: AttributeCategory::Resource->value);
+        $this->value(attributeId: $resourceAttribute, entityId: self::EXISTING_RESOURCE, category: AttributeCategory::Resource->value);
+        $this->value(attributeId: $reservationAttribute, entityId: $resourcesSeries, category: AttributeCategory::Reservation->value);
+        $this->value(attributeId: $reservationAttribute, entityId: $otherSeries, category: AttributeCategory::Reservation->value);
 
         (new ResourceRepository())->Delete(new FakeBookableResource($resource));
 
@@ -102,11 +104,11 @@ class AttributeValueCleanupDatabaseTest extends DatabaseTestCase
 
     public function testDeletingAResourceTypeDeletesItsValues(): void
     {
-        $typeAttribute = $this->attribute(category: CustomAttributeCategory::RESOURCE_TYPE);
+        $typeAttribute = $this->attribute(category: AttributeCategory::ResourceType->value);
         $type = $this->resourceType();
         $otherType = $this->resourceType();
-        $this->value(attributeId: $typeAttribute, entityId: $type, category: CustomAttributeCategory::RESOURCE_TYPE);
-        $this->value(attributeId: $typeAttribute, entityId: $otherType, category: CustomAttributeCategory::RESOURCE_TYPE);
+        $this->value(attributeId: $typeAttribute, entityId: $type, category: AttributeCategory::ResourceType->value);
+        $this->value(attributeId: $typeAttribute, entityId: $otherType, category: AttributeCategory::ResourceType->value);
 
         (new ResourceRepository())->RemoveResourceType($type);
 
@@ -119,9 +121,9 @@ class AttributeValueCleanupDatabaseTest extends DatabaseTestCase
      */
     public function testASoftDeletedReservationKeepsItsValues(): void
     {
-        $reservationAttribute = $this->attribute(category: CustomAttributeCategory::RESERVATION);
+        $reservationAttribute = $this->attribute(category: AttributeCategory::Reservation->value);
         $series = $this->series(ownerId: self::EXISTING_USER, resourceId: self::EXISTING_RESOURCE);
-        $this->value(attributeId: $reservationAttribute, entityId: $series, category: CustomAttributeCategory::RESERVATION);
+        $this->value(attributeId: $reservationAttribute, entityId: $series, category: AttributeCategory::Reservation->value);
 
         $this->database->Execute(new DeleteSeriesCommand(seriesId: $series, dateModified: Date::Now(), lastActionBy: self::EXISTING_USER));
         (new ResourceRepository())->Delete(new FakeBookableResource($this->resource()));
@@ -136,8 +138,8 @@ class AttributeValueCleanupDatabaseTest extends DatabaseTestCase
     public function testDeletingOneOfTwoScopedUsersRemovesOnlyItsId(): void
     {
         $user = $this->user();
-        $attribute = $this->attribute(category: CustomAttributeCategory::USER, entityIds: [$user, self::EXISTING_USER]);
-        $onlyThisUser = $this->attribute(category: CustomAttributeCategory::USER, entityIds: [$user]);
+        $attribute = $this->attribute(category: AttributeCategory::User->value, entityIds: [$user, self::EXISTING_USER]);
+        $onlyThisUser = $this->attribute(category: AttributeCategory::User->value, entityIds: [$user]);
 
         (new UserRepository())->DeleteById($user);
 
@@ -153,7 +155,7 @@ class AttributeValueCleanupDatabaseTest extends DatabaseTestCase
     public function testDeletingTheLastIdOfACaseKeepsThatCase(): void
     {
         $user = $this->user();
-        $id = $this->attribute(category: CustomAttributeCategory::USER);
+        $id = $this->attribute(category: AttributeCategory::User->value);
         $attribute = $this->attributes->LoadById($id);
         $attribute->ChangeScope(scope: new AttributeScope(cases: [
             new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [$user])]),
@@ -185,11 +187,11 @@ class AttributeValueCleanupDatabaseTest extends DatabaseTestCase
     {
         $schedule = $this->schedule();
         $hidden = $this->resource(scheduleId: $schedule, status: ResourceStatus::HIDDEN);
-        $values = $this->attribute(category: CustomAttributeCategory::RESOURCE);
-        $twoResources = $this->attribute(category: CustomAttributeCategory::RESOURCE, entityIds: [$hidden, self::EXISTING_RESOURCE]);
-        $onlyTheHidden = $this->attribute(category: CustomAttributeCategory::RESOURCE, entityIds: [$hidden]);
-        $this->value(attributeId: $values, entityId: $hidden, category: CustomAttributeCategory::RESOURCE);
-        $this->value(attributeId: $values, entityId: self::EXISTING_RESOURCE, category: CustomAttributeCategory::RESOURCE);
+        $values = $this->attribute(category: AttributeCategory::Resource->value);
+        $twoResources = $this->attribute(category: AttributeCategory::Resource->value, entityIds: [$hidden, self::EXISTING_RESOURCE]);
+        $onlyTheHidden = $this->attribute(category: AttributeCategory::Resource->value, entityIds: [$hidden]);
+        $this->value(attributeId: $values, entityId: $hidden, category: AttributeCategory::Resource->value);
+        $this->value(attributeId: $values, entityId: self::EXISTING_RESOURCE, category: AttributeCategory::Resource->value);
 
         $this->deleteSchedule(scheduleId: $schedule);
 
@@ -229,7 +231,7 @@ class AttributeValueCleanupDatabaseTest extends DatabaseTestCase
      */
     private function limitedAttribute(ScopeDimension $dimension, array $ids): int
     {
-        $id = $this->attribute(category: CustomAttributeCategory::RESOURCE);
+        $id = $this->attribute(category: AttributeCategory::Resource->value);
         $attribute = $this->attributes->LoadById($id);
         $attribute->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: $dimension, ids: $ids)]));
         $this->attributes->Update($attribute);
@@ -242,7 +244,7 @@ class AttributeValueCleanupDatabaseTest extends DatabaseTestCase
      */
     private function groupAttribute(array $groupIds): int
     {
-        $id = $this->attribute(category: CustomAttributeCategory::USER);
+        $id = $this->attribute(category: AttributeCategory::User->value);
         $attribute = $this->attributes->LoadById($id);
         $attribute->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Group, ids: $groupIds)]));
         $this->attributes->Update($attribute);
@@ -265,7 +267,7 @@ class AttributeValueCleanupDatabaseTest extends DatabaseTestCase
     {
         $id = (int)$this->attributes->Add(attribute: CustomAttribute::Create(
             label: 'Cleanup test ' . uniqid(),
-            type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
+            type: AttributeType::SingleLineText->value,
             category: $category,
             regex: null,
             required: false,

@@ -8,6 +8,8 @@ require_once(ROOT_DIR . 'WebServices/Validators/RequestRequiredValueValidator.ph
 require_once(ROOT_DIR . 'WebServices/Requests/User/CreateUserRequest.php');
 require_once(ROOT_DIR . 'WebServices/Requests/User/UpdateUserRequest.php');
 
+use LibreBooking\Domain\Attribute\AttributeCategory;
+
 interface IUserRequestValidator
 {
     /**
@@ -116,11 +118,11 @@ class UserRequestValidator implements IUserRequestValidator
 
         $attributes = [];
         foreach ($request->GetCustomAttributes() as $attribute) {
-            $attributes[] = new AttributeValue($attribute->attributeId, $attribute->attributeValue);
+            $attributes[(int) $attribute->attributeId] = (string) ($attribute->attributeValue ?? '');
         }
         $validators[] = new AttributeValidator(
             service: $this->attributeService,
-            category: CustomAttributeCategory::USER,
+            category: AttributeCategory::User->value,
             attributes: $attributes,
             entityId: $userId,
             isAdmin: true,

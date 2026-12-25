@@ -61,6 +61,7 @@ class ResourceDisplayResourceTemplateTest extends TestBase
         $page = new SmartyPage();
         $page->assign('AllowReservations', true);
         $page->assign('DailyLayout', $dailyLayout);
+        $page->assign('SlotLabelFactory', new NullSlotLabelFactory());
         $page->assign('ReservationDate', $date);
         $page->assign('ResourceId', 1);
         $page->assign('Timezone', self::TIMEZONE);

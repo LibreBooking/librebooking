@@ -3,6 +3,8 @@
 require_once(ROOT_DIR . 'Pages/SecurePage.php');
 require_once(ROOT_DIR . 'Presenters/Reservation/ReservationPresenter.php');
 
+use LibreBooking\Domain\Attribute\AttributeType;
+
 interface IReservationPage extends IPage
 {
     /**
@@ -331,7 +333,7 @@ abstract class ReservationPage extends Page implements IReservationPage
             'repeatUntilDate' => $this->FormatPdfDate($this->SmartyVar('RepeatTerminationDate'), 'dashboard'),
 
             'additionalAttributesLabel' => $this->Translate('AdditionalAttributes'),
-            'customAttributeTypeCheckbox' => CustomAttributeTypes::CHECKBOX,
+            'customAttributeTypeCheckbox' => AttributeType::Checkbox->value,
 
             'resourcesHeaderLabel' => $this->Translate('Resources'),
             'requiresApprovalLabel' => $this->Translate('RequiresApproval'),

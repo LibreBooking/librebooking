@@ -48,10 +48,13 @@ class AdminEmailNotificationTest extends TestBase
         $attributeRepo = $this->createMock('IAttributeRepository');
         $attributeRepo->method('GetByCategory')->willReturn([]);
         $userRepo = $this->createMock('IUserRepository');
-        $userRepo->expects($this->once())
-                 ->method('LoadById')
-                 ->with($this->equalTo($ownerId))
-                 ->willReturn($owner);
+        $loadedIds = [];
+        $userRepo->method('LoadById')
+                 ->willReturnCallback(static function ($id) use ($ownerId, $owner, &$loadedIds) {
+                     $loadedIds[] = $id;
+
+                     return $id == $ownerId ? $owner : new FakeUser($id);
+                 });
 
         $userRepo->expects($this->once())
                  ->method('GetResourceAdmins')
@@ -74,8 +77,6 @@ class AdminEmailNotificationTest extends TestBase
         $notification = new AdminEmailCreatedNotification($userRepo, $userRepo, $attributeRepo);
         $notification->Notify($reservation);
 
-        $expectedMessage1 = new ReservationCreatedEmailAdmin($admin1, $owner, $reservation, $resource, $attributeRepo);
-        $expectedMessage2 = new ReservationCreatedEmailAdmin($admin2, $owner, $reservation, $resource, $attributeRepo);
 
         $this->assertEquals(6, count($this->fakeEmailService->_Messages));
 
@@ -83,6 +84,8 @@ class AdminEmailNotificationTest extends TestBase
         $this->assertInstanceOf('ReservationCreatedEmailAdmin', $this->fakeEmailService->_Messages[1]);
         $body = $this->fakeEmailService->_Messages[0]->Body();
         $this->assertStringContainsString('Ressourcen-ID:', $body);
+        // each admin's own account decides what it sees of each resource; each is loaded once
+        $this->assertEqualsCanonicalizing([$ownerId, 1, 2, 3, 4, 5, 6], $loadedIds);
     }
 
     public function testSendsReservationUpdatedEmailIfAdminWantsIt()
@@ -110,10 +113,8 @@ class AdminEmailNotificationTest extends TestBase
 
         $attributeRepo = $this->createMock('IAttributeRepository');
         $userRepo = $this->createMock('IUserRepository');
-        $userRepo->expects($this->once())
-                 ->method('LoadById')
-                 ->with($this->equalTo($ownerId))
-                 ->willReturn($owner);
+        $userRepo->method('LoadById')
+                 ->willReturnCallback(static fn ($id) => $id == $ownerId ? $owner : new FakeUser($id));
 
         $userRepo->expects($this->once())
                  ->method('GetResourceAdmins')
@@ -136,8 +137,6 @@ class AdminEmailNotificationTest extends TestBase
         $notification = new AdminEmailUpdatedNotification($userRepo, $userRepo, $attributeRepo);
         $notification->Notify($reservation);
 
-        $expectedMessage1 = new ReservationUpdatedEmailAdmin($admin1, $owner, $reservation, $resource, $attributeRepo);
-        $expectedMessage2 = new ReservationUpdatedEmailAdmin($admin2, $owner, $reservation, $resource, $attributeRepo);
 
         $this->assertEquals(6, count($this->fakeEmailService->_Messages), 'send one per person, no duplicates');
 
@@ -171,10 +170,8 @@ class AdminEmailNotificationTest extends TestBase
 
         $attributeRepo = $this->createMock('IAttributeRepository');
         $userRepo = $this->createMock('IUserRepository');
-        $userRepo->expects($this->once())
-                 ->method('LoadById')
-                 ->with($this->equalTo($ownerId))
-                 ->willReturn($owner);
+        $userRepo->method('LoadById')
+                 ->willReturnCallback(static fn ($id) => $id == $ownerId ? $owner : new FakeUser($id));
 
         $userRepo->expects($this->once())
                  ->method('GetResourceAdmins')
@@ -197,8 +194,6 @@ class AdminEmailNotificationTest extends TestBase
         $notification = new AdminEmailApprovalNotification($userRepo, $userRepo, $attributeRepo);
         $notification->Notify($reservation);
 
-        $expectedMessage1 = new ReservationRequiresApprovalEmailAdmin($admin1, $owner, $reservation, $resource, $attributeRepo);
-        $expectedMessage2 = new ReservationRequiresApprovalEmailAdmin($admin2, $owner, $reservation, $resource, $attributeRepo);
 
         $this->assertEquals(6, count($this->fakeEmailService->_Messages));
 
@@ -257,10 +252,8 @@ class AdminEmailNotificationTest extends TestBase
 
         $attributeRepo = $this->createMock('IAttributeRepository');
         $userRepo = $this->createMock('IUserRepository');
-        $userRepo->expects($this->once())
-                 ->method('LoadById')
-                 ->with($this->equalTo($ownerId))
-                 ->willReturn($owner);
+        $userRepo->method('LoadById')
+                 ->willReturnCallback(static fn ($id) => $id == $ownerId ? $owner : new FakeUser($id));
 
         $userRepo->expects($this->once())
                  ->method('GetResourceAdmins')
@@ -283,8 +276,6 @@ class AdminEmailNotificationTest extends TestBase
         $notification = new AdminEmailApprovalNotification($userRepo, $userRepo, $attributeRepo);
         $notification->Notify($reservation);
 
-        $expectedMessage1 = new ReservationRequiresApprovalEmailAdmin($admin1, $owner, $reservation, $resource, $attributeRepo);
-        $expectedMessage2 = new ReservationRequiresApprovalEmailAdmin($admin2, $owner, $reservation, $resource, $attributeRepo);
 
         $this->assertEquals(6, count($this->fakeEmailService->_Messages), 'send one per person, no duplicates');
 
@@ -317,10 +308,8 @@ class AdminEmailNotificationTest extends TestBase
 
         $attributeRepo = $this->createMock('IAttributeRepository');
         $userRepo = $this->createMock('IUserRepository');
-        $userRepo->expects($this->once())
-                 ->method('LoadById')
-                 ->with($this->equalTo($ownerId))
-                 ->willReturn($owner);
+        $userRepo->method('LoadById')
+                 ->willReturnCallback(static fn ($id) => $id == $ownerId ? $owner : new FakeUser($id));
 
         $userRepo->expects($this->once())
                  ->method('GetResourceAdmins')
@@ -343,7 +332,6 @@ class AdminEmailNotificationTest extends TestBase
         $notification = new AdminEmailDeletedNotification($userRepo, $userRepo, $attributeRepo);
         $notification->Notify($reservation);
 
-        $expectedMessage1 = new ReservationDeletedEmailAdmin($admin1, $owner, $reservation, $resource, $attributeRepo);
 
         $this->assertEquals(6, count($this->fakeEmailService->_Messages), 'send one per person, no duplicates');
 

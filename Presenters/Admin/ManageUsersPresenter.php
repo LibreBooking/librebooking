@@ -12,10 +12,12 @@ require_once(ROOT_DIR . 'lib/Application/Authorization/namespace.php');
 require_once(ROOT_DIR . 'lib/Email/Messages/InviteUserEmail.php');
 require_once(ROOT_DIR . 'lib/Email/Messages/AccountCreationForUserEmail.php');
 
+use LibreBooking\Application\Attribute\AttributeViewerAccess;
 use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
 use LibreBooking\Domain\Attribute\AccessContext;
 use LibreBooking\Domain\Attribute\AttributeCheck;
 use LibreBooking\Domain\Attribute\AttributeSubject;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 class ManageUsersActions
 {
@@ -72,11 +74,6 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
     private $attributeService;
 
     /**
-     * @var IGroupRepository
-     */
-    private $groupRepository;
-
-    /**
      * @var IGroupViewRepository
      */
     private $groupViewRepository;
@@ -87,14 +84,6 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
     private $resourcePermissionService;
 
     private IImpersonationService $impersonationService;
-
-    /**
-     * @param IGroupRepository $groupRepository
-     */
-    public function SetGroupRepository($groupRepository)
-    {
-        $this->groupRepository = $groupRepository;
-    }
 
     /**
      * @param IGroupViewRepository $groupViewRepository
@@ -140,7 +129,6 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
      * @param PasswordEncryption $passwordEncryption
      * @param IManageUsersService $manageUsersService
      * @param IAttributeService $attributeService
-     * @param IGroupRepository $groupRepository
      * @param IGroupViewRepository $groupViewRepository
      * @param IResourcePermissionService|null $resourcePermissionService
      * @param IImpersonationService|null $impersonationService
@@ -152,7 +140,6 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
         PasswordEncryption $passwordEncryption,
         IManageUsersService $manageUsersService,
         IAttributeService $attributeService,
-        IGroupRepository $groupRepository,
         IGroupViewRepository $groupViewRepository,
         ?IResourcePermissionService $resourcePermissionService = null,
         ?IImpersonationService $impersonationService = null,
@@ -165,7 +152,6 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
         $this->passwordEncryption = $passwordEncryption;
         $this->manageUsersService = $manageUsersService;
         $this->attributeService = $attributeService;
-        $this->groupRepository = $groupRepository;
         $this->groupViewRepository = $groupViewRepository;
         $this->resourcePermissionService = $resourcePermissionService ?? new ResourcePermissionService($resourceRepository);
         $this->impersonationService = $impersonationService ?? new ImpersonationService(
@@ -241,12 +227,16 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
         $resources = $this->GetResourcesThatCurrentUserCanAdminister($user);
         $this->page->BindResources($resources);
 
-        $attributeList = $this->attributeService->GetByCategory(CustomAttributeCategory::USER);
+        $attributeList = $this->attributeService->GetByCategory(AttributeCategory::User->value);
+        $session = ServiceLocator::GetServer()->GetUserSession();
+        $viewerAccess = new AttributeViewerAccess(userRepository: $this->userRepository);
         $attributesByUser = [];
         foreach ($users as $listedUser) {
-            $attributesByUser[$listedUser->Id] = CustomAttribute::ApplyingTo(
+            $attributesByUser[$listedUser->Id] = CustomAttribute::VisibleValues(
                 attributes: $attributeList,
-                subject: AttributeSubject::forUser(userId: (int) $listedUser->Id, groupIds: array_map(callback: intval(...), array: $listedUser->GroupIds))
+                subject: AttributeSubject::forUser(userId: (int) $listedUser->Id, groupIds: array_map(callback: intval(...), array: $listedUser->GroupIds)),
+                viewer: $viewerAccess->forListedUser(viewer: $session, userId: (int) $listedUser->Id, groupIds: array_map(callback: intval(...), array: $listedUser->GroupIds)),
+                values: $listedUser->AttributeValues(),
             );
         }
         $this->page->BindAttributeList(attributeList: $attributeList, attributesByUser: $attributesByUser);
@@ -288,6 +278,16 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
         $this->page->SetJsonResponse(Resources::GetInstance()->GetString('Active'));
     }
 
+    /**
+     * @return int[]
+     */
+    private function ChosenGroupIds(): array
+    {
+        $groupId = $this->page->GetUserGroup();
+
+        return empty($groupId) ? [] : [$groupId];
+    }
+
     public function AddUser()
     {
         $defaultHomePageId = Configuration::Instance()->GetKey(ConfigKeys::DEFAULT_HOMEPAGE, new IntConverter());
@@ -297,30 +297,23 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
             UserAttribute::Position => $this->page->GetPosition()
         ];
 
+        // The new user is saved in the chosen group, so its attribute values are checked for it.
         $user = $this->manageUsersService->AddUser(
-            $this->page->GetUserName(),
-            $this->page->GetEmail(),
-            $this->page->GetFirstName(),
-            $this->page->GetLastName(),
-            $this->page->GetPassword(),
-            $this->page->GetTimezone(),
-            Configuration::Instance()->GetKey(ConfigKeys::DEFAULT_LANGUAGE),
-            empty($defaultHomePageId) ? Pages::DEFAULT_HOMEPAGE_ID : $defaultHomePageId,
-            $extraAttributes,
-            $this->page->GetAttributeValues()
+            username: $this->page->GetUserName(),
+            email: $this->page->GetEmail(),
+            firstName: $this->page->GetFirstName(),
+            lastName: $this->page->GetLastName(),
+            password: $this->page->GetPassword(),
+            timezone: $this->page->GetTimezone(),
+            language: Configuration::Instance()->GetKey(ConfigKeys::DEFAULT_LANGUAGE),
+            homePageId: empty($defaultHomePageId) ? Pages::DEFAULT_HOMEPAGE_ID : $defaultHomePageId,
+            extraAttributes: $extraAttributes,
+            customAttributes: $this->page->GetAttributeValues(),
+            groupIds: $this->ChosenGroupIds()
         );
 
         if ($user == null) {
             return;
-        }
-
-        $userId = $user->Id();
-        $groupId = $this->page->GetUserGroup();
-
-        if (!empty($groupId)) {
-            $group = $this->groupRepository->LoadById($groupId);
-            $group->AddUser($userId);
-            $this->groupRepository->Update($group);
         }
 
         if ($this->page->SendEmailNotification()) {
@@ -459,21 +452,9 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
     }
 
     /**
-     * @return AttributeValue[]
+     * @return array<int, string>|null the value by attribute id; null when the submitted attribute name or value is not usable
      */
-    private function AttributeValuesToValidate(): array
-    {
-        $attributes = [];
-        foreach ($this->page->GetAttributeValues() as $id => $value) {
-            $attributes[] = new AttributeValue(attributeId: $id, value: $value);
-        }
-        return $attributes;
-    }
-
-    /**
-     * @return AttributeValue|null null when the submitted attribute name or value is not usable
-     */
-    private function GetInlineAttributeValue(): ?AttributeValue
+    private function GetInlineAttributeValue(): ?array
     {
         return AttributeFormParser::GetInlineAttributeValue(
             name: $this->page->GetName(),
@@ -499,8 +480,8 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
                 'updateAttributeValidator',
                 new AttributeValidator(
                     service: $this->attributeService,
-                    category: CustomAttributeCategory::USER,
-                    attributes: $this->AttributeValuesToValidate(),
+                    category: AttributeCategory::User->value,
+                    attributes: iterator_to_array(iterator: $this->page->GetAttributeValues()),
                     entityId: $this->page->GetUserId(),
                     isAdmin: true
                 )
@@ -521,10 +502,11 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
                 'addAttributeValidator',
                 new AttributeValidator(
                     service: $this->attributeService,
-                    category: CustomAttributeCategory::USER,
-                    attributes: $this->AttributeValuesToValidate(),
+                    category: AttributeCategory::User->value,
+                    attributes: iterator_to_array(iterator: $this->page->GetAttributeValues()),
                     entityId: null,
-                    isAdmin: true
+                    isAdmin: true,
+                    subjects: [$this->attributeService->NewUserSubject(groupIds: $this->ChosenGroupIds())]
                 )
             );
         }
@@ -534,7 +516,7 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
                 'attributeValidator',
                 new AttributeValidatorInline(
                     service: $this->attributeService,
-                    category: CustomAttributeCategory::USER,
+                    category: AttributeCategory::User->value,
                     attribute: $this->GetInlineAttributeValue(),
                     entityId: $this->page->GetUserId(),
                     isAdmin: true
@@ -636,7 +618,7 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
 
         ini_set('max_execution_time', 600);
 
-        $attributes = $this->attributeService->GetByCategory(CustomAttributeCategory::USER);
+        $attributes = $this->attributeService->GetByCategory(AttributeCategory::User->value);
         /** @var CustomAttribute[] $attributesIndexed */
         $attributesIndexed = [];
         /** @var CustomAttribute $attribute */
@@ -780,7 +762,7 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
                         }
                     }
                     $user->ChangeAttributeValues(values: $this->attributeService->ApplyEdit(
-                        category: CustomAttributeCategory::USER,
+                        category: AttributeCategory::User->value,
                         // A new user also has the default groups, which UserRepository::Add adds.
                         subject: $shouldUpdate
                             ? $user->AttributeSubject()
@@ -855,7 +837,7 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
 
     private function ShowTemplateCSV()
     {
-        $attributes = $this->attributeService->GetByCategory(CustomAttributeCategory::USER);
+        $attributes = $this->attributeService->GetByCategory(AttributeCategory::User->value);
         $importAttributes = [];
         foreach ($attributes as $attribute) {
             if (!$attribute->LimitedToEntities()) {
@@ -883,11 +865,11 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
     {
         $userId = $this->page->GetUserId();
         $user = $this->userRepository->LoadById($userId);
-        $attributes = $this->attributeService->GetAttributes(CustomAttributeCategory::USER, [$userId]);
-
-        $this->page->ShowUserUpdate($user, $attributes->GetDefinitions(
-            entityId: $userId,
-            subject: $user->AttributeSubject()
+        $this->page->ShowUserUpdate(user: $user, attributes: CustomAttribute::VisibleValues(
+            attributes: $this->attributeService->GetByCategory(AttributeCategory::User->value),
+            subject: $user->AttributeSubject(),
+            viewer: (new AttributeViewerAccess())->forUser(viewer: ServiceLocator::GetServer()->GetUserSession(), userId: (int) $userId),
+            values: $user->AttributeValues(),
         ));
     }
 }

@@ -108,7 +108,7 @@ interface IResourceDisplayPage extends IPage, IActionPage
     public function BindSchedule(Schedule $schedule);
 
     /**
-     * @param LBAttribute[] $attributes
+     * @param CustomAttribute[] $attributes the required attributes the form asks for
      */
     public function BindAttributes($attributes);
 

@@ -7,6 +7,8 @@ require_once(ROOT_DIR . 'Domain/namespace.php');
 require_once(ROOT_DIR . 'Domain/Access/namespace.php');
 require_once(ROOT_DIR . 'tests/fakes/namespace.php');
 
+use LibreBooking\Domain\Attribute\AttributeCategory;
+
 class ResourceRepositoryTest extends TestBase
 {
     /**
@@ -249,7 +251,7 @@ class ResourceRepositoryTest extends TestBase
         ->With(2, 'value2');
         $this->db->SetRow(1, $car->Rows());
         $loadResourceCommand = new GetResourceByPublicIdCommand($publicId);
-        $attributes = new GetAttributeValuesCommand(1, CustomAttributeCategory::RESOURCE);
+        $attributes = new GetAttributeValuesCommand(1, AttributeCategory::Resource->value);
 
         $resource = $this->repository->LoadByPublicId($publicId);
 
@@ -276,7 +278,7 @@ class ResourceRepositoryTest extends TestBase
         $this->db->SetRow(2, [ [ColumnNames::RESOURCE_ID => $id, ColumnNames::RESOURCE_GROUP_ID => 1]]);
 
         $loadResourceCommand = new GetResourceByIdCommand($id);
-        $attributes = new GetAttributeValuesCommand(1, CustomAttributeCategory::RESOURCE);
+        $attributes = new GetAttributeValuesCommand(1, AttributeCategory::Resource->value);
         $groups = new GetResourceGroupAssignmentsCommand($id);
 
         $resource = $this->repository->LoadById($id);
@@ -477,7 +479,7 @@ class ResourceRepositoryTest extends TestBase
         $this->assertEquals('resourcetype1', $resourceType->Name());
 
         $this->assertTrue($this->db->ContainsCommand(new GetResourceTypeCommand(123)));
-        $this->assertTrue($this->db->ContainsCommand(new GetAttributeValuesCommand(123, CustomAttributeCategory::RESOURCE_TYPE)));
+        $this->assertTrue($this->db->ContainsCommand(new GetAttributeValuesCommand(123, AttributeCategory::ResourceType->value)));
         $this->assertEquals('value', $resourceType->GetAttributeValue(1));
         $this->assertEquals('value2', $resourceType->GetAttributeValue(2));
     }

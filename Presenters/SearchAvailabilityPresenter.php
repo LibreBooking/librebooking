@@ -57,8 +57,8 @@ class SearchAvailabilityPresenter extends ActionPresenter
     {
         $this->page->SetResources($this->resourceService->GetAllResources(false, $this->user));
         $this->page->SetResourceTypes($this->resourceService->GetResourceTypes());
-        $this->page->SetResourceAttributes($this->resourceService->GetResourceAttributes());
-        $this->page->SetResourceTypeAttributes($this->resourceService->GetResourceTypeAttributes());
+        $this->page->SetResourceAttributes($this->resourceService->GetResourceAttributes(viewer: $this->user));
+        $this->page->SetResourceTypeAttributes($this->resourceService->GetResourceTypeAttributes(viewer: $this->user));
     }
 
     public function SearchAvailability()
@@ -268,28 +268,13 @@ class SearchAvailabilityPresenter extends ActionPresenter
     private function GetFilter()
     {
         return new ScheduleResourceFilter(
-            null,
-            $this->page->GetResourceType(),
-            $this->page->GetMaxParticipants(),
-            $this->AsAttributeValues($this->page->GetResourceAttributeValues()),
-            $this->AsAttributeValues($this->page->GetResourceTypeAttributeValues()),
-            $this->page->GetResources()
+            scheduleId: null,
+            resourceTypeId: $this->page->GetResourceType(),
+            minCapacity: $this->page->GetMaxParticipants(),
+            resourceAttributes: $this->page->GetResourceAttributeValues(),
+            resourceTypeAttributes: $this->page->GetResourceTypeAttributeValues(),
+            resourceIds: $this->page->GetResources()
         );
-    }
-
-    /**
-     * @param $attributeFormElements AttributeFormElement[]
-     * @return AttributeValue[]
-     */
-    private function AsAttributeValues($attributeFormElements)
-    {
-        $vals = [];
-        foreach ($attributeFormElements as $e) {
-            if (!empty($e->Value) || (is_numeric($e->Value) && $e->Value == 0)) {
-                $vals[] = new AttributeValue($e->Id, $e->Value);
-            }
-        }
-        return $vals;
     }
 
     /**

@@ -12,14 +12,14 @@ class AttributeValidator extends ValidatorBase
     private $service;
 
     /**
-     * @var CustomAttributeCategory|int
+     * @var int
      */
     private $category;
 
     /**
-     * @var array|AttributeValue[]
+     * @var array<int, string|null> by attribute id
      */
-    private $attributes;
+    private array $attributes;
 
     /**
      * @var array|string[]
@@ -38,19 +38,19 @@ class AttributeValidator extends ValidatorBase
 
     /**
      * @param IAttributeService $service
-     * @param $category int|CustomAttributeCategory
-     * @param $attributes AttributeValue|array|AttributeValue[]
+     * @param $category int
+     * @param array<int, string|null> $attributes submitted values by attribute id
      * @param $entityId int
      * @param bool $isAdmin
      * @param list<AttributeSubject> $subjects the subjects the values are
      *                                         saved with, each checked; none
      *                                         to check the entity's subject
      */
-    public function __construct(IAttributeService $service, $category, $attributes, $entityId = null, $isAdmin = false, private array $subjects = [])
+    public function __construct(IAttributeService $service, $category, array $attributes, $entityId = null, $isAdmin = false, private array $subjects = [])
     {
         $this->service = $service;
         $this->category = $category;
-        $this->attributes = is_array($attributes) ? $attributes : [$attributes];
+        $this->attributes = $attributes;
         $this->entityId = $entityId;
         $this->isAdmin = $isAdmin;
     }
@@ -86,24 +86,26 @@ class AttributeValidatorInline extends AttributeValidator
 
     /**
      * @param IAttributeService $service
-     * @param int|CustomAttributeCategory $category
-     * @param AttributeValue|null $attribute null when the submitted attribute
-     *                                       name or value is not usable,
-     *                                       which fails validation
+     * @param int $category
+     * @param array<int, string>|null $attribute the one submitted value by
+     *                                           attribute id; null when the
+     *                                           submitted attribute name or
+     *                                           value is not usable, which
+     *                                           fails validation
      * @param int|null $entityId
      * @param bool $isAdmin
      */
     public function __construct(
         IAttributeService $service,
         $category,
-        ?AttributeValue $attribute,
+        ?array $attribute,
         $entityId = null,
         $isAdmin = false
     ) {
         parent::__construct(
             service: $service,
             category: $category,
-            attributes: $attribute === null ? [] : [$attribute],
+            attributes: $attribute ?? [],
             entityId: $entityId,
             isAdmin: $isAdmin,
         );

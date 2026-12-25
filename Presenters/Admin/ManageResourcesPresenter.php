@@ -9,12 +9,14 @@ require_once(ROOT_DIR . 'lib/Application/Admin/ResourceImportCsv.php');
 require_once(ROOT_DIR . 'lib/Application/Admin/CsvImportResult.php');
 require_once(ROOT_DIR . 'lib/Email/Messages/ResourceStatusChangeEmail.php');
 
+use LibreBooking\Application\Attribute\AttributeViewerAccess;
 use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
 use BaconQrCode\Renderer\GDLibRenderer;
 use BaconQrCode\Writer;
 use LibreBooking\Domain\Attribute\AccessContext;
 use LibreBooking\Domain\Attribute\AttributeCheck;
 use LibreBooking\Domain\Attribute\AttributeSubject;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 class ManageResourcesActions
 {
@@ -149,14 +151,19 @@ class ManageResourcesPresenter extends ActionPresenter
      */
     private function LoadResources(?int $pageNumber, ?int $pageSize): void
     {
-        $resourceAttributes = $this->attributeService->GetByCategory(CustomAttributeCategory::RESOURCE);
+        $resourceAttributes = $this->attributeService->GetByCategory(AttributeCategory::Resource->value);
+        // the page lists only resources the viewer administers
+        $filterAttributes = AttributeFilter::Offered(
+            definitions: $resourceAttributes,
+            viewer: AttributeViewerAccess::forSomeResource(viewer: ServiceLocator::GetServer()->GetUserSession())
+        );
 
         $filterValues = $this->page->GetFilterValues();
 
         $results = $this->resourceRepository->GetList(
             pageNumber: $pageNumber,
             pageSize: $pageSize,
-            filter: $filterValues->AsFilter($resourceAttributes)
+            filter: $filterValues->AsFilter(customAttributes: $filterAttributes)
         );
         $resources = $results->Results();
         $this->page->BindResources($resources);
@@ -192,13 +199,20 @@ class ManageResourcesPresenter extends ActionPresenter
         $groups = $this->groupRepository->GetGroupsByRole(RoleLevel::RESOURCE_ADMIN);
         $this->page->BindAdminGroups($groups);
 
+        $session = ServiceLocator::GetServer()->GetUserSession();
+        $viewerAccess = new AttributeViewerAccess();
         $attributesByResource = [];
         foreach ($resources as $resource) {
-            $attributesByResource[$resource->GetResourceId()] = CustomAttribute::ApplyingTo(attributes: $resourceAttributes, subject: $resource->AttributeSubject());
+            $attributesByResource[$resource->GetResourceId()] = CustomAttribute::VisibleValues(
+                attributes: $resourceAttributes,
+                subject: $resource->AttributeSubject(),
+                viewer: $viewerAccess->forResource(viewer: $session, resource: $resource),
+                values: $resource->AttributeValues(),
+            );
         }
         $this->page->BindAttributeList(attributeList: $resourceAttributes, attributesByResource: $attributesByResource);
 
-        $this->InitializeFilter($filterValues, $resourceAttributes);
+        $this->InitializeFilter(filterValues: $filterValues, resourceAttributes: $resourceAttributes, filterAttributes: $filterAttributes);
 
         $this->page->BindResourceGroups($this->resourceRepository->GetResourceGroups(null, new ResourceFilterNone()));
     }
@@ -568,30 +582,36 @@ class ManageResourcesPresenter extends ActionPresenter
 
         $resource = $this->resourceRepository->LoadById($resourceId);
 
-        Log::Debug('Changing attributes. ResourceId=%s, AttributeId=%s, Value=%s', $resourceId, $attributeValue->AttributeId, $attributeValue->Value);
+        Log::Debug('Changing attributes. ResourceId=%s, AttributeId=%s, Value=%s', $resourceId, array_key_first($attributeValue), reset($attributeValue));
 
-        $this->SetAttributeValues(resource: $resource, submitted: SubmittedAttributeValues::fromArray(values: [(int) $attributeValue->AttributeId => $attributeValue->Value]));
+        $this->SetAttributeValues(
+            resource: $resource,
+            submitted: SubmittedAttributeValues::fromArray(values: $attributeValue),
+            access: (new AttributeViewerAccess())->forResource(viewer: ServiceLocator::GetServer()->GetUserSession(), resource: $resource)
+        );
         $this->resourceRepository->Update($resource);
     }
 
     /**
-     * Applies the edit rule as an administrator, to the values sent only.
+     * Applies the edit rule, to the values sent only.
+     *
+     * @param AccessContext $access the editor's access to the resource
      */
-    private function SetAttributeValues(BookableResource $resource, SubmittedAttributeValues $submitted): void
+    private function SetAttributeValues(BookableResource $resource, SubmittedAttributeValues $submitted, AccessContext $access): void
     {
         $resource->ChangeAttributeValues(values: $this->attributeService->ApplyEdit(
-            category: CustomAttributeCategory::RESOURCE,
+            category: AttributeCategory::Resource->value,
             subject: $resource->AttributeSubject(),
-            access: AccessContext::admin(),
+            access: $access,
             stored: $resource->AttributeValues(),
             submitted: $submitted,
         ));
     }
 
     /**
-     * @return AttributeValue|null null when the submitted attribute name or value is not usable
+     * @return array<int, string>|null the value by attribute id; null when the submitted attribute name or value is not usable
      */
-    private function GetInlineAttributeValue(): ?AttributeValue
+    private function GetInlineAttributeValue(): ?array
     {
         return AttributeFormParser::GetInlineAttributeValue(
             name: $this->page->GetName(),
@@ -620,18 +640,6 @@ class ManageResourcesPresenter extends ActionPresenter
         $this->resourceRepository->Update($resource);
     }
 
-    /**
-     * @return AttributeValue[]
-     */
-    private function AttributeValuesToValidate(): array
-    {
-        $attributes = [];
-        foreach ($this->page->GetAttributeValues() as $id => $value) {
-            $attributes[] = new AttributeValue(attributeId: $id, value: $value);
-        }
-        return $attributes;
-    }
-
     private function SaveResourceImage($fileName, $resourceId)
     {
         $resource = $this->resourceRepository->LoadById($resourceId);
@@ -656,20 +664,20 @@ class ManageResourcesPresenter extends ActionPresenter
     /**
      * @param ResourceFilterValues $filterValues
      * @param CustomAttribute[] $resourceAttributes
+     * @param CustomAttribute[] $filterAttributes those the viewer may filter by
      */
-    public function InitializeFilter($filterValues, $resourceAttributes)
+    private function InitializeFilter($filterValues, array $resourceAttributes, array $filterAttributes): void
     {
         $filters = $filterValues->Attributes;
         $attributeFilters = [];
+        foreach ($filterAttributes as $attribute) {
+            $attributeFilters[] = ['definition' => $attribute, 'value' => $filters[$attribute->Id()] ?? null];
+        }
+        // The bulk editor starts empty: a field the admin does not touch changes nothing.
         $bulkEditAttributes = [];
         foreach ($resourceAttributes as $attribute) {
-            $attributeValue = null;
-            if (array_key_exists($attribute->Id(), $filters)) {
-                $attributeValue = $filters[$attribute->Id()];
-            }
-            $attributeFilters[] = new LBAttribute($attribute, $attributeValue);
             if (!$attribute->LimitedToEntities()) {
-                $bulkEditAttributes[] = end($attributeFilters);
+                $bulkEditAttributes[] = ['definition' => $attribute, 'value' => null];
             }
         }
 
@@ -839,7 +847,7 @@ class ManageResourcesPresenter extends ActionPresenter
                     }
                 }
 
-                $this->SetAttributeValues(resource: $resource, submitted: $bulkAttributeValues);
+                $this->SetAttributeValues(resource: $resource, submitted: $bulkAttributeValues, access: AccessContext::admin());
 
                 $this->resourceRepository->Update($resource);
             } catch (Exception $ex) {
@@ -981,7 +989,7 @@ class ManageResourcesPresenter extends ActionPresenter
 
         $shouldUpdate = $this->page->GetUpdateOnImport();
 
-        $attributes = $this->attributeService->GetByCategory(CustomAttributeCategory::RESOURCE);
+        $attributes = $this->attributeService->GetByCategory(AttributeCategory::Resource->value);
         /** @var CustomAttribute[] $attributesIndexed */
         $attributesIndexed = [];
         /** @var CustomAttribute $attribute */
@@ -1111,7 +1119,7 @@ class ManageResourcesPresenter extends ActionPresenter
                             $submitted[(int) $attribute->Id()] = $value;
                         }
                     }
-                    $this->SetAttributeValues(resource: $resource, submitted: SubmittedAttributeValues::fromArray(values: $submitted));
+                    $this->SetAttributeValues(resource: $resource, submitted: SubmittedAttributeValues::fromArray(values: $submitted), access: AccessContext::admin());
 
                     $this->resourceRepository->Update($resource);
 
@@ -1146,19 +1154,19 @@ class ManageResourcesPresenter extends ActionPresenter
             $attributes = $this->GetInlineAttributeValue();
             $this->page->RegisterValidator('attributeValidator', new AttributeValidatorInline(
                 service: $this->attributeService,
-                category: CustomAttributeCategory::RESOURCE,
+                category: AttributeCategory::Resource->value,
                 attribute: $attributes,
                 entityId: $this->page->GetResourceId(),
                 isAdmin: true
             ));
         }
         if ($action == ManageResourcesActions::ActionBulkUpdate) {
-            $attributes = $this->AttributeValuesToValidate();
+            $attributes = iterator_to_array(iterator: $this->page->GetAttributeValues());
             $this->page->RegisterValidator(
                 'bulkAttributeValidator',
                 new AttributeValidator(
                     service: $this->attributeService,
-                    category: CustomAttributeCategory::RESOURCE,
+                    category: AttributeCategory::Resource->value,
                     attributes: $attributes,
                     entityId: null,
                     isAdmin: true,
@@ -1260,7 +1268,7 @@ class ManageResourcesPresenter extends ActionPresenter
                 break;
             }
             case 'template': {
-                $attributes = $this->attributeService->GetByCategory(CustomAttributeCategory::RESOURCE);
+                $attributes = $this->attributeService->GetByCategory(AttributeCategory::Resource->value);
                 $importAttributes = [];
                 foreach ($attributes as $attribute) {
                     if (!$attribute->LimitedToEntities()) {

@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 require_once(ROOT_DIR . 'Domain/namespace.php');
 
+use LibreBooking\Domain\Attribute\AttributeType;
+use LibreBooking\Domain\Attribute\AttributeCategory;
+
 class AttributeDescriptionTemplateTest extends TestBase
 {
     public function testShowsHelpIconForDescriptionZero(): void
@@ -20,8 +23,8 @@ class AttributeDescriptionTemplateTest extends TestBase
     {
         $attribute = CustomAttribute::Create(
             label: 'Label',
-            type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
-            category: CustomAttributeCategory::RESERVATION,
+            type: AttributeType::SingleLineText->value,
+            category: AttributeCategory::Reservation->value,
             regex: null,
             required: false,
             possibleValues: null,

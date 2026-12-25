@@ -15,7 +15,7 @@ interface IReservationAttributesPage
     public function GetRequestedReferenceNumber();
 
     /**
-     * @param LBAttribute[] $attributes
+     * @param list<array{definition: CustomAttribute, value: ?string}> $attributes
      */
     public function SetAttributes($attributes);
 
@@ -59,7 +59,7 @@ class ReservationAttributesPage extends Page implements IReservationAttributesPa
     }
 
     /**
-     * @param LBAttribute[] $attributes
+     * @param list<array{definition: CustomAttribute, value: ?string}> $attributes
      */
     public function SetAttributes($attributes)
     {

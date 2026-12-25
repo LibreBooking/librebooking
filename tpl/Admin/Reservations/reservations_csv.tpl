@@ -17,7 +17,7 @@
     ,"{$attr->Label()|escape_csv}"
 {/foreach}
 {linebreak}
-{foreach from=$reservations item=reservation}
+{foreach from=$reservations item=reservation key=rowKey}
     "{fullname first=$reservation->FirstName last=$reservation->LastName csv=true}",
     "{$reservation->ResourceName|escape_csv}",
     "{$reservation->Title|escape_csv}",
@@ -32,7 +32,7 @@
     {formatdate date=$reservation->CheckoutDate timezone=$Timezone key=general_datetime},
     {formatdate date=$reservation->OriginalEndDate timezone=$Timezone key=general_datetime}
     {foreach from=$ReservationAttributes item=attribute}
-        ,"{$reservation->Attributes->Get($attribute->Id())|escape_csv}"
+        ,"{$AttributesByReservation[$rowKey][$attribute->Id()].value|escape_csv}"
     {/foreach}
     {linebreak}
 {/foreach}

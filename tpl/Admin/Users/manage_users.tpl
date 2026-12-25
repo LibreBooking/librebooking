@@ -262,11 +262,11 @@
                                         {assign var=attributeUrl value="`$smarty.server.SCRIPT_NAME`?action=`$changeAttributeAction`"}
                                         {foreach from=$AttributesByUser[$id]|default:array() item=attribute}
                                             {if $CanChangeAttributes}
-                                                {include file='Admin/InlineAttributeEdit.tpl' url=$attributeUrl id=$id attribute=$attribute value=$user->GetAttributeValue($attribute->Id())}
+                                                {include file='Admin/InlineAttributeEdit.tpl' url=$attributeUrl id=$id attribute=$attribute.definition value=$attribute.value}
                                             {else}
                                                 <div class="mb-0 d-inline-block">
-                                                    <label class="inline fw-bold">{$attribute->Label()}</label>
-                                                    {$user->GetAttributeValue($attribute->Id())|escape:'html':'UTF-8':false}
+                                                    <label class="inline fw-bold">{$attribute.definition->Label()|escape:'html':'UTF-8':false}</label>
+                                                    {$attribute.value|escape:'html':'UTF-8':false}
                                                 </div>
                                             {/if}
                                         {/foreach}

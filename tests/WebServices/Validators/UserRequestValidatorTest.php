@@ -93,8 +93,8 @@ class UserRequestValidatorTest extends TestBase
         $this->attributeService->expects($this->once())
                 ->method('Validate')
                 ->with(
-                    $this->equalTo(CustomAttributeCategory::USER),
-                    $this->equalTo([new AttributeValue($request->customAttributes[0]->attributeId, $request->customAttributes[0]->attributeValue)])
+                    $this->equalTo(AttributeCategory::User->value),
+                    $this->equalTo([$request->customAttributes[0]->attributeId => $request->customAttributes[0]->attributeValue])
                 )
                 ->willReturn($result);
 
@@ -214,8 +214,8 @@ class UserRequestValidatorTest extends TestBase
         $this->attributeService->expects($this->once())
                 ->method('Validate')
                 ->with(
-                    $this->equalTo(CustomAttributeCategory::USER),
-                    $this->equalTo([new AttributeValue($request->customAttributes[0]->attributeId, $request->customAttributes[0]->attributeValue)])
+                    $this->equalTo(AttributeCategory::User->value),
+                    $this->equalTo([$request->customAttributes[0]->attributeId => $request->customAttributes[0]->attributeValue])
                 )
                 ->willReturn($result);
 
@@ -242,7 +242,7 @@ class UserRequestValidatorTest extends TestBase
     {
         $validator = new UserRequestValidator(
             attributeService: RequiredColorFixture::service(
-                category: CustomAttributeCategory::USER,
+                category: AttributeCategory::User->value,
                 adminOnly: true
             ),
             userRepository: $this->userRepository
@@ -265,7 +265,7 @@ class UserRequestValidatorTest extends TestBase
     {
         $validator = new UserRequestValidator(
             attributeService: RequiredColorFixture::service(
-                category: CustomAttributeCategory::USER,
+                category: AttributeCategory::User->value,
                 adminOnly: false
             ),
             userRepository: $this->userRepository
@@ -284,7 +284,7 @@ class UserRequestValidatorTest extends TestBase
     {
         $validator = new UserRequestValidator(
             attributeService: RequiredColorFixture::service(
-                category: CustomAttributeCategory::USER,
+                category: AttributeCategory::User->value,
                 adminOnly: true,
                 entityIds: [self::USER_ID]
             ),
@@ -304,7 +304,7 @@ class UserRequestValidatorTest extends TestBase
     {
         $validator = new UserRequestValidator(
             attributeService: RequiredColorFixture::service(
-                category: CustomAttributeCategory::USER,
+                category: AttributeCategory::User->value,
                 adminOnly: true,
                 entityIds: [self::USER_ID]
             ),

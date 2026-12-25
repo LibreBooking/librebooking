@@ -14,9 +14,10 @@ interface IReportingService
      * @param Report_Range $range
      * @param Report_Filter $filter
      * @param string $timezone
+     * @param UserSession $viewer who sees the report
      * @return IReport
      */
-    public function GenerateCustomReport(Report_Usage $usage, Report_ResultSelection $selection, Report_GroupBy $groupBy, Report_Range $range, Report_Filter $filter, $timezone);
+    public function GenerateCustomReport(Report_Usage $usage, Report_ResultSelection $selection, Report_GroupBy $groupBy, Report_Range $range, Report_Filter $filter, $timezone, UserSession $viewer);
 
     /**
      * @param string $reportName
@@ -39,9 +40,10 @@ interface IReportingService
      * @param int $reportId
      * @param int $userId
      * @param string $timezone
+     * @param UserSession $viewer who sees the report
      * @return IGeneratedSavedReport|null null when the user has no saved report with that ID
      */
-    public function GenerateSavedReport($reportId, $userId, $timezone);
+    public function GenerateSavedReport($reportId, $userId, $timezone, UserSession $viewer);
 
     /**
      * @param IGeneratedSavedReport $report
@@ -59,9 +61,10 @@ interface IReportingService
 
     /**
      * @param ICannedReport $cannedReport
+     * @param UserSession $viewer who sees the report
      * @return IReport
      */
-    public function GenerateCommonReport(ICannedReport $cannedReport);
+    public function GenerateCommonReport(ICannedReport $cannedReport, UserSession $viewer);
 }
 
 
@@ -102,7 +105,7 @@ class ReportingService implements IReportingService
         }
     }
 
-    public function GenerateCustomReport(Report_Usage $usage, Report_ResultSelection $selection, Report_GroupBy $groupBy, Report_Range $range, Report_Filter $filter, $timezone)
+    public function GenerateCustomReport(Report_Usage $usage, Report_ResultSelection $selection, Report_GroupBy $groupBy, Report_Range $range, Report_Filter $filter, $timezone, UserSession $viewer)
     {
         $builder = new ReportCommandBuilder();
 
@@ -120,7 +123,7 @@ class ReportingService implements IReportingService
             $utilization = new ReportUtilizationData($data, $this->scheduleRepository, $range, $timezone);
             $data = $utilization->Rows();
         }
-        return new CustomReport($data, $this->attributeRepository);
+        return new CustomReport(rows: $data, attributeRepository: $this->attributeRepository, viewer: $viewer);
     }
 
     public function Save($reportName, $userId, Report_Usage $usage, Report_ResultSelection $selection, Report_GroupBy $groupBy, Report_Range $range, Report_Filter $filter)
@@ -134,7 +137,7 @@ class ReportingService implements IReportingService
         return $this->repository->LoadSavedReportsForUser($userId);
     }
 
-    public function GenerateSavedReport($reportId, $userId, $timezone): ?IGeneratedSavedReport
+    public function GenerateSavedReport($reportId, $userId, $timezone, UserSession $viewer): ?IGeneratedSavedReport
     {
         $savedReport = $this->repository->LoadSavedReportForUser($reportId, $userId);
 
@@ -142,7 +145,15 @@ class ReportingService implements IReportingService
             return null;
         }
 
-        $report = $this->GenerateCustomReport($savedReport->Usage(), $savedReport->Selection(), $savedReport->GroupBy(), $savedReport->Range(), $savedReport->Filter(), $timezone);
+        $report = $this->GenerateCustomReport(
+            usage: $savedReport->Usage(),
+            selection: $savedReport->Selection(),
+            groupBy: $savedReport->GroupBy(),
+            range: $savedReport->Range(),
+            filter: $savedReport->Filter(),
+            timezone: $timezone,
+            viewer: $viewer,
+        );
 
         return new GeneratedSavedReport($savedReport, $report);
     }
@@ -163,9 +174,9 @@ class ReportingService implements IReportingService
         $this->repository->DeleteSavedReport($reportId, $userId);
     }
 
-    public function GenerateCommonReport(ICannedReport $cannedReport)
+    public function GenerateCommonReport(ICannedReport $cannedReport, UserSession $viewer)
     {
         $data = $this->repository->GetCustomReport($cannedReport->GetBuilder());
-        return new CustomReport($data, $this->attributeRepository);
+        return new CustomReport(rows: $data, attributeRepository: $this->attributeRepository, viewer: $viewer);
     }
 }

@@ -2,6 +2,7 @@
 
 require_once(ROOT_DIR . 'Domain/Access/namespace.php');
 
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 class AdminCheckInOnlyValidation implements IReservationValidationService
 {
@@ -48,17 +49,14 @@ class AdminCheckInOnlyValidation implements IReservationValidationService
         foreach ($resources as $key => $resource) {//Gets AdminCheckInOnly from all attributes
 
             $attributeRepository = new AttributeRepository();
-            $attributes = $attributeRepository->GetEntityValues(4, $resource->GetId());
+            $values = $attributeRepository->GetEntityValues(AttributeCategory::Resource->value, $resource->GetId());
+            $adminCheckOnly = ($values[(int) $resource->GetId()] ?? null)?->value(attributeId: (int) $customAttributeId); //Gets AdminCheckInOnly's value
 
-            foreach ($attributes as $attribute) {
-                if ($customAttributeId == $attribute->AttributeId) {
-                    $adminCheckOnly = $attribute->Value; //Gets AdminCheckInOnly's value
-
-                    if ($adminCheckOnly) {
-                        $adminChecks++;
-                    } else {
-                        $userChecks++;
-                    }
+            if ($adminCheckOnly !== null) {
+                if ($adminCheckOnly) {
+                    $adminChecks++;
+                } else {
+                    $userChecks++;
                 }
             }
         }

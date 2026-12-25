@@ -1,5 +1,5 @@
 <div class="form-group {$class}">
-    {assign value="{$attribute->Value()}" var="attributeValue"}
+    {assign value="{$value}" var="attributeValue"}
     {if $readonly && isset($tooltip) && $tooltip}
         <span class="customAttribute readonly">{$attribute->Label()|escape:'html':'UTF-8':false}{if $attribute->Required() && !$searchmode}
                 <i class="bi bi-asterisk text-danger align-top text-small"></i>

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use LibreBooking\Domain\Attribute\AttributeValues;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 class UserRepositoryTest extends TestBase
 {
@@ -55,7 +56,7 @@ class UserRepositoryTest extends TestBase
         $loadEmailPreferencesCommand = new GetUserEmailPreferencesCommand($userId);
         $loadPermissionsCommand = new GetUserPermissionsCommand($userId);
         $loadGroupsCommand = new GetUserGroupsCommand($userId, null);
-        $attributesCommand = new GetAttributeValuesCommand($userId, CustomAttributeCategory::USER);
+        $attributesCommand = new GetAttributeValuesCommand($userId, AttributeCategory::User->value);
         $loadOwnedGroups = new GetGroupsIManageCommand($userId);
         $loadPreferences = new GetUserPreferencesCommand($userId);
 
@@ -441,10 +442,10 @@ class UserRepositoryTest extends TestBase
         (new UserRepository())->Update($user);
 
         $this->assertEquals([
-            new DeleteEntityAttributeValuesCommand(entityId: $userId, category: CustomAttributeCategory::USER),
-            new AddAttributeValueCommand(attributeId: 1, value: 'unchanged', entityId: $userId, attributeCategory: CustomAttributeCategory::USER),
-            new AddAttributeValueCommand(attributeId: 2, value: 'new', entityId: $userId, attributeCategory: CustomAttributeCategory::USER),
-            new AddAttributeValueCommand(attributeId: 3, value: 'added', entityId: $userId, attributeCategory: CustomAttributeCategory::USER),
+            new DeleteEntityAttributeValuesCommand(entityId: $userId, category: AttributeCategory::User->value),
+            new AddAttributeValueCommand(attributeId: 1, value: 'unchanged', entityId: $userId, attributeCategory: AttributeCategory::User->value),
+            new AddAttributeValueCommand(attributeId: 2, value: 'new', entityId: $userId, attributeCategory: AttributeCategory::User->value),
+            new AddAttributeValueCommand(attributeId: 3, value: 'added', entityId: $userId, attributeCategory: AttributeCategory::User->value),
         ], $this->AttributeValueCommands());
     }
 
@@ -495,7 +496,7 @@ class UserRepositoryTest extends TestBase
         $this->assertEquals([
             new DeleteUserReservationAttributeValuesCommand(userId: $userId),
             new DeleteUserCommand($userId),
-            new DeleteEntityAttributeValuesCommand(entityId: $userId, category: CustomAttributeCategory::USER),
+            new DeleteEntityAttributeValuesCommand(entityId: $userId, category: AttributeCategory::User->value),
             new DeleteEntityScopeCommand(dimension: 'user', entityId: $userId),
         ], $this->db->_Commands);
     }
@@ -514,11 +515,11 @@ class UserRepositoryTest extends TestBase
             $select,
             new DeleteUserReservationAttributeValuesCommand(userId: 4),
             new DeleteUserCommand(4),
-            new DeleteEntityAttributeValuesCommand(entityId: 4, category: CustomAttributeCategory::USER),
+            new DeleteEntityAttributeValuesCommand(entityId: 4, category: AttributeCategory::User->value),
             new DeleteEntityScopeCommand(dimension: 'user', entityId: 4),
             new DeleteUserReservationAttributeValuesCommand(userId: 7),
             new DeleteUserCommand(7),
-            new DeleteEntityAttributeValuesCommand(entityId: 7, category: CustomAttributeCategory::USER),
+            new DeleteEntityAttributeValuesCommand(entityId: 7, category: AttributeCategory::User->value),
             new DeleteEntityScopeCommand(dimension: 'user', entityId: 7),
         ], $this->db->_Commands);
     }
@@ -596,8 +597,8 @@ class UserRepositoryTest extends TestBase
             Date::Now()
         );
 
-        $addAttr1Command = new AddAttributeValueCommand(3, 'value', $expectedId, CustomAttributeCategory::USER);
-        $addAttr2Command = new AddAttributeValueCommand(4, 'value', $expectedId, CustomAttributeCategory::USER);
+        $addAttr1Command = new AddAttributeValueCommand(3, 'value', $expectedId, AttributeCategory::User->value);
+        $addAttr2Command = new AddAttributeValueCommand(4, 'value', $expectedId, AttributeCategory::User->value);
         $addEmailPreferenceCommand = new AddEmailPreferenceCommand($expectedId, EventCategory::Reservation, ReservationEvent::Approved);
 
         $this->assertTrue($this->db->ContainsCommand($command));

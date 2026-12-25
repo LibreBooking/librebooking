@@ -14,6 +14,9 @@ require_once(ROOT_DIR . 'WebServices/Responses/Resource/ResourceReference.php');
 require_once(ROOT_DIR . 'WebServices/Responses/Resource/ResourceTypesResponse.php');
 require_once(ROOT_DIR . 'WebServices/Responses/Resource/ResourceGroupsResponse.php');
 
+use LibreBooking\Application\Attribute\AttributeViewerAccess;
+use LibreBooking\Domain\Attribute\AttributeCategory;
+
 class ResourcesWebService
 {
     public function __construct(
@@ -96,8 +99,13 @@ class ResourcesWebService
         foreach ($resources as $resource) {
             $resourceIds[] = $resource->GetId();
         }
-        $attributes = $this->attributeService->GetAttributes(CustomAttributeCategory::RESOURCE, $resourceIds);
-        $this->server->WriteResponse(new ResourcesResponse($this->server, $resources, $attributes));
+        $attributes = $this->attributeService->GetAttributes(category: AttributeCategory::Resource->value, entityIds: $resourceIds);
+        $this->server->WriteResponse(new ResourcesResponse(
+            server: $this->server,
+            resources: $resources,
+            attributes: $attributes,
+            viewer: $this->server->GetSession(),
+        ));
     }
 
     /**
@@ -120,8 +128,13 @@ class ResourcesWebService
         if (empty($resourceId)) {
             $this->server->WriteResponse(RestResponse::NotFound(), RestResponse::NOT_FOUND_CODE);
         } else {
-            $attributes = $this->attributeService->GetAttributes(CustomAttributeCategory::RESOURCE, [$resourceId]);
-            $this->server->WriteResponse(new ResourceResponse($this->server, $resource, $attributes));
+            $attributes = $this->attributeService->GetAttributes(category: AttributeCategory::Resource->value, entityIds: [$resourceId]);
+            $this->server->WriteResponse(new ResourceResponse(
+                server: $this->server,
+                resource: $resource,
+                attributes: $attributes,
+                viewer: (new AttributeViewerAccess())->forResource(viewer: $this->server->GetSession(), resource: $resource),
+            ));
         }
     }
 

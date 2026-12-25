@@ -67,17 +67,17 @@ class FakeResourceService implements IResourceService
     }
 
     /**
-     * @return LBAttribute[]
+     * @return list<CustomAttribute>
      */
-    public function GetResourceAttributes(): array
+    public function GetResourceAttributes(?UserSession $viewer): array
     {
         return [];
     }
 
     /**
-     * @return LBAttribute[]
+     * @return list<CustomAttribute>
      */
-    public function GetResourceTypeAttributes(): array
+    public function GetResourceTypeAttributes(?UserSession $viewer): array
     {
         return [];
     }

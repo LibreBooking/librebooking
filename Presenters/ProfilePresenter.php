@@ -7,8 +7,10 @@ require_once(ROOT_DIR . 'lib/Common/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
 require_once(ROOT_DIR . 'Presenters/ActionPresenter.php');
 
+use LibreBooking\Application\Attribute\AttributeViewerAccess;
 use LibreBooking\Domain\Attribute\AccessContext;
 use LibreBooking\Domain\Attribute\AttributeSubject;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 class ProfileActions
 {
@@ -85,9 +87,9 @@ class ProfilePresenter extends ActionPresenter
         $user->ChangeTimezone($this->page->GetTimezone());
         $user->ChangeAttributes($this->page->GetPhone(), $this->page->GetOrganization(), $this->page->GetPosition());
         $user->ChangeAttributeValues(values: $this->attributeService->ApplyEdit(
-            category: CustomAttributeCategory::USER,
+            category: AttributeCategory::User->value,
             subject: $user->AttributeSubject(),
-            access: AccessContext::owner(),
+            access: AttributeViewerAccess::forOwner(),
             stored: $user->AttributeValues(),
             submitted: $this->page->GetAttributeValues(),
         ));
@@ -138,7 +140,7 @@ class ProfilePresenter extends ActionPresenter
         );
         $this->page->RegisterValidator(
             'additionalattributes',
-            new AttributeValidator(service: $this->attributeService, category: CustomAttributeCategory::USER, attributes: $this->AttributeValuesToValidate(), entityId: $userId)
+            new AttributeValidator(service: $this->attributeService, category: AttributeCategory::User->value, attributes: iterator_to_array(iterator: $this->page->GetAttributeValues()), entityId: $userId)
         );
         if (Configuration::Instance()->GetKey(ConfigKeys::REGISTRATION_REQUIRE_PHONE, new BooleanConverter())) {
             $this->page->RegisterValidator('phoneRequired', new RequiredValidator($this->page->GetPhone()));
@@ -149,18 +151,6 @@ class ProfilePresenter extends ActionPresenter
         if (Configuration::Instance()->GetKey(ConfigKeys::REGISTRATION_REQUIRE_POSITION, new BooleanConverter())) {
             $this->page->RegisterValidator('positionRequired', new RequiredValidator($this->page->GetPosition()));
         }
-    }
-
-    /**
-     * @return AttributeValue[]
-     */
-    private function AttributeValuesToValidate(): array
-    {
-        $attributes = [];
-        foreach ($this->page->GetAttributeValues() as $id => $value) {
-            $attributes[] = new AttributeValue(attributeId: $id, value: $value);
-        }
-        return $attributes;
     }
 
     private function PopulateTimezones()
@@ -192,21 +182,16 @@ class ProfilePresenter extends ActionPresenter
 
     private function GetAttributes(User $user)
     {
-        $allAttributes = [];
-
         $userId = (int) $user->Id();
-        $attributes = $this->attributeService->GetAttributes(CustomAttributeCategory::USER, $userId);
-        $asList = $attributes->GetAttributes(
-            entityId: $userId,
-            subject: $user->AttributeSubject()
+        $attributes = $this->attributeService->GetAttributes(category: AttributeCategory::User->value, entityIds: $userId);
+
+        return AttributeList::WithReadOnly(
+            attributes: $attributes->GetAttributes(
+                entityId: $userId,
+                viewer: AttributeViewerAccess::forOwner(),
+                subject: $user->AttributeSubject()
+            ),
+            editor: AttributeViewerAccess::forOwner(),
         );
-
-        foreach ($asList as $a) {
-            if (!$a->AdminOnly()) {
-                $allAttributes[] = $a;
-            }
-        }
-
-        return $allAttributes;
     }
 }

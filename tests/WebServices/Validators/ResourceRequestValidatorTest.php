@@ -6,6 +6,8 @@ require_once(ROOT_DIR . 'WebServices/Validators/ResourceRequestValidator.php');
 require_once(ROOT_DIR . 'tests/WebServices/Validators/RequiredColorFixture.php');
 
 use LibreBooking\Domain\Attribute\ScopeDimension;
+use LibreBooking\Domain\Attribute\AttributeType;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 class ResourceRequestValidatorTest extends TestBase
 {
@@ -143,8 +145,8 @@ class ResourceRequestValidatorTest extends TestBase
         $this->attributeService->expects($this->atLeastOnce())
                 ->method('Validate')
                 ->with(
-                    $this->equalTo(CustomAttributeCategory::RESOURCE),
-                    $this->equalTo([new AttributeValue($request->customAttributes[0]->attributeId, $request->customAttributes[0]->attributeValue)])
+                    $this->equalTo(AttributeCategory::Resource->value),
+                    $this->equalTo([$request->customAttributes[0]->attributeId => $request->customAttributes[0]->attributeValue])
                 )
                 ->willReturn($result);
 
@@ -174,7 +176,7 @@ class ResourceRequestValidatorTest extends TestBase
     {
         $validator = new ResourceRequestValidator(
             attributeService: RequiredColorFixture::service(
-                category: CustomAttributeCategory::RESOURCE,
+                category: AttributeCategory::Resource->value,
                 adminOnly: true
             ),
             groupRepository: $this->groupRepository
@@ -197,7 +199,7 @@ class ResourceRequestValidatorTest extends TestBase
     {
         $validator = new ResourceRequestValidator(
             attributeService: RequiredColorFixture::service(
-                category: CustomAttributeCategory::RESOURCE,
+                category: AttributeCategory::Resource->value,
                 adminOnly: false
             ),
             groupRepository: $this->groupRepository
@@ -216,7 +218,7 @@ class ResourceRequestValidatorTest extends TestBase
     {
         $validator = new ResourceRequestValidator(
             attributeService: RequiredColorFixture::service(
-                category: CustomAttributeCategory::RESOURCE,
+                category: AttributeCategory::Resource->value,
                 adminOnly: true,
                 entityIds: [self::RESOURCE_ID]
             ),
@@ -236,7 +238,7 @@ class ResourceRequestValidatorTest extends TestBase
     {
         $validator = new ResourceRequestValidator(
             attributeService: RequiredColorFixture::service(
-                category: CustomAttributeCategory::RESOURCE,
+                category: AttributeCategory::Resource->value,
                 adminOnly: true,
                 entityIds: [self::RESOURCE_ID]
             ),

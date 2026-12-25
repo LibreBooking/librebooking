@@ -25,7 +25,7 @@ class ViewCalendarPage extends CalendarPage
 
         $viewReservations = Configuration::Instance()->GetKey(ConfigKeys::PRIVACY_VIEW_RESERVATIONS, new BooleanConverter());
         $allowGuestBookings = Configuration::Instance()->GetKey(ConfigKeys::PRIVACY_ALLOW_GUEST_RESERVATIONS, new BooleanConverter());
-        $factory = ($viewReservations || $allowGuestBookings) ? new SlotLabelFactory() : new NullSlotLabelFactory();
+        $factory = ($viewReservations || $allowGuestBookings) ? new SlotLabelFactory(user: ServiceLocator::GetServer()->GetUserSession()) : new NullSlotLabelFactory();
 
         $this->presenter = new CalendarPresenter(
             page: $this,

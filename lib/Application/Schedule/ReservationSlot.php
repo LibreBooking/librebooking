@@ -124,14 +124,8 @@ class ReservationSlot implements IReservationSlot
         return $this->_periodSpan;
     }
 
-    /**
-     * @param SlotLabelFactory|null $factory
-     */
-    public function Label($factory = null): string
+    public function Label(SlotLabelFactory $factory): string
     {
-        if (empty($factory)) {
-            return SlotLabelFactory::Create($this->_reservation);
-        }
         return $factory->Format($this->_reservation);
     }
 

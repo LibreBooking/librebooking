@@ -4,6 +4,9 @@ require_once(ROOT_DIR . 'Domain/Access/namespace.php');
 require_once(ROOT_DIR . 'Domain/Values/RoleLevel.php');
 
 use LibreBooking\Application\Attribute\ReservationAttributeAccess;
+use LibreBooking\Domain\Attribute\AccessContext;
+use LibreBooking\Domain\Attribute\AttributeType;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 class ReservationEmailTemplateContext
 {
@@ -68,29 +71,21 @@ class ReservationEmailTemplateContext
     }
 
     /**
-     * @return list<LBAttribute>
+     * @param AccessContext $recipient who the email goes to, for the reservation
+     * @return list<array{definition: CustomAttribute, value: ?string}> the attributes that apply to the
+     *         reservation and that the recipient may see, with their values
      */
-    public function ReservationAttributes(): array
+    public function ReservationAttributes(AccessContext $recipient): array
     {
-        $attributes = $this->attributeRepository->GetByCategory(CustomAttributeCategory::RESERVATION);
-        $attributeValues = [];
-        $subject = ReservationAttributeAccess::seriesSubject(
-            series: $this->reservationSeries,
-            ownerGroupIds: UserGroup::Ids(groups: $this->reservationOwner->Groups())
-        );
-
-        foreach ($attributes as $attribute) {
-            if (!$attribute->Scope()->appliesTo(subject: $subject)) {
-                continue;
-            }
-
-            $attributeValues[] = new LBAttribute(
-                attributeDefinition: $attribute,
-                value: $this->reservationSeries->GetAttributeValue($attribute->Id())
-            );
-        }
-
-        return $attributeValues;
+        return array_values(CustomAttribute::VisibleValues(
+            attributes: $this->attributeRepository->GetByCategory(AttributeCategory::Reservation->value),
+            subject: ReservationAttributeAccess::seriesSubject(
+                series: $this->reservationSeries,
+                ownerGroupIds: UserGroup::Ids(groups: $this->reservationOwner->Groups())
+            ),
+            viewer: $recipient,
+            values: $this->reservationSeries->AttributeValues(),
+        ));
     }
 
     public function CreatedBy(): ?FullName
@@ -114,20 +109,76 @@ class ReservationEmailTemplateContext
      *   description: string|null,
      *   resourceAdministrator: string,
      *   image: string|null,
-     *   attributes: list<LBAttribute>,
+     *   attributes: list<array{definition: CustomAttribute, value: ?string}>,
+     *   attributeRows: list<array{label: string, displayValue: string}>
+     * }>
+     *
+     * @param AccessContext $recipient who the email goes to, for the
+     *                                 reservation; a resource has no owner,
+     *                                 so only the admin part counts
+     */
+    public function Resources(AccessContext $recipient): array
+    {
+        $resourceViewer = new AccessContext(isOwner: false, isAdmin: $recipient->isAdmin);
+
+        return $this->BuildResources(viewerFor: static fn (BookableResource $resource): AccessContext => $resourceViewer);
+    }
+
+    /**
+     * The resources for an admin notification: an admin sees a resource's
+     * admin-level values only as an admin of that resource. An admin of
+     * another resource or of the owner's groups is not.
+     *
+     * @return list<array{
+     *   id: int,
+     *   name: string,
+     *   scheduleName: string,
+     *   location: string|null,
+     *   contact: string|null,
+     *   notes: string|null,
+     *   description: string|null,
+     *   resourceAdministrator: string,
+     *   image: string|null,
+     *   attributes: list<array{definition: CustomAttribute, value: ?string}>,
      *   attributeRows: list<array{label: string, displayValue: string}>
      * }>
      */
-    public function Resources(bool $includeAdminOnly = false): array
+    public function ResourcesForAdmin(User $admin): array
     {
-        $resourceAttributes = $this->attributeRepository->GetByCategory(CustomAttributeCategory::RESOURCE);
+        return $this->BuildResources(
+            viewerFor: static fn (BookableResource $resource): AccessContext => new AccessContext(
+                isOwner: false,
+                isAdmin: $admin->IsResourceAdminFor($resource),
+            )
+        );
+    }
+
+    /**
+     * @param Closure(BookableResource): AccessContext $viewerFor
+     * @return list<array{
+     *   id: int,
+     *   name: string,
+     *   scheduleName: string,
+     *   location: string|null,
+     *   contact: string|null,
+     *   notes: string|null,
+     *   description: string|null,
+     *   resourceAdministrator: string,
+     *   image: string|null,
+     *   attributes: list<array{definition: CustomAttribute, value: ?string}>,
+     *   attributeRows: list<array{label: string, displayValue: string}>
+     * }>
+     */
+    private function BuildResources(Closure $viewerFor): array
+    {
+        $resourceAttributes = $this->attributeRepository->GetByCategory(AttributeCategory::Resource->value);
         $resources = [];
 
         foreach ($this->reservationSeries->AllResources() as $resource) {
             $resources[] = $this->BuildResourceData(
                 resource: $resource,
                 resourceAttributeDefinitions: $resourceAttributes,
-                includeAdminOnly: $includeAdminOnly
+                viewer: $viewerFor($resource)
             );
         }
 
@@ -146,31 +197,24 @@ class ReservationEmailTemplateContext
      *   description: string|null,
      *   resourceAdministrator: string,
      *   image: string|null,
-     *   attributes: list<LBAttribute>,
+     *   attributes: list<array{definition: CustomAttribute, value: ?string}>,
      *   attributeRows: list<array{label: string, displayValue: string}>
      * }
      */
-    private function BuildResourceData(BookableResource $resource, array $resourceAttributeDefinitions, bool $includeAdminOnly): array
+    private function BuildResourceData(BookableResource $resource, array $resourceAttributeDefinitions, AccessContext $viewer): array
     {
         $resourceImage = self::BuildResourceImageUrl(image: $resource->GetImage());
 
-        $resourceAttributeValues = [];
-        foreach ($resourceAttributeDefinitions as $attribute) {
-            if (!$includeAdminOnly && $attribute->AdminOnly()) {
-                continue;
-            }
-
-            if ($attribute->Scope()->appliesTo(subject: $resource->AttributeSubject())) {
-                $resourceAttributeValues[] = new LBAttribute(
-                    attributeDefinition: $attribute,
-                    value: $resource->GetAttributeValue($attribute->Id())
-                );
-            }
-        }
+        $resourceAttributeValues = array_values(CustomAttribute::VisibleValues(
+            attributes: $resourceAttributeDefinitions,
+            subject: $resource->AttributeSubject(),
+            viewer: $viewer,
+            values: $resource->AttributeValues(),
+        ));
 
         usort(
             $resourceAttributeValues,
-            static fn (LBAttribute $left, LBAttribute $right): int => strcasecmp($left->Label(), $right->Label())
+            static fn (array $left, array $right): int => strcasecmp($left['definition']->Label(), $right['definition']->Label())
         );
 
         return [
@@ -189,7 +233,7 @@ class ReservationEmailTemplateContext
     }
 
     /**
-     * @param list<LBAttribute> $attributes
+     * @param list<array{definition: CustomAttribute, value: ?string}> $attributes
      * @return list<array{label: string, displayValue: string}>
      */
     private function AttributeRows(array $attributes): array
@@ -200,9 +244,10 @@ class ReservationEmailTemplateContext
 
         foreach ($attributes as $attribute) {
             $rows[] = [
-                'label' => $attribute->Label(),
+                'label' => $attribute['definition']->Label(),
                 'displayValue' => $this->AttributeDisplayValue(
-                    attribute: $attribute,
+                    attribute: $attribute['definition'],
+                    value: $attribute['value'],
                     resources: $resources,
                     dateFormat: $dateFormat
                 ),
@@ -212,35 +257,27 @@ class ReservationEmailTemplateContext
         return $rows;
     }
 
-    private function AttributeDisplayValue(LBAttribute $attribute, Resources $resources, string $dateFormat): string
+    private function AttributeDisplayValue(CustomAttribute $attribute, ?string $value, Resources $resources, string $dateFormat): string
     {
-        $value = $attribute->Value();
-
         if ($value === null || $value === '') {
             return '';
         }
 
-        if ($attribute->Type() == CustomAttributeTypes::CHECKBOX) {
+        if ($attribute->Type() == AttributeType::Checkbox->value) {
             return $value == '1'
                 ? $resources->GetString('True')
                 : $resources->GetString('False');
         }
 
-        if ($attribute->Type() == CustomAttributeTypes::DATETIME) {
-            if ($value instanceof Date) {
-                return $value->Format($dateFormat);
-            }
-
-            if (is_string($value)) {
-                try {
-                    return Date::Parse($value)->Format($dateFormat);
-                } catch (Exception $e) {
-                    return $value;
-                }
+        if ($attribute->Type() == AttributeType::DateTime->value) {
+            try {
+                return Date::Parse($value)->Format($dateFormat);
+            } catch (Exception $e) {
+                return $value;
             }
         }
 
-        return strval($value);
+        return $value;
     }
 
     private function ScheduleName(BookableResource $resource): string

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use LibreBooking\Calendar\IcsMethod;
 use PHPUnit\Framework\Attributes\DataProvider;
+use LibreBooking\Domain\Attribute\AttributeValue;
 
 require_once(ROOT_DIR . 'Pages/Export/CalendarExportPage.php');
 require_once(ROOT_DIR . 'Presenters/CalendarExportPresenter.php');

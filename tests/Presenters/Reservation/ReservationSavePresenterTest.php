@@ -9,6 +9,10 @@ require_once(ROOT_DIR . 'lib/Application/Reservation/namespace.php');
 use LibreBooking\Application\Attribute\ReservationAttributeAccess;
 use LibreBooking\Domain\Attribute\AttributeAccessLevel;
 use LibreBooking\Domain\Attribute\AttributeValues;
+use LibreBooking\Domain\Attribute\AttributeScope;
+use LibreBooking\Domain\Attribute\ScopeCondition;
+use LibreBooking\Domain\Attribute\ScopeDimension;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 class ReservationSavePresenterTest extends TestBase
 {
@@ -43,6 +47,10 @@ class ReservationSavePresenterTest extends TestBase
     public function setUp(): void
     {
         parent::setup();
+        // the booker may book for the owner, as the earlier rules make sure
+        $authorization = new FakeAuthorizationService();
+        $authorization->_CanReserveFor = true;
+        $this->fakePluginManager->authorizationPlugin = $authorization;
 
         $this->user = $this->fakeServer->UserSession;
 
@@ -53,7 +61,7 @@ class ReservationSavePresenterTest extends TestBase
         $this->scheduleRepository = new FakeScheduleRepository();
 
         $this->attributeService = new FakeAttributeService();
-        $this->attributeService->_ByCategory[CustomAttributeCategory::RESERVATION] = [FakeAttributeService::ReservationAttribute(id: 1)];
+        $this->attributeService->_ByCategory[AttributeCategory::Reservation->value] = [FakeAttributeService::ReservationAttribute(id: 1)];
         $this->userRepository = new FakeUserRepository();
 
         $this->presenter = new ReservationSavePresenter(
@@ -163,8 +171,8 @@ class ReservationSavePresenterTest extends TestBase
     public function testACreateStoresOnlyTheValuesTheBookerMayEditThatApply(): void
     {
         $limited = FakeAttributeService::ReservationAttribute(id: 3);
-        $limited->WithSecondaryEntities(category: CustomAttributeCategory::RESOURCE, entityIds: [99]);
-        $this->attributeService->_ByCategory[CustomAttributeCategory::RESERVATION] = [
+        $limited->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Resource, ids: [99])]));
+        $this->attributeService->_ByCategory[AttributeCategory::Reservation->value] = [
             FakeAttributeService::ReservationAttribute(id: 1),
             FakeAttributeService::ReservationAttribute(id: 2, editLevel: AttributeAccessLevel::Admin),
             $limited,

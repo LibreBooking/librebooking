@@ -13,7 +13,7 @@ use LibreBooking\Domain\Attribute\AttributeDefinition;
 use LibreBooking\Domain\Attribute\AttributeScope;
 use LibreBooking\Domain\Attribute\AttributeSubject;
 use LibreBooking\Domain\Attribute\AttributeType;
-use LibreBooking\Domain\Attribute\AttributeValue as TypedAttributeValue;
+use LibreBooking\Domain\Attribute\AttributeValue;
 use LibreBooking\Domain\Attribute\AttributeValues;
 use LibreBooking\Domain\Attribute\ScopeCase;
 use LibreBooking\Domain\Attribute\ScopeCondition;
@@ -68,7 +68,7 @@ class AttributeServiceTest extends TestBase
 
     public function testGetsAttributeValuesForEntitiesInCategory()
     {
-        $category = CustomAttributeCategory::RESERVATION;
+        $category = AttributeCategory::Reservation->value;
         $entityIds = [1, 5, 10, 15, 20];
 
         $attributes = [
@@ -81,10 +81,8 @@ class AttributeServiceTest extends TestBase
         ];
 
         $values = [
-            new AttributeEntityValue(1, 1, 'value1'),
-            new AttributeEntityValue(2, 1, 'value2'),
-            new AttributeEntityValue(3, 1, 'value3'),
-            new AttributeEntityValue(4, 20, 'value20'),
+            1 => AttributeValues::fromArray(values: [1 => 'value1', 2 => 'value2', 3 => 'value3']),
+            20 => AttributeValues::fromArray(values: [4 => 'value20']),
         ];
 
         $this->attributeRepository->_CustomAttributes = $attributes;
@@ -92,19 +90,19 @@ class AttributeServiceTest extends TestBase
         $attributeList = $this->attributeService->GetAttributes($category, $entityIds);
 
         $this->assertEquals([
-            new LBAttribute($attributes[0], 'value1'),
-            new LBAttribute($attributes[1], 'value2'),
-            new LBAttribute($attributes[2], 'value3'),
-            new LBAttribute($attributes[5], null),
-        ], $attributeList->GetAttributes(1));
-        $this->assertEquals([new LBAttribute($attributes[0], null), new LBAttribute($attributes[1], null), new LBAttribute($attributes[3], 'value20')], $attributeList->GetAttributes(20));
+            ['definition' => $attributes[0], 'value' => 'value1'],
+            ['definition' => $attributes[1], 'value' => 'value2'],
+            ['definition' => $attributes[2], 'value' => 'value3'],
+            ['definition' => $attributes[5], 'value' => null],
+        ], $attributeList->GetAttributes(entityId: 1, viewer: AccessContext::nobody()));
+        $this->assertEquals([['definition' => $attributes[0], 'value' => null], ['definition' => $attributes[1], 'value' => null], ['definition' => $attributes[3], 'value' => 'value20']], $attributeList->GetAttributes(entityId: 20, viewer: AccessContext::nobody()));
         $this->assertEquals(['label1', 'label2', 'label3', 'label4', 'label5', 'label6'], $attributeList->GetLabels());
     }
 
     public function testValidatesValuesAgainstDefinitions()
     {
         $entityId = 4;
-        $category = CustomAttributeCategory::RESERVATION;
+        $category = AttributeCategory::Reservation->value;
 
         $attributes = [
             new FakeCustomAttribute(1, true, false),
@@ -113,9 +111,9 @@ class AttributeServiceTest extends TestBase
             new FakeCustomAttribute(4, false, false, 5)];
 
         $values = [
-            new AttributeValue(1, 'value1'),
-            new AttributeValue(2, 'value2'),
-            new AttributeValue(3, 'value2'),
+            1 => 'value1',
+            2 => 'value2',
+            3 => 'value2',
         ];
 
         $this->attributeRepository->_CustomAttributes = $attributes;
@@ -129,11 +127,11 @@ class AttributeServiceTest extends TestBase
 
     public function testOptionalAttributeWithRegexCanBeLeftEmpty()
     {
-        $optional = new CustomAttribute(1, 'optional', CustomAttributeTypes::SINGLE_LINE_TEXTBOX, CustomAttributeCategory::RESERVATION, '/^\\d+$/', false, null, 0);
-        $required = new CustomAttribute(2, 'required', CustomAttributeTypes::SINGLE_LINE_TEXTBOX, CustomAttributeCategory::RESERVATION, '/^\\d+$/', true, null, 0);
+        $optional = new CustomAttribute(1, 'optional', AttributeType::SingleLineText->value, AttributeCategory::Reservation->value, '/^\\d+$/', false, null, 0);
+        $required = new CustomAttribute(2, 'required', AttributeType::SingleLineText->value, AttributeCategory::Reservation->value, '/^\\d+$/', true, null, 0);
         $this->attributeRepository->_CustomAttributes = [$optional, $required];
 
-        $result = $this->attributeService->Validate(CustomAttributeCategory::RESERVATION, [new AttributeValue(1, ''), new AttributeValue(2, '')]);
+        $result = $this->attributeService->Validate(AttributeCategory::Reservation->value, [1 => '', 2 => '']);
 
         $this->assertFalse($result->IsValid());
         $this->assertEquals([Resources::GetInstance()->GetString('CustomAttributeRequired', 'required')], $result->Errors());
@@ -155,7 +153,7 @@ class AttributeServiceTest extends TestBase
     public function testZeroIsRejectedWhenItIsNotAPossibleValue(bool $isAdmin): void
     {
         $result = $this->validateRequiredAttribute(
-            attribute: self::requiredAttribute(type: CustomAttributeTypes::SELECT_LIST, possibleValues: 'red,green'),
+            attribute: self::requiredAttribute(type: AttributeType::Select->value, possibleValues: 'red,green'),
             value: '0',
             isAdmin: $isAdmin
         );
@@ -169,7 +167,7 @@ class AttributeServiceTest extends TestBase
     {
         $result = $this->validateRequiredAttribute(
             attribute: self::requiredAttribute(
-                type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
+                type: AttributeType::SingleLineText->value,
                 regex: self::POSITIVE_INTEGER_REGEX
             ),
             value: '0',
@@ -184,7 +182,7 @@ class AttributeServiceTest extends TestBase
     public function testZeroIsAcceptedWhenItIsAPossibleValue(bool $isAdmin): void
     {
         $result = $this->validateRequiredAttribute(
-            attribute: self::requiredAttribute(type: CustomAttributeTypes::SELECT_LIST, possibleValues: '0,1,2'),
+            attribute: self::requiredAttribute(type: AttributeType::Select->value, possibleValues: '0,1,2'),
             value: '0',
             isAdmin: $isAdmin
         );
@@ -197,7 +195,7 @@ class AttributeServiceTest extends TestBase
     public function testZeroIsAcceptedForACheckbox(bool $isAdmin): void
     {
         $result = $this->validateRequiredAttribute(
-            attribute: self::requiredAttribute(type: CustomAttributeTypes::CHECKBOX),
+            attribute: self::requiredAttribute(type: AttributeType::Checkbox->value),
             value: '0',
             isAdmin: $isAdmin
         );
@@ -210,7 +208,7 @@ class AttributeServiceTest extends TestBase
     public function testEmptyRequiredValueIsStillSkipped(bool $isAdmin): void
     {
         $result = $this->validateRequiredAttribute(
-            attribute: self::requiredAttribute(type: CustomAttributeTypes::SELECT_LIST, possibleValues: 'red,green'),
+            attribute: self::requiredAttribute(type: AttributeType::Select->value, possibleValues: 'red,green'),
             value: ' ',
             isAdmin: $isAdmin
         );
@@ -232,15 +230,15 @@ class AttributeServiceTest extends TestBase
         $this->attributeRepository->_CustomAttributes = [$attribute];
 
         return $this->attributeService->Validate(
-            category: CustomAttributeCategory::USER,
-            attributeValues: [new AttributeValue(attributeId: self::REQUIRED_ATTRIBUTE_ID, value: $value)],
+            category: AttributeCategory::User->value,
+            attributeValues: [self::REQUIRED_ATTRIBUTE_ID => $value],
             entityIds: [],
             isAdmin: $isAdmin
         );
     }
 
     /**
-     * @param int $type One of the CustomAttributeTypes constants.
+     * @param int $type An AttributeType value.
      * @param string|null $regex The pattern a value must match, or null for none.
      * @param string|null $possibleValues The comma separated choices, or null for none.
      */
@@ -253,7 +251,7 @@ class AttributeServiceTest extends TestBase
             id: self::REQUIRED_ATTRIBUTE_ID,
             label: self::REQUIRED_ATTRIBUTE_LABEL,
             type: $type,
-            category: CustomAttributeCategory::USER,
+            category: AttributeCategory::User->value,
             regex: $regex,
             required: true,
             possibleValues: $possibleValues,
@@ -271,11 +269,11 @@ class AttributeServiceTest extends TestBase
 
     public function testWhenUserIsNotAdminButAttributeIsAdminOnly_ThenDoNotValidate()
     {
-        $category = CustomAttributeCategory::RESERVATION;
+        $category = AttributeCategory::Reservation->value;
         $isAdmin = false;
 
         $attributes = [new FakeCustomAttribute(1, true, false, null, true)];
-        $values = [new AttributeValue(1, 'value1')];
+        $values = [1 => 'value1'];
 
         $this->attributeRepository->_CustomAttributes = $attributes;
         $this->attributeRepository->_EntityValues = [];
@@ -287,11 +285,11 @@ class AttributeServiceTest extends TestBase
 
     public function testWhenUserIsAdminAndAttributeIsAdminOnly_ThenValidate()
     {
-        $category = CustomAttributeCategory::RESERVATION;
+        $category = AttributeCategory::Reservation->value;
         $isAdmin = true;
 
         $attributes = [new FakeCustomAttribute(1, true, false, null, true)];
-        $values = [new AttributeValue(1, 'value1')];
+        $values = [1 => 'value1'];
 
         $this->attributeRepository->_CustomAttributes = $attributes;
         $this->attributeRepository->_EntityValues = [];
@@ -306,8 +304,8 @@ class AttributeServiceTest extends TestBase
         $this->attributeRepository->_CustomAttributes = [$this->colour()];
 
         $result = $this->attributeService->Validate(
-            category: CustomAttributeCategory::USER,
-            attributeValues: [new AttributeValue(attributeId: 1, value: 'green')],
+            category: AttributeCategory::User->value,
+            attributeValues: [1 => 'green'],
         );
 
         $this->assertFalse($result->IsValid());
@@ -316,8 +314,8 @@ class AttributeServiceTest extends TestBase
         $this->assertSame('Colour', $result->InvalidAttributes()[0]->Attribute->Label());
 
         $result = $this->attributeService->Validate(
-            category: CustomAttributeCategory::USER,
-            attributeValues: [new AttributeValue(attributeId: 1, value: 'red')],
+            category: AttributeCategory::User->value,
+            attributeValues: [1 => 'red'],
         );
 
         $this->assertTrue($result->IsValid());
@@ -326,16 +324,16 @@ class AttributeServiceTest extends TestBase
     public function testADateMustParse(): void
     {
         $this->attributeRepository->_CustomAttributes = [
-            new CustomAttribute(id: 1, label: 'Due', type: CustomAttributeTypes::DATETIME, category: CustomAttributeCategory::USER, regex: null, required: false, possibleValues: null, sortOrder: 0),
+            new CustomAttribute(id: 1, label: 'Due', type: AttributeType::DateTime->value, category: AttributeCategory::User->value, regex: null, required: false, possibleValues: null, sortOrder: 0),
         ];
 
         $invalid = $this->attributeService->Validate(
-            category: CustomAttributeCategory::USER,
-            attributeValues: [new AttributeValue(attributeId: 1, value: 'tomorrow')],
+            category: AttributeCategory::User->value,
+            attributeValues: [1 => 'tomorrow'],
         );
         $valid = $this->attributeService->Validate(
-            category: CustomAttributeCategory::USER,
-            attributeValues: [new AttributeValue(attributeId: 1, value: '2026-12-15 14:30')],
+            category: AttributeCategory::User->value,
+            attributeValues: [1 => '2026-12-15 14:30'],
         );
 
         $this->assertFalse($invalid->IsValid());
@@ -347,10 +345,10 @@ class AttributeServiceTest extends TestBase
     {
         // an admin removed "purple" from the options after user 5 chose it
         $this->attributeRepository->_CustomAttributes = [$this->colour()];
-        $this->attributeRepository->_EntityValues = [new AttributeEntityValue(1, 5, 'purple')];
+        $this->attributeRepository->_EntityValues = [5 => AttributeValues::fromArray(values: [1 => 'purple'])];
 
-        $unchanged = $this->attributeService->Validate(category: CustomAttributeCategory::USER, attributeValues: [new AttributeValue(attributeId: 1, value: 'purple')], entityIds: 5);
-        $changed = $this->attributeService->Validate(category: CustomAttributeCategory::USER, attributeValues: [new AttributeValue(attributeId: 1, value: 'green')], entityIds: 5);
+        $unchanged = $this->attributeService->Validate(category: AttributeCategory::User->value, attributeValues: [1 => 'purple'], entityIds: 5);
+        $changed = $this->attributeService->Validate(category: AttributeCategory::User->value, attributeValues: [1 => 'green'], entityIds: 5);
 
         $this->assertTrue($unchanged->isValid());
         $this->assertFalse($changed->isValid());
@@ -359,11 +357,11 @@ class AttributeServiceTest extends TestBase
     public function testAnAttributeLimitedToIdsDoesNotApplyToANewEntity(): void
     {
         $this->attributeRepository->_CustomAttributes = [
-            new CustomAttribute(id: 1, label: 'Badge', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::USER, regex: null, required: true, possibleValues: null, sortOrder: 0, entityIds: [5]),
+            new CustomAttribute(id: 1, label: 'Badge', type: AttributeType::SingleLineText->value, category: AttributeCategory::User->value, regex: null, required: true, possibleValues: null, sortOrder: 0, entityIds: [5]),
         ];
 
-        $forNewEntity = $this->attributeService->Validate(category: CustomAttributeCategory::USER, attributeValues: [], entityIds: []);
-        $forEntity5 = $this->attributeService->Validate(category: CustomAttributeCategory::USER, attributeValues: [], entityIds: [5]);
+        $forNewEntity = $this->attributeService->Validate(category: AttributeCategory::User->value, attributeValues: [], entityIds: []);
+        $forEntity5 = $this->attributeService->Validate(category: AttributeCategory::User->value, attributeValues: [], entityIds: [5]);
 
         $this->assertTrue($forNewEntity->IsValid());
         $this->assertFalse($forEntity5->IsValid());
@@ -383,8 +381,8 @@ class AttributeServiceTest extends TestBase
         $service = new AttributeService(attributeRepository: $this->attributeRepository, resourceRepository: $resourceRepository);
 
         $result = $service->Validate(
-            category: CustomAttributeCategory::RESOURCE,
-            attributeValues: [new AttributeValue(attributeId: 1, value: 'c'), new AttributeValue(attributeId: 2, value: 'c')],
+            category: AttributeCategory::Resource->value,
+            attributeValues: [1 => 'c', 2 => 'c'],
             entityIds: 7,
             isAdmin: true,
         );
@@ -395,11 +393,11 @@ class AttributeServiceTest extends TestBase
     public function testAnAdminMayLeaveARequiredValueEmpty(): void
     {
         $this->attributeRepository->_CustomAttributes = [
-            new CustomAttribute(id: 1, label: 'Badge', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::USER, regex: null, required: true, possibleValues: null, sortOrder: 0),
+            new CustomAttribute(id: 1, label: 'Badge', type: AttributeType::SingleLineText->value, category: AttributeCategory::User->value, regex: null, required: true, possibleValues: null, sortOrder: 0),
         ];
 
         $result = $this->attributeService->Validate(
-            category: CustomAttributeCategory::USER,
+            category: AttributeCategory::User->value,
             attributeValues: [],
             entityIds: 5,
             isAdmin: true,
@@ -410,19 +408,19 @@ class AttributeServiceTest extends TestBase
 
     public function testCheckUsesTheSubjectAndAccess(): void
     {
-        $required = new CustomAttribute(id: 1, label: 'Cost centre', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESERVATION, regex: null, required: true, possibleValues: null, sortOrder: 0);
-        $required->WithSecondaryEntities(category: CustomAttributeCategory::RESOURCE, entityIds: [4]);
+        $required = new CustomAttribute(id: 1, label: 'Cost centre', type: AttributeType::SingleLineText->value, category: AttributeCategory::Reservation->value, regex: null, required: true, possibleValues: null, sortOrder: 0);
+        $required->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Resource, ids: [4])]));
         $this->attributeRepository->_CustomAttributes = [$required];
         $access = AccessContext::owner();
 
         $otherResource = $this->attributeService->Check(
-            category: CustomAttributeCategory::RESERVATION,
+            category: AttributeCategory::Reservation->value,
             subject: AttributeSubject::forReservation(ownerId: 1, resourceIds: [3], resourceTypeIds: [], scheduleIds: [1]),
             access: $access,
             submitted: SubmittedAttributeValues::fromArray(values: []),
         );
         $limitedResource = $this->attributeService->Check(
-            category: CustomAttributeCategory::RESERVATION,
+            category: AttributeCategory::Reservation->value,
             subject: AttributeSubject::forReservation(ownerId: 1, resourceIds: [4], resourceTypeIds: [], scheduleIds: [1]),
             access: $access,
             submitted: SubmittedAttributeValues::fromArray(values: []),
@@ -435,7 +433,7 @@ class AttributeServiceTest extends TestBase
 
     private function colour(): CustomAttribute
     {
-        return new CustomAttribute(id: 1, label: 'Colour', type: CustomAttributeTypes::SELECT_LIST, category: CustomAttributeCategory::USER, regex: null, required: false, possibleValues: 'red,blue', sortOrder: 0);
+        return new CustomAttribute(id: 1, label: 'Colour', type: AttributeType::Select->value, category: AttributeCategory::User->value, regex: null, required: false, possibleValues: 'red,blue', sortOrder: 0);
     }
 
     public function testApplyEditLoadsTheDefinitions(): void
@@ -443,19 +441,19 @@ class AttributeServiceTest extends TestBase
         $repository = $this->createMock(IAttributeRepository::class);
         $repository->expects($this->once())
             ->method('GetByCategory')
-            ->with(CustomAttributeCategory::USER)
+            ->with(AttributeCategory::User->value)
             ->willReturn([$this->colour()]);
         $service = new AttributeService(attributeRepository: $repository);
 
         $values = $service->ApplyEdit(
-            category: CustomAttributeCategory::USER,
+            category: AttributeCategory::User->value,
             subject: AttributeSubject::forUser(userId: 5),
             access: AccessContext::owner(),
             stored: AttributeValues::fromArray(values: [1 => 'red', 9 => 'unknown']),
             submitted: SubmittedAttributeValues::fromArray(values: [1 => 'blue', 9 => 'ignored']),
         );
 
-        $this->assertSame([1 => 'blue', 9 => 'unknown'], array_map(callback: static fn (TypedAttributeValue $value): string => $value->value, array: $values->all()));
+        $this->assertSame([1 => 'blue', 9 => 'unknown'], array_map(callback: static fn (AttributeValue $value): string => $value->value, array: $values->all()));
     }
     public function testGetsAttributesForReservationUserAndResources()
     {
@@ -473,47 +471,61 @@ class AttributeServiceTest extends TestBase
         $resource2 = new TestResourceDto($resourceId2);
         $resource3 = new TestResourceDto(id: $resourceId3, resourceTypeId: $resourceTypeId1);
 
+        // the owner may not book resource 2: a new reservation cannot be
+        // saved with it, so a requested id does not show its attributes
         $this->resourceService->_AllResources = [$resource1, $resource3];
+        $resourceRepository = $this->createStub(IResourceRepository::class);
+        $resourceRepository->method('LoadById')->willReturnCallback(static fn ($id): BookableResource => new FakeBookableResource($id));
+        $this->attributeService = new AttributeService(attributeRepository: $this->attributeRepository, resourceRepository: $resourceRepository);
+        $this->attributeService->SetAuthorizationService($this->authorizationService);
+        $this->attributeService->SetResourceService($this->resourceService);
 
-        $unrestricted = new CustomAttribute(1, 'unrestricted', CustomAttributeTypes::CHECKBOX, CustomAttributeCategory::RESERVATION, null, false, null, 0);
+        $unrestricted = new CustomAttribute(1, 'unrestricted', AttributeType::Checkbox->value, AttributeCategory::Reservation->value, null, false, null, 0);
 
-        $forUser = new CustomAttribute(2, 'forUser', CustomAttributeTypes::CHECKBOX, CustomAttributeCategory::RESERVATION, null, false, null, 0);
-        $forUser->WithSecondaryEntities(CustomAttributeCategory::USER, [$requestedUserId]);
+        $forUser = new CustomAttribute(2, 'forUser', AttributeType::Checkbox->value, AttributeCategory::Reservation->value, null, false, null, 0);
+        $forUser->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [$requestedUserId])]));
 
-        $notForUser = new CustomAttribute(3, 'notForUser', CustomAttributeTypes::CHECKBOX, CustomAttributeCategory::RESERVATION, null, false, null, 0);
-        $notForUser->WithSecondaryEntities(CustomAttributeCategory::USER, [100]);
+        $notForUser = new CustomAttribute(3, 'notForUser', AttributeType::Checkbox->value, AttributeCategory::Reservation->value, null, false, null, 0);
+        $notForUser->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [100])]));
 
-        $forResource1 = new CustomAttribute(4, 'forResource1', CustomAttributeTypes::CHECKBOX, CustomAttributeCategory::RESERVATION, null, false, null, 0);
-        $forResource1->WithSecondaryEntities(CustomAttributeCategory::RESOURCE, [$resourceId1]);
+        $forResource1 = new CustomAttribute(4, 'forResource1', AttributeType::Checkbox->value, AttributeCategory::Reservation->value, null, false, null, 0);
+        $forResource1->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Resource, ids: [$resourceId1])]));
 
-        $resource2IsNotAllowed = new CustomAttribute(5, 'forResource2', CustomAttributeTypes::CHECKBOX, CustomAttributeCategory::RESERVATION, null, false, null, 0);
-        $resource2IsNotAllowed->WithSecondaryEntities(CustomAttributeCategory::RESOURCE, [$resourceId2]);
+        $forResource2 = new CustomAttribute(5, 'forResource2', AttributeType::Checkbox->value, AttributeCategory::Reservation->value, null, false, null, 0);
+        $forResource2->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Resource, ids: [$resourceId2])]));
 
-        $forOtherResource = new CustomAttribute(6, 'forOtherResource', CustomAttributeTypes::CHECKBOX, CustomAttributeCategory::RESERVATION, null, false, null, 0);
-        $forOtherResource->WithSecondaryEntities(CustomAttributeCategory::RESOURCE, [300]);
+        $forOtherResource = new CustomAttribute(6, 'forOtherResource', AttributeType::Checkbox->value, AttributeCategory::Reservation->value, null, false, null, 0);
+        $forOtherResource->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Resource, ids: [300])]));
 
-        $forResourceType1 = new CustomAttribute(7, 'forResourceType1', CustomAttributeTypes::CHECKBOX, CustomAttributeCategory::RESERVATION, null, false, null, 0);
-        $forResourceType1->WithSecondaryEntities(CustomAttributeCategory::RESOURCE_TYPE, [$resourceTypeId1]);
+        $forResourceType1 = new CustomAttribute(7, 'forResourceType1', AttributeType::Checkbox->value, AttributeCategory::Reservation->value, null, false, null, 0);
+        $forResourceType1->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::ResourceType, ids: [$resourceTypeId1])]));
 
-        $forOtherResourceType = new CustomAttribute(8, 'forResourceType2', CustomAttributeTypes::CHECKBOX, CustomAttributeCategory::RESERVATION, null, false, null, 0);
-        $forOtherResourceType->WithSecondaryEntities(CustomAttributeCategory::RESOURCE_TYPE, [$resourceTypeId2]);
+        $forOtherResourceType = new CustomAttribute(8, 'forResourceType2', AttributeType::Checkbox->value, AttributeCategory::Reservation->value, null, false, null, 0);
+        $forOtherResourceType->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::ResourceType, ids: [$resourceTypeId2])]));
 
-        $this->attributeRepository->_CustomAttributes = [$unrestricted, $forUser, $notForUser, $forResource1, $resource2IsNotAllowed, $forOtherResource, $forResourceType1, $forOtherResourceType];
+        $this->attributeRepository->_CustomAttributes = [$unrestricted, $forUser, $notForUser, $forResource1, $forResource2, $forOtherResource, $forResourceType1, $forOtherResourceType];
 
-        /** @var LBAttribute[] $attributes */
+        /** @var list<array{definition: CustomAttribute, value: ?string}> $attributes */
         $attributes = $this->attributeService->GetReservationAttributes($this->fakeUser, new ReservationView(), $requestedUserId, [$resourceId1, $resourceId2, $resourceId3]);
 
         $this->assertEquals(4, count($attributes));
-        $this->assertEquals($unrestricted->Id(), $attributes[0]->Id());
-        $this->assertEquals($forUser->Id(), $attributes[1]->Id());
-        $this->assertEquals($forResource1->Id(), $attributes[2]->Id());
-        $this->assertEquals($forResourceType1->Id(), $attributes[3]->Id());
+        $this->assertEquals($unrestricted->Id(), $attributes[0]['definition']->Id());
+        $this->assertEquals($forUser->Id(), $attributes[1]['definition']->Id());
+        $this->assertEquals($forResource1->Id(), $attributes[2]['definition']->Id());
+        $this->assertEquals($forResourceType1->Id(), $attributes[3]['definition']->Id());
+
+        // a stored reservation that has resource 2: the save applies its attributes, so the form shows them
+        $stored = new ReservationView();
+        $stored->ReferenceNumber = 'ref';
+        $stored->OwnerId = $requestedUserId;
+        $existing = $this->attributeService->GetReservationAttributes($this->fakeUser, $stored, $requestedUserId, [$resourceId1, $resourceId2, $resourceId3]);
+        $this->assertContains($forResource2->Id(), array_map(callback: static fn (array $attribute): int => $attribute['definition']->Id(), array: $existing));
     }
 
     public function testANewReservationShowsOnlyUnscopedAttributes(): void
     {
         $limited = new FakeCustomAttribute(id: 2);
-        $limited->WithSecondaryEntities(category: CustomAttributeCategory::RESOURCE, entityIds: [10]);
+        $limited->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Resource, ids: [10])]));
         $this->attributeRepository->_CustomAttributes = [new FakeCustomAttribute(id: 1), $limited];
         $this->resourceService->_AllResources = [new TestResourceDto(10)];
 
@@ -525,13 +537,13 @@ class AttributeServiceTest extends TestBase
         );
 
         $this->assertCount(1, $attributes);
-        $this->assertSame(1, $attributes[0]->Id());
+        $this->assertSame(1, $attributes[0]['definition']->Id());
     }
 
     public function testAResourceConditionNeedsARequestedResourceTheUserMayBook(): void
     {
         $limited = new FakeCustomAttribute(id: 1);
-        $limited->WithSecondaryEntities(category: CustomAttributeCategory::RESOURCE, entityIds: [1, 2]);
+        $limited->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Resource, ids: [1, 2])]));
         $this->attributeRepository->_CustomAttributes = [$limited];
         // resource 1 is requested but not bookable, resource 2 is bookable but not requested
         $this->resourceService->_AllResources = [new TestResourceDto(2)];
@@ -597,10 +609,10 @@ class AttributeServiceTest extends TestBase
         );
 
         $this->assertCount(2, $attributes);
-        $this->assertSame(self::ADMIN_ONLY_ATTRIBUTE_ID, $attributes[0]->Id());
-        $this->assertNull($attributes[0]->Value());
-        $this->assertSame(self::PUBLIC_ATTRIBUTE_ID, $attributes[1]->Id());
-        $this->assertSame('open', $attributes[1]->Value());
+        $this->assertSame(self::ADMIN_ONLY_ATTRIBUTE_ID, $attributes[0]['definition']->Id());
+        $this->assertNull($attributes[0]['value']);
+        $this->assertSame(self::PUBLIC_ATTRIBUTE_ID, $attributes[1]['definition']->Id());
+        $this->assertSame('open', $attributes[1]['value']);
     }
 
     public function testAStoredValueIsFilledInWhenTheOwnersRulesShowItToo(): void
@@ -615,8 +627,8 @@ class AttributeServiceTest extends TestBase
         );
 
         $this->assertCount(2, $attributes);
-        $this->assertSame('secret', $attributes[0]->Value());
-        $this->assertSame('open', $attributes[1]->Value());
+        $this->assertSame('secret', $attributes[0]['value']);
+        $this->assertSame('open', $attributes[1]['value']);
     }
 
     public function testAResourceAdminSeesAdminAttributesOfItsResource(): void
@@ -633,7 +645,7 @@ class AttributeServiceTest extends TestBase
         );
 
         $this->assertCount(1, $attributes);
-        $this->assertSame(1, $attributes[0]->Id());
+        $this->assertSame(1, $attributes[0]['definition']->Id());
     }
 
     public function testAResourceAdminOfAnotherResourceDoesNotSeeThem(): void
@@ -644,6 +656,64 @@ class AttributeServiceTest extends TestBase
 
         $this->assertCount(0, $this->attributeService->GetReservationAttributes(
             userSession: $this->fakeUser,
+            reservationView: new ReservationView(),
+            requestedUserId: 0,
+            requestedResourceIds: [1]
+        ));
+    }
+
+    public function testTheFormDecidesAdminFromEveryRequestedResourceAsTheSaveDoes(): void
+    {
+        // the save checks every booked resource, also one the booker may not book
+        $resourceRepository = $this->createStub(IResourceRepository::class);
+        $resourceRepository->method('LoadById')->willReturnCallback(static fn ($id): BookableResource => new FakeBookableResource($id));
+        $this->attributeService = new AttributeService(attributeRepository: $this->attributeRepository, resourceRepository: $resourceRepository);
+        $this->attributeService->SetResourceService($this->resourceService);
+        $this->attributeRepository->_CustomAttributes = [$this->AdminLevelReservationAttribute()];
+        $this->resourceService->_AllResources = [new TestResourceDto(id: 1)];
+        $this->ResourceAdminOf(resourceIds: [2]);
+
+        $this->assertCount(1, $this->attributeService->GetReservationAttributes(
+            userSession: $this->fakeUser,
+            reservationView: new ReservationView(),
+            requestedUserId: 0,
+            requestedResourceIds: [1, 2]
+        ));
+    }
+
+    public function testAnAttributeTheBookerMaySeeButNotChangeIsReadOnly(): void
+    {
+        $editable = new FakeCustomAttribute(id: 1);
+        $adminChanges = CustomAttribute::FromDefinition(definition: new AttributeDefinition(
+            id: 2,
+            label: 'set by admins',
+            type: AttributeType::SingleLineText,
+            category: AttributeCategory::Reservation,
+            required: true,
+            access: new AttributeAccess(viewLevel: AttributeAccessLevel::Everyone, editLevel: AttributeAccessLevel::Admin),
+        ));
+        $this->attributeRepository->_CustomAttributes = [$editable, $adminChanges];
+
+        $attributes = $this->attributeService->GetReservationAttributes(
+            userSession: $this->fakeUser,
+            reservationView: new ReservationView(),
+            requestedUserId: $this->fakeUser->UserId
+        );
+
+        $this->assertSame([false, true], array_column(array: $attributes, column_key: 'readonly'));
+    }
+
+    public function testABookerWithStrippedAdminRightsDoesNotSeeThem(): void
+    {
+        // the resource display books with a session whose admin rights are
+        // stripped; saving treats that booker as no admin, so the form does
+        $this->attributeRepository->_CustomAttributes = [$this->AdminLevelReservationAttribute()];
+        $this->resourceService->_AllResources = [new TestResourceDto(id: 1)];
+        $this->authorizationService->_IsAdminFor = true;
+        $this->authorizationService->_CanEditForResource = true;
+
+        $this->assertCount(0, $this->attributeService->GetReservationAttributes(
+            userSession: $this->fakeUser->WithoutAdminPrivileges(),
             reservationView: new ReservationView(),
             requestedUserId: 0,
             requestedResourceIds: [1]
@@ -684,6 +754,22 @@ class AttributeServiceTest extends TestBase
 
         $this->assertSame([], $forOwner);
         $this->assertCount(1, $forRequestedUser);
+    }
+
+    public function testAnExistingReservationIsShownWithItsOwnersGroupsToWhoMayNotSaveIt(): void
+    {
+        $this->attributeRepository->_CustomAttributes = [$this->GroupAttribute(category: AttributeCategory::Reservation, groupId: 7)];
+        $this->WithGroups(groupIds: [2 => [7]]);
+        // a participant: neither the owner nor someone who may book for the owner
+        $this->authorizationService->_CanReserveFor = false;
+        $reservation = new ReservationView();
+        $reservation->ReferenceNumber = 'ref';
+        $reservation->OwnerId = 2;
+
+        $attributes = $this->attributeService->GetReservationAttributes(userSession: $this->fakeUser, reservationView: $reservation);
+
+        $this->assertCount(1, $attributes);
+        $this->assertSame([], $this->attributeService->GetReservationAttributes(userSession: $this->fakeUser, reservationView: new ReservationView()), 'a new reservation');
     }
 
     public function testATwoCaseReservationAttributeAppliesOnlyWhereOneOfItsCasesApplies(): void
@@ -729,10 +815,10 @@ class AttributeServiceTest extends TestBase
         // a guard against loading the groups again for every check: once per user
         $userRepository->expects($this->exactly(2))->method('LoadGroups');
 
-        $this->assertFalse($this->attributeService->Validate(category: CustomAttributeCategory::USER, attributeValues: [], entityIds: [5])->IsValid());
-        $this->assertTrue($this->attributeService->Validate(category: CustomAttributeCategory::USER, attributeValues: [], entityIds: [6])->IsValid());
-        $this->assertFalse($this->attributeService->Validate(category: CustomAttributeCategory::USER, attributeValues: [], entityIds: [5])->IsValid());
-        $this->assertTrue($this->attributeService->Validate(category: CustomAttributeCategory::USER, attributeValues: [], entityIds: [])->IsValid());
+        $this->assertFalse($this->attributeService->Validate(category: AttributeCategory::User->value, attributeValues: [], entityIds: [5])->IsValid());
+        $this->assertTrue($this->attributeService->Validate(category: AttributeCategory::User->value, attributeValues: [], entityIds: [6])->IsValid());
+        $this->assertFalse($this->attributeService->Validate(category: AttributeCategory::User->value, attributeValues: [], entityIds: [5])->IsValid());
+        $this->assertTrue($this->attributeService->Validate(category: AttributeCategory::User->value, attributeValues: [], entityIds: [])->IsValid());
     }
 
     public function testANewUserIsCheckedAgainstTheAttributesOfTheDefaultGroups(): void
@@ -749,10 +835,10 @@ class AttributeServiceTest extends TestBase
         $groupRepository->_AddGroup(new GroupItemView(groupId: 7, groupName: 'default', adminGroupName: null, isDefault: 1));
         $groupRepository->_AddGroup(new GroupItemView(groupId: 8, groupName: 'other', adminGroupName: null, isDefault: 0));
         $service = new AttributeService(attributeRepository: $this->attributeRepository, groupRepository: $groupRepository);
-        $invalid = [new AttributeValue(attributeId: 1, value: 'c')];
+        $invalid = [1 => 'c'];
 
-        $this->assertFalse($service->Validate(category: CustomAttributeCategory::USER, attributeValues: $invalid, entityIds: null)->IsValid());
-        $this->assertFalse($service->Validate(category: CustomAttributeCategory::USER, attributeValues: $invalid)->IsValid());
+        $this->assertFalse($service->Validate(category: AttributeCategory::User->value, attributeValues: $invalid, entityIds: null)->IsValid());
+        $this->assertFalse($service->Validate(category: AttributeCategory::User->value, attributeValues: $invalid)->IsValid());
         $this->assertEquals(AttributeSubject::forUser(userId: null, groupIds: [9, 7]), $service->NewUserSubject(groupIds: [9]));
     }
 

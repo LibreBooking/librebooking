@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace LibreBooking\Tests\Golden;
 
 use CustomAttribute;
-use CustomAttributeCategory;
-use CustomAttributeTypes;
 use DashboardItem;
-use LBAttribute;
+use LibreBooking\Domain\Attribute\AttributeCategory;
+use LibreBooking\Domain\Attribute\AttributeType;
 use PHPUnit\Framework\Attributes\DataProvider;
 use SmartyRenderer;
 use TermsOfService;
@@ -165,11 +164,18 @@ class RootPagesGoldenTest extends GoldenTemplateTestCase
             ]],
             'terms as a file' => [['Terms' => self::terms(fileName: 'tos.pdf')]],
             'attributes' => [['Attributes' => [
-                self::attribute(id: 1, type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX),
-                self::attribute(id: 2, type: CustomAttributeTypes::MULTI_LINE_TEXTBOX),
-                self::attribute(id: 3, type: CustomAttributeTypes::SELECT_LIST),
-                self::attribute(id: 4, type: CustomAttributeTypes::CHECKBOX),
-                self::attribute(id: 5, type: CustomAttributeTypes::DATETIME),
+                self::attribute(id: 1, type: AttributeType::SingleLineText->value),
+                self::attribute(id: 2, type: AttributeType::MultiLineText->value),
+                self::attribute(id: 3, type: AttributeType::Select->value),
+                self::attribute(id: 4, type: AttributeType::Checkbox->value),
+                self::attribute(id: 5, type: AttributeType::DateTime->value),
+            ]]],
+            'read-only attributes' => [['Attributes' => [
+                self::attribute(id: 1, type: AttributeType::SingleLineText->value, readonly: true),
+                self::attribute(id: 2, type: AttributeType::MultiLineText->value, readonly: true),
+                self::attribute(id: 3, type: AttributeType::Select->value, readonly: true),
+                self::attribute(id: 4, type: AttributeType::Checkbox->value, readonly: true),
+                self::attribute(id: 5, type: AttributeType::DateTime->value, readonly: true),
             ]]],
         ];
     }
@@ -237,18 +243,21 @@ class RootPagesGoldenTest extends GoldenTemplateTestCase
         );
     }
 
-    private static function attribute(int $id, int $type): LBAttribute
+    /**
+     * @return array{definition: CustomAttribute, value: ?string, readonly: bool}
+     */
+    private static function attribute(int $id, int $type, bool $readonly = false): array
     {
-        return new LBAttribute(new CustomAttribute(
+        return ['definition' => new CustomAttribute(
             id: $id,
             label: 'Size &amp; color',
             type: $type,
-            category: CustomAttributeCategory::USER,
+            category: AttributeCategory::User->value,
             regex: '',
             required: true,
             possibleValues: 'small,large',
             sortOrder: $id
-        ));
+        ), 'value' => null, 'readonly' => $readonly];
     }
 
     /**

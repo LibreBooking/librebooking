@@ -1,5 +1,8 @@
 <?php
 
+use LibreBooking\Application\Attribute\AttributeViewerAccess;
+use LibreBooking\Domain\Attribute\AttributeCategory;
+
 require_once(ROOT_DIR . 'Pages/Admin/AdminPage.php');
 require_once(ROOT_DIR . 'Presenters/ActionPresenter.php');
 require_once(ROOT_DIR . 'Domain/Access/namespace.php');
@@ -8,7 +11,7 @@ require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
 interface IManageReservationColorsPage extends IActionPage
 {
     /**
-     * @param LBAttribute[] $attributes
+     * @param CustomAttribute[] $attributes
      */
     public function SetAttributes($attributes);
 
@@ -18,7 +21,7 @@ interface IManageReservationColorsPage extends IActionPage
     public function SetRules($rules);
 
     /**
-     * @return array|AttributeFormElement[]
+     * @return array<int, string> attribute id => value
      */
     public function GetAttributes();
 
@@ -60,13 +63,7 @@ class ManageReservationColorsPresenter extends ActionPresenter
 
     public function PageLoad()
     {
-        $attributes = $this->attributeRepository->GetByCategory(CustomAttributeCategory::RESERVATION);
-
-        $attrs = [];
-        foreach ($attributes as $a) {
-            $attrs[] = new LBAttribute($a);
-        }
-        $this->page->SetAttributes($attrs);
+        $this->page->SetAttributes($this->OfferedAttributes());
 
         $rules = $this->reservationRepository->GetReservationColorRules();
         $this->page->SetRules($rules);
@@ -74,11 +71,30 @@ class ManageReservationColorsPresenter extends ActionPresenter
 
     public function Add()
     {
-        $attributes = $this->page->GetAttributes();
-        if (count($attributes) == 1) {
-            $colorRule = ReservationColorRule::Create($attributes[0]->Id, $attributes[0]->Value, $this->page->GetColor());
+        $values = AttributeFilter::Filtering(
+            values: $this->page->GetAttributes(),
+            definitions: $this->OfferedAttributes(),
+            category: AttributeCategory::Reservation,
+        );
+        if (count($values) == 1) {
+            [$attribute, $value] = reset($values);
+            $colorRule = ReservationColorRule::Create(attributeId: $attribute->Id(), requiredValue: $value, color: $this->page->GetColor());
             $this->reservationRepository->AddReservationColorRule($colorRule);
         }
+    }
+
+    /**
+     * The reservation attributes the admin may base a color on: those whose
+     * values it may see.
+     *
+     * @return CustomAttribute[]
+     */
+    private function OfferedAttributes(): array
+    {
+        return AttributeFilter::Offered(
+            definitions: $this->attributeRepository->GetByCategory(AttributeCategory::Reservation->value),
+            viewer: AttributeViewerAccess::forSomeEntity(viewer: ServiceLocator::GetServer()->GetUserSession())
+        );
     }
 
     public function Delete()
@@ -129,12 +145,9 @@ class ManageReservationColorsPage extends ActionPage implements IManageReservati
         $this->Set('Rules', $rules);
     }
 
-    /**
-     * @return array|AttributeFormElement[]
-     */
     public function GetAttributes()
     {
-        return AttributeFormParser::GetAttributes($this->GetForm(FormKeys::ATTRIBUTE_PREFIX));
+        return iterator_to_array(iterator: AttributeFormParser::GetAttributeValues(posted: $this->GetForm(FormKeys::ATTRIBUTE_PREFIX)));
     }
 
     public function GetColor(): ?string
