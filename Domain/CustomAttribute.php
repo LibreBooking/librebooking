@@ -267,7 +267,6 @@ class CustomAttribute
     }
 
     /**
-     * @param $entityId
      * @return bool
      */
     public function AppliesToEntity($entityId)

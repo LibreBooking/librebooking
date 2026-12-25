@@ -17,7 +17,6 @@ class WebServiceUserSession extends UserSession
     }
 
     /**
-     * @param UserSession $session
      * @return WebServiceUserSession
      */
     public static function FromSession(UserSession $session)

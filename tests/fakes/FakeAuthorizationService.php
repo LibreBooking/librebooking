@@ -19,7 +19,6 @@ class FakeAuthorizationService implements IAuthorizationService
     }
 
     /**
-     * @param User $user
      * @return bool
      */
     public function IsApplicationAdministrator(User $user)
@@ -28,7 +27,6 @@ class FakeAuthorizationService implements IAuthorizationService
     }
 
     /**
-     * @param User $user
      * @return bool
      */
     public function IsResourceAdministrator(User $user)
@@ -37,7 +35,6 @@ class FakeAuthorizationService implements IAuthorizationService
     }
 
     /**
-     * @param User $user
      * @return bool
      */
     public function IsGroupAdministrator(User $user)
@@ -46,7 +43,6 @@ class FakeAuthorizationService implements IAuthorizationService
     }
 
     /**
-     * @param User $user
      * @return bool
      */
     public function IsScheduleAdministrator(User $user)
@@ -84,8 +80,6 @@ class FakeAuthorizationService implements IAuthorizationService
     }
 
     /**
-     * @param UserSession $userSession
-     * @param IResource $resource
      * @return bool
      */
     public function CanEditForResource(UserSession $userSession, IResource $resource)
@@ -94,8 +88,6 @@ class FakeAuthorizationService implements IAuthorizationService
     }
 
     /**
-     * @param UserSession $userSession
-     * @param IResource $resource
      * @return bool
      */
     public function CanApproveForResource(UserSession $userSession, IResource $resource)
@@ -104,7 +96,6 @@ class FakeAuthorizationService implements IAuthorizationService
     }
 
     /**
-     * @param UserSession $userSession
      * @param int $otherUserId
      * @return bool
      */

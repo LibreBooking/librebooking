@@ -85,14 +85,10 @@ interface ISchedulePage extends IActionPage
     public function GetLayoutDate();
 
     /**
-     * @param int $scheduleId
      * @return ScheduleStyle|null
      */
     public function GetScheduleStyle(int $scheduleId): ?ScheduleStyle;
 
-    /**
-     * @param ScheduleStyle $style
-     */
     public function SetScheduleStyle(ScheduleStyle $style): void;
 
     /**
@@ -127,9 +123,6 @@ interface ISchedulePage extends IActionPage
      */
     public function GetParticipantText();
 
-    /**
-     * @param ResourceGroupTree $resourceGroupTree
-     */
     public function SetResourceGroupTree(ResourceGroupTree $resourceGroupTree);
 
     /**
@@ -177,9 +170,6 @@ interface ISchedulePage extends IActionPage
      */
     public function SetFilter($resourceFilter);
 
-    /**
-     * @param CalendarSubscriptionUrl $subscriptionUrl
-     */
     public function SetSubscriptionUrl(CalendarSubscriptionUrl $subscriptionUrl);
 
     /**
@@ -188,8 +178,6 @@ interface ISchedulePage extends IActionPage
     public function ShowPermissionError($shouldShow);
 
     /**
-     * @param UserSession $user
-     * @param Schedule $schedule
      * @return string
      */
     public function GetDisplayTimezone(UserSession $user, Schedule $schedule);
@@ -210,9 +198,6 @@ interface ISchedulePage extends IActionPage
      */
     public function BindScheduleAvailability($availability, $tooEarly);
 
-    /**
-     * @param $viewableResourceReservations
-     */
     public function BindViewableResourceReservations($resourceIds);
 
     /**

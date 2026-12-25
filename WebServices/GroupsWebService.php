@@ -49,7 +49,6 @@ class GroupsWebService
      * @name GetGroup
      * @description Loads a specific group by id
      * @response GroupResponse
-     * @param int $groupId
      * @return void
      */
     public function GetGroup(int $groupId)

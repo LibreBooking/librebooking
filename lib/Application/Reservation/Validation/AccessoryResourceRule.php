@@ -16,8 +16,6 @@ class AccessoryResourceRule implements IReservationValidationRule
 
     /**
      * Constructor for initializing dependencies
-     *
-     * @param IAccessoryRepository $accessoryRepository
      */
     public function __construct(IAccessoryRepository $accessoryRepository)
     {
@@ -28,8 +26,6 @@ class AccessoryResourceRule implements IReservationValidationRule
     /**
      * Validates reservations for accessory-resource rules
      *
-     * @param $reservationSeries
-     * @param $retryParameters
      * @return ReservationRuleResult
      */
     public function Validate($reservationSeries, $retryParameters)
@@ -167,8 +163,6 @@ class ResourceAccessoryAssociation
 
     /**
      * Adds an accessory to the association
-     *
-     * @param Accessory $accessory
      */
     public function AddAccessory(Accessory $accessory)
     {

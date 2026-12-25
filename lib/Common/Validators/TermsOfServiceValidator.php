@@ -14,7 +14,6 @@ class TermsOfServiceValidator extends ValidatorBase implements IValidator
     private $hasAcknowledged;
 
     /**
-     * @param ITermsOfServiceRepository $termsOfServiceRepository
      * @param bool $hasAcknowledged
      */
     public function __construct(ITermsOfServiceRepository $termsOfServiceRepository, $hasAcknowledged)

@@ -5,9 +5,6 @@ require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
 
 interface IManageResourceGroupsPage extends IActionPage
 {
-    /**
-     * @param ResourceGroupTree $resourceGroups
-     */
     public function BindResourceGroups(ResourceGroupTree $resourceGroups);
 
     /**
@@ -26,9 +23,6 @@ interface IManageResourceGroupsPage extends IActionPage
 
     public function GetParentId(): ?int;
 
-    /**
-     * @param ResourceGroup $newGroup
-     */
     public function BindNewGroup(ResourceGroup $newGroup);
 
     public function GetNodeId(): ?int;

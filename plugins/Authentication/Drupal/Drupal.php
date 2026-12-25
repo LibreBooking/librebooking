@@ -129,7 +129,6 @@ class Drupal extends Authentication implements IAuthentication
     }
 
     /**
-     * @param $username
      * @return mixed
      */
     private function GetDrupalAccount($username)

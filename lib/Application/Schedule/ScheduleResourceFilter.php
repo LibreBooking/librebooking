@@ -4,8 +4,6 @@ interface IScheduleResourceFilter
 {
     /**
      * @param BookableResource[] $resources
-     * @param IResourceRepository $resourceRepository
-     * @param IAttributeService $attributeService
      * @return int[] filtered resource ids
      */
     public function FilterResources(

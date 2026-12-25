@@ -36,8 +36,6 @@ class iCalendarReservationView
 
     /**
      * @param ReservationItemView $res
-     * @param UserSession $currentUser
-     * @param IPrivacyFilter $privacyFilter
      * @param string|null $summaryFormat
      */
     public function __construct($res, UserSession $currentUser, IPrivacyFilter $privacyFilter, $summaryFormat = null)

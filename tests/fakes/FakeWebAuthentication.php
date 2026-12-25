@@ -28,7 +28,6 @@ class FakeAuthentication implements IAuthentication
     }
 
     /**
-     * @param UserSession $user
      * @return void
      */
     public function Logout(UserSession $user)
@@ -45,7 +44,6 @@ class FakeAuthentication implements IAuthentication
     }
 
     /**
-     * @param IAuthenticationPage $loginPage
      * @return void
      */
     public function HandleLoginFailure(IAuthenticationPage $loginPage)

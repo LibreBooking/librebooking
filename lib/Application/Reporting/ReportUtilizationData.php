@@ -204,8 +204,6 @@ class ReportUtilizationData
     }
 
     /**
-     * @param Date $start
-     * @param Date $end
      * @param int $resourceId
      * @param int $scheduleId
      */
@@ -215,8 +213,6 @@ class ReportUtilizationData
     }
 
     /**
-     * @param Date $start
-     * @param Date $end
      * @param int $resourceId
      * @param int $scheduleId
      */
@@ -226,8 +222,6 @@ class ReportUtilizationData
     }
 
     /**
-     * @param Date $start
-     * @param Date $end
      * @param int $resourceId
      * @param int $scheduleId
      * @param bool $add
@@ -311,7 +305,6 @@ class ReportUtilizationData
     }
 
     /**
-     * @param Date $date
      * @param int $resourceId
      * @param int $scheduleId
      * @return float

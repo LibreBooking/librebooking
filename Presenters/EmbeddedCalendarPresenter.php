@@ -301,8 +301,6 @@ class EmbeddedCalendarTitleFormatter
     }
 
     /**
-     * @param ReservationListItem $reservation
-     * @param Date $boundDate
      * @return string
      */
     private function GetDateText(ReservationListItem $reservation, Date $boundDate)

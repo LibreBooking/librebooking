@@ -7,14 +7,10 @@ require_once(ROOT_DIR . 'Domain/SavedReport.php');
 interface IReportingRepository
 {
     /**
-     * @param ReportCommandBuilder $commandBuilder
      * @return array
      */
     public function GetCustomReport(ReportCommandBuilder $commandBuilder);
 
-    /**
-     * @param SavedReport $report
-     */
     public function SaveCustomReport(SavedReport $report);
 
     /**
@@ -39,7 +35,6 @@ interface IReportingRepository
 class ReportingRepository implements IReportingRepository
 {
     /**
-     * @param ReportCommandBuilder $commandBuilder
      * @return array
      */
     public function GetCustomReport(ReportCommandBuilder $commandBuilder)
@@ -65,7 +60,6 @@ class ReportingRepository implements IReportingRepository
     }
 
     /**
-     * @param $userId
      * @return array|SavedReport[]
      */
     public function LoadSavedReportsForUser($userId)

@@ -6,8 +6,6 @@ class PasswordEncryption
 
     /**
      * @internal only for testing, use EncryptPassword
-     * @param $password
-     * @param $salt
      * @return string
      */
     public function Encrypt($password, $salt)

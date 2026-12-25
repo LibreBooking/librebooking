@@ -28,7 +28,6 @@ class AttributesWebService
      * Categories are RESERVATION = 1, USER = 2, RESOURCE = 4
      * @response CustomAttributesResponse
      * @return void
-     * @param int $categoryId
      */
     public function GetAttributes(int $categoryId)
     {
@@ -42,7 +41,6 @@ class AttributesWebService
      * @description Gets all custom attribute definitions for the requested attribute
      * @response CustomAttributeDefinitionResponse
      * @return void
-     * @param int $attributeId
      */
     public function GetAttribute(int $attributeId)
     {

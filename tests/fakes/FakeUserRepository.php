@@ -98,7 +98,6 @@ class FakeUserRepository implements IUserRepository
     }
 
     /**
-     * @param User $user
      * @return void
      */
     public function Update(User $user)
@@ -112,7 +111,6 @@ class FakeUserRepository implements IUserRepository
     }
 
     /**
-     * @param User $user
      * @return int
      */
     public function Add(User $user)

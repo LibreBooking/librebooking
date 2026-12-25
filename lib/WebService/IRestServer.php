@@ -11,7 +11,6 @@ interface IRestServer
     public function GetRequest();
 
     /**
-     * @param RestResponse $restResponse
      * @param int $statusCode
      * @return void
      */
@@ -43,7 +42,6 @@ interface IRestServer
     public function GetHeader($headerName);
 
     /**
-     * @param WebServiceUserSession $session
      * @return void
      */
     public function SetSession(WebServiceUserSession $session);

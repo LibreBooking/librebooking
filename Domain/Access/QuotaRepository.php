@@ -10,14 +10,12 @@ interface IQuotaRepository
 
     /**
      * @abstract
-     * @param Quota $quota
      * @return void
      */
     public function Add(Quota $quota);
 
     /**
      * @abstract
-     * @param $quotaId
      * @return void
      */
     public function DeleteById($quotaId);
@@ -124,7 +122,6 @@ class QuotaRepository implements IQuotaRepository, IQuotaViewRepository
     }
 
     /**
-     * @param Quota $quota
      * @return void
      */
     public function Add(Quota $quota)
@@ -146,7 +143,6 @@ class QuotaRepository implements IQuotaRepository, IQuotaViewRepository
     }
 
     /**
-     * @param $quotaId
      * @return void
      */
     public function DeleteById($quotaId)

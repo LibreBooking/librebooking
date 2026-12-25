@@ -116,7 +116,6 @@ class MoodleAdv extends Authentication implements IAuthentication
     }
 
     /**
-     * @param $username
      * @return mixed
      */
     private function GetMoodleUser($username)

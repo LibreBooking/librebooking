@@ -56,7 +56,6 @@ class FakeAttributeRepository implements IAttributeRepository
 
 
     /**
-     * @param CustomAttribute $attribute
      * @return int
      */
     public function Add(CustomAttribute $attribute)
@@ -74,9 +73,6 @@ class FakeAttributeRepository implements IAttributeRepository
         return $this->_CustomAttribute;
     }
 
-    /**
-     * @param CustomAttribute $attribute
-     */
     public function Update(CustomAttribute $attribute)
     {
         $this->_Updated = $attribute;

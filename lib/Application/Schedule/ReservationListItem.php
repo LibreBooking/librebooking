@@ -65,9 +65,6 @@ class ReservationListItem
     }
 
     /**
-     * @param SchedulePeriod $start
-     * @param SchedulePeriod $end
-     * @param Date $displayDate
      * @param int $span
      * @return IReservationSlot
      */
@@ -126,7 +123,6 @@ class ReservationListItem
     }
 
     /**
-     * @param Date $date
      * @return bool
      */
     public function CollidesWith(Date $date)
@@ -144,7 +140,6 @@ class ReservationListItem
     }
 
     /**
-     * @param DateRange $dateRange
      * @return bool
      */
     public function CollidesWithRange(DateRange $dateRange)
@@ -421,9 +416,6 @@ class BlackoutListItem extends ReservationListItem
     }
 
     /**
-     * @param SchedulePeriod $start
-     * @param SchedulePeriod $end
-     * @param Date $displayDate
      * @param int $span
      * @return IReservationSlot
      */

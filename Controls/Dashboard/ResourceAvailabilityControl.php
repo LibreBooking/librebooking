@@ -39,7 +39,6 @@ class AvailableDashboardItem
     private $resource;
 
     /**
-     * @param ResourceDto $resource
      * @param ReservationItemView|null $next
      */
     public function __construct(ResourceDto $resource, private $next = null)

@@ -211,7 +211,6 @@ class ReservationUserAvailabilityPresenter
     }
 
     /**
-     * @param UserSession $userSession
      * @return DateRange
      */
     private function GetReservationDuration(UserSession $userSession)

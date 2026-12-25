@@ -124,7 +124,6 @@ class ExistingReservationSeriesBuilder
     }
 
     /**
-     * @param BookableResource $resource
      * @return ExistingReservationSeriesBuilder
      */
     public function WithPrimaryResource(BookableResource $resource)

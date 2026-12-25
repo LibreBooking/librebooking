@@ -6,7 +6,6 @@ interface IQuota
      * @param ReservationSeries $reservationSeries
      * @param User $user
      * @param Schedule $schedule
-     * @param IReservationViewRepository $reservationViewRepository
      * @return bool
      */
     public function ExceedsQuota($reservationSeries, $user, $schedule, IReservationViewRepository $reservationViewRepository);
@@ -195,7 +194,6 @@ class Quota implements IQuota
      * @param ReservationSeries $reservationSeries
      * @param User $user
      * @param Schedule $schedule
-     * @param IReservationViewRepository $reservationViewRepository
      * @return bool
      */
     public function ExceedsQuota($reservationSeries, $user, $schedule, IReservationViewRepository $reservationViewRepository)
@@ -541,7 +539,6 @@ interface IQuotaDuration extends Stringable
     public function Name();
 
     /**
-     * @param ReservationSeries $reservationSeries
      * @param string $timezone
      * @param int $firstWeekday
      * @return QuotaSearchDates
@@ -549,14 +546,12 @@ interface IQuotaDuration extends Stringable
     public function GetSearchDates(ReservationSeries $reservationSeries, $timezone, $firstWeekday);
 
     /**
-     * @param DateRange $dateRange
      * @param int $firstWeekday
      * @return array|DateRange[]
      */
     public function Split(DateRange $dateRange, $firstWeekday);
 
     /**
-     * @param Date $date
      * @param int $firstWeekday
      * @return string
      */
@@ -606,7 +601,6 @@ abstract class QuotaDuration implements IQuotaDuration
     public const Year = 'year';
 
     /**
-     * @param ReservationSeries $reservationSeries
      * @return array|Date[]
      */
     protected function GetFirstAndLastReservationDates(ReservationSeries $reservationSeries)
@@ -745,7 +739,6 @@ class QuotaDurationWeek extends QuotaDuration
     }
 
     /**
-     * @param Date $date
      * @param int $firstWeekday
      * @return Date
      */
@@ -810,7 +803,6 @@ class QuotaDurationMonth extends QuotaDuration
     }
 
     /**
-     * @param Date $date
      * @param int $monthOffset
      * @return Date
      */
@@ -820,8 +812,6 @@ class QuotaDurationMonth extends QuotaDuration
     }
 
     /**
-     * @param Date $d1
-     * @param Date $d2
      * @return bool
      */
     private function SameMonth(Date $d1, Date $d2)
@@ -897,7 +887,6 @@ class QuotaDurationYear extends QuotaDuration
     }
 
     /**
-     * @param Date $date
      * @param int $yearOffset
      * @return Date
      */
@@ -907,8 +896,6 @@ class QuotaDurationYear extends QuotaDuration
     }
 
     /**
-     * @param Date $d1
-     * @param Date $d2
      * @return bool
      */
     private function SameYear(Date $d1, Date $d2)

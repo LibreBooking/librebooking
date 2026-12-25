@@ -6,7 +6,6 @@ interface IResourceLocalization
 {
     /**
      * @abstract
-     * @param $key
      * @param array|string $args
      * @return string
      */
@@ -232,7 +231,6 @@ class Resources implements IResourceLocalization
     }
 
     /**
-     * @param $languageCode
      * @return bool
      */
     private function SetCurrentLanguage($languageCode)

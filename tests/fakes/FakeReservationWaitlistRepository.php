@@ -19,7 +19,6 @@ class FakeReservationWaitlistRepository implements IReservationWaitlistRepositor
     public $_AllRequests = [];
 
     /**
-     * @param ReservationWaitlistRequest $request
      * @return int
      */
     public function Add(ReservationWaitlistRequest $request)
@@ -45,9 +44,6 @@ class FakeReservationWaitlistRepository implements IReservationWaitlistRepositor
         throw new LogicException('LoadById() not implemented in FakeReservationWaitlistRepository');
     }
 
-    /**
-     * @param ReservationWaitlistRequest $request
-     */
     public function Delete(ReservationWaitlistRequest $request)
     {
         // TODO: Implement Delete() method.

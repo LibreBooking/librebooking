@@ -40,7 +40,6 @@ class AttributeValidator extends ValidatorBase
     private $isAdmin;
 
     /**
-     * @param IAttributeService $service
      * @param $category int|CustomAttributeCategory
      * @param $attributes AttributeValue|array|AttributeValue[]
      * @param $entityId int
@@ -83,7 +82,6 @@ class AttributeValidatorInline extends AttributeValidator
     private bool $attributeMissing;
 
     /**
-     * @param IAttributeService $service
      * @param int|CustomAttributeCategory $category
      * @param AttributeValue|null $attribute null when the submitted attribute
      *                                       name or value is not usable,

@@ -48,11 +48,7 @@ class BlackoutSlot implements IReservationSlot
     protected $_endPeriod;
 
     /**
-     * @param SchedulePeriod $begin
-     * @param SchedulePeriod $end
-     * @param Date $displayDate
      * @param int $periodSpan
-     * @param BlackoutItemView $blackout
      */
     public function __construct(
         SchedulePeriod $begin,

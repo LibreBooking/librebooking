@@ -48,7 +48,6 @@ class ResourceAvailabilityResponse extends RestResponse
     public ?string $availableUntil = null;
 
     /**
-     * @param IRestServer $server
      * @param BookableResource $resource
      * @param ReservationItemView|null $conflictingReservation
      * @param ReservationItemView|null $nextReservation

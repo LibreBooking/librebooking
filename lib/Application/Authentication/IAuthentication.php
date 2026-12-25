@@ -37,7 +37,6 @@ interface IAuthentication extends IAuthenticationPromptOptions, IAuthenticationA
     public function Login($username, $loginContext);
 
     /**
-     * @param UserSession $user
      * @return void
      */
     public function Logout(UserSession $user);
@@ -48,7 +47,6 @@ interface IAuthentication extends IAuthenticationPromptOptions, IAuthenticationA
     public function AreCredentialsKnown();
 
     /**
-     * @param IAuthenticationPage $loginPage
      * @return void
      */
     public function HandleLoginFailure(IAuthenticationPage $loginPage);

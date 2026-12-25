@@ -412,7 +412,6 @@ class ManageSchedulesPage extends ActionPage implements IManageSchedulesPage
     }
 
     /**
-     * @param PageInfo $pageInfo
      * @return void
      */
     public function BindPageInfo(PageInfo $pageInfo)

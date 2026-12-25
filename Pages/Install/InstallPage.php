@@ -104,9 +104,6 @@ interface IInstallPage
      */
     public function ShowInstallOptions($showInstallOptions);
 
-    /**
-     * @param $showUpToDateMessage
-     */
     public function ShowUpToDate($showUpToDateMessage);
 
     /**
@@ -337,9 +334,6 @@ class InstallPage extends Page implements IInstallPage
         $this->Set('ShowInstallOptions', $showInstallOptions);
     }
 
-    /**
-     * @param $showUpToDateMessage
-     */
     public function ShowUpToDate($showUpToDateMessage)
     {
         $this->Set('ShowUpToDateMessage', $showUpToDateMessage);

@@ -128,7 +128,6 @@ class ReservationRepository implements IReservationRepository
     }
 
     /**
-     * @param ReservationSeries $reservationSeries
      * @return int newly created series_id
      */
     private function InsertSeries(ReservationSeries $reservationSeries)
@@ -960,7 +959,6 @@ interface IReservationRepository
     /**
      * Insert a new reservation
      *
-     * @param ReservationSeries $reservationSeries
      * @return void
      */
     public function Add(ReservationSeries $reservationSeries);
@@ -984,7 +982,6 @@ interface IReservationRepository
     /**
      * Update an existing reservation
      *
-     * @param ExistingReservationSeries $reservationSeries
      * @return void
      */
     public function Update(ExistingReservationSeries $reservationSeries);
@@ -992,7 +989,6 @@ interface IReservationRepository
     /**
      * Delete all or part of an existing reservation
      *
-     * @param ExistingReservationSeries $existingReservationSeries
      * @return void
      */
     public function Delete(ExistingReservationSeries $existingReservationSeries);
@@ -1021,13 +1017,9 @@ interface IReservationRepository
     public function GetReservationColorRule($ruleId);
 
     /**
-     * @param ReservationColorRule $rule
      * @return int
      */
     public function AddReservationColorRule(ReservationColorRule $rule);
 
-    /**
-     * @param ReservationColorRule $rule
-     */
     public function DeleteReservationColorRule(ReservationColorRule $rule);
 }

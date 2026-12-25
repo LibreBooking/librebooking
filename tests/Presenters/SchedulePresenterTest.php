@@ -1091,7 +1091,6 @@ class FakeSchedulePage implements ISchedulePage
     }
 
     /**
-     * @param int $scheduleId
      * @return ScheduleStyle|null
      */
     public function GetScheduleStyle(int $scheduleId): ?ScheduleStyle
@@ -1099,9 +1098,6 @@ class FakeSchedulePage implements ISchedulePage
         return null;
     }
 
-    /**
-     * @param ScheduleStyle $style
-     */
     public function SetScheduleStyle(ScheduleStyle $style): void
     {
     }
@@ -1119,9 +1115,6 @@ class FakeSchedulePage implements ISchedulePage
         return $this->_ResourceIds;
     }
 
-    /**
-     * @param ResourceGroupTree $resourceGroupTree
-     */
     public function SetResourceGroupTree(ResourceGroupTree $resourceGroupTree)
     {
     }

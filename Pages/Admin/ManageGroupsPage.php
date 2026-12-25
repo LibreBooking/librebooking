@@ -14,9 +14,6 @@ interface IManageGroupsPage extends IActionPage
      */
     public function BindGroups($groups);
 
-    /**
-     * @param PageInfo $pageInfo
-     */
     public function BindPageInfo(PageInfo $pageInfo);
 
     /**

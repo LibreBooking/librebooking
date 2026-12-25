@@ -19,7 +19,6 @@ interface IPageable
 
     /**
      * @abstract
-     * @param PageInfo $pageInfo
      * @return void
      */
     public function BindPageInfo(PageInfo $pageInfo);
@@ -58,7 +57,6 @@ class PageablePage extends Page implements IPageable
     }
 
     /**
-     * @param PageInfo $pageInfo
      * @return void
      */
     public function BindPageInfo(PageInfo $pageInfo)

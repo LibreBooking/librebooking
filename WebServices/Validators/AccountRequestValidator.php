@@ -17,14 +17,12 @@ interface IAccountRequestValidator
 
     /**
      * @param UpdateAccountRequest|null $request null is rejected with an error
-     * @param WebServiceUserSession $session
      * @return string[]
      */
     public function ValidateUpdate($request, WebServiceUserSession $session);
 
     /**
      * @param UpdateAccountPasswordRequest $request
-     * @param WebServiceUserSession $session
      * @return string[]
      */
     public function ValidatePasswordUpdate($request, WebServiceUserSession $session);

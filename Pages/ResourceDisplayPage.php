@@ -39,17 +39,11 @@ interface IResourceDisplayPage extends IPage, IActionPage
      */
     public function BindResourceList($resourceList);
 
-    /**
-     * @param $publicId
-     */
     public function SetActivatedResourceId($publicId);
 
     public function BindResource(BookableResource $resource);
 
     /**
-     * @param IDailyLayout $dailyLayout
-     * @param Date $today
-     * @param Date $reservationDate
      * @param ReservationListItem|null $current
      * @param ReservationListItem|null $next
      * @param ReservationListItem[] $upcoming
@@ -100,9 +94,6 @@ interface IResourceDisplayPage extends IPage, IActionPage
      */
     public function SetReservationCheckinResults($success, $resultCollector);
 
-    /**
-     * @param Schedule $schedule
-     */
     public function BindSchedule(Schedule $schedule);
 
     /**

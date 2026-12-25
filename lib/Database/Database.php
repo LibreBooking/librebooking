@@ -15,7 +15,6 @@ class Database
     /**
      * Queries the database and returns an IReader
      *
-     * @param ISqlCommand $command
      * @return IReader to iterate over
      */
     public function Query(ISqlCommand $command)
@@ -31,7 +30,6 @@ class Database
     }
 
     /**
-     * @param ISqlCommand $command
      * @param int $limit
      * @param int $offset
      * @return IReader to iterate over
@@ -51,7 +49,6 @@ class Database
     /**
      * Executes an alter query against the database
      *
-     * @param ISqlCommand $command
      * @return void
      */
     public function Execute(ISqlCommand $command)
@@ -86,7 +83,6 @@ class Database
     /**
      * Executes an insert query against the database and returns the auto-increment id
      *
-     * @param ISqlCommand $command
      * @return int last id inserted for this connection
      */
     public function ExecuteInsert(ISqlCommand $command)

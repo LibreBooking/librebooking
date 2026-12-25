@@ -14,7 +14,6 @@ interface IReservationSaveController
 {
     /**
      * @param ReservationRequest $request
-     * @param WebServiceUserSession $session
      * @return ReservationControllerResult
      */
     public function Create($request, WebServiceUserSession $session);
@@ -369,7 +368,6 @@ class ReservationRequestResponseFacade implements IReservationSavePage
 
     /**
      * @param ReservationRequest $request
-     * @param WebServiceUserSession $session
      */
     public function __construct(private $request, WebServiceUserSession $session)
     {
@@ -727,7 +725,6 @@ class ReservationUpdateRequestResponseFacade extends ReservationRequestResponseF
 {
     /**
      * @param ReservationRequest $request
-     * @param WebServiceUserSession $session
      * @param string $referenceNumber
      * @param SeriesUpdateScope|string $updateScope
      */

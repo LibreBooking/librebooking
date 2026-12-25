@@ -8,8 +8,6 @@ interface IEmbeddedCalendarPage
     /**
      * @param ReservationListing $reservations
      * @param string $timezone
-     * @param Date $startDate
-     * @param Date $endDate
      */
     public function BindReservations($reservations, $timezone, Date $startDate, Date $endDate);
 
@@ -46,9 +44,6 @@ interface IEmbeddedCalendarPage
      */
     public function GetTitleFormat();
 
-    /**
-     * @param EmbeddedCalendarTitleFormatter $formatter
-     */
     public function BindTitleFormatter(EmbeddedCalendarTitleFormatter $formatter);
 }
 

@@ -34,7 +34,6 @@ interface IManageReservationsService
 
     /**
      * Adds a reservation without any validation or notification
-     * @param ReservationSeries $series
      */
     public function UnsafeAdd(ReservationSeries $series);
 
@@ -74,7 +73,6 @@ class ManageReservationsService implements IManageReservationsService
     private $reservationRepository;
 
     /**
-     * @param IReservationViewRepository $reservationViewRepository
      * @param IReservationAuthorization|null $authorization
      * @param IReservationHandler|null $reservationHandler
      * @param IUpdateReservationPersistenceService|null $persistenceService

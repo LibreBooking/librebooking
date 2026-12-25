@@ -303,7 +303,6 @@ class ReservationUserRow
     }
 
     /**
-     * @param Reservation $instance
      * @param array|int[] $participantIds
      * @return ReservationUserRow
      */
@@ -316,7 +315,6 @@ class ReservationUserRow
     }
 
     /**
-     * @param Reservation $instance
      * @param array|int[] $inviteeIds
      * @return ReservationUserRow
      */
@@ -346,7 +344,6 @@ class ReservationGuestRow
     }
 
     /**
-     * @param Reservation $instance
      * @param array|string[] $participants
      * @return ReservationGuestRow
      */
@@ -359,7 +356,6 @@ class ReservationGuestRow
     }
 
     /**
-     * @param Reservation $instance
      * @param array|string[] $invitees
      * @return ReservationGuestRow
      */

@@ -37,13 +37,6 @@ class ManageQuotasPresenter extends ActionPresenter
      */
     private $quotaRepository;
 
-    /**
-     * @param IManageQuotasPage $page
-     * @param IResourceRepository $resourceRepository
-     * @param IGroupViewRepository $groupRepository
-     * @param IScheduleRepository $scheduleRepository
-     * @param IQuotaRepository&IQuotaViewRepository $quotaRepository
-     */
     public function __construct(
         IManageQuotasPage $page,
         IResourceRepository $resourceRepository,

@@ -5,7 +5,6 @@ require_once(ROOT_DIR . 'Domain/Values/ResourcePermissionType.php');
 interface IScheduleUserRepository
 {
     /**
-     * @param $userId
      * @return IScheduleUser
      */
     public function GetUser($userId);
@@ -51,7 +50,6 @@ class ScheduleUserRepository implements IScheduleUserRepository
     }
 
     /**
-     * @param $userId
      * @return array|ScheduleGroup[]
      */
     private function GetGroupPermissions($userId)

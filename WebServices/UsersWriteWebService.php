@@ -61,7 +61,6 @@ class UsersWriteWebService
      * @description Updates an existing user
      * @request UpdateUserRequest
      * @response UserUpdatedResponse
-     * @param int $userId
      * @return void
      */
     public function Update(int $userId)
@@ -97,7 +96,6 @@ class UsersWriteWebService
      * @name DeleteUser
      * @description Deletes an existing user
      * @response DeletedResponse
-     * @param int $userId
      * @return void
      */
     public function Delete(int $userId)
@@ -128,7 +126,6 @@ class UsersWriteWebService
      * @description Updates the password for an existing user
      * @request UpdateUserPasswordRequest
      * @response UserUpdatedResponse
-     * @param int $userId
      * @return void
      */
     public function UpdatePassword(int $userId)

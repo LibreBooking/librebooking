@@ -10,7 +10,6 @@ class ResourcesResponse extends RestResponse
     public $resources;
 
     /**
-     * @param IRestServer $server
      * @param array|BookableResource[] $resources
      * @param IEntityAttributeList $attributes
      */

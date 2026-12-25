@@ -11,11 +11,6 @@ interface ICalendarFactory
 {
     /**
      * @abstract
-     * @param $type
-     * @param $year
-     * @param $month
-     * @param $day
-     * @param $timezone
      * @return ICalendarSegment
      */
     public function Create($type, $year, $month, $day, $timezone);

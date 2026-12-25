@@ -19,10 +19,6 @@ abstract class OwnerEmailNotification implements IReservationNotification
      */
     protected $_attributeRepo;
 
-    /**
-     * @param IUserRepository $userRepo
-     * @param IAttributeRepository $attributeRepo
-     */
     public function __construct(IUserRepository $userRepo, IAttributeRepository $attributeRepo)
     {
         $this->_userRepo = $userRepo;
@@ -61,10 +57,7 @@ abstract class OwnerEmailNotification implements IReservationNotification
     abstract protected function ShouldSend(User $owner);
 
     /**
-     * @param User $owner
      * @param ReservationSeries|ExistingReservationSeries $reservation
-     * @param IAttributeRepository $attributeRepository
-     * @param IUserRepository $userRepository
      * @return EmailMessage
      */
     abstract protected function GetMessage(User $owner, $reservation, IAttributeRepository $attributeRepository, IUserRepository $userRepository);

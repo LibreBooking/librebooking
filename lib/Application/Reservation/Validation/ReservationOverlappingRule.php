@@ -14,7 +14,6 @@ class ReservationOverlappingRule implements IReservationValidationRule
 
     /**
      * @param ReservationSeries $reservationSeries
-     * @param $retryParameters
      * @return ReservationRuleResult
      * @throws Exception
      */

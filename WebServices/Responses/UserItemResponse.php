@@ -23,8 +23,6 @@ class UserItemResponse extends RestResponse
     public $reservationColor;
 
     /**
-     * @param IRestServer $server
-     * @param UserItemView $user
      * @param array|string[] $attributeLabels
      */
     public function __construct(IRestServer $server, UserItemView $user, $attributeLabels)

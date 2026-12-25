@@ -4,7 +4,6 @@ interface IScheduleService
 {
     /**
      * @param bool $includeInaccessible
-     * @param UserSession|null $session
      * @return Schedule[]
      */
     public function GetAll($includeInaccessible = true, ?UserSession $session = null);
@@ -18,7 +17,6 @@ interface IScheduleService
 
     /**
      * @param int $scheduleId
-     * @param ILayoutFactory $layoutFactory
      * @param IReservationListing $reservationListing
      * @return IDailyLayout
      */

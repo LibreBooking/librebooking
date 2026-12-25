@@ -147,7 +147,6 @@ class FakeReservationRepository implements IReservationRepository
     /**
      * Insert a new reservation
      *
-     * @param ReservationSeries $reservationSeries
      * @return void
      */
     public function Add(ReservationSeries $reservationSeries)
@@ -183,7 +182,6 @@ class FakeReservationRepository implements IReservationRepository
     /**
      * Update an existing reservation
      *
-     * @param ExistingReservationSeries $reservationSeries
      * @return void
      */
     public function Update(ExistingReservationSeries $reservationSeries)
@@ -194,7 +192,6 @@ class FakeReservationRepository implements IReservationRepository
     /**
      * Delete all or part of an existing reservation
      *
-     * @param ExistingReservationSeries $existingReservationSeries
      * @return void
      */
     public function Delete(ExistingReservationSeries $existingReservationSeries)
@@ -238,7 +235,6 @@ class FakeReservationRepository implements IReservationRepository
     }
 
     /**
-     * @param ReservationColorRule $rule
      * @return int
      */
     public function AddReservationColorRule(ReservationColorRule $rule)
@@ -246,9 +242,6 @@ class FakeReservationRepository implements IReservationRepository
         return 1;
     }
 
-    /**
-     * @param ReservationColorRule $rule
-     */
     public function DeleteReservationColorRule(ReservationColorRule $rule)
     {
         // TODO: Implement DeleteReservationColorRule() method.

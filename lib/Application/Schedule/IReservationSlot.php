@@ -72,13 +72,11 @@ interface IReservationSlot
     public function ToTimezone($timezone);
 
     /**
-     * @param UserSession $userSession
      * @return bool
      */
     public function IsOwnedBy(UserSession $userSession);
 
     /**
-     * @param UserSession $userSession
      * @return bool
      */
     public function IsParticipating(UserSession $userSession);
@@ -103,7 +101,6 @@ interface IReservationSlot
     public function TextColor(): ?string;
 
     /**
-     * @param Date $date
      * @return bool
      */
     public function CollidesWith(Date $date);

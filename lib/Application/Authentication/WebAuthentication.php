@@ -19,19 +19,16 @@ interface IWebAuthentication extends IAuthenticationPromptOptions
     public function Login($username, $loginContext);
 
     /**
-     * @param UserSession $userSession
      * @return void
      */
     public function Logout(UserSession $userSession);
 
     /**
-     * @param UserSession $userSession
      * @return void
      */
     public function postLogout(UserSession $userSession);
 
     /**
-     * @param ILoginPage $loginPage
      * @return void
      */
     public function HandleLoginFailure(ILoginPage $loginPage);
@@ -63,7 +60,6 @@ class WebAuthentication implements IWebAuthentication
     private $server;
 
     /**
-     * @param IAuthentication $authentication
      * @param Server $server
      */
     public function __construct(IAuthentication $authentication, $server = null)
@@ -116,7 +112,6 @@ class WebAuthentication implements IWebAuthentication
     }
 
     /**
-     * @param UserSession $userSession
      * @return void
      */
     public function Logout(UserSession $userSession)
@@ -131,7 +126,6 @@ class WebAuthentication implements IWebAuthentication
     }
 
     /**
-     * @param UserSession $userSession
      * @return void
      */
     public function postLogout(UserSession $userSession)

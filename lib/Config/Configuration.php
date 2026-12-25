@@ -43,7 +43,6 @@ interface IConfigurationFile
     public function GetDefaultTimezone();
 
     /**
-     * @param string|null $emailAddress
      * @return bool
      */
     public function IsAdminEmail(?string $emailAddress): bool;
@@ -754,8 +753,6 @@ class ConfigurationFile implements IConfigurationFile
      * Used both here (patching the live config file) and by ManageConfigurationPresenter
      * (patching the in-memory settings array before it writes the config file).
      *
-     * @param bool $icsEnabled
-     * @param string|null $existingKey
      * @return string|null
      */
     public static function GenerateSubscriptionKeyIfNeeded(bool $icsEnabled, ?string $existingKey): ?string

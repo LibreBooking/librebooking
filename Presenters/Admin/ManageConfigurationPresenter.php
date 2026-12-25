@@ -262,7 +262,6 @@ class ManageConfigurationPresenter extends ActionPresenter
      * do not remain broken until an unrelated schedule/resource/user toggle
      * triggers key generation.
      *
-     * @param array $mergedSettings
      * @return array
      */
     private function EnableIcsSubscriptionIfNeeded(array $mergedSettings): array

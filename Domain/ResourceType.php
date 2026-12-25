@@ -160,7 +160,6 @@ class ResourceType
     }
 
     /**
-     * @param $customAttributeId
      * @return mixed
      */
     public function GetAttributeValue($customAttributeId)

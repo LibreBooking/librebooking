@@ -93,19 +93,10 @@ interface IReservationPopupPage
      */
     public function SetDuration($duration);
 
-    /**
-     * @param $viewableResourceReservations
-     */
     public function BindViewableResourceReservations($resourceIds);
 
-    /**
-    * @param $amIParticipating
-    */
     public function SetCurrentUserParticipating($amIParticipating);
 
-    /**
-     * @param $amIInvited
-     */
     public function SetCurrentUserInvited($amIInvited);
 }
 

@@ -20,10 +20,6 @@ class IdentifiedConflict
      */
     public $Conflict;
 
-    /**
-     * @param Reservation $reservation
-     * @param IReservedItemView $conflict
-     */
     public function __construct(Reservation $reservation, IReservedItemView $conflict)
     {
         $this->Reservation = $reservation;

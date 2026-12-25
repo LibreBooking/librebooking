@@ -62,9 +62,6 @@ interface ICommonCalendarPage extends IActionPage
      */
     public function SetFirstDay($firstDay);
 
-    /**
-     * @param CalendarSubscriptionDetails $subscriptionDetails
-     */
     public function BindSubscription(CalendarSubscriptionDetails $subscriptionDetails);
 
     /**
@@ -208,9 +205,6 @@ abstract class CommonCalendarPage extends ActionPage implements ICommonCalendarP
         $this->Set('ResourceId', empty($resourceId) ? '' : $resourceId);
     }
 
-    /**
-     * @param CalendarSubscriptionDetails $subscriptionDetails
-     */
     public function BindSubscription(CalendarSubscriptionDetails $subscriptionDetails)
     {
         $this->Set(var: 'IsSubscriptionAllowed', value: $subscriptionDetails->IsAllowed());
