@@ -80,7 +80,6 @@ class FakeScheduleLayout implements IScheduleLayout
     }
 
     /**
-     * @return SlotCount
      * @internal param $scheduleId
      */
     public function GetSlotCount(Date $startDate, Date $endDate): SlotCount

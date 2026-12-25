@@ -784,7 +784,6 @@ class ReservationItemView implements IReservedItemView
 
     /**
      * @param $userId int
-     * @return bool
      */
     public function IsUserParticipating(int $userId): bool
     {

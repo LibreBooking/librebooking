@@ -84,9 +84,6 @@ interface ISchedulePage extends IActionPage
      */
     public function GetLayoutDate();
 
-    /**
-     * @return ScheduleStyle|null
-     */
     public function GetScheduleStyle(int $scheduleId): ?ScheduleStyle;
 
     public function SetScheduleStyle(ScheduleStyle $style): void;

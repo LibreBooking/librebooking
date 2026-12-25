@@ -1090,9 +1090,6 @@ class FakeSchedulePage implements ISchedulePage
         return '';
     }
 
-    /**
-     * @return ScheduleStyle|null
-     */
     public function GetScheduleStyle(int $scheduleId): ?ScheduleStyle
     {
         return null;
