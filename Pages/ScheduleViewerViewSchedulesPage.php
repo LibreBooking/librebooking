@@ -94,7 +94,6 @@ class ScheduleViewerViewSchedulesPage extends Page implements IPageable
     }
 
     /**
-     * @param PageInfo $pageInfo
      * @return void
      */
     public function BindPageInfo(PageInfo $pageInfo)

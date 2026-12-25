@@ -187,7 +187,6 @@ class ExistingReservationSeries extends ReservationSeries
     }
 
     /**
-     * @param ReservationAccessory $accessory
      * @return void
      */
     public function WithAccessory(ReservationAccessory $accessory)
@@ -195,9 +194,6 @@ class ExistingReservationSeries extends ReservationSeries
         $this->_accessories[] = $accessory;
     }
 
-    /**
-     * @param AttributeValue $attributeValue
-     */
     public function WithAttribute(AttributeValue $attributeValue)
     {
         $this->AddAttributeValue($attributeValue);
@@ -249,10 +245,8 @@ class ExistingReservationSeries extends ReservationSeries
 
     /**
      * @param int $userId
-     * @param BookableResource $resource
      * @param string $title
      * @param string $description
-     * @param UserSession $updatedBy
      */
     public function Update($userId, BookableResource $resource, $title, $description, UserSession $updatedBy)
     {
@@ -278,9 +272,6 @@ class ExistingReservationSeries extends ReservationSeries
         $this->_description = $description;
     }
 
-    /**
-     * @param DateRange $reservationDate
-     */
     public function UpdateDuration(DateRange $reservationDate)
     {
         $currentDuration = $this->CurrentInstance()->Duration();
@@ -313,9 +304,6 @@ class ExistingReservationSeries extends ReservationSeries
         $this->seriesUpdateStrategy = SeriesUpdateScope::CreateStrategy($seriesUpdateScope);
     }
 
-    /**
-     * @param IRepeatOptions $repeatOptions
-     */
     public function Repeats(IRepeatOptions $repeatOptions)
     {
         if ($this->seriesUpdateStrategy->CanChangeRepeatTo($this, $repeatOptions)) {
@@ -360,7 +348,6 @@ class ExistingReservationSeries extends ReservationSeries
     }
 
     /**
-     * @param UserSession $deletedBy
      * @param string $reason
      * @return void
      */
@@ -389,7 +376,6 @@ class ExistingReservationSeries extends ReservationSeries
     }
 
     /**
-     * @param UserSession $approvedBy
      * @return void
      */
     public function Approve(UserSession $approvedBy)
@@ -598,7 +584,6 @@ class ExistingReservationSeries extends ReservationSeries
     }
 
     /**
-     * @param string $email
      * @return bool whether the guest was invited to any instance
      */
     public function AcceptGuestInvitation(string $email): bool
@@ -623,8 +608,6 @@ class ExistingReservationSeries extends ReservationSeries
      * invited to. The reservation owner keeps the owner role: only the guest
      * entry is removed.
      *
-     * @param string $email
-     * @param User $user
      * @return bool whether the guest was invited to any instance
      */
     public function AcceptGuestAsUserInvitation(string $email, User $user): bool
@@ -657,7 +640,6 @@ class ExistingReservationSeries extends ReservationSeries
     }
 
     /**
-     * @param string $email
      * @return bool whether the guest was invited to any instance
      */
     public function DeclineGuestInvitation(string $email): bool

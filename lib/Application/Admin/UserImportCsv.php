@@ -145,7 +145,6 @@ class UserImportCsv
     private $attributes;
 
     /**
-     * @param UploadedFile $file
      * @param CustomAttribute[] $attributes
      */
     public function __construct(UploadedFile $file, $attributes)

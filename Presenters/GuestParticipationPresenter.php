@@ -47,7 +47,6 @@ class GuestParticipationPresenter
     }
 
     /**
-     * @param $invitationAction
      * @return InvitationResult
      */
     private function HandleInvitationAction($invitationAction)

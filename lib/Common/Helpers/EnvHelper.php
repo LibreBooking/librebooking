@@ -4,7 +4,6 @@ if (!function_exists('env')) {
     /**
      * Get the value of an environment variable, or return default.
      *
-     * @param string $key
      * @param mixed $default
      * @return mixed
      */

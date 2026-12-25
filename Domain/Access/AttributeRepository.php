@@ -6,7 +6,6 @@ interface IAttributeRepository
 {
     /**
      * @abstract
-     * @param CustomAttribute $attribute
      * @return int
      */
     public function Add(CustomAttribute $attribute);
@@ -20,7 +19,6 @@ interface IAttributeRepository
 
     /**
      * @abstract
-     * @param CustomAttribute $attribute
      */
     public function Update(CustomAttribute $attribute);
 
@@ -122,9 +120,6 @@ class AttributeRepository implements IAttributeRepository
         return $attribute;
     }
 
-    /**
-     * @param CustomAttribute $attribute
-     */
     public function Update(CustomAttribute $attribute)
     {
         $db = ServiceLocator::GetDatabase();

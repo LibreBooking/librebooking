@@ -17,14 +17,8 @@ interface IManageConfigurationPage extends IActionPage
      */
     public function SetIsConfigFileWritable($isFileWritable);
 
-    /**
-     * @param ConfigSetting $configSetting
-     */
     public function AddSetting(ConfigSetting $configSetting);
 
-    /**
-     * @param ConfigSetting $configSetting
-     */
     public function AddSectionSetting(ConfigSetting $configSetting);
 
     /**

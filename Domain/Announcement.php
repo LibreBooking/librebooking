@@ -109,8 +109,6 @@ class Announcement
     /**
      * @static
      * @param string $text
-     * @param Date $start
-     * @param Date $end
      * @param int|null $priority null for no priority
      * @param int[] $groupIds
      * @param int[] $resourceIds
@@ -133,10 +131,6 @@ class Announcement
         $this->Text = $text;
     }
 
-    /**
-     * @param Date $start
-     * @param Date $end
-     */
     public function SetDates(Date $start, Date $end)
     {
         $this->Start = $start;
@@ -168,8 +162,6 @@ class Announcement
     }
 
     /**
-     * @param UserSession $user
-     * @param IPermissionService $permissionService
      * @return bool
      */
     public function AppliesToUser(UserSession $user, IPermissionService $permissionService)

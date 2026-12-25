@@ -40,7 +40,6 @@ interface IGuestParticipationPage
     public function BindReservations($reservations);
 
     /**
-     * @param $timezone
      * @return void
      */
     public function SetTimezone($timezone);

@@ -8,13 +8,11 @@ interface IDbConnection
     /**
      * Queries the database and returns an IReader
      *
-     * @param ISqlCommand $command
      * @return IReader to iterate over
      */
     public function Query(ISqlCommand $command);
 
     /**
-     * @param ISqlCommand $command
      * @param int $limit
      * @param int $offset
      * @return IReader to iterate over
@@ -24,7 +22,6 @@ interface IDbConnection
     /**
      * Executes an alter query against the database
      *
-     * @param ISqlCommand $command
      * @return void
      */
     public function Execute(ISqlCommand $command);

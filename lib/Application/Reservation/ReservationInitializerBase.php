@@ -48,8 +48,6 @@ interface IReservationComponentInitializer
     public function GetTimezone();
 
     /**
-     * @param Date $startDate
-     * @param Date $endDate
      * @param array|SchedulePeriod[] $startPeriods
      * @param array|SchedulePeriod[] $endPeriods
      * @param int $firstWeekday
@@ -134,9 +132,6 @@ interface IReservationComponentInitializer
      */
     public function IsNew();
 
-    /**
-     * @param DateRange $availability
-     */
     public function SetAvailability(DateRange $availability);
 }
 
@@ -185,7 +180,6 @@ abstract class ReservationInitializerBase implements IReservationInitializer, IR
      * @param $dateBinder IReservationComponentBinder
      * @param $resourceBinder IReservationComponentBinder
      * @param $userSession UserSession
-     * @param ITermsOfServiceRepository $termsOfServiceRepository
      */
     public function __construct(
         $page,

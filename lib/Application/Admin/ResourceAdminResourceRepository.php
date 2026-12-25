@@ -79,7 +79,6 @@ class ResourceAdminResourceRepository extends ResourceRepository
     }
 
     /**
-     * @param $resources
      * @return array|BookableResource[]
      */
     private function GetFilteredResources($resources)

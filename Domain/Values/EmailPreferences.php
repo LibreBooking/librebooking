@@ -69,13 +69,9 @@ interface IEmailPreferences
 
     /**
      * @abstract
-     * @param IDomainEvent $event
      */
     public function AddPreference(IDomainEvent $event);
 
-    /**
-     * @param IDomainEvent $event
-     */
     public function RemovePreference(IDomainEvent $event);
 
     /**

@@ -46,8 +46,6 @@ interface IAttributeService
     public function GetById($attributeId);
 
     /**
-     * @param UserSession $userSession
-     * @param ReservationView $reservationView
      * @param int $requestedUserId
      * @param int[] $requestedResourceIds
      * @return LBAttribute[]
@@ -82,7 +80,6 @@ class AttributeService implements IAttributeService
     private $permissionService;
 
     /**
-     * @param IAttributeRepository $attributeRepository
      * @param IPermissionService|null $permissionService
      */
     public function __construct(IAttributeRepository $attributeRepository, $permissionService = null)
@@ -314,7 +311,6 @@ class AttributeService implements IAttributeService
     }
 
     /**
-     * @param UserSession $userSession
      * @param int $requestedUserId
      * @param CustomAttributeCategory|int $secondaryCategory
      * @param CustomAttribute $attribute

@@ -10,33 +10,26 @@ require_once(ROOT_DIR . 'WebServices/Validators/AccountRequestValidator.php');
 interface IAccountController
 {
     /**
-     * @param CreateAccountRequest $request
      * @return AccountControllerResult
      */
     public function Create(CreateAccountRequest $request);
 
     /**
-     * @param UpdateAccountRequest $request
-     * @param WebServiceUserSession $session
      * @return AccountControllerResult
      */
     public function Update(UpdateAccountRequest $request, WebServiceUserSession $session);
 
     /**
-     * @param UpdateAccountPasswordRequest $request
-     * @param WebServiceUserSession $session
      * @return AccountControllerResult
      */
     public function UpdatePassword(UpdateAccountPasswordRequest $request, WebServiceUserSession $session);
 
     /**
-     * @param WebServiceUserSession $session
      * @return User
      */
     public function LoadUser(WebServiceUserSession $session);
 
     /**
-     * @param WebServiceUserSession $session
      * @return IEntityAttributeList
      */
     public function GetUserAttributes(WebServiceUserSession $session);

@@ -166,7 +166,6 @@ class Group
 
     /**
      * @internal
-     * @param $groupId
      * @return void
      */
     public function WithId($groupId)
@@ -195,7 +194,6 @@ class Group
     }
 
     /**
-     * @param $userId
      * @return bool
      */
     public function HasMember($userId)

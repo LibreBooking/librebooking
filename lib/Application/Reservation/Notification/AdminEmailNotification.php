@@ -22,11 +22,6 @@ abstract class AdminEmailNotification implements IReservationNotification
      */
     protected $attributeRepository;
 
-    /**
-     * @param IUserRepository $userRepo
-     * @param IUserViewRepository $userViewRepo
-     * @param IAttributeRepository $attributeRepository
-     */
     public function __construct(IUserRepository $userRepo, IUserViewRepository $userViewRepo, IAttributeRepository $attributeRepository)
     {
         $this->userRepo = $userRepo;
@@ -96,19 +91,16 @@ abstract class AdminEmailNotification implements IReservationNotification
     abstract protected function GetMessage($admin, $owner, $reservationSeries, $resource);
 
     /**
-     * @param ReservationSeries $reservationSeries
      * @return bool
      */
     abstract protected function SendForResourceAdmins(ReservationSeries $reservationSeries);
 
     /**
-     * @param ReservationSeries $reservationSeries
      * @return bool
      */
     abstract protected function SendForApplicationAdmins(ReservationSeries $reservationSeries);
 
     /**
-     * @param ReservationSeries $reservationSeries
      * @return bool
      */
     abstract protected function SendForGroupAdmins(ReservationSeries $reservationSeries);

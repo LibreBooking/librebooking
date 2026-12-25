@@ -42,7 +42,6 @@ class TimeInterval
     }
 
     /**
-     * @param $minutes
      * @return TimeInterval
      */
     public static function FromMinutes($minutes)
@@ -51,7 +50,6 @@ class TimeInterval
     }
 
     /**
-     * @param $hours
      * @return TimeInterval
      */
     public static function FromHours($hours)
@@ -60,7 +58,6 @@ class TimeInterval
     }
 
     /**
-     * @param $days
      * @return TimeInterval
      */
     public static function FromDays($days)

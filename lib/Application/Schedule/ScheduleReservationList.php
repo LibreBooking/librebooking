@@ -69,8 +69,6 @@ class ScheduleReservationList implements IScheduleReservationList
 
     /**
      * @param array|ReservationListItem[] $items
-     * @param IScheduleLayout $layout
-     * @param Date $layoutDate
      * @param bool $hideBlockedPeriods
      */
     public function __construct($items, IScheduleLayout $layout, Date $layoutDate, $hideBlockedPeriods = false)
@@ -211,7 +209,6 @@ class ScheduleReservationList implements IScheduleReservationList
     }
 
     /**
-     * @param Date $endingTime
      * @return int index of $_layoutItems which has the corresponding $endingTime
      */
     private function GetLayoutIndexEndingAt(Date $endingTime)
@@ -225,9 +222,6 @@ class ScheduleReservationList implements IScheduleReservationList
         return $this->FindClosestLayoutIndexBeforeEndingTime($endingTime);
     }
 
-    /**
-     * @param Date $beginTime
-     */
     private function GetItemStartingAt(Date $beginTime): ?ReservationListItem
     {
         $timeKey = $beginTime->Timestamp();
@@ -238,7 +232,6 @@ class ScheduleReservationList implements IScheduleReservationList
     }
 
     /**
-     * @param Date $endingTime
      * @return int index of $_layoutItems which has the closest ending time to $endingTime without going past it
      */
     private function FindClosestLayoutIndexBeforeEndingTime(Date $endingTime)
@@ -278,7 +271,6 @@ class ScheduleReservationList implements IScheduleReservationList
     }
 
     /**
-     * @param ReservationListItem $item
      * @return bool
      */
     private function ItemIsNotOnLayoutBoundary(ReservationListItem $item)
@@ -317,7 +309,6 @@ class LayoutIndexCache
     private $_cache = [];
 
     /**
-     * @param Date $date
      * @return bool
      */
     public function Contains(Date $date)
@@ -326,10 +317,7 @@ class LayoutIndexCache
     }
 
     /**
-     * @param Date $date
      * @param SchedulePeriod[] $schedulePeriods
-     * @param Date $startDate
-     * @param Date $endDate
      */
     public function Add(Date $date, $schedulePeriods, Date $startDate, Date $endDate)
     {
@@ -356,8 +344,6 @@ class CachedLayoutIndex
 
     /**
      * @param SchedulePeriod[] $schedulePeriods
-     * @param Date $startDate
-     * @param Date $endDate
      */
     public function __construct($schedulePeriods, Date $startDate, Date $endDate)
     {

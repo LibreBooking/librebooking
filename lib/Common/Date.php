@@ -262,7 +262,6 @@ class Date
      * -1 if this date is less than the passed in date
      * 0 if the dates are equal
      * 1 if this date is greater than the passed in date
-     * @param Date $date
      * @return int comparison result
      */
     public function Compare(Date $date)
@@ -289,7 +288,6 @@ class Date
      * -1 if this time is less than the passed in time
      * 0 if the times are equal
      * 1 if this times is greater than the passed in times
-     * @param Date $date
      * @return int comparison result
      */
     public function CompareTime(Date $date)
@@ -320,7 +318,6 @@ class Date
      * -1 if this time is less than the passed in time
      * 0 if the times are equal
      * 1 if this times is greater than the passed in times
-     * @param Time $time
      * @return int comparison result
      */
     public function CompareTimes(Time $time)
@@ -330,7 +327,6 @@ class Date
 
     /**
      * Compares the time component of this date to the one passed in
-     * @param Time $time
      * @return bool if the current object is greater than the one passed in
      */
     public function TimeLessThan(Time $time)
@@ -340,7 +336,6 @@ class Date
 
     /**
      * Compares this date to the one passed in
-     * @param Date $end
      * @return bool if the current object is greater than the one passed in
      */
     public function GreaterThan(Date $end)
@@ -350,7 +345,6 @@ class Date
 
     /**
      * Compares this date to the one passed in
-     * @param Date $end
      * @return bool if the current object is greater than the one passed in
      */
     public function GreaterThanOrEqual(Date $end)
@@ -360,7 +354,6 @@ class Date
 
     /**
      * Compares this date to the one passed in
-     * @param Date $end
      * @return bool if the current object is less than the one passed in
      */
     public function LessThan(Date $end)
@@ -370,7 +363,6 @@ class Date
 
     /**
      * Compares this date to the one passed in
-     * @param Date $end
      * @return bool if the current object is less than the one passed in
      */
     public function LessThanOrEqual(Date $end)
@@ -381,7 +373,6 @@ class Date
     /**
      * Compare the 2 dates
      *
-     * @param Date $date
      * @return bool
      */
     public function Equals(Date $date)
@@ -390,7 +381,6 @@ class Date
     }
 
     /**
-     * @param Date $date
      * @return bool
      */
     public function DateEquals(Date $date)
@@ -522,7 +512,6 @@ class Date
     }
 
     /**
-     * @param Time $time
      * @param bool $isEndTime
      * @return Date
      */
@@ -558,7 +547,6 @@ class Date
     }
 
     /**
-     * @param Date $date
      * @return DateDiff
      */
     public function GetDifference(Date $date)
@@ -567,7 +555,6 @@ class Date
     }
 
     /**
-     * @param DateDiff $difference
      * @return Date
      */
     public function ApplyDifference(DateDiff $difference)
@@ -668,7 +655,6 @@ class Date
 
     /**
      * Only used for unit testing
-     * @param Date $date
      */
     public static function _SetNow(Date $date)
     {
@@ -721,7 +707,6 @@ class Date
     }
 
     /**
-     * @param TimeInterval $interval
      * @return Date
      */
     public function SubtractInterval(TimeInterval $interval)
@@ -730,7 +715,6 @@ class Date
     }
 
     /**
-     * @param TimeInterval $interval
      * @return Date
      */
     public function AddInterval(TimeInterval $interval)
@@ -886,8 +870,6 @@ class DateDiff
 
     /**
      * @static
-     * @param Date $date1
-     * @param Date $date2
      * @return DateDiff
      */
     public static function BetweenDates(Date $date1, Date $date2)
@@ -1002,7 +984,6 @@ class DateDiff
     }
 
     /**
-     * @param DateDiff $diff
      * @return DateDiff
      */
     public function Add(DateDiff $diff)
@@ -1011,7 +992,6 @@ class DateDiff
     }
 
     /**
-     * @param DateDiff $diff
      * @return DateDiff
      */
     public function Subtract(DateDiff $diff)
@@ -1020,7 +1000,6 @@ class DateDiff
     }
 
     /**
-     * @param DateDiff $diff
      * @return bool
      */
     public function GreaterThan(DateDiff $diff)
@@ -1029,7 +1008,6 @@ class DateDiff
     }
 
     /**
-     * @param DateDiff $diff
      * @return bool
      */
     public function GreaterThanOrEqual(DateDiff $diff)

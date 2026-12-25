@@ -38,7 +38,6 @@ class RegistrationPresenter extends ActionPresenter
     private $termsRepository;
 
     /**
-     * @param IRegistrationPage $page
      * @param IRegistration|null $registration
      * @param ICaptchaService|null $captchaService
      * @param IAttributeService|null $attributeService

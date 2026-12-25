@@ -21,9 +21,6 @@ interface ISlackPage
      */
     public function GetToken();
 
-    /**
-     * @param SlackResponse $response
-     */
     public function BindResponse(SlackResponse $response);
 
     /**

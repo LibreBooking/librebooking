@@ -5,7 +5,6 @@ require_once(ROOT_DIR . 'lib/Application/Reservation/ReservationAuthorization.ph
 interface IPrivacyFilter
 {
     /**
-     * @param UserSession $currentUser
      * @param ReservationView|ReservationItemView|null $reservationView only a
      *        ReservationView is checked against reservation permissions
      * @param int|null $ownerId
@@ -14,7 +13,6 @@ interface IPrivacyFilter
     public function CanViewUser(UserSession $currentUser, $reservationView = null, $ownerId = null);
 
     /**
-     * @param UserSession $currentUser
      * @param ReservationView|ReservationItemView|null $reservationView only a
      *        ReservationView is checked against reservation permissions
      * @param int|null $ownerId
@@ -81,8 +79,6 @@ class PrivacyFilter implements IPrivacyFilter
     }
 
     /**
-     * @param ReservationView $reservationView
-     * @param UserSession $userSession
      * @return bool
      */
     private function IsAuthorized(ReservationView $reservationView, UserSession $userSession)
@@ -99,8 +95,6 @@ class PrivacyFilter implements IPrivacyFilter
     }
 
     /**
-     * @param ReservationView $reservationView
-     * @param UserSession $userSession
      * @return bool
      */
     private function IsCached(ReservationView $reservationView, UserSession $userSession)
@@ -109,8 +103,6 @@ class PrivacyFilter implements IPrivacyFilter
     }
 
     /**
-     * @param ReservationView $reservationView
-     * @param UserSession $userSession
      * @param bool $canView
      */
     private function Cache(ReservationView $reservationView, UserSession $userSession, $canView)
@@ -119,8 +111,6 @@ class PrivacyFilter implements IPrivacyFilter
     }
 
     /**
-     * @param ReservationView $reservationView
-     * @param UserSession $userSession
      * @return bool
      */
     private function GetCachedValue(ReservationView $reservationView, UserSession $userSession)

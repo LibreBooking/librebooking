@@ -100,7 +100,6 @@ class EmailService implements IEmailService
     }
 
     /**
-     * @param $key
      * @param IConvert|null $converter
      * @return mixed|string
      */
@@ -125,9 +124,6 @@ class EmailService implements IEmailService
 
 class NullEmailService implements IEmailService
 {
-    /**
-     * @param IEmailMessage $emailMessage
-     */
     public function Send(IEmailMessage $emailMessage)
     {
         // no-op

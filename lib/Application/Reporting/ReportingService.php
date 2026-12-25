@@ -8,11 +8,6 @@ require_once(ROOT_DIR . 'Domain/Access/ReportingRepository.php');
 interface IReportingService
 {
     /**
-     * @param Report_Usage $usage
-     * @param Report_ResultSelection $selection
-     * @param Report_GroupBy $groupBy
-     * @param Report_Range $range
-     * @param Report_Filter $filter
      * @param string $timezone
      * @return IReport
      */
@@ -21,11 +16,6 @@ interface IReportingService
     /**
      * @param string $reportName
      * @param int $userId
-     * @param Report_Usage $usage
-     * @param Report_ResultSelection $selection
-     * @param Report_GroupBy $groupBy
-     * @param Report_Range $range
-     * @param Report_Filter $filter
      */
     public function Save($reportName, $userId, Report_Usage $usage, Report_ResultSelection $selection, Report_GroupBy $groupBy, Report_Range $range, Report_Filter $filter);
 
@@ -58,7 +48,6 @@ interface IReportingService
     public function DeleteSavedReport($reportId, $userId);
 
     /**
-     * @param ICannedReport $cannedReport
      * @return IReport
      */
     public function GenerateCommonReport(ICannedReport $cannedReport);
@@ -83,7 +72,6 @@ class ReportingService implements IReportingService
     private $scheduleRepository;
 
     /**
-     * @param IReportingRepository $repository
      * @param IAttributeRepository|null $attributeRepository
      * @param IScheduleRepository|null $scheduleRepository
      */

@@ -59,7 +59,6 @@ class InviteeAddedEmail extends ReservationEmailMessage
     }
 
     /**
-     * @param Reservation $currentInstance
      * @param string $action
      * @return string
      */

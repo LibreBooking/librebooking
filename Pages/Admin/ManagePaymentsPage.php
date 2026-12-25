@@ -113,9 +113,6 @@ interface IManagePaymentsPage extends IActionPage
      */
     public function GetRefundAmount();
 
-    /**
-     * @param TransactionLogView $transactionLogView
-     */
     public function BindTransactionLogView(TransactionLogView $transactionLogView);
 
     /**

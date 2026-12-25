@@ -22,7 +22,6 @@ class BooleanConverter implements IConvert
     }
 
     /**
-     * @param mixed $value
      * @return bool
      */
     public static function ConvertValue(mixed $value): bool

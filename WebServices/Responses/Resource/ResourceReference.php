@@ -26,7 +26,6 @@ class ResourceReference extends RestResponse
     public $statusReasonId;
 
     /**
-     * @param IRestServer $server
      * @param BookableResource $resource
      */
     public function __construct(IRestServer $server, $resource)

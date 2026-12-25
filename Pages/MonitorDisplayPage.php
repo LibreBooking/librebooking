@@ -40,8 +40,6 @@ interface IMonitorDisplayPage extends IPage, IActionPage
     public function RebindResources($resources);
 
     /**
-     * @param DateRange $range
-     * @param IDailyLayout $layout
      * @param ResourceDto[] $resources
      * @param string|null $format the format query string value
      */

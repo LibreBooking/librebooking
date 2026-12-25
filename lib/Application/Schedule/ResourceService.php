@@ -9,7 +9,6 @@ interface IResourceService
      * Gets resource list for a schedule
      * @param int $scheduleId
      * @param bool $includeInaccessibleResources
-     * @param UserSession $user
      * @param IScheduleResourceFilter|null $filter
      * @return array|ResourceDto[]
      */
@@ -18,7 +17,6 @@ interface IResourceService
     /**
      * Gets resource list
      * @param bool $includeInaccessibleResources
-     * @param UserSession $user
      * @param IScheduleResourceFilter|null $filter
      * @param int|null $pageNumber null for no paging
      * @param int|null $pageSize null for no paging
@@ -33,7 +31,6 @@ interface IResourceService
 
     /**
      * @param int|null $scheduleId null for all schedules
-     * @param UserSession $user
      * @return ResourceGroupTree
      */
     public function GetResourceGroups($scheduleId, UserSession $user);

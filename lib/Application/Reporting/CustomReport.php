@@ -20,7 +20,6 @@ class CustomReport implements IReport
 
     /**
      * @param array $rows
-     * @param IAttributeRepository $attributeRepository
      */
     public function __construct($rows, IAttributeRepository $attributeRepository)
     {

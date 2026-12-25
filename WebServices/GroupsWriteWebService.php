@@ -49,7 +49,6 @@ class GroupsWriteWebService
      * @description Updates and existing group
      * @request GroupRequest
      * @response GroupUpdatedResponse
-     * @param int $groupId
      * @return void
      */
     public function Update(int $groupId)
@@ -76,7 +75,6 @@ class GroupsWriteWebService
      * @name DeleteGroup
      * @description Deletes an existing group
      * @response DeletedResponse
-     * @param int $groupId
      * @return void
      */
     public function Delete(int $groupId)
@@ -101,7 +99,6 @@ class GroupsWriteWebService
      * @description Updates the roles for an existing group
      * roleIds : 1 (Group Administrator), 2 (Application Administrator), 3 (Resource Administrator), 4 (Schedule Administrator)
      * @response GroupUpdatedResponse
-     * @param int $groupId
      * @return void
      */
     public function Roles(int $groupId)
@@ -128,7 +125,6 @@ class GroupsWriteWebService
      * @name ChangeGroupPermissions
      * @description Updates the permissions for an existing group
      * @response GroupUpdatedResponse
-     * @param int $groupId
      * @return void
      */
     public function Permissions(int $groupId)
@@ -155,7 +151,6 @@ class GroupsWriteWebService
      * @name ChangeGroupUsers
      * @description Updates the permissions for an existing group
      * @response GroupUpdatedResponse
-     * @param int $groupId
      * @return void
      */
     public function Users(int $groupId)

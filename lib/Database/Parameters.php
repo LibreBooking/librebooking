@@ -32,7 +32,6 @@ class Parameters
     }
 
     /**
-     * @param $index
      * @return Parameter
      */
     public function &Items($index)

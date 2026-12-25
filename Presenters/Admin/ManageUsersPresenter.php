@@ -128,18 +128,6 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
         $this->userRepository = $userRepository;
     }
 
-    /**
-     * @param IManageUsersPage $page
-     * @param IUserRepository $userRepository
-     * @param IResourceRepository $resourceRepository
-     * @param PasswordEncryption $passwordEncryption
-     * @param IManageUsersService $manageUsersService
-     * @param IAttributeService $attributeService
-     * @param IGroupRepository $groupRepository
-     * @param IGroupViewRepository $groupViewRepository
-     * @param IResourcePermissionService|null $resourcePermissionService
-     * @param IImpersonationService|null $impersonationService
-     */
     public function __construct(
         IManageUsersPage $page,
         IUserRepository $userRepository,

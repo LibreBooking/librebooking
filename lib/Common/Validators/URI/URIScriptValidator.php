@@ -6,9 +6,6 @@ class URIScriptValidator implements IURIScriptValidator
 {
     /**
      * Redirects if the URI is not safe.
-     *
-     * @param string $requestURI
-     * @param string $redirectURL
      */
     public static function validateOrRedirect(string $requestURI, string $redirectURL): void
     {

@@ -92,7 +92,6 @@ interface IReservationService
     public function GetReservations(DateRange $dateRangeUtc, $scheduleId, $targetTimezone, $resourceIds = null);
 
     /**
-     * @param DateRange $dateRange
      * @param int $scheduleId
      * @param null|int[] $resourceIds
      * @param null|int $ownerId

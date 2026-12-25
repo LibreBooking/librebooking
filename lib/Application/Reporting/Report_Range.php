@@ -25,8 +25,6 @@ class Report_Range
 
     /**
      * @param $range string|Report_Range
-     * @param $startString
-     * @param $endString
      * @param string $timezone
      */
     public function __construct($range, $startString, $endString, $timezone = 'UTC')

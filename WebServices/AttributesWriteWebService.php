@@ -58,7 +58,6 @@ class AttributesWriteWebService
      * secondaryCategoryId and secondaryEntityIds only applies to category 1 and must match the id of the corresponding entities
      * @request CustomAttributeRequest
      * @response CustomAttributeUpdatedResponse
-     * @param int $attributeId
      * @return void
      */
     public function Update(int $attributeId)
@@ -85,7 +84,6 @@ class AttributesWriteWebService
      * @name DeleteCustomAttribute
      * @description Deletes an existing custom attribute
      * @response DeletedResponse
-     * @param int $attributeId
      * @return void
      */
     public function Delete(int $attributeId)

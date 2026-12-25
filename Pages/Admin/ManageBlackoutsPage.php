@@ -421,7 +421,6 @@ class ManageBlackoutsPage extends ActionPage implements IManageBlackoutsPage
     }
 
     /**
-     * @param PageInfo $pageInfo
      * @return void
      */
     public function BindPageInfo(PageInfo $pageInfo)

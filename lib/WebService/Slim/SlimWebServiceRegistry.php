@@ -93,9 +93,6 @@ class SlimWebServiceRegistry
         $this->slim = $slim;
     }
 
-    /**
-     * @param SlimWebServiceRegistryCategory $category
-     */
     public function AddCategory(SlimWebServiceRegistryCategory $category)
     {
         $conditions = array_fill_keys(self::NUMERIC_ID_PARAMS, self::NUMERIC_ID_PATTERN);

@@ -308,7 +308,6 @@ class PayPalGateway implements IPaymentGateway
     }
 
     /**
-     * @param CreditCartSession $cart
      * @param string $returnUrl
      * @param string $cancelUrl
      * @return object|string|null decoded JSON response body, the raw body when
@@ -362,10 +361,8 @@ class PayPalGateway implements IPaymentGateway
     }
 
     /**
-     * @param CreditCartSession $cart
      * @param string $paymentId
      * @param string $payerId
-     * @param IPaymentTransactionLogger $logger
      * @return object|string|null decoded JSON response body, the raw body when
      *                            it is not valid JSON, or null when the request fails
      */
@@ -432,9 +429,7 @@ class PayPalGateway implements IPaymentGateway
     }
 
     /**
-     * @param TransactionLogView $log
      * @param float $amount
-     * @param IPaymentTransactionLogger $logger
      * @return object|string|null decoded JSON response body, the raw body when
      *                            it is not valid JSON, or null when the request fails
      */
@@ -587,10 +582,8 @@ class StripeGateway implements IPaymentGateway
     }
 
     /**
-     * @param CreditCartSession $cart
      * @param string $email
      * @param string $token
-     * @param IPaymentTransactionLogger $logger
      * @return bool
      */
     public function Charge(CreditCartSession $cart, $email, $token, IPaymentTransactionLogger $logger)
@@ -665,9 +658,7 @@ class StripeGateway implements IPaymentGateway
     }
 
     /**
-     * @param TransactionLogView $log
      * @param float $amount
-     * @param IPaymentTransactionLogger $logger
      * @return bool
      */
     public function Refund(TransactionLogView $log, $amount, IPaymentTransactionLogger $logger)

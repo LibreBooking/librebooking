@@ -77,7 +77,6 @@ class CalendarMonth implements ICalendarSegment
     }
 
     /**
-     * @param Date $day
      * @return int
      */
     private function GetWeekNumber(Date $day)

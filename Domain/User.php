@@ -431,7 +431,6 @@ class User
 
     /**
      * @internal
-     * @param IEmailPreferences $emailPreferences
      */
     public function WithEmailPreferences(IEmailPreferences $emailPreferences)
     {
@@ -439,7 +438,6 @@ class User
     }
 
     /**
-     * @param IDomainEvent $event
      * @return bool
      */
     public function WantsEventEmail(IDomainEvent $event)
@@ -448,7 +446,6 @@ class User
     }
 
     /**
-     * @param IDomainEvent $event
      * @param bool $turnedOn
      */
     public function ChangeEmailPreference(IDomainEvent $event, $turnedOn)
@@ -665,7 +662,6 @@ class User
     }
 
     /**
-     * @param User $user
      * @return bool
      */
     public function IsAdminFor(User $user)
@@ -697,7 +693,6 @@ class User
     }
 
     /**
-     * @param IResource $resource
      * @return bool
      */
     public function IsResourceAdminFor(IResource $resource)
@@ -736,7 +731,6 @@ class User
     }
 
     /**
-     * @param ISchedule $schedule
      * @return bool
      */
     public function IsScheduleAdminFor(ISchedule $schedule)
@@ -888,7 +882,6 @@ class User
     }
 
     /**
-     * @param $customAttributeId
      * @return mixed
      */
     public function GetAttributeValue($customAttributeId)

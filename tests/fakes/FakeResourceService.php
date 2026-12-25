@@ -25,7 +25,6 @@ class FakeResourceService implements IResourceService
      * Gets resource list for a schedule
      * @param int $scheduleId
      * @param bool $includeInaccessibleResources
-     * @param UserSession $user
      * @param IScheduleResourceFilter|null $filter
      * @return array|ResourceDto[]
      */
@@ -50,7 +49,6 @@ class FakeResourceService implements IResourceService
 
     /**
      * @param int|null $scheduleId null for all schedules
-     * @param UserSession $user
      * @return ResourceGroupTree
      */
     public function GetResourceGroups($scheduleId, UserSession $user)

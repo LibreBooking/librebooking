@@ -66,7 +66,6 @@ class ParticipationPresenter
     }
 
     /**
-     * @param $invitationAction
      * @return string|null
      */
     private function HandleInvitationAction($invitationAction)

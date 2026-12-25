@@ -130,7 +130,6 @@ class Time
      * -1 if this time is less than the passed in time
      * 0 if the times are equal
      * 1 if this time is greater than the passed in time
-     * @param Time $time
      * @param Date|null $comparisonDate date to be used for time comparison
      * @return int comparison result
      */
@@ -147,7 +146,6 @@ class Time
     }
 
     /**
-     * @param Time $time
      * @param Date|null $comparisonDate date to be used for time comparison
      * @return bool
      */
