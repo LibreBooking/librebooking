@@ -87,4 +87,20 @@ class AttributeFormParserTest extends TestBase
         $this->assertSame(self::ATTRIBUTE_ID, $attributeValue->AttributeId);
         $this->assertSame($expectedValue, $attributeValue->Value);
     }
+
+    public function testReadsPostedValues(): void
+    {
+        $this->assertSame([12 => 'a', 13 => '0', 14 => ''], iterator_to_array(AttributeFormParser::GetAttributeValues(posted: ['12' => 'a', '13' => '0', '14' => ''])));
+        $this->assertSame([], iterator_to_array(AttributeFormParser::GetAttributeValues(posted: 'a')));
+    }
+
+    public function testDropsNonNumericKeys(): void
+    {
+        $this->assertSame([12 => 'a'], iterator_to_array(AttributeFormParser::GetAttributeValues(posted: ['12' => 'a', 'foo' => 'b', '-1' => 'c', '1x' => 'd'])));
+    }
+
+    public function testTakesTheFirstItemOfANestedValue(): void
+    {
+        $this->assertSame([12 => '1'], iterator_to_array(AttributeFormParser::GetAttributeValues(posted: ['12' => ['1', '0'], '13' => [['x']], '14' => []])));
+    }
 }

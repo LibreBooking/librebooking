@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 require_once ROOT_DIR . '/Domain/namespace.php';
 
+use LibreBooking\Domain\Attribute\AttributeValue as TypedAttributeValue;
+
 class TestReservationSeries extends ReservationSeries
 {
     private $_scheduleId;
@@ -81,12 +83,11 @@ class TestReservationSeries extends ReservationSeries
         return parent::ScheduleId();
     }
 
-    /**
-     * @param $attributeValue AttributeValue
-     */
-    public function WithAttributeValue($attributeValue)
+    public function WithAttributeValue(AttributeValue $attributeValue): void
     {
-        $this->AddAttributeValue($attributeValue);
+        $this->ChangeAttributeValues(values: $this->AttributeValues()->with(
+            value: new TypedAttributeValue(attributeId: (int) $attributeValue->AttributeId, value: (string) $attributeValue->Value),
+        ));
     }
 
     public function WithCreditsRequired($credits)

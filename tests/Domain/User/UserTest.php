@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 require_once(ROOT_DIR . 'Domain/namespace.php');
 
+use LibreBooking\Domain\Attribute\AttributeValues;
+
 class UserTest extends TestBase
 {
     public function testUserIsGroupAdminIfAtLeastOneGroupIsAnAdminGroup()
@@ -212,5 +214,28 @@ class UserTest extends TestBase
         $this->assertTrue($user->IsGroupAdminFor([2, 100]));
         $this->assertFalse($user->IsGroupAdminFor([4, 100]));
         $this->assertFalse($user->IsGroupAdminFor([5, 100]));
+    }
+
+    public function testChangedValuesReplaceTheLoadedOnes(): void
+    {
+        $user = new User();
+        $user->WithAttributeValues(values: AttributeValues::fromArray(values: [1 => 'same', 2 => 'old', 3 => 'gone']));
+
+        $user->ChangeAttributeValues(values: AttributeValues::fromArray(values: [1 => 'same', 2 => 'new', 4 => 'added']));
+
+        $this->assertTrue($user->AttributeValuesChanged());
+        $this->assertSame('new', $user->GetAttributeValue(2));
+        $this->assertNull($user->GetAttributeValue(3));
+        $this->assertSame('added', $user->GetAttributeValue(4));
+    }
+
+    public function testLoadedValuesAreNotAChange(): void
+    {
+        $user = new User();
+
+        $user->WithAttributeValues(values: AttributeValues::fromArray(values: [1 => 'a']));
+
+        $this->assertFalse($user->AttributeValuesChanged());
+        $this->assertSame('a', $user->AttributeValues()->value(attributeId: 1));
     }
 }

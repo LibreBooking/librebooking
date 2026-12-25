@@ -1,5 +1,7 @@
 <?php
 
+use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
+
 require_once(ROOT_DIR . 'Pages/Ajax/ReservationSavePage.php');
 require_once(ROOT_DIR . 'Pages/Ajax/ReservationUpdatePage.php');
 require_once(ROOT_DIR . 'Pages/Ajax/ReservationDeletePage.php');
@@ -581,15 +583,11 @@ class ReservationRequestResponseFacade implements IReservationSavePage
         return $accessories;
     }
 
-    public function GetAttributes()
+    public function GetAttributeValues(): SubmittedAttributeValues
     {
-        $attributes = [];
-        if (!empty($this->request->customAttributes) && is_array($this->request->customAttributes)) {
-            foreach ($this->request->customAttributes as $attribute) {
-                $attributes[] = new AttributeFormElement($attribute->attributeId, $attribute->attributeValue);
-            }
-        }
-        return $attributes;
+        $requests = is_array($this->request->customAttributes) ? $this->request->customAttributes : [];
+
+        return AttributeValueRequest::ToSubmitted(requests: $requests);
     }
 
     public function GetAttachments()

@@ -6,6 +6,8 @@ require_once(ROOT_DIR . 'lib/Common/namespace.php');
 require_once(ROOT_DIR . 'Domain/namespace.php');
 require_once(ROOT_DIR . 'Domain/Access/namespace.php');
 
+use LibreBooking\Domain\Attribute\AttributeValues;
+
 /**
  * Tests for the admin CSV export templates. The expected strings pin the exact
  * bytes rendered so template refactoring cannot silently change the exported
@@ -270,8 +272,7 @@ class ExportCsvTemplatesTest extends TestBase
         $full->SetPeakCreditsPerSlot(4);
         $full->SetMaxConcurrentReservations(3);
         $full->ChangeStatus(ResourceStatus::AVAILABLE);
-        $full->WithAttribute(new AttributeValue(self::ATTRIBUTE_ID_A, 'R-1'));
-        $full->WithAttribute(new AttributeValue(self::ATTRIBUTE_ID_B, "Owner's"));
+        $full->WithAttributeValues(values: AttributeValues::fromArray(values: [self::ATTRIBUTE_ID_A => 'R-1', self::ATTRIBUTE_ID_B => "Owner's"]));
 
         $noAdminGroup = new BookableResource(
             resourceId: 2,

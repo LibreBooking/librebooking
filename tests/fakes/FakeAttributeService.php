@@ -2,8 +2,16 @@
 
 declare(strict_types=1);
 
+use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
 use LibreBooking\Domain\Attribute\AccessContext;
+use LibreBooking\Domain\Attribute\AttributeAccess;
+use LibreBooking\Domain\Attribute\AttributeAccessLevel;
+use LibreBooking\Domain\Attribute\AttributeCategory;
+use LibreBooking\Domain\Attribute\AttributeDefinition;
+use LibreBooking\Domain\Attribute\AttributeEdit;
 use LibreBooking\Domain\Attribute\AttributeSubject;
+use LibreBooking\Domain\Attribute\AttributeType;
+use LibreBooking\Domain\Attribute\AttributeValues;
 
 class FakeAttributeService implements IAttributeService
 {
@@ -44,22 +52,98 @@ class FakeAttributeService implements IAttributeService
         return $this->_ValidationResult;
     }
 
-    public function Check(int $category, AttributeSubject $subject, AccessContext $access, array $submitted, array $unchanged = []): AttributeServiceValidationResult
+    public function Check(int $category, AttributeSubject $subject, AccessContext $access, SubmittedAttributeValues $submitted, ?AttributeValues $stored = null): AttributeServiceValidationResult
     {
         return $this->_ValidationResult;
     }
 
     /**
-     * @var int[] ids of the attributes treated as admin only
+     * Applies the real edit rule to the definitions in $_ByCategory.
      */
-    public $_AdminOnlyIds = [];
-
-    public function RemoveAdminOnlyValues($category, $attributeValues): array
+    public function ApplyEdit(int $category, AttributeSubject $subject, AccessContext $access, AttributeValues $stored, SubmittedAttributeValues $submitted): AttributeValues
     {
-        return array_values(array_filter(
-            $attributeValues,
-            fn (AttributeValue $value): bool => !in_array($value->AttributeId, $this->_AdminOnlyIds),
-        ));
+        return AttributeEdit::apply(
+            definitions: array_map(callback: static fn (CustomAttribute $attribute): AttributeDefinition => $attribute->Definition(), array: $this->GetByCategory($category)),
+            subject: $subject,
+            access: $access,
+            stored: $stored,
+            submitted: $submitted,
+        );
+    }
+
+    /**
+     * A user attribute that applies to every user.
+     */
+    public static function UserAttribute(
+        int $id,
+        AttributeType $type = AttributeType::SingleLineText,
+        AttributeAccessLevel $editLevel = AttributeAccessLevel::Owner,
+    ): CustomAttribute {
+        return CustomAttribute::FromDefinition(
+            definition: new AttributeDefinition(
+                id: $id,
+                label: "attribute {$id}",
+                type: $type,
+                category: AttributeCategory::User,
+                access: new AttributeAccess(viewLevel: AttributeAccessLevel::Everyone, editLevel: $editLevel),
+            )
+        );
+    }
+
+    /**
+     * A reservation attribute that applies to every reservation; limit it with WithSecondaryEntities().
+     */
+    public static function ReservationAttribute(
+        int $id,
+        AttributeType $type = AttributeType::SingleLineText,
+        AttributeAccessLevel $editLevel = AttributeAccessLevel::Owner,
+    ): CustomAttribute {
+        return CustomAttribute::FromDefinition(
+            definition: new AttributeDefinition(
+                id: $id,
+                label: "attribute {$id}",
+                type: $type,
+                category: AttributeCategory::Reservation,
+                access: new AttributeAccess(viewLevel: AttributeAccessLevel::Everyone, editLevel: $editLevel),
+            )
+        );
+    }
+
+    /**
+     * A resource attribute, limited to the given resources or, without any, applying to every resource.
+     *
+     * @param int[] $resourceIds
+     */
+    public static function ResourceAttribute(int $id, array $resourceIds = []): CustomAttribute
+    {
+        return new CustomAttribute(
+            id: $id,
+            label: "attribute {$id}",
+            type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
+            category: CustomAttributeCategory::RESOURCE,
+            regex: null,
+            required: false,
+            possibleValues: null,
+            sortOrder: 0,
+            entityIds: $resourceIds,
+        );
+    }
+
+    /**
+     * A resource type attribute that applies to every resource type.
+     */
+    public static function ResourceTypeAttribute(int $id): CustomAttribute
+    {
+        return new CustomAttribute(
+            id: $id,
+            label: "attribute {$id}",
+            type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
+            category: CustomAttributeCategory::RESOURCE_TYPE,
+            regex: null,
+            required: false,
+            possibleValues: null,
+            sortOrder: 0,
+        );
     }
 
     /**

@@ -5,6 +5,9 @@ declare(strict_types=1);
 require_once(ROOT_DIR . 'Presenters/Admin/ManageUsersPresenter.php');
 require_once(ROOT_DIR . 'Pages/Admin/ManageUsersPage.php');
 
+use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
+use LibreBooking\Domain\Attribute\AttributeValues;
+
 class ManageUsersPresenterTest extends TestBase
 {
     /**
@@ -557,15 +560,68 @@ class ManageUsersPresenterTest extends TestBase
 
     public function testChangesAttribute(): void
     {
+        $this->fakeUser->IsAdmin = true;
+        $this->attributeService->_ByCategory[CustomAttributeCategory::USER] = [
+            FakeAttributeService::UserAttribute(id: 5),
+            FakeAttributeService::UserAttribute(id: 6),
+        ];
+        $this->userRepo->_User = new FakeUser(9);
+        $this->userRepo->_User->WithAttributeValues(values: AttributeValues::fromArray(values: [5 => 'old', 6 => 'other']));
         $this->page->_UserId = 9;
         $this->page->_Name = FormKeys::ATTRIBUTE_PREFIX . '5';
         $this->page->_Value = 'value';
 
-        $this->manageUsersService->expects($this->once())
-            ->method('ChangeAttribute')
-            ->with($this->equalTo(9), $this->equalTo(new AttributeValue(attributeId: '5', value: 'value')));
+        $this->PresenterWithService()->ChangeAttribute();
 
-        $this->presenter->ChangeAttribute();
+        $values = $this->userRepo->_UpdatedUser->AttributeValues();
+        $this->assertSame('value', $values->value(attributeId: 5));
+        $this->assertSame('other', $values->value(attributeId: 6));
+    }
+
+    public function testTheAdminDialogClearsASubmittedBlank(): void
+    {
+        $this->fakeUser->IsAdmin = true;
+        $this->attributeService->_ByCategory[CustomAttributeCategory::USER] = [FakeAttributeService::UserAttribute(id: 5)];
+        $this->userRepo->_User = new FakeUser(9);
+        $this->userRepo->_User->WithAttributeValues(values: AttributeValues::fromArray(values: [5 => 'old']));
+        $this->page->_UserId = 9;
+        // an unticked checkbox submits the blank of its hidden field
+        $this->page->_Attributes = [5 => ''];
+
+        $this->PresenterWithService()->UpdateUser();
+
+        $this->assertFalse($this->userRepo->_UpdatedUser->AttributeValues()->has(attributeId: 5));
+    }
+
+    public function testImportStoresZero(): void
+    {
+        [$users] = $this->ImportUsersWithColourAttribute(label: 'Colour', possibleValues: '0,1', csvRows: ['u1,u1@example.com,0']);
+
+        $this->assertSame('0', $users[0]->GetAttributeValue(7));
+    }
+
+    /**
+     * The presenter with a real user service over the fakes.
+     */
+    private function PresenterWithService(): ManageUsersPresenter
+    {
+        return new ManageUsersPresenter(
+            $this->page,
+            $this->userRepo,
+            $this->resourceRepo,
+            $this->encryption,
+            new ManageUsersService(
+                registration: new FakeRegistration(),
+                userRepository: $this->userRepo,
+                groupRepository: $this->groupRepository,
+                userViewRepository: $this->userRepo,
+                passwordEncryption: $this->encryption,
+                attributeService: $this->attributeService,
+            ),
+            $this->attributeService,
+            $this->groupRepository,
+            $this->groupViewRepository
+        );
     }
 
     /**
@@ -647,7 +703,7 @@ class ManageUsersPresenterTest extends TestBase
 
         $attributeId = 1;
         $attributeValue = 'value';
-        $attributeFormElements = [new AttributeFormElement($attributeId, $attributeValue)];
+        $attributeFormElements = [$attributeId => $attributeValue];
         $this->page->_UserId = $userId;
         $this->page->_FirstName = $fname;
         $this->page->_LastName = $lname;
@@ -674,7 +730,7 @@ class ManageUsersPresenterTest extends TestBase
                                      $this->equalTo($lname),
                                      $this->equalTo($timezone),
                                      $this->equalTo($extraAttributes),
-                                     $this->equalTo([new AttributeValue($attributeId, $attributeValue)])
+                                     $this->equalTo(SubmittedAttributeValues::fromArray(values: [$attributeId => $attributeValue]))
                                  )
                                  ->willReturn($user);
 
@@ -724,7 +780,7 @@ class ManageUsersPresenterTest extends TestBase
 
         $attributeId = 1;
         $attributeValue = 'value';
-        $attributeFormElements = [new AttributeFormElement($attributeId, $attributeValue)];
+        $attributeFormElements = [$attributeId => $attributeValue];
 
         $userId = 1090;
         $groupId = 111;
@@ -760,7 +816,7 @@ class ManageUsersPresenterTest extends TestBase
                                          UserAttribute::Organization => null,
                                          UserAttribute::Phone => null,
                                          UserAttribute::Position => null]),
-                                     $this->equalTo([new AttributeValue($attributeId, $attributeValue)])
+                                     $this->equalTo(SubmittedAttributeValues::fromArray(values: [$attributeId => $attributeValue]))
                                  )
                                  ->willReturn($user);
 
@@ -1046,9 +1102,9 @@ class FakeManageUsersPage extends FakeActionPageBase implements IManageUsersPage
     public $_DeletedUserIds;
     public $_Language;
     /**
-     * @var AttributeFormElement[]
+     * @var array<int, string>
      */
-    public $_Attributes;
+    public $_Attributes = [];
     /**
      * @var int
      */
@@ -1171,9 +1227,9 @@ class FakeManageUsersPage extends FakeActionPageBase implements IManageUsersPage
         $this->_BoundAttributes = $attributeList;
     }
 
-    public function GetAttributes()
+    public function GetAttributeValues(): SubmittedAttributeValues
     {
-        return $this->_Attributes;
+        return SubmittedAttributeValues::fromArray(values: $this->_Attributes);
     }
 
     public function GetFilterStatusId()

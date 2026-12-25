@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 require_once(ROOT_DIR . 'WebServices/Controllers/ResourceSaveController.php');
 
+use LibreBooking\Domain\Attribute\AttributeValues;
+
 class ResourceSaveControllerTest extends TestBase
 {
     /**
@@ -20,12 +22,16 @@ class ResourceSaveControllerTest extends TestBase
 
     private IResourceRequestValidator&\PHPUnit\Framework\MockObject\MockObject $validator;
 
+    private FakeAttributeService $attributeService;
+
     public function setUp(): void
     {
         $this->validator = $this->createMock('IResourceRequestValidator');
         $this->repository = $this->createMock('IResourceRepository');
         $this->session = new FakeWebServiceUserSession(1);
-        $this->controller = new ResourceSaveController($this->repository, $this->validator);
+        $this->attributeService = new FakeAttributeService();
+        $this->attributeService->_ByCategory[CustomAttributeCategory::RESOURCE] = [FakeAttributeService::ResourceAttribute(id: 1)];
+        $this->controller = new ResourceSaveController(repository: $this->repository, validator: $this->validator, attributeService: $this->attributeService);
 
         parent::setup();
     }
@@ -118,8 +124,9 @@ class ResourceSaveControllerTest extends TestBase
         $expectedUpdateResource->SetSortOrder($request->sortOrder);
         $expectedUpdateResource->SetAdminGroupId($request->adminGroupId);
         $expectedUpdateResource->ChangeStatus($request->statusId, $request->statusReasonId);
-        $attributes = [new AttributeValue($request->customAttributes[0]->attributeId, $request->customAttributes[0]->attributeValue)];
-        $expectedUpdateResource->ChangeAttributes($attributes);
+        $expectedUpdateResource->ChangeAttributeValues(values: AttributeValues::fromArray(values: [
+            $request->customAttributes[0]->attributeId => $request->customAttributes[0]->attributeValue,
+        ]));
         $expectedUpdateResource->SetCheckin($request->requiresCheckIn, $request->autoReleaseMinutes);
         $expectedUpdateResource->SetColor($request->color);
         $expectedUpdateResource->SetCreditsPerSlot($request->creditsPerSlot);
@@ -195,8 +202,9 @@ class ResourceSaveControllerTest extends TestBase
         $expectedUpdateResource->SetSortOrder($request->sortOrder);
         $expectedUpdateResource->SetAdminGroupId($request->adminGroupId);
         $expectedUpdateResource->ChangeStatus($request->statusId, $request->statusReasonId);
-        $attributes = [new AttributeValue($request->customAttributes[0]->attributeId, $request->customAttributes[0]->attributeValue)];
-        $expectedUpdateResource->ChangeAttributes($attributes);
+        $expectedUpdateResource->ChangeAttributeValues(values: AttributeValues::fromArray(values: [
+            $request->customAttributes[0]->attributeId => $request->customAttributes[0]->attributeValue,
+        ]));
         $expectedUpdateResource->SetCheckin($request->requiresCheckIn, $request->autoReleaseMinutes);
         $expectedUpdateResource->SetColor($request->color);
         $expectedUpdateResource->SetCreditsPerSlot($request->creditsPerSlot);
@@ -215,7 +223,7 @@ class ResourceSaveControllerTest extends TestBase
                 ->method('LoadById')
                 ->willReturnMap(
                     [
-                        [$resourceId, $expectedUpdateResource]
+                        [$resourceId, new FakeBookableResource($resourceId)]
                     ]
                 );
 
@@ -224,6 +232,47 @@ class ResourceSaveControllerTest extends TestBase
         $this->assertTrue($response->WasSuccessful());
         $this->assertEquals($resourceId, $response->ResourceId());
         $this->assertEmpty($response->Errors());
+    }
+
+    public function testTheApiUpdateChangesOnlySentAttributes(): void
+    {
+        $this->attributeService->_ByCategory[CustomAttributeCategory::RESOURCE] = [
+            FakeAttributeService::ResourceAttribute(id: 1),
+            FakeAttributeService::ResourceAttribute(id: 2),
+        ];
+        $oldResource = new FakeBookableResource(122);
+        $oldResource->WithAttributeValues(values: AttributeValues::fromArray(values: [1 => 'old', 2 => 'kept']));
+        $updated = $this->UpdateAndCaptureResource(oldResource: $oldResource, request: ResourceRequest::Example());
+
+        $this->assertSame('attribute value', $updated->GetAttributeValue(1));
+        $this->assertSame('kept', $updated->GetAttributeValue(2));
+    }
+
+    public function testTheApiClearsAValueSentBlank(): void
+    {
+        $oldResource = new FakeBookableResource(122);
+        $oldResource->WithAttributeValues(values: AttributeValues::fromArray(values: [1 => 'old']));
+        $request = ResourceRequest::Example();
+        $request->customAttributes = [new AttributeValueRequest(1, '')];
+        $updated = $this->UpdateAndCaptureResource(oldResource: $oldResource, request: $request);
+
+        $this->assertNull($updated->GetAttributeValue(1));
+    }
+
+    private function UpdateAndCaptureResource(BookableResource $oldResource, ResourceRequest $request): BookableResource
+    {
+        $updated = null;
+        $this->validator->method('ValidateUpdateRequest')->willReturn([]);
+        $this->repository->method('LoadById')->willReturn($oldResource);
+        $this->repository->expects($this->once())->method('Update')->willReturnCallback(function (BookableResource $resource) use (&$updated): void {
+            $updated = $resource;
+        });
+
+        $this->controller->Update(resourceId: 122, request: $request, session: $this->session);
+
+        $this->assertInstanceOf(BookableResource::class, $updated);
+
+        return $updated;
     }
 
     public function testWhenUpdateValidationFails()

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 require_once(ROOT_DIR . 'WebServices/Validators/AccountRequestValidator.php');
 
+use LibreBooking\Domain\Attribute\AttributeValues;
+
 class AccountRequestValidatorTest extends TestBase
 {
     /**
@@ -195,6 +197,18 @@ class AccountRequestValidatorTest extends TestBase
         $errors = $validator->ValidateUpdate($request, $this->session);
 
         $this->assertSame([Resources::GetInstance()->GetString(key: 'CustomAttributeRequired', args: 'Badge')], $errors);
+    }
+
+    public function testUpdateCountsTheStoredValuesItDoesNotSend()
+    {
+        $validator = new AccountRequestValidator(attributeService: $this->AttributeServiceWithBadgeFor(entityId: 1, category: CustomAttributeCategory::USER), userRepository: $this->userRepository);
+        $this->userRepository->_User->WithAttributeValues(values: AttributeValues::fromArray(values: [50 => 'B-1']));
+        $request = UpdateAccountRequest::Example();
+        $request->customAttributes = [new AttributeValueRequest(attributeId: 1, attributeValue: 'note')];
+
+        $errors = $validator->ValidateUpdate($request, $this->session);
+
+        $this->assertSame([], $errors);
     }
 
     /**

@@ -6,6 +6,8 @@ require_once(ROOT_DIR . 'Presenters/RegistrationPresenter.php');
 require_once(ROOT_DIR . 'config/timezones.php');
 require_once(ROOT_DIR . 'lib/Application/Authentication/namespace.php');
 
+use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
+
 interface IRegistrationPage extends IPage, IActionPage
 {
     public function RegisterClicked();
@@ -44,9 +46,9 @@ interface IRegistrationPage extends IPage, IActionPage
     public function SetAttributes($attributeValues);
 
     /**
-     * @return AttributeFormElement[]
+     * The posted attribute values by attribute id.
      */
-    public function GetAttributes();
+    public function GetAttributeValues(): SubmittedAttributeValues;
 
     public function RedirectPage($url);
 
@@ -249,9 +251,9 @@ class RegistrationPage extends ActionPage implements IRegistrationPage
         parent::Redirect($url);
     }
 
-    public function GetAttributes()
+    public function GetAttributeValues(): SubmittedAttributeValues
     {
-        return AttributeFormParser::GetAttributes($this->GetForm(FormKeys::ATTRIBUTE_PREFIX));
+        return AttributeFormParser::GetAttributeValues(posted: $this->GetForm(FormKeys::ATTRIBUTE_PREFIX));
     }
 
     public function EnforceCSRFCheck()

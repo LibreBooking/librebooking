@@ -6,6 +6,10 @@ require_once(ROOT_DIR . 'Presenters/Reservation/ReservationSavePresenter.php');
 require_once(ROOT_DIR . 'Pages/Ajax/ReservationSavePage.php');
 require_once(ROOT_DIR . 'lib/Application/Reservation/namespace.php');
 
+use LibreBooking\Application\Attribute\ReservationAttributeAccess;
+use LibreBooking\Domain\Attribute\AttributeAccessLevel;
+use LibreBooking\Domain\Attribute\AttributeValues;
+
 class ReservationSavePresenterTest extends TestBase
 {
     /**
@@ -32,6 +36,10 @@ class ReservationSavePresenterTest extends TestBase
      */
     private $scheduleRepository;
 
+    private FakeAttributeService $attributeService;
+
+    private FakeUserRepository $userRepository;
+
     public function setUp(): void
     {
         parent::setup();
@@ -44,12 +52,18 @@ class ReservationSavePresenterTest extends TestBase
         $this->resourceRepository = $this->createMock('IResourceRepository');
         $this->scheduleRepository = new FakeScheduleRepository();
 
+        $this->attributeService = new FakeAttributeService();
+        $this->attributeService->_ByCategory[CustomAttributeCategory::RESERVATION] = [FakeAttributeService::ReservationAttribute(id: 1)];
+        $this->userRepository = new FakeUserRepository();
+
         $this->presenter = new ReservationSavePresenter(
-            $this->page,
-            $this->handler,
-            $this->resourceRepository,
-            $this->scheduleRepository,
-            $this->fakeUser
+            page: $this->page,
+            handler: $this->handler,
+            resourceRepository: $this->resourceRepository,
+            scheduleRepository: $this->scheduleRepository,
+            userSession: $this->fakeUser,
+            attributeService: $this->attributeService,
+            attributeAccess: new ReservationAttributeAccess(userRepository: $this->userRepository),
         );
     }
 
@@ -74,7 +88,6 @@ class ReservationSavePresenterTest extends TestBase
         $endTime = $this->page->GetEndTime();
         $additionalResources = $this->page->GetResources();
         $pageAccessories = $this->page->GetAccessories();
-        $pageAttributes = $this->page->GetAttributes();
         $participatingGuests = ['p1@email.com'];
         $this->page->participatingGuests = $participatingGuests;
         $invitedGuests = ['i1@email.com'];
@@ -97,11 +110,6 @@ class ReservationSavePresenterTest extends TestBase
         $accessories = [];
         foreach ($pageAccessories as $pa) {
             $accessories[] = new ReservationAccessory($pa->Id, $pa->Quantity, $pa->Name);
-        }
-
-        $expectedAttributes = [];
-        foreach ($pageAttributes as $attr) {
-            $expectedAttributes[] = new AttributeValue($attr->Id, $attr->Value);
         }
 
         $startReminder = new ReservationReminder($this->page->GetStartReminderValue(), $this->page->GetStartReminderInterval());
@@ -135,7 +143,7 @@ class ReservationSavePresenterTest extends TestBase
         $this->assertEquals($participants, $actualReservation->CurrentInstance()->AddedParticipants());
         $this->assertEquals($invitees, $actualReservation->CurrentInstance()->AddedInvitees());
         $this->assertEquals($accessories, $actualReservation->Accessories());
-        $this->assertTrue(in_array($expectedAttributes[0], $actualReservation->AttributeValues()));
+        $this->assertEquals(AttributeValues::fromArray(values: [1 => 'something']), $actualReservation->AttributeValues());
         $expectedAttachment = ReservationAttachment::Create(
             $attachment->OriginalName(),
             $attachment->MimeType(),
@@ -150,6 +158,28 @@ class ReservationSavePresenterTest extends TestBase
         $this->assertEquals($participatingGuests, $actualReservation->CurrentInstance()->AddedParticipatingGuests());
         $this->assertEquals($invitedGuests, $actualReservation->CurrentInstance()->AddedInvitedGuests());
         $this->assertEquals($expectedCredits, $actualReservation->GetCreditsRequired(), '3 credits per slot, 2 day reservation, recurs 28 times');
+    }
+
+    public function testACreateStoresOnlyTheValuesTheBookerMayEditThatApply(): void
+    {
+        $limited = FakeAttributeService::ReservationAttribute(id: 3);
+        $limited->WithSecondaryEntities(category: CustomAttributeCategory::RESOURCE, entityIds: [99]);
+        $this->attributeService->_ByCategory[CustomAttributeCategory::RESERVATION] = [
+            FakeAttributeService::ReservationAttribute(id: 1),
+            FakeAttributeService::ReservationAttribute(id: 2, editLevel: AttributeAccessLevel::Admin),
+            $limited,
+        ];
+        $this->page->resourceIds = [];
+        $this->page->attributes = [1 => 'by the booker', 2 => 'admin only', 3 => 'for resource 99'];
+        $this->resourceRepository->method('LoadById')->willReturn(new FakeBookableResource($this->page->resourceId));
+        // the booker is neither an admin for the owner nor a resource admin
+        $booker = new FakeUser(123);
+        $booker->_IsResourceAdmin = false;
+        $this->userRepository->_User = $booker;
+
+        $series = $this->presenter->BuildReservation();
+
+        $this->assertEquals(AttributeValues::fromArray(values: [1 => 'by the booker']), $series->AttributeValues());
     }
 
     public function testHandlingReservationCreationDelegatesToHandler()

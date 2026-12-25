@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 require_once(ROOT_DIR . 'WebServices/Controllers/UserSaveController.php');
 
+use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
+use LibreBooking\Domain\Attribute\AttributeAccessLevel;
+use LibreBooking\Domain\Attribute\AttributeValues;
+
 class UserSaveControllerTest extends TestBase
 {
     /**
@@ -57,10 +61,7 @@ class UserSaveControllerTest extends TestBase
                                      $this->equalTo($request->language),
                                      $this->equalTo(Pages::DEFAULT_HOMEPAGE_ID),
                                      $this->equalTo([UserAttribute::Phone => $request->phone, UserAttribute::Organization => $request->organization, UserAttribute::Position => $request->position]),
-                                     $this->equalTo([new AttributeValue(
-                                         $request->customAttributes[0]->attributeId,
-                                         $request->customAttributes[0]->attributeValue
-                                     )])
+                                     $this->equalTo(SubmittedAttributeValues::fromArray(values: [99 => 'attribute value']))
                                  )
                                  ->willReturn($createdUser);
 
@@ -115,10 +116,7 @@ class UserSaveControllerTest extends TestBase
                                      $this->equalTo($request->lastName),
                                      $this->equalTo($request->timezone),
                                      $this->equalTo([UserAttribute::Phone => $request->phone, UserAttribute::Organization => $request->organization, UserAttribute::Position => $request->position]),
-                                     $this->equalTo([new AttributeValue(
-                                         $request->customAttributes[0]->attributeId,
-                                         $request->customAttributes[0]->attributeValue
-                                     )])
+                                     $this->equalTo(SubmittedAttributeValues::fromArray(values: [99 => 'attribute value']))
                                  )
                                  ->willReturn($user);
 
@@ -190,5 +188,66 @@ class UserSaveControllerTest extends TestBase
         $expectedResult = new UserControllerResult($userId);
         $this->assertEquals($expectedResult, $result);
         $this->assertTrue($result->WasSuccessful());
+    }
+
+    public function testTheApiUpdateChangesOnlySentAttributes(): void
+    {
+        $userRepository = $this->UserWithAttributes(
+            attributes: [FakeAttributeService::UserAttribute(id: 99), FakeAttributeService::UserAttribute(id: 100)],
+            stored: [99 => 'old', 100 => 'kept'],
+        );
+
+        $this->controller->Update(123, $this->RequestWithoutGroups(), new FakeWebServiceUserSession(123));
+
+        $values = $userRepository->_UpdatedUser->AttributeValues();
+        $this->assertSame('attribute value', $values->value(attributeId: 99));
+        $this->assertSame('kept', $values->value(attributeId: 100));
+    }
+
+    public function testAnAdminMaySetAnAdminValue(): void
+    {
+        $userRepository = $this->UserWithAttributes(
+            attributes: [FakeAttributeService::UserAttribute(id: 99, editLevel: AttributeAccessLevel::Admin)],
+            stored: [],
+        );
+
+        $this->controller->Update(123, $this->RequestWithoutGroups(), new FakeWebServiceUserSession(123));
+
+        $this->assertSame('attribute value', $userRepository->_UpdatedUser->GetAttributeValue(99));
+    }
+
+    private function RequestWithoutGroups(): UpdateUserRequest
+    {
+        $request = UpdateUserRequest::Example();
+        $request->groups = null;
+
+        return $request;
+    }
+
+    /**
+     * Lets the controller update user 123 through a real user service.
+     *
+     * @param CustomAttribute[] $attributes
+     * @param array<int, string> $stored
+     */
+    private function UserWithAttributes(array $attributes, array $stored): FakeUserRepository
+    {
+        $this->fakeUser->IsAdmin = true;
+        $userRepository = new FakeUserRepository();
+        $userRepository->_User = new FakeUser(123);
+        $userRepository->_User->WithAttributeValues(values: AttributeValues::fromArray(values: $stored));
+        $attributeService = new FakeAttributeService();
+        $attributeService->_ByCategory[CustomAttributeCategory::USER] = $attributes;
+        $this->requestValidator->method('ValidateUpdateRequest')->willReturn(null);
+        $this->manageUserServiceFactory->method('CreateAdmin')->willReturn(new ManageUsersService(
+            registration: new FakeRegistration(),
+            userRepository: $userRepository,
+            groupRepository: $this->createStub(IGroupRepository::class),
+            userViewRepository: $userRepository,
+            passwordEncryption: new FakePasswordEncryption(),
+            attributeService: $attributeService,
+        ));
+
+        return $userRepository;
     }
 }

@@ -12,7 +12,10 @@ require_once(ROOT_DIR . 'lib/Application/Authorization/namespace.php');
 require_once(ROOT_DIR . 'lib/Email/Messages/InviteUserEmail.php');
 require_once(ROOT_DIR . 'lib/Email/Messages/AccountCreationForUserEmail.php');
 
+use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
+use LibreBooking\Domain\Attribute\AccessContext;
 use LibreBooking\Domain\Attribute\AttributeCheck;
+use LibreBooking\Domain\Attribute\AttributeSubject;
 
 class ManageUsersActions
 {
@@ -297,7 +300,7 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
             Configuration::Instance()->GetKey(ConfigKeys::DEFAULT_LANGUAGE),
             empty($defaultHomePageId) ? Pages::DEFAULT_HOMEPAGE_ID : $defaultHomePageId,
             $extraAttributes,
-            $this->GetAttributeValues()
+            $this->page->GetAttributeValues()
         );
 
         if ($user == null) {
@@ -333,14 +336,14 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
         ];
 
         $this->manageUsersService->UpdateUser(
-            $this->page->GetUserId(),
-            $this->page->GetUserName(),
-            $this->page->GetEmail(),
-            $this->page->GetFirstName(),
-            $this->page->GetLastName(),
-            $this->page->GetTimezone(),
-            $extraAttributes,
-            $this->GetAttributeValues()
+            userId: $this->page->GetUserId(),
+            username: $this->page->GetUserName(),
+            email: $this->page->GetEmail(),
+            firstName: $this->page->GetFirstName(),
+            lastName: $this->page->GetLastName(),
+            timezone: $this->page->GetTimezone(),
+            extraAttributes: $extraAttributes,
+            customAttributes: $this->page->GetAttributeValues()
         );
     }
 
@@ -449,13 +452,13 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
     }
 
     /**
-     * @return array|AttributeValue[]
+     * @return AttributeValue[]
      */
-    private function GetAttributeValues()
+    private function AttributeValuesToValidate(): array
     {
         $attributes = [];
-        foreach ($this->page->GetAttributes() as $attribute) {
-            $attributes[] = new AttributeValue($attribute->Id, $attribute->Value);
+        foreach ($this->page->GetAttributeValues() as $id => $value) {
+            $attributes[] = new AttributeValue(attributeId: $id, value: $value);
         }
         return $attributes;
     }
@@ -490,7 +493,7 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
                 new AttributeValidator(
                     service: $this->attributeService,
                     category: CustomAttributeCategory::USER,
-                    attributes: $this->GetAttributeValues(),
+                    attributes: $this->AttributeValuesToValidate(),
                     entityId: $this->page->GetUserId(),
                     isAdmin: true
                 )
@@ -512,7 +515,7 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
                 new AttributeValidator(
                     service: $this->attributeService,
                     category: CustomAttributeCategory::USER,
-                    attributes: $this->GetAttributeValues(),
+                    attributes: $this->AttributeValuesToValidate(),
                     entityId: null,
                     isAdmin: true
                 )
@@ -725,7 +728,7 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
                         $language,
                         Configuration::Instance()->GetKey(ConfigKeys::DEFAULT_HOMEPAGE),
                         [UserAttribute::Phone => $row->phone, UserAttribute::Organization => $row->organization, UserAttribute::Position => $row->position],
-                        []
+                        SubmittedAttributeValues::none()
                     );
                 }
 
@@ -754,8 +757,9 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
                         }
                     }
 
+                    $submitted = [];
                     foreach ($row->attributes as $label => $value) {
-                        if (empty($value)) {
+                        if ($value === '') {
                             continue;
                         }
                         if (array_key_exists($label, $attributesIndexed)) {
@@ -765,9 +769,16 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
                                 $messages[] = sprintf('Invalid value for %s in row %d', htmlspecialchars(string: $attribute->Label(), flags: ENT_QUOTES, double_encode: false), $row->rowNumber);
                                 continue;
                             }
-                            $user->ChangeCustomAttribute(new AttributeValue($attribute->Id(), $value));
+                            $submitted[$attribute->Id()] = $value;
                         }
                     }
+                    $user->ChangeAttributeValues(values: $this->attributeService->ApplyEdit(
+                        category: CustomAttributeCategory::USER,
+                        subject: AttributeSubject::forUser(userId: (int) $user->Id()),
+                        access: AccessContext::admin(),
+                        stored: $user->AttributeValues(),
+                        submitted: SubmittedAttributeValues::fromArray(values: $submitted),
+                    ));
 
                     if (count($userGroups) > 0 || count($row->attributes) > 0 || $shouldUpdate) {
                         $this->userRepository->Update($user);

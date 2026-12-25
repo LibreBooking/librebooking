@@ -3,6 +3,8 @@
 require_once(ROOT_DIR . 'Domain/Values/RoleLevel.php');
 require_once(ROOT_DIR . 'Domain/Values/EmailPreferences.php');
 
+use LibreBooking\Domain\Attribute\AttributeValues;
+
 class User
 {
     public function __construct()
@@ -797,37 +799,36 @@ class User
         return $this->groupsICanAdminister;
     }
 
+    private ?AttributeValues $attributeValues = null;
+
+    private bool $attributeValuesChanged = false;
+
     /**
-     * @param $attribute AttributeValue
-     * @param $adminOnly bool
+     * Sets the stored values, as when loading.
      */
-    public function WithAttribute(AttributeValue $attribute, $adminOnly = false)
+    public function WithAttributeValues(AttributeValues $values): void
     {
-        $this->attributeValues[$attribute->AttributeId] = $attribute;
-        if ($adminOnly) {
-            $this->adminAttributesIds[] = $attribute->AttributeId;
-        }
+        $this->attributeValues = $values;
+    }
+
+    public function AttributeValues(): AttributeValues
+    {
+        return $this->attributeValues ?? AttributeValues::fromList(values: []);
     }
 
     /**
-     * @var array|int[]
+     * Sets the values, which the repository then stores in place of the stored ones.
      */
-    private $adminAttributesIds = [];
+    public function ChangeAttributeValues(AttributeValues $values): void
+    {
+        $this->attributeValues = $values;
+        $this->attributeValuesChanged = true;
+    }
 
-    /**
-     * @var array|AttributeValue[]
-     */
-    private $attributeValues = [];
-
-    /**
-     * @var array|AttributeValue[]
-     */
-    private $_addedAttributeValues = [];
-
-    /**
-     * @var array|AttributeValue[]
-     */
-    private $_removedAttributeValues = [];
+    public function AttributeValuesChanged(): bool
+    {
+        return $this->attributeValuesChanged;
+    }
 
     /**
      * @var float
@@ -835,69 +836,11 @@ class User
     private $credits;
 
     /**
-     * @param $attributes AttributeValue[]|array
+     * @param int|string $customAttributeId
      */
-    public function ChangeCustomAttributes($attributes, $removeAttrOnDiff = true)
+    public function GetAttributeValue($customAttributeId): ?string
     {
-        $diff = new ArrayDiff($this->attributeValues, $attributes);
-
-        $added = $diff->GetAddedToArray1();
-        $removed = $diff->GetRemovedFromArray1();
-
-        /** @var AttributeValue $attribute */
-        foreach ($added as $attribute) {
-            $this->_addedAttributeValues[] = $attribute;
-        }
-
-        if ($removeAttrOnDiff) {
-            /** @var AttributeValue $attribute */
-            foreach ($removed as $attribute) {
-                if (!in_array($attribute->AttributeId, $this->adminAttributesIds)) {
-                    $this->_removedAttributeValues[] = $attribute;
-                }
-            }
-        }
-
-        foreach ($attributes as $attribute) {
-            $this->AddAttributeValue($attribute);
-        }
-    }
-
-    /**
-     * @param $attributeValue AttributeValue
-     */
-    public function AddAttributeValue($attributeValue)
-    {
-        $this->attributeValues[$attributeValue->AttributeId] = $attributeValue;
-    }
-
-    /**
-     * @return array|AttributeValue[]
-     */
-    public function GetAddedAttributes()
-    {
-        return $this->_addedAttributeValues;
-    }
-
-    /**
-     * @return array|AttributeValue[]
-     */
-    public function GetRemovedAttributes()
-    {
-        return $this->_removedAttributeValues;
-    }
-
-    /**
-     * @param $customAttributeId
-     * @return mixed
-     */
-    public function GetAttributeValue($customAttributeId)
-    {
-        if (array_key_exists($customAttributeId, $this->attributeValues)) {
-            return $this->attributeValues[$customAttributeId]->Value;
-        }
-
-        return null;
+        return $this->AttributeValues()->value(attributeId: (int) $customAttributeId);
     }
 
     /**
@@ -975,16 +918,6 @@ class User
         }
 
         $this->WithGroups($groups);
-    }
-
-    /**
-     * @param $attribute AttributeValue
-     */
-    public function ChangeCustomAttribute($attribute)
-    {
-        $this->_removedAttributeValues[] = $attribute;
-        $this->_addedAttributeValues[] = $attribute;
-        $this->AddAttributeValue($attribute);
     }
 
     public function GetCurrentCredits()

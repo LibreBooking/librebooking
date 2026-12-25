@@ -7,6 +7,9 @@ require_once(ROOT_DIR . 'Pages/RegistrationPage.php');
 require_once(ROOT_DIR . 'lib/Common/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Authentication/namespace.php');
 
+use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
+use LibreBooking\Domain\Attribute\AccessContext;
+
 class RegisterPresenterTest extends TestBase
 {
     /**
@@ -50,7 +53,6 @@ class RegisterPresenterTest extends TestBase
         $this->fakeReg = new FakeRegistration();
         $this->captcha = $this->createMock('ICaptchaService');
         $this->attributeService = $this->createMock('IAttributeService');
-        $this->attributeService->method('RemoveAdminOnlyValues')->willReturnArgument(1);
         $this->termsOfServiceRepository = new FakeTermsOfServiceRepository();
 
         $this->presenter = new RegistrationPresenter(
@@ -177,7 +179,7 @@ class RegisterPresenterTest extends TestBase
 
         $this->presenter->ProcessAction();
 
-        $expectedAttributeValues = [new AttributeValue(1, 2)];
+        $expectedAttributeValues = SubmittedAttributeValues::fromArray(values: [1 => '2']);
         $this->assertTrue($this->fakeReg->_RegisterCalled);
         $this->assertEquals($this->login, $this->fakeReg->_Login);
         $this->assertEquals($this->email, $this->fakeReg->_Email);
@@ -202,7 +204,7 @@ class RegisterPresenterTest extends TestBase
         $this->assertEquals($v['emailformat'], new EmailValidator($this->email));
         $this->assertEquals($v['uniqueemail'], new UniqueEmailValidator(new UserRepository(), $this->email));
         $this->assertEquals($v['uniqueusername'], new UniqueUserNameValidator(new UserRepository(), $this->login));
-        $this->assertEquals($v['additionalattributes'], new AttributeValidator($this->attributeService, CustomAttributeCategory::USER, $expectedAttributeValues));
+        $this->assertEquals($v['additionalattributes'], new AttributeValidator($this->attributeService, CustomAttributeCategory::USER, [new AttributeValue(1, '2')]));
         $this->assertEquals($v['requiredEmailDomain'], new RequiredEmailDomainValidator($this->email));
         $this->assertEquals($v['termsOfService'], new TermsOfServiceValidator($this->termsOfServiceRepository, $this->acknowledgedTerms));
     }
@@ -267,26 +269,14 @@ class RegisterPresenterTest extends TestBase
         $this->assertSame([$visible], $this->page->_Attributes);
     }
 
-    public function testDoesNotRegisterAdminOnlyAttributeValues(): void
+    public function testRegistersAttributeValuesAsTheOwner(): void
     {
         $this->LoadPageValues();
-        $allowed = new AttributeValue(5, 'allowed');
-        $this->attributeService = $this->createMock('IAttributeService');
-        $this->attributeService->expects($this->atLeastOnce())
-            ->method('RemoveAdminOnlyValues')
-            ->with($this->equalTo(CustomAttributeCategory::USER), $this->equalTo([new AttributeValue(1, 2)]))
-            ->willReturn([$allowed]);
-        $this->presenter = new RegistrationPresenter(
-            $this->page,
-            $this->fakeReg,
-            $this->captcha,
-            $this->attributeService,
-            $this->termsOfServiceRepository
-        );
 
         $this->presenter->Register();
 
-        $this->assertSame([$allowed], $this->fakeReg->_AttributeValues);
+        $this->assertEquals(SubmittedAttributeValues::fromArray(values: [1 => '2']), $this->fakeReg->_AttributeValues);
+        $this->assertEquals(AccessContext::owner(), $this->fakeReg->_AttributeAccess);
     }
 
     private function ExpectAttributeServiceCalled($attributes = [])

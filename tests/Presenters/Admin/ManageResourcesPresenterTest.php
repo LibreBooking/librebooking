@@ -5,6 +5,9 @@ declare(strict_types=1);
 require_once(ROOT_DIR . 'Presenters/Admin/ManageResourcesPresenter.php');
 require_once(ROOT_DIR . 'Pages/Admin/ManageResourcesPage.php');
 
+use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
+use LibreBooking\Domain\Attribute\AttributeValues;
+
 class ManageResourcesPresenterTest extends TestBase
 {
     private IManageResourcesPage&\PHPUnit\Framework\MockObject\MockObject $page;
@@ -13,10 +16,7 @@ class ManageResourcesPresenterTest extends TestBase
 
     private ManageResourcesPresenter $presenter;
 
-    /**
-     * @var CustomAttribute[]
-     */
-    private array $resourceAttributes = [];
+    private FakeAttributeService $attributeService;
 
     public function setUp(): void
     {
@@ -29,8 +29,7 @@ class ManageResourcesPresenterTest extends TestBase
         $scheduleRepository->method('GetAll')->willReturn([]);
         $groupRepository = $this->createMock(IGroupViewRepository::class);
         $groupRepository->method('GetGroupsByRole')->willReturn([]);
-        $attributeService = $this->createMock(IAttributeService::class);
-        $attributeService->method('GetByCategory')->willReturnCallback(fn (): array => $this->resourceAttributes);
+        $this->attributeService = new FakeAttributeService();
 
         $this->page->method('GetPageNumber')->willReturn(3);
         $this->page->method('GetPageSize')->willReturn(20);
@@ -45,14 +44,14 @@ class ManageResourcesPresenterTest extends TestBase
             $scheduleRepository,
             $this->createMock(IImageFactory::class),
             $groupRepository,
-            $attributeService,
+            $this->attributeService,
             $this->createMock(IReservationViewRepository::class)
         );
     }
 
     public function testAnInvalidImportedValueIsNotStoredAndIsReported(): void
     {
-        $this->resourceAttributes = [
+        $this->attributeService->_ByCategory[CustomAttributeCategory::RESOURCE] = [
             new CustomAttribute(
                 id: 7,
                 label: 'Colour',
@@ -211,7 +210,12 @@ class ManageResourcesPresenterTest extends TestBase
     public function testChangesAttribute(): void
     {
         $resourceId = 7;
+        $this->attributeService->_ByCategory[CustomAttributeCategory::RESOURCE] = [
+            FakeAttributeService::ResourceAttribute(id: 5),
+            FakeAttributeService::ResourceAttribute(id: 6),
+        ];
         $resource = new FakeBookableResource($resourceId);
+        $resource->WithAttributeValues(values: AttributeValues::fromArray(values: [5 => 'old', 6 => 'other']));
 
         $this->page->method('GetResourceId')->willReturn($resourceId);
         $this->page->method('GetName')->willReturn(FormKeys::ATTRIBUTE_PREFIX . '5');
@@ -227,7 +231,87 @@ class ManageResourcesPresenterTest extends TestBase
 
         $this->presenter->ChangeAttribute();
 
-        $this->assertSame('value', $resource->GetAttributeValue('5'));
+        $this->assertSame('value', $resource->GetAttributeValue(5));
+        $this->assertSame('other', $resource->GetAttributeValue(6));
+    }
+
+    public function testBulkUpdateSkipsAResourceOutsideTheScope(): void
+    {
+        $this->attributeService->_ByCategory[CustomAttributeCategory::RESOURCE] = [FakeAttributeService::ResourceAttribute(id: 7, resourceIds: [1])];
+        $inside = new FakeBookableResource(1);
+        $outside = new FakeBookableResource(2);
+        $this->ConfigureBulkUpdateOfResources(resources: [$inside, $outside], attributeValues: [7 => 'x']);
+
+        $this->presenter->BulkUpdate();
+
+        $this->assertSame('x', $inside->GetAttributeValue(7));
+        $this->assertNull($outside->GetAttributeValue(7));
+    }
+
+    public function testBulkUpdateStoresZero(): void
+    {
+        $this->attributeService->_ByCategory[CustomAttributeCategory::RESOURCE] = [FakeAttributeService::ResourceAttribute(id: 7)];
+        $resource = new FakeBookableResource(1);
+        $this->ConfigureBulkUpdateOfResources(resources: [$resource], attributeValues: [7 => '0']);
+
+        $this->presenter->BulkUpdate();
+
+        $this->assertSame('0', $resource->GetAttributeValue(7));
+    }
+
+    public function testBulkUpdateLeavesBlankFieldsUnchanged(): void
+    {
+        $this->attributeService->_ByCategory[CustomAttributeCategory::RESOURCE] = [
+            FakeAttributeService::ResourceAttribute(id: 7),
+            FakeAttributeService::ResourceAttribute(id: 8),
+        ];
+        $resource = new FakeBookableResource(1);
+        $resource->WithAttributeValues(values: AttributeValues::fromArray(values: [7 => 'kept']));
+        $this->ConfigureBulkUpdateOfResources(resources: [$resource], attributeValues: [7 => '', 8 => 'set']);
+
+        $this->presenter->BulkUpdate();
+
+        $this->assertSame('kept', $resource->GetAttributeValue(7));
+        $this->assertSame('set', $resource->GetAttributeValue(8));
+    }
+
+    public function testImportStoresZero(): void
+    {
+        $this->attributeService->_ByCategory[CustomAttributeCategory::RESOURCE] = [FakeAttributeService::ResourceAttribute(id: 7)];
+        $importFile = new FakeUploadedFile();
+        $importFile->Contents = "name,attribute 7\nr1,0";
+        $updated = [];
+        $this->page->method('GetImportFile')->willReturn($importFile);
+        $this->resourceRepository->method('Update')->willReturnCallback(function (BookableResource $resource) use (&$updated): void {
+            $updated[$resource->GetName()] = $resource;
+        });
+
+        $this->presenter->ImportResource();
+
+        $this->assertSame('0', $updated['r1']->GetAttributeValue(7));
+    }
+
+    /**
+     * @param BookableResource[] $resources
+     * @param array<int, string> $attributeValues the posted attribute values
+     */
+    private function ConfigureBulkUpdateOfResources(array $resources, array $attributeValues): void
+    {
+        $this->page->method('GetBulkUpdateResourceIds')->willReturn(array_map(callback: static fn (BookableResource $resource): int => $resource->GetId(), array: $resources));
+        $this->page->method('GetAttributeValues')->willReturn(SubmittedAttributeValues::fromArray(values: $attributeValues));
+        foreach (['GetScheduleId', 'GetResourceTypeId', 'GetAdminGroupId', 'GetStatusId', 'GetBulkAllowMultiday', 'GetBulkRequiresApproval', 'GetBulkAutoAssign', 'GetBulkEnableCheckin', 'GetBulkAllowConcurrentReservations'] as $method) {
+            $this->page->method($method)->willReturn(-1);
+        }
+        $this->page->method('GetAllowSubscriptions')->willReturn('-1');
+        $this->resourceRepository->method('LoadById')->willReturnCallback(static function (int $id) use ($resources): BookableResource {
+            foreach ($resources as $resource) {
+                if ($resource->GetId() === $id) {
+                    return $resource;
+                }
+            }
+
+            return BookableResource::Null();
+        });
     }
 
     /**
@@ -285,11 +369,12 @@ class ManageResourcesPresenterTest extends TestBase
     /**
      * @param int $dropdownValue value for the schedule, resource type, admin group and status dropdowns
      * @param int $yesNoValue value for the multi-day, approval, auto-assign and check-in dropdowns
+     * @param array<int, string> $attributeValues the posted attribute values
      */
-    private function ConfigureBulkUpdate(BookableResource $resource, int $dropdownValue, int $yesNoValue = -1): void
+    private function ConfigureBulkUpdate(BookableResource $resource, int $dropdownValue, int $yesNoValue = -1, array $attributeValues = []): void
     {
         $this->page->method('GetBulkUpdateResourceIds')->willReturn([1]);
-        $this->page->method('GetAttributes')->willReturn([]);
+        $this->page->method('GetAttributeValues')->willReturn(SubmittedAttributeValues::fromArray(values: $attributeValues));
         foreach (['GetScheduleId', 'GetResourceTypeId', 'GetAdminGroupId', 'GetStatusId'] as $method) {
             $this->page->method($method)->willReturn($dropdownValue);
         }

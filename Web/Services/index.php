@@ -183,7 +183,8 @@ function RegisterResources(SlimServer $server, SlimWebServiceRegistry $registry)
             validator: new ResourceRequestValidator(
                 attributeService: $attributeService,
                 groupRepository: new GroupRepository()
-            )
+            ),
+            attributeService: $attributeService
         )
     );
 

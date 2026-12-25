@@ -7,6 +7,8 @@ require_once(ROOT_DIR . 'Presenters/Admin/ManageSchedulesPresenter.php');
 require_once(ROOT_DIR . 'Domain/Access/ScheduleRepository.php');
 require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
 
+use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
+
 interface IUpdateResourcePage
 {
     public function GetResourceId(): ?int;
@@ -157,9 +159,9 @@ interface IManageResourcesPage extends IUpdateResourcePage, IActionPage, IPageab
     public function BindAttributeList($attributeList);
 
     /**
-     * @return AttributeFormElement[]|array
+     * The posted attribute values by attribute id.
      */
-    public function GetAttributes();
+    public function GetAttributeValues(): SubmittedAttributeValues;
 
     /**
      * @param $resources AdminResourceJson[]
@@ -669,12 +671,9 @@ class ManageResourcesPage extends ActionPage implements IManageResourcesPage
         $this->Set('AttributeList', $attributeList);
     }
 
-    /**
-     * @return AttributeFormElement[]|array
-     */
-    public function GetAttributes()
+    public function GetAttributeValues(): SubmittedAttributeValues
     {
-        return AttributeFormParser::GetAttributes($this->GetForm(FormKeys::ATTRIBUTE_PREFIX));
+        return AttributeFormParser::GetAttributeValues(posted: $this->GetForm(FormKeys::ATTRIBUTE_PREFIX));
     }
 
     public function GetSortOrder(): ?int

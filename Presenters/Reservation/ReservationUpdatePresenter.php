@@ -2,6 +2,8 @@
 
 require_once(ROOT_DIR . 'lib/Application/Reservation/namespace.php');
 
+use LibreBooking\Application\Attribute\ReservationAttributeAccess;
+
 interface IReservationUpdatePresenter
 {
     /**
@@ -50,7 +52,9 @@ class ReservationUpdatePresenter implements IReservationUpdatePresenter
         IReservationHandler $handler,
         IResourceRepository $resourceRepository,
         IScheduleRepository $scheduleRepository,
-        UserSession $userSession
+        UserSession $userSession,
+        private readonly IAttributeService $attributeService,
+        private readonly ReservationAttributeAccess $attributeAccess,
     ) {
         $this->page = $page;
         $this->persistenceService = $persistenceService;
@@ -102,7 +106,14 @@ class ReservationUpdatePresenter implements IReservationUpdatePresenter
         $existingSeries->ChangeParticipants($this->page->GetParticipants());
         $existingSeries->ChangeInvitees($this->page->GetInvitees());
         $existingSeries->ChangeAccessories($this->GetAccessories());
-        $existingSeries->ChangeAttributes($this->GetAttributes());
+        // after the owner and the resources are set: they decide where an attribute applies
+        $existingSeries->ChangeAttributeValues(values: $this->attributeService->ApplyEdit(
+            category: CustomAttributeCategory::RESERVATION,
+            subject: $this->attributeAccess->subject(series: $existingSeries),
+            access: $this->attributeAccess->access(series: $existingSeries),
+            stored: $existingSeries->AttributeValues(),
+            submitted: $this->page->GetAttributeValues(),
+        ));
 
         $invitedGuests = $this->page->GetInvitedGuests();
         $participatingGuests = $this->page->GetParticipatingGuests();
@@ -194,18 +205,5 @@ class ReservationUpdatePresenter implements IReservationUpdatePresenter
         }
 
         return $accessories;
-    }
-
-    /**
-     * @return AttributeValue[]
-     */
-    private function GetAttributes()
-    {
-        $attributes = [];
-        foreach ($this->page->GetAttributes() as $attribute) {
-            $attributes[] = new AttributeValue($attribute->Id, $attribute->Value);
-        }
-
-        return $attributes;
     }
 }

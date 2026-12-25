@@ -837,6 +837,60 @@ class DeleteAttributeValuesCommand extends SqlCommand
     }
 }
 
+class DeleteEntityAttributeValuesCommand extends SqlCommand
+{
+    public function __construct(int $entityId, int $category)
+    {
+        parent::__construct(Queries::DELETE_ENTITY_ATTRIBUTE_VALUES);
+        $this->AddParameter(new Parameter(name: ParameterNames::ATTRIBUTE_ENTITY_ID, value: $entityId));
+        $this->AddParameter(new Parameter(name: ParameterNames::ATTRIBUTE_CATEGORY, value: $category));
+    }
+}
+
+class DeleteOrphanedReservationAttributeValuesCommand extends SqlCommand
+{
+    public function __construct()
+    {
+        parent::__construct(Queries::DELETE_ORPHANED_RESERVATION_ATTRIBUTE_VALUES);
+    }
+}
+
+/**
+ * Deletes the attribute values of the user's reservation series, before the
+ * series are deleted with the user.
+ */
+class DeleteUserReservationAttributeValuesCommand extends SqlCommand
+{
+    public function __construct(int $userId)
+    {
+        parent::__construct(Queries::DELETE_USER_RESERVATION_ATTRIBUTE_VALUES);
+        $this->AddParameter(new Parameter(name: ParameterNames::USER_ID, value: $userId));
+    }
+}
+
+/**
+ * Deletes the attribute values of the reservation series that book the
+ * resource, before the series are deleted with the resource.
+ */
+class DeleteResourceReservationAttributeValuesCommand extends SqlCommand
+{
+    public function __construct(int $resourceId)
+    {
+        parent::__construct(Queries::DELETE_RESOURCE_RESERVATION_ATTRIBUTE_VALUES);
+        $this->AddParameter(new Parameter(name: ParameterNames::RESOURCE_ID, value: $resourceId));
+    }
+}
+
+class DeleteEntityScopeCommand extends SqlCommand
+{
+    public function __construct(string $dimension, int $entityId)
+    {
+        parent::__construct(Queries::DELETE_ENTITY_SCOPE);
+        $this->AddParameter(new Parameter(name: ParameterNames::ATTRIBUTE_SCOPE_DIMENSION, value: $dimension));
+        $this->AddParameter(new Parameter(name: ParameterNames::ATTRIBUTE_ENTITY_ID, value: $entityId));
+    }
+}
+
 class DeleteAttributeColorRulesCommand extends SqlCommand
 {
     public function __construct($attributeId)
