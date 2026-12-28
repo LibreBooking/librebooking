@@ -77,6 +77,56 @@ class ManageConfigurationPageTest extends TestBase
         $this->assertSame(['uri' => 'ldap://ldap.example.com', 'version' => '3'], $merged);
     }
 
+    public function testASubsectionFollowsItsParentSection(): void
+    {
+        $vars = $this->LoadPage(sections: ['reservation.notify', 'schedule', 'reservation', 'reservation.labels']);
+
+        $this->assertSame(
+            ['reservation', 'reservation.labels', 'reservation.notify', 'schedule'],
+            array_keys(array: $vars['SectionSettings'])
+        );
+    }
+
+    public function testPageLoadWithoutSettingsPassesAnEmptyListOfSections(): void
+    {
+        // The presenter returns before adding settings when the page is disabled.
+        $vars = $this->LoadPage(sections: []);
+
+        $this->assertSame([], $vars['SectionSettings']);
+    }
+
+    /**
+     * Runs PageLoad with the configuration page disabled, so that the presenter
+     * adds nothing, and returns what the page hands to the template.
+     *
+     * @param list<string> $sections Sections added before the page loads
+     * @return array<string, mixed>
+     */
+    private function LoadPage(array $sections): array
+    {
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::PAGES_CONFIGURATION_ENABLED, value: 'false');
+        $page = new class () extends ManageConfigurationPage {
+            /** @var array<string, mixed> */
+            public array $vars = [];
+
+            public function Set(string $var, mixed $value): void
+            {
+                $this->vars[$var] = $value;
+            }
+
+            protected function Display($templateName)
+            {
+            }
+        };
+
+        foreach ($sections as $section) {
+            $page->AddSectionSetting(new ConfigSetting(Key: 'key', Section: $section, Value: 'value'));
+        }
+        $page->ProcessPageLoad();
+
+        return $page->vars;
+    }
+
     private function CreatePage(): ManageConfigurationPage
     {
         return new class () extends ManageConfigurationPage {

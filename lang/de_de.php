@@ -426,6 +426,8 @@ class de_de extends en_gb
         $strings['ConfigurationUiNotEnabled'] = 'Auf diese Seite kann nicht zugegriffen werden, da $conf[\'settings\'][\'pages\'][\'enable.configuration\'] auf false gesetzt wurde oder fehlt.';
         $strings['ConfigurationFileNotWritable'] = 'Die Konfigurationsdatei ist nicht beschreibbar. Bitte überprüfen Sie die Berechtigungen dieser Datei und versuchen Sie es erneut.';
         $strings['ConfigurationEnvWarning'] = 'Einige Konfigurationswerte werden durch Ihre Umgebungsvariablen oder die <code>.env</code>-Datei überschrieben. Änderungen an dieser Stelle werden erst möglich, wenn Sie die entsprechenden Umgebungsvariablen entfernt haben.';
+        $strings['ConfigUnsavedChangesSwitchFile'] = 'Sie haben nicht gespeicherte Änderungen. Zu einer anderen Datei wechseln und die Änderungen verwerfen?';
+        $strings['ConfigRevert'] = 'Zurücksetzen';
         $strings['ConfigurationUpdateHelp'] = 'Siehe den Abschnitt Konfiguration der <a target=_blank href=%s>Hilfe-Datei</a> für die Dokumentation zu diesen Einstellungen.';
         $strings['GeneralConfigSettings'] = 'Einstellungen';
         $strings['UseSameLayoutForAllDays'] = 'Verwende gleiches Layout für alle Tage';

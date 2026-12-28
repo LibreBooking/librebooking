@@ -207,6 +207,47 @@ img.logo {
   --bs-btn-focus-border-color: var(--primary);
 }
 
+.config-nav .nav-pills {
+  --bs-nav-link-color: var(--primary);
+  --bs-nav-pills-link-active-bg: var(--primary);
+}
+
+.config-nav .nav-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+/* The global .nav-link:hover colour would make the active pill unreadable. */
+.config-nav .nav-link.active:hover {
+  color: var(--text-color-btn) !important;
+}
+
+.config-nav .badge {
+  color: var(--text-color-btn);
+  background-color: var(--primary);
+}
+
+.config-nav .nav-link.active .badge {
+  color: var(--primary);
+  background-color: var(--text-color-btn);
+}
+
+.config-changed {
+  border-left: 3px solid var(--primary);
+  padding-left: 0.5rem;
+}
+
+@media (min-width: 768px) {
+  .config-nav {
+    position: sticky;
+    top: 5rem; /* below the sticky navbar */
+    max-height: calc(100vh - 6rem);
+    overflow-y: auto;
+  }
+}
+
 .btn-outline-primary {
   --bs-btn-border-color: var(--primary);
   --bs-btn-color: var(--primary);
