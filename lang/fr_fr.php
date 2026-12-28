@@ -395,6 +395,8 @@ class fr_fr extends en_gb
         $strings['ConfigurationUiNotEnabled'] = 'Cette page est inaccessible car $conf[\'settings\'][\'pages\'][\'enable.configuration\'] est égal à false ou manquant.';
         $strings['ConfigurationFileNotWritable'] = 'Le fichier de configuration n\'est pas accessible en écriture. Veuillez vérifier les permissions de ce fichier et essayez à nouveau.';
         $strings['ConfigurationEnvWarning'] = 'Certaines valeurs de configuration sont remplacées par vos variables d\'environnement ou le fichier <code>.env</code>. Il se peut que des modifications ne soient possibles que si vous supprimez les variables d\'environnement correspondantes.';
+        $strings['ConfigUnsavedChangesSwitchFile'] = 'Vous avez des modifications non enregistrées. Changer de fichier et les perdre ?';
+        $strings['ConfigRevert'] = 'Rétablir';
         $strings['ConfigurationUpdateHelp'] = 'Veuillez vous référer à la section Configuration du <a target=_blank href=%s>fichier d\'aide</a> pour la documentation concernant ces paramètres.';
         $strings['GeneralConfigSettings'] = 'paramètres';
         $strings['UseSameLayoutForAllDays'] = 'Utiliser la même disposition pour tous les jours';

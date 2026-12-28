@@ -71,7 +71,7 @@ class ManageConfigurationPage extends ActionPage implements IManageConfiguration
     /**
      * @var array|ConfigSetting[]
      */
-    private $sectionSettings;
+    private array $sectionSettings = [];
 
     /**
      * @var StringBuilder
@@ -101,7 +101,7 @@ class ManageConfigurationPage extends ActionPage implements IManageConfiguration
 
         $this->presenter->PageLoad();
         $this->Set('Settings', $this->settings);
-        $this->Set('SectionSettings', $this->sectionSettings);
+        $this->Set('SectionSettings', $this->GroupSubsections(sections: $this->sectionSettings));
         $this->Set('DefaultTimezoneKey', ConfigKeys::DEFAULT_TIMEZONE['key']);
         $this->PopulateTimezones();
         $this->Set('DefaultLanguageKey', ConfigKeys::DEFAULT_LANGUAGE['key']);
@@ -110,6 +110,28 @@ class ManageConfigurationPage extends ActionPage implements IManageConfiguration
         $this->Set('SettingNames', $this->settingNames->ToString());
         $this->Set('IsEnvPresent', Configuration::EnvFilePresent());
         $this->Display('Admin/Configuration/manage_configuration.tpl');
+    }
+
+    /**
+     * Puts a section such as reservation.notify right after reservation,
+     * keeping the order in which the top-level sections first appear.
+     */
+    private function GroupSubsections(array $sections): array
+    {
+        $groups = [];
+        foreach (array_keys(array: $sections) as $name) {
+            $groups[explode(separator: '.', string: (string) $name)[0]][] = (string) $name;
+        }
+
+        $grouped = [];
+        foreach ($groups as $names) {
+            sort(array: $names);
+            foreach ($names as $name) {
+                $grouped[$name] = $sections[$name];
+            }
+        }
+
+        return $grouped;
     }
 
     public function SetIsPageEnabled($isPageEnabled)

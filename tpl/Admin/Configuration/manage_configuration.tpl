@@ -19,7 +19,9 @@
     <form id="frmConfigFile" method="GET" action="{$SCRIPT_NAME}" role="form">
         <div class="form-group mb-2">
             <label for="cf" class="fw-bold">{translate key=File}</label>
-            <select name="cf" id="cf" class="form-select form-select-sm">
+            {capture assign=unsavedConfirm}{translate key=ConfigUnsavedChangesSwitchFile}{/capture}
+            <select name="cf" id="cf" class="form-select form-select-sm"
+                data-unsaved-confirm="{$unsavedConfirm|escape:'html'}">
                 {foreach from=$ConfigFiles item=file}
                     {assign var=selected value=""}
                     {if $file->Location eq $SelectedFile}{assign var=selected value="selected='selected'"}{/if}
@@ -38,9 +40,11 @@
                 <div class="{$rowCss}" data-config-key="{$setting->CanonicalLookupKey|escape}"
                     {if !empty($setting->Requires)}data-requires="{$setting->Requires|json_encode|escape}"{/if}>
                     <div class="form-group">
-                        <label for="{$name}" class="fw-bold" data-bs-toggle="tooltip"
-                            title="{$setting->Description}">{$setting->Label} <span
-                                class="fw-normal">({$setting->CanonicalLookupKey|escape})</span></label>
+                        <label for="{$name}" class="fw-bold">{$setting->Label} <span
+                                class="fw-normal text-muted">({$setting->CanonicalLookupKey|escape})</span></label>
+                        {if $setting->Description}
+                            <div class="form-text config-description mt-0 mb-1">{$setting->Description|escape}</div>
+                        {/if}
                         {if $setting->Key == $DefaultTimezoneKey}
                             <select id="{$name}" name="{$name}" {$disabled} class="form-select form-select-sm">
                                 {html_options values=$TimezoneValues output=$TimezoneOutput selected=$setting->Value}
@@ -124,71 +128,72 @@
         <div class="card shadow">
             <div class="card-body">
                 {assign var=HelpUrl value="https://librebooking.readthedocs.io/en/latest/ADMINISTRATION.html"}
-                <h2 class="text-center border-bottom mb-3">{translate key=ConfigurationUpdateHelp args=$HelpUrl}</h2>
+                <p class="text-muted mb-3">{translate key=ConfigurationUpdateHelp args=$HelpUrl}</p>
                 <div id="updatedMessage" class="alert alert-success" style="display:none;">
                     {translate key=ConfigurationUpdated}
                 </div>
                 <div id="configSettings">
-                    <div class="d-grid">
-                        <input type="button" value="{translate key=Update}" class='btn btn-primary save' />
-                    </div>
-
                     <form id="frmConfigSettings" method="post" ajaxAction="{ConfigActions::Update}"
                         action="{$smarty.server.SCRIPT_NAME}">
-                        <div class="accordion my-3" id="accordionConfig">
-                            {if !empty($Settings)}
-                                <div>
-                                    <div class="accordion-item shadow mb-2">
-                                        <h2 class="accordion-header text-capitalize">
-                                            <button class="accordion-button text-capitalize" type="button"
-                                                data-bs-toggle="collapse"
-                                                data-bs-target="#{translate key=GeneralConfigSettings}">
-                                                {translate key=GeneralConfigSettings}
-                                            </button>
-                                        </h2>
-                                        <div id="{translate key=GeneralConfigSettings}"
-                                            class="accordion-collapse collapse show">
-                                            <div class="accordion-body">
-                                                <fieldset>
-                                                    <div class="no-style config-settings">
-                                                        {list_settings settings=$Settings}
-                                                    </div>
-                                                </fieldset>
-                                            </div>
-                                        </div>
+                        <div class="row my-3">
+                            <div class="col-md-3 mb-3">
+                                <div class="config-nav">
+                                    <input type="search" id="configSearch" class="form-control form-control-sm mb-2"
+                                        placeholder="{translate key=Search}" aria-label="{translate key=Search}" />
+                                    <div class="nav nav-pills flex-column" id="configNav" role="tablist" aria-orientation="vertical">
+                                        {if !empty($Settings)}
+                                            <button type="button" class="nav-link active text-start text-capitalize"
+                                                id="config-tab-general" data-bs-toggle="pill" data-bs-target="#config-general"
+                                                role="tab" aria-controls="config-general" aria-selected="true">{translate key=GeneralConfigSettings}</button>
+                                        {/if}
+                                        {foreach from=$SectionSettings key=section item=settings name=sections}
+                                            {assign var=parent value=$section|regex_replace:'/\.[^.]*$/':''}
+                                            {assign var=isSub value=($parent != $section && isset($SectionSettings[$parent]))}
+                                            {assign var=isActive value=(empty($Settings) && $smarty.foreach.sections.first)}
+                                            <button type="button"
+                                                class="nav-link text-start text-capitalize{if $isSub} ms-3{/if}{if $isActive} active{/if}"
+                                                id="config-tab-section-{$section}" data-bs-toggle="pill" data-bs-target="#config-section-{$section}"
+                                                role="tab" aria-controls="config-section-{$section}"
+                                                aria-selected="{if $isActive}true{else}false{/if}">{if $isSub}{$section|regex_replace:'/^.*\./':''}{else}{$section}{/if}</button>
+                                        {/foreach}
                                     </div>
                                 </div>
-                            {/if}
-
-                            {foreach from=$SectionSettings key=section item=settings}
-                                <div>
-                                    <div class="accordion-item shadow mb-2">
-                                        <h2 class="accordion-header">
-                                            <button class="accordion-button collapsed text-capitalize" type="button"
-                                                data-bs-toggle="collapse" data-bs-target="#{$section}">
-                                                {$section}
-                                            </button>
-                                        </h2>
-                                        <div id="{$section}" class="accordion-collapse collapse">
-                                            <div class="accordion-body">
-                                                <fieldset>
-                                                    <div class="no-style config-settings">
-                                                        {list_settings settings=$settings}
-                                                    </div>
-                                                </fieldset>
-                                            </div>
+                            </div>
+                            <div class="col-md-9">
+                                <div class="tab-content">
+                                    {if !empty($Settings)}
+                                        <div id="config-general" class="tab-pane show active"
+                                            role="tabpanel" aria-labelledby="config-tab-general">
+                                            <fieldset>
+                                                <div class="no-style config-settings">
+                                                    {list_settings settings=$Settings}
+                                                </div>
+                                            </fieldset>
                                         </div>
-                                    </div>
+                                    {/if}
+                                    <div id="configNoResults" class="alert alert-info" hidden>{translate key=NoResultsFound}</div>
+                                    {foreach from=$SectionSettings key=section item=settings name=sections}
+                                        <div id="config-section-{$section}"
+                                            class="tab-pane{if empty($Settings) && $smarty.foreach.sections.first} show active{/if}"
+                                            role="tabpanel" aria-labelledby="config-tab-section-{$section}">
+                                            <fieldset>
+                                                <div class="no-style config-settings">
+                                                    {list_settings settings=$settings}
+                                                </div>
+                                            </fieldset>
+                                        </div>
+                                    {/foreach}
                                 </div>
-                            {/foreach}
+                            </div>
                         </div>
                         <input type="hidden" name="setting_names" value="{$SettingNames}" />
                     </form>
 
-                    <div class="d-grid">
-                        <input type="button" value="{translate key=Update}" class='btn btn-primary save' />
+                    <div class="sticky-bottom bg-body border-top py-2 d-flex gap-2">
+                        <input type="button" value="{translate key=Update}" class='btn btn-primary save flex-grow-1' />
+                        <input type="button" id="revertButton" value="{translate key=ConfigRevert}"
+                            class="btn btn-secondary" disabled />
                     </div>
-
                 </div>
 
                 <form id="updateHomepageForm" method="post" ajaxAction="{ConfigActions::SetHomepage}"
@@ -216,10 +221,4 @@
         </div>
     {/if}
 </div>
-<script>
-    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
-    var tooltipList = tooltipTriggerList.map(function(tooltipTriggerEl) {
-        return new bootstrap.Tooltip(tooltipTriggerEl)
-    })
-</script>
 {include file='globalfooter.tpl'}
