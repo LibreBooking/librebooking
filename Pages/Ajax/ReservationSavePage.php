@@ -4,6 +4,8 @@ require_once(ROOT_DIR . 'Pages/SecurePage.php');
 require_once(ROOT_DIR . 'Pages/Ajax/IReservationSaveResultsView.php');
 require_once(ROOT_DIR . 'Presenters/Reservation/ReservationPresenterFactory.php');
 
+use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
+
 interface IReservationSavePage extends IReservationSaveResultsView, IRepeatOptionsComposite
 {
     /**
@@ -77,9 +79,9 @@ interface IReservationSavePage extends IReservationSaveResultsView, IRepeatOptio
     public function GetAccessories();
 
     /**
-     * @return AttributeFormElement[]|array
+     * The submitted attribute values by attribute id.
      */
-    public function GetAttributes();
+    public function GetAttributeValues(): SubmittedAttributeValues;
 
     /**
      * @return UploadedFile[]
@@ -411,12 +413,9 @@ class ReservationSavePage extends SecurePage implements IReservationSavePage
         return [];
     }
 
-    /**
-     * @return AttributeFormElement[]|array
-     */
-    public function GetAttributes()
+    public function GetAttributeValues(): SubmittedAttributeValues
     {
-        return AttributeFormParser::GetAttributes($this->GetForm(FormKeys::ATTRIBUTE_PREFIX));
+        return AttributeFormParser::GetAttributeValues(posted: $this->GetForm(FormKeys::ATTRIBUTE_PREFIX));
     }
 
     /**

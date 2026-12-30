@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use LibreBooking\Domain\Attribute\AttributeValues;
+
 class UserRepositoryTest extends TestBase
 {
     public function setUp(): void
@@ -147,25 +149,6 @@ class UserRepositoryTest extends TestBase
         $this->assertTrue($this->db->ContainsCommand($loadByIdCommand));
 
         $this->assertNotNull($user);
-    }
-
-    public function testKeepsTheValuesOfAttributesOnlyAdminsMayEdit()
-    {
-        $this->db->SetRow(0, [$this->GetUserRow()]);
-        $this->db->SetRow(1, $this->GetEmailPrefRows());
-        $this->db->SetRow(2, $this->GetPermissionsRows());
-        $this->db->SetRow(3, $this->GetGroupsRows());
-        $this->db->SetRow(4, (new CustomAttributeValueRow())
-            ->With(attributeId: 1, value: 'mine')
-            ->With(attributeId: 2, value: 'set by an admin', editLevel: 'admin')
-            ->Rows());
-        $this->db->SetRow(5, $this->GetOwnedGroupRows());
-        $this->db->SetRow(6, $this->GetPreferenceRows());
-
-        $user = (new UserRepository())->LoadById(1);
-        $user->ChangeCustomAttributes([]);
-
-        $this->assertEquals([new AttributeValue(1, 'mine')], $user->GetRemovedAttributes());
     }
 
     public function testLoadsUserFromCacheIfAlreadyLoadedFromDatabase()
@@ -447,34 +430,46 @@ class UserRepositoryTest extends TestBase
         $this->assertTrue($this->db->ContainsCommand($updateAttributesCommand));
     }
 
-    public function testUpdatesCustomAttributes()
+    public function testChangedValuesReplaceTheStoredOnes(): void
     {
         $userId = 11;
-        $unchanged = new AttributeValue(1, 'value');
-        $toChange = new AttributeValue(2, 'value');
-        $toAdd = new AttributeValue(3, 'value');
-
         $user = new User();
         $user->WithId($userId);
-        $user->WithAttribute($unchanged);
-        $user->WithAttribute(new AttributeValue(100, 'should be removed'));
-        $user->WithAttribute(new AttributeValue(2, 'new value'));
+        $user->WithAttributeValues(values: AttributeValues::fromArray(values: [1 => 'unchanged', 2 => 'old', 4 => 'gone']));
+        $user->ChangeAttributeValues(values: AttributeValues::fromArray(values: [1 => 'unchanged', 2 => 'new', 3 => 'added']));
 
-        $attributes = [$unchanged, $toChange, $toAdd];
-        $user->ChangeCustomAttributes($attributes);
+        (new UserRepository())->Update($user);
 
-        $repo = new UserRepository();
-        $repo->Update($user);
+        $this->assertEquals([
+            new DeleteEntityAttributeValuesCommand(entityId: $userId, category: CustomAttributeCategory::USER),
+            new AddAttributeValueCommand(attributeId: 1, value: 'unchanged', entityId: $userId, attributeCategory: CustomAttributeCategory::USER),
+            new AddAttributeValueCommand(attributeId: 2, value: 'new', entityId: $userId, attributeCategory: CustomAttributeCategory::USER),
+            new AddAttributeValueCommand(attributeId: 3, value: 'added', entityId: $userId, attributeCategory: CustomAttributeCategory::USER),
+        ], $this->AttributeValueCommands());
+    }
 
-        $addNewCommand = new AddAttributeValueCommand($toAdd->AttributeId, $toAdd->Value, $userId, CustomAttributeCategory::USER);
-        $removeOldCommand = new RemoveAttributeValueCommand(100, $userId);
-        $removeUpdated = new RemoveAttributeValueCommand($toChange->AttributeId, $userId);
-        $addUpdated = new AddAttributeValueCommand($toChange->AttributeId, $toChange->Value, $userId, CustomAttributeCategory::USER);
+    public function testLoadedValuesAreNotWrittenAgain(): void
+    {
+        $user = new User();
+        $user->WithId(11);
+        $user->WithAttributeValues(values: AttributeValues::fromArray(values: [1 => 'kept']));
 
-        $this->assertEquals($removeOldCommand, $this->db->_Commands[1]);
-        $this->assertEquals($removeUpdated, $this->db->_Commands[2], 'need to remove before adding to make sure changed values are not immediately deleted');
-        $this->assertEquals($addUpdated, $this->db->_Commands[3]);
-        $this->assertEquals($addNewCommand, $this->db->_Commands[4]);
+        (new UserRepository())->Update($user);
+
+        $this->assertSame([], $this->AttributeValueCommands());
+    }
+
+    /**
+     * @return list<ISqlCommand>
+     */
+    private function AttributeValueCommands(): array
+    {
+        return array_values(array_filter(
+            array: $this->db->_Commands,
+            callback: static fn ($command): bool => $command instanceof DeleteEntityAttributeValuesCommand
+                || $command instanceof RemoveAttributeValueCommand
+                || $command instanceof AddAttributeValueCommand,
+        ));
     }
 
     public function testDeletesUserById()
@@ -487,6 +482,45 @@ class UserRepositoryTest extends TestBase
         $repo->DeleteById($userId);
 
         $this->assertTrue($this->db->ContainsCommand($command));
+    }
+
+    public function testDeletingAUserDeletesItsAttributeValuesAndScopeEntries(): void
+    {
+        $userId = 8282;
+
+        (new UserRepository())->DeleteById($userId);
+
+        // The user's reservation series go with the user (foreign key cascade):
+        // their values are deleted first, without a sweep over every value.
+        $this->assertEquals([
+            new DeleteUserReservationAttributeValuesCommand(userId: $userId),
+            new DeleteUserCommand($userId),
+            new DeleteEntityAttributeValuesCommand(entityId: $userId, category: CustomAttributeCategory::USER),
+            new DeleteEntityScopeCommand(dimension: 'user', entityId: $userId),
+        ], $this->db->_Commands);
+    }
+
+    public function testDeletingUsersWithoutLoginDeletesTheirAttributeValuesAndScopeEntries(): void
+    {
+        $date = '2025-01-01 00:00:00';
+        $this->db->SetRows([[ColumnNames::USER_ID => 4], [ColumnNames::USER_ID => 7]]);
+
+        (new UserRepository())->DeleteUsersWithoutLoginSince(date: $date);
+
+        // only the selected users are deleted, each with its attribute data
+        $select = new AdHocCommand('SELECT `user_id` FROM `users` WHERE `lastlogin` IS NULL OR `lastlogin` < @startDate');
+        $select->AddParameter(new Parameter(name: ParameterNames::START_DATE, value: $date));
+        $this->assertEquals([
+            $select,
+            new DeleteUserReservationAttributeValuesCommand(userId: 4),
+            new DeleteUserCommand(4),
+            new DeleteEntityAttributeValuesCommand(entityId: 4, category: CustomAttributeCategory::USER),
+            new DeleteEntityScopeCommand(dimension: 'user', entityId: 4),
+            new DeleteUserReservationAttributeValuesCommand(userId: 7),
+            new DeleteUserCommand(7),
+            new DeleteEntityAttributeValuesCommand(entityId: 7, category: CustomAttributeCategory::USER),
+            new DeleteEntityScopeCommand(dimension: 'user', entityId: 7),
+        ], $this->db->_Commands);
     }
 
     public function testChangesEmailPreferences()
@@ -530,12 +564,9 @@ class UserRepositoryTest extends TestBase
         $position = 'po';
         $scheduleId = 123232;
 
-        $attr1 = new AttributeValue(3, 'value');
-        $attr2 = new AttributeValue(4, 'value');
-
         $user = User::Create($firstName, $lastName, $emailAddress, $userName, $language, $timezone, $password, $passwordSalt);
         $user->ChangeAttributes($phone, $organization, $position);
-        $user->ChangeCustomAttributes([$attr1, $attr2]);
+        $user->ChangeAttributeValues(values: AttributeValues::fromArray(values: [3 => 'value', 4 => 'value']));
         $user->ChangeEmailPreference(new ReservationApprovedEvent(), true);
         $user->EnablePublicProfile();
         $user->ChangeDefaultSchedule($scheduleId);
@@ -565,8 +596,8 @@ class UserRepositoryTest extends TestBase
             Date::Now()
         );
 
-        $addAttr1Command = new AddAttributeValueCommand($attr1->AttributeId, $attr1->Value, $expectedId, CustomAttributeCategory::USER);
-        $addAttr2Command = new AddAttributeValueCommand($attr2->AttributeId, $attr2->Value, $expectedId, CustomAttributeCategory::USER);
+        $addAttr1Command = new AddAttributeValueCommand(3, 'value', $expectedId, CustomAttributeCategory::USER);
+        $addAttr2Command = new AddAttributeValueCommand(4, 'value', $expectedId, CustomAttributeCategory::USER);
         $addEmailPreferenceCommand = new AddEmailPreferenceCommand($expectedId, EventCategory::Reservation, ReservationEvent::Approved);
 
         $this->assertTrue($this->db->ContainsCommand($command));
@@ -722,20 +753,6 @@ class UserRepositoryTest extends TestBase
         $command = new LogCreditActivityCommand(1, 10, 5, 'message');
 
         $this->assertTrue($this->db->ContainsCommand($command));
-    }
-
-    public function testAdminOnlyAttributesAreUnchangedOnUpdateIfNotProvided()
-    {
-        $regularAttribute = new AttributeValue(1, 'regular');
-        $adminAttribute = new AttributeValue(2, 'admin');
-        $user = User::FromRow($this->GetUserRow());
-        $user->WithAttribute($regularAttribute, false);
-        $user->WithAttribute($adminAttribute, true);
-
-        $user->ChangeCustomAttributes([$regularAttribute]);
-
-        $this->assertEquals('admin', $user->GetAttributeValue(2));
-        $this->assertEquals(0, count($user->GetRemovedAttributes()));
     }
 
     private function GetUserRow(

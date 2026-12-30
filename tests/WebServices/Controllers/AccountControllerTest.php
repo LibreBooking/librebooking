@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 require_once(ROOT_DIR . 'WebServices/Controllers/AccountController.php');
 
+use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
+use LibreBooking\Domain\Attribute\AccessContext;
+use LibreBooking\Domain\Attribute\AttributeAccessLevel;
+use LibreBooking\Domain\Attribute\AttributeValues;
+
 class AccountControllerTest extends TestBase
 {
     /**
@@ -45,6 +50,10 @@ class AccountControllerTest extends TestBase
         $this->userRepository = new FakeUserRepository();
         $this->passwordEncryption = new FakePasswordEncryption();
         $this->attributeService = new FakeAttributeService();
+        $this->attributeService->_ByCategory[CustomAttributeCategory::USER] = [
+            FakeAttributeService::UserAttribute(id: 1),
+            FakeAttributeService::UserAttribute(id: 2),
+        ];
 
         $this->controller = new AccountController(
             $this->registration,
@@ -63,10 +72,7 @@ class AccountControllerTest extends TestBase
 
         $result = $this->controller->Create($request);
 
-        $attributes = [];
-        foreach ($request->GetCustomAttributes() as $a) {
-            $attributes[] = new AttributeValue($a->attributeId, $a->attributeValue);
-        }
+        $attributes = SubmittedAttributeValues::fromArray(values: $this->SubmittedAttributeValues(request: $request));
 
         $this->assertTrue($result->WasSuccessful());
         $this->assertEquals(100, $result->UserId());
@@ -109,11 +115,6 @@ class AccountControllerTest extends TestBase
 
         $user = $this->userRepository->_UpdatedUser;
 
-        $attributes = [];
-        foreach ($request->GetCustomAttributes() as $a) {
-            $attributes[] = new AttributeValue($a->attributeId, $a->attributeValue);
-        }
-
         $this->assertTrue($result->WasSuccessful());
         $this->assertEquals($this->session->UserId, $result->UserId());
         $this->assertEquals($request->userName, $user->Username());
@@ -122,7 +123,7 @@ class AccountControllerTest extends TestBase
         $this->assertEquals($request->lastName, $user->LastName());
         $this->assertEquals($request->GetTimezone(), $user->Timezone());
         $this->assertEquals($request->GetLanguage(), $user->Language());
-        $this->assertEquals($attributes, $user->GetAddedAttributes());
+        $this->assertEquals(AttributeValues::fromArray(values: $this->SubmittedAttributeValues(request: $request)), $user->AttributeValues());
         $this->assertEquals($request->phone, $user->GetAttribute(UserAttribute::Phone));
         $this->assertEquals($request->organization, $user->GetAttribute(UserAttribute::Organization));
         $this->assertEquals($request->position, $user->GetAttribute(UserAttribute::Position));
@@ -131,41 +132,60 @@ class AccountControllerTest extends TestBase
     public function testRegisteringCannotSetAdminOnlyAttributes(): void
     {
         $request = CreateAccountRequest::Example();
-        $submitted = $this->SubmittedAttributeValues(request: $request);
-        $this->assertNotEmpty($submitted);
-        $this->attributeService->_AdminOnlyIds = [$submitted[0]->AttributeId];
         $this->requestValidator->_Errors = [];
         $this->registration->_RegisteredUser = new FakeUser(100);
 
         $this->controller->Create($request);
 
-        $this->assertEquals(array_slice($submitted, 1), $this->registration->_AttributeValues);
+        $this->assertEquals(AccessContext::owner(), $this->registration->_AttributeAccess);
     }
 
     public function testUpdatingCannotSetAdminOnlyAttributes(): void
     {
-        $this->fakeConfig->SetKey(ConfigKeys::DEFAULT_TIMEZONE, 'America/New_York');
-        $this->fakeConfig->SetKey(ConfigKeys::DEFAULT_LANGUAGE, 'en_us');
-        $request = UpdateAccountRequest::Example();
-        $submitted = $this->SubmittedAttributeValues(request: $request);
-        $this->assertNotEmpty($submitted);
-        $this->attributeService->_AdminOnlyIds = [$submitted[0]->AttributeId];
-        $this->requestValidator->_Errors = [];
-        $this->userRepository->_User = new FakeUser($this->session->UserId);
+        $request = $this->UpdateRequest();
+        $request->customAttributes = [new AttributeValueRequest(1, 'not mine to set')];
+        $this->attributeService->_ByCategory[CustomAttributeCategory::USER] = [
+            FakeAttributeService::UserAttribute(id: 1, editLevel: AttributeAccessLevel::Admin),
+        ];
+        $this->userRepository->_User->WithAttributeValues(values: AttributeValues::fromArray(values: [1 => 'set by an admin']));
 
         $this->controller->Update($request, $this->session);
 
-        $this->assertEquals(array_slice($submitted, 1), $this->userRepository->_UpdatedUser->GetAddedAttributes());
+        $user = $this->userRepository->_UpdatedUser;
+        $this->assertSame('set by an admin', $user->GetAttributeValue(1));
+    }
+
+    public function testTheApiUpdateChangesOnlySentAttributes(): void
+    {
+        $request = $this->UpdateRequest();
+        $request->customAttributes = [new AttributeValueRequest(1, 'new')];
+        $this->userRepository->_User->WithAttributeValues(values: AttributeValues::fromArray(values: [1 => 'old', 2 => 'kept']));
+
+        $this->controller->Update($request, $this->session);
+
+        $values = $this->userRepository->_UpdatedUser->AttributeValues();
+        $this->assertSame('new', $values->value(attributeId: 1));
+        $this->assertSame('kept', $values->value(attributeId: 2));
+    }
+
+    private function UpdateRequest(): UpdateAccountRequest
+    {
+        $this->fakeConfig->SetKey(ConfigKeys::DEFAULT_TIMEZONE, 'America/New_York');
+        $this->fakeConfig->SetKey(ConfigKeys::DEFAULT_LANGUAGE, 'en_us');
+        $this->requestValidator->_Errors = [];
+        $this->userRepository->_User = new FakeUser($this->session->UserId);
+
+        return UpdateAccountRequest::Example();
     }
 
     /**
-     * @return AttributeValue[]
+     * @return array<int, string>
      */
     private function SubmittedAttributeValues(AccountRequestBase $request): array
     {
         $attributes = [];
         foreach ($request->GetCustomAttributes() as $a) {
-            $attributes[] = new AttributeValue($a->attributeId, $a->attributeValue);
+            $attributes[(int) $a->attributeId] = (string) $a->attributeValue;
         }
 
         return $attributes;

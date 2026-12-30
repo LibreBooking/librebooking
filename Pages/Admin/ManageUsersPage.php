@@ -8,6 +8,8 @@ require_once(ROOT_DIR . 'Presenters/Admin/ManageUsersPresenter.php');
 require_once(ROOT_DIR . 'Domain/Access/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
 
+use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
+
 interface IManageUsersPage extends IPageable, IActionPage
 {
     /**
@@ -91,9 +93,9 @@ interface IManageUsersPage extends IPageable, IActionPage
     public function BindAttributeList($attributeList);
 
     /**
-     * @return AttributeFormElement[]|array
+     * The posted attribute values by attribute id.
      */
-    public function GetAttributes();
+    public function GetAttributeValues(): SubmittedAttributeValues;
 
     /**
      * @return AccountStatus|int
@@ -382,9 +384,9 @@ class ManageUsersPage extends ActionPage implements IManageUsersPage
         $this->Set('AttributeList', $attributeList);
     }
 
-    public function GetAttributes()
+    public function GetAttributeValues(): SubmittedAttributeValues
     {
-        return AttributeFormParser::GetAttributes($this->GetForm(FormKeys::ATTRIBUTE_PREFIX));
+        return AttributeFormParser::GetAttributeValues(posted: $this->GetForm(FormKeys::ATTRIBUTE_PREFIX));
     }
 
     public function GetFilterStatusId()

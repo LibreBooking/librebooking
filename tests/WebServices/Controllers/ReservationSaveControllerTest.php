@@ -203,11 +203,10 @@ class ReservationSaveControllerTest extends TestBase
         $facade->SetRequiresApproval(true);
 
         $accessories = [AccessoryFormElement::Create($accessoryId, $quantity)];
-        $attributes = [new AttributeFormElement($attributeId, $attributeValue)];
 
         $this->assertEquals($accessories, $facade->GetAccessories());
         $this->assertEquals([], $facade->GetAttachments());
-        $this->assertEquals($attributes, $facade->GetAttributes());
+        $this->assertSame([$attributeId => $attributeValue], iterator_to_array($facade->GetAttributeValues()));
         $this->assertEquals($description, $facade->GetDescription());
         $this->assertEquals($endDateUserTz->Format('Y-m-d'), $facade->GetEndDate());
         $this->assertEquals($endDateUserTz->Format('H:i'), $facade->GetEndTime());

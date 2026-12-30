@@ -144,3 +144,65 @@ SET @attribute_sql := IF(
 PREPARE stmt FROM @attribute_sql;
 EXECUTE stmt;
 DEALLOCATE PREPARE stmt;
+
+-- A blank attribute value means no value, so blank rows are removed.
+DELETE FROM `custom_attribute_values` WHERE TRIM(`attribute_value`) = '';
+
+-- Values whose user, resource, resource type or reservation are gone.
+-- They were not deleted with their entity before.
+DELETE `v` FROM `custom_attribute_values` `v`
+LEFT JOIN `users` `e` ON `e`.`user_id` = `v`.`entity_id`
+WHERE `v`.`attribute_category` = 2 AND `e`.`user_id` IS NULL;
+DELETE `v` FROM `custom_attribute_values` `v`
+LEFT JOIN `resources` `e` ON `e`.`resource_id` = `v`.`entity_id`
+WHERE `v`.`attribute_category` = 4 AND `e`.`resource_id` IS NULL;
+DELETE `v` FROM `custom_attribute_values` `v`
+LEFT JOIN `resource_types` `e` ON `e`.`resource_type_id` = `v`.`entity_id`
+WHERE `v`.`attribute_category` = 5 AND `e`.`resource_type_id` IS NULL;
+DELETE `v` FROM `custom_attribute_values` `v`
+LEFT JOIN `reservation_series` `e` ON `e`.`series_id` = `v`.`entity_id`
+WHERE `v`.`attribute_category` = 1 AND `e`.`series_id` IS NULL;
+
+-- Limit entries whose user, resource or resource type is gone. An attribute
+-- keeps one entry per dimension, so that its limit matches nobody instead of
+-- becoming empty, which would mean everywhere. If an attribute has entries
+-- that still exist, all missing ones go, otherwise the highest id stays.
+DELETE `s` FROM `custom_attribute_scope` `s`
+INNER JOIN (
+    SELECT `k`.`custom_attribute_id`,
+        SUM(`e`.`user_id` IS NOT NULL) AS `existing`,
+        MAX(IF(`e`.`user_id` IS NULL, `k`.`entity_id`, NULL)) AS `kept`
+    FROM `custom_attribute_scope` `k`
+    LEFT JOIN `users` `e` ON `e`.`user_id` = `k`.`entity_id`
+    WHERE `k`.`dimension` = 'user'
+    GROUP BY `k`.`custom_attribute_id`
+) `m` ON `m`.`custom_attribute_id` = `s`.`custom_attribute_id`
+LEFT JOIN `users` `e` ON `e`.`user_id` = `s`.`entity_id`
+WHERE `s`.`dimension` = 'user' AND `e`.`user_id` IS NULL
+    AND (`m`.`existing` > 0 OR `s`.`entity_id` <> `m`.`kept`);
+DELETE `s` FROM `custom_attribute_scope` `s`
+INNER JOIN (
+    SELECT `k`.`custom_attribute_id`,
+        SUM(`e`.`resource_id` IS NOT NULL) AS `existing`,
+        MAX(IF(`e`.`resource_id` IS NULL, `k`.`entity_id`, NULL)) AS `kept`
+    FROM `custom_attribute_scope` `k`
+    LEFT JOIN `resources` `e` ON `e`.`resource_id` = `k`.`entity_id`
+    WHERE `k`.`dimension` = 'resource'
+    GROUP BY `k`.`custom_attribute_id`
+) `m` ON `m`.`custom_attribute_id` = `s`.`custom_attribute_id`
+LEFT JOIN `resources` `e` ON `e`.`resource_id` = `s`.`entity_id`
+WHERE `s`.`dimension` = 'resource' AND `e`.`resource_id` IS NULL
+    AND (`m`.`existing` > 0 OR `s`.`entity_id` <> `m`.`kept`);
+DELETE `s` FROM `custom_attribute_scope` `s`
+INNER JOIN (
+    SELECT `k`.`custom_attribute_id`,
+        SUM(`e`.`resource_type_id` IS NOT NULL) AS `existing`,
+        MAX(IF(`e`.`resource_type_id` IS NULL, `k`.`entity_id`, NULL)) AS `kept`
+    FROM `custom_attribute_scope` `k`
+    LEFT JOIN `resource_types` `e` ON `e`.`resource_type_id` = `k`.`entity_id`
+    WHERE `k`.`dimension` = 'resource_type'
+    GROUP BY `k`.`custom_attribute_id`
+) `m` ON `m`.`custom_attribute_id` = `s`.`custom_attribute_id`
+LEFT JOIN `resource_types` `e` ON `e`.`resource_type_id` = `s`.`entity_id`
+WHERE `s`.`dimension` = 'resource_type' AND `e`.`resource_type_id` IS NULL
+    AND (`m`.`existing` > 0 OR `s`.`entity_id` <> `m`.`kept`);

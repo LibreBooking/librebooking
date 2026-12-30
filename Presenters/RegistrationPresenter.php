@@ -5,6 +5,8 @@ require_once(ROOT_DIR . 'lib/Common/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
 require_once(ROOT_DIR . 'Presenters/ActionPresenter.php');
 
+use LibreBooking\Domain\Attribute\AccessContext;
+
 class RegisterActions
 {
     public const Register = 'register';
@@ -122,18 +124,18 @@ class RegistrationPresenter extends ActionPresenter
 
         $language = Resources::GetInstance()->CurrentLanguage;
         $user = $this->registration->Register(
-            $this->page->GetLoginName(),
-            $this->page->GetEmail(),
-            $this->page->GetFirstName(),
-            $this->page->GetLastName(),
-            $this->page->GetPassword(),
-            $this->page->GetTimezone(),
-            $language,
-            intval($this->page->GetHomepage()),
-            $additionalFields,
-            $this->GetAttributeValues(),
-            null,
-            $this->page->GetTermsOfServiceAcknowledgement()
+            login: $this->page->GetLoginName(),
+            email: $this->page->GetEmail(),
+            firstName: $this->page->GetFirstName(),
+            lastName: $this->page->GetLastName(),
+            password: $this->page->GetPassword(),
+            timezone: $this->page->GetTimezone(),
+            language: $language,
+            homepageId: intval($this->page->GetHomepage()),
+            additionalFields: $additionalFields,
+            attributeValues: $this->page->GetAttributeValues(),
+            acceptTerms: $this->page->GetTermsOfServiceAcknowledgement(),
+            attributeAccess: AccessContext::owner()
         );
 
         $context = new WebLoginContext(new LoginData(false, $language));
@@ -142,18 +144,15 @@ class RegistrationPresenter extends ActionPresenter
     }
 
     /**
-     * @return array|AttributeValue[]
+     * @return AttributeValue[]
      */
-    private function GetAttributeValues()
+    private function AttributeValuesToValidate(): array
     {
         $attributes = [];
-        foreach ($this->page->GetAttributes() as $attribute) {
-            $attributes[] = new AttributeValue($attribute->Id, $attribute->Value);
+        foreach ($this->page->GetAttributeValues() as $id => $value) {
+            $attributes[] = new AttributeValue(attributeId: $id, value: $value);
         }
-        return $this->attributeService->RemoveAdminOnlyValues(
-            category: CustomAttributeCategory::USER,
-            attributeValues: $attributes,
-        );
+        return $attributes;
     }
 
     private function BounceIfNotAllowingRegistration()
@@ -223,7 +222,7 @@ class RegistrationPresenter extends ActionPresenter
         $this->page->RegisterValidator('uniqueemail', new UniqueEmailValidator(new UserRepository(), $this->page->GetEmail()));
         $this->page->RegisterValidator('uniqueusername', new UniqueUserNameValidator(new UserRepository(), $this->page->GetLoginName()));
         $this->page->RegisterValidator('captcha', new CaptchaValidator($this->page->GetCaptcha(), $this->captchaService));
-        $this->page->RegisterValidator('additionalattributes', new AttributeValidator($this->attributeService, CustomAttributeCategory::USER, $this->GetAttributeValues()));
+        $this->page->RegisterValidator('additionalattributes', new AttributeValidator(service: $this->attributeService, category: CustomAttributeCategory::USER, attributes: $this->AttributeValuesToValidate()));
         $this->page->RegisterValidator('requiredEmailDomain', new RequiredEmailDomainValidator($this->page->GetEmail()));
         $this->page->RegisterValidator('termsOfService', new TermsOfServiceValidator($this->termsRepository, $this->page->GetTermsOfServiceAcknowledgement()));
 

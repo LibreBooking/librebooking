@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use LibreBooking\Domain\Attribute\AttributeValue as TypedAttributeValue;
+use LibreBooking\Domain\Attribute\AttributeValues;
+
 require_once(ROOT_DIR . 'Domain/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Reservation/namespace.php');
@@ -100,46 +103,6 @@ class CustomAttributeValidationRuleTest extends TestBase
         $this->assertEmpty($result->ErrorMessage());
     }
 
-    public function testAStoredValueThatNoLongerFitsDoesNotBlockAnUnrelatedChange(): void
-    {
-        $this->givenAttributes($this->colour());
-        $series = $this->existingSeriesWithColour(stored: 'green');
-
-        $result = $this->rule->Validate($series, null);
-
-        $this->assertTrue($result->IsValid());
-    }
-
-    public function testAChangedValueIsChecked(): void
-    {
-        $this->givenAttributes($this->colour());
-        $series = $this->existingSeriesWithColour(stored: 'red');
-        $series->ChangeAttributes([new AttributeValue(attributeId: 1, value: 'green')]);
-
-        $result = $this->rule->Validate($series, null);
-
-        $this->assertFalse($result->IsValid());
-    }
-
-    private function colour(): CustomAttribute
-    {
-        return new CustomAttribute(id: 1, label: 'Colour', type: CustomAttributeTypes::SELECT_LIST, category: CustomAttributeCategory::RESERVATION, regex: null, required: false, possibleValues: 'red,blue', sortOrder: 0);
-    }
-
-    /**
-     * An existing reservation of the owner, booked by the booker, with a stored colour.
-     */
-    private function existingSeriesWithColour(string $stored): ExistingReservationSeries
-    {
-        $builder = new ExistingReservationSeriesBuilder();
-        $builder->WithBookedBy(new FakeUserSession(false, 'America/New_York', $this->bookedBy->Id()));
-        $series = $builder->Build();
-        $series->WithOwner($this->user->Id());
-        $series->WithAttribute(new AttributeValue(attributeId: 1, value: $stored));
-
-        return $series;
-    }
-
     public function testAnOptionalSelectValueMustBeAnOption(): void
     {
         $colour = new CustomAttribute(id: 1, label: 'Colour', type: CustomAttributeTypes::SELECT_LIST, category: CustomAttributeCategory::RESERVATION, regex: null, required: false, possibleValues: 'red,blue', sortOrder: 0);
@@ -150,6 +113,30 @@ class CustomAttributeValidationRuleTest extends TestBase
 
         $this->assertFalse($result->IsValid());
         $this->assertStringContainsString(Resources::GetInstance()->GetString(key: 'CustomAttributeInvalid', args: 'Colour'), $result->ErrorMessage());
+    }
+
+    public function testAStoredValueThatIsNoLongerValidIsKept(): void
+    {
+        $colour = new CustomAttribute(id: 1, label: 'Colour', type: CustomAttributeTypes::SELECT_LIST, category: CustomAttributeCategory::RESERVATION, regex: null, required: true, possibleValues: 'red,blue', sortOrder: 0);
+        $this->givenAttributes($colour);
+        // stored before the option was removed; this save does not change it
+        $this->reservation->WithAttributeValues(AttributeValues::fromList(values: [new TypedAttributeValue(attributeId: 1, value: 'green')]));
+
+        $result = $this->rule->Validate($this->reservation, null);
+
+        $this->assertTrue($result->IsValid());
+    }
+
+    public function testAChangedValueIsChecked(): void
+    {
+        $colour = new CustomAttribute(id: 1, label: 'Colour', type: CustomAttributeTypes::SELECT_LIST, category: CustomAttributeCategory::RESERVATION, regex: null, required: false, possibleValues: 'red,blue', sortOrder: 0);
+        $this->givenAttributes($colour);
+        $this->reservation->WithAttributeValues(AttributeValues::fromList(values: [new TypedAttributeValue(attributeId: 1, value: 'green')]));
+        $this->reservation->WithAttributeValue(new AttributeValue(attributeId: 1, value: 'yellow'));
+
+        $result = $this->rule->Validate($this->reservation, null);
+
+        $this->assertFalse($result->IsValid());
     }
 
     /**

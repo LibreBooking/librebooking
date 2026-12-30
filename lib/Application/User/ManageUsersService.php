@@ -3,6 +3,11 @@
 require_once(ROOT_DIR . 'Domain/Access/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Authentication/namespace.php');
 require_once(ROOT_DIR . 'lib/Email/Messages/AccountDeletedEmail.php');
+require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
+
+use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
+use LibreBooking\Domain\Attribute\AccessContext;
+use LibreBooking\Domain\Attribute\AttributeSubject;
 
 interface IManageUsersService
 {
@@ -16,7 +21,6 @@ interface IManageUsersService
      * @param $language string
      * @param $homePageId int
      * @param $extraAttributes array|string[]
-     * @param $customAttributes array|AttributeValue[]
      * @return User|null null when the current session is not an application administrator
      */
     public function AddUser(
@@ -29,7 +33,7 @@ interface IManageUsersService
         $language,
         $homePageId,
         $extraAttributes,
-        $customAttributes
+        SubmittedAttributeValues $customAttributes
     );
 
     /**
@@ -40,18 +44,21 @@ interface IManageUsersService
      * @param $lastName string
      * @param $timezone string
      * @param $extraAttributes string[]|array
-     * @param $customAttributes AttributeValue[]
      * @return User|null null when the current session is not an application administrator
      */
-    public function UpdateUser($userId, $username, $email, $firstName, $lastName, $timezone, $extraAttributes, $customAttributes);
+    public function UpdateUser($userId, $username, $email, $firstName, $lastName, $timezone, $extraAttributes, SubmittedAttributeValues $customAttributes);
 
     /**
+     * Changes one value and keeps the others.
+     *
      * @param $userId int
      * @param $attribute AttributeValue
      */
     public function ChangeAttribute($userId, $attribute);
 
     /**
+     * Changes the given values and keeps the others.
+     *
      * @param $userId int
      * @param $attributes AttributeValue[]
      */
@@ -108,18 +115,22 @@ class ManageUsersService implements IManageUsersService
      */
     private $passwordEncryption;
 
+    private IAttributeService $attributeService;
+
     public function __construct(
         IRegistration $registration,
         IUserRepository $userRepository,
         IGroupRepository $groupRepository,
         IUserViewRepository $userViewRepository,
-        PasswordEncryption $passwordEncryption
+        PasswordEncryption $passwordEncryption,
+        IAttributeService $attributeService
     ) {
         $this->registration = $registration;
         $this->userRepository = $userRepository;
         $this->groupRepository = $groupRepository;
         $this->userViewRepository = $userViewRepository;
         $this->passwordEncryption = $passwordEncryption;
+        $this->attributeService = $attributeService;
     }
 
     public function AddUser(
@@ -132,7 +143,7 @@ class ManageUsersService implements IManageUsersService
         $language,
         $homePageId,
         $extraAttributes,
-        $customAttributes
+        SubmittedAttributeValues $customAttributes
     ) {
         $currentUser = ServiceLocator::GetServer()->GetUserSession();
         if (!$currentUser->IsAdmin) {
@@ -142,16 +153,17 @@ class ManageUsersService implements IManageUsersService
         }
 
         $user = $this->registration->Register(
-            $username,
-            $email,
-            $firstName,
-            $lastName,
-            $password,
-            $timezone,
-            $language,
-            $homePageId,
-            $extraAttributes,
-            $customAttributes
+            login: $username,
+            email: $email,
+            firstName: $firstName,
+            lastName: $lastName,
+            password: $password,
+            timezone: $timezone,
+            language: $language,
+            homepageId: $homePageId,
+            additionalFields: $extraAttributes,
+            attributeValues: $customAttributes,
+            attributeAccess: self::AdminAccess()
         );
 
         return $user;
@@ -166,9 +178,7 @@ class ManageUsersService implements IManageUsersService
             return;
         }
 
-        $user = $this->userRepository->LoadById($userId);
-        $user->ChangeCustomAttribute(attribute: $attribute);
-        $this->userRepository->Update($user);
+        $this->ChangeAttributes(userId: $userId, attributes: [$attribute]);
     }
 
     public function ChangeAttributes($userId, $attributes)
@@ -180,10 +190,13 @@ class ManageUsersService implements IManageUsersService
             return;
         }
 
-        $user = $this->userRepository->LoadById($userId);
+        $submitted = [];
         foreach ($attributes as $attribute) {
-            $user->ChangeCustomAttribute($attribute);
+            $submitted[(int) $attribute->AttributeId] = $attribute->Value;
         }
+
+        $user = $this->userRepository->LoadById($userId);
+        $this->ChangeAttributeValues(user: $user, userId: (int) $userId, submitted: SubmittedAttributeValues::fromArray(values: $submitted));
         $this->userRepository->Update($user);
     }
 
@@ -218,7 +231,7 @@ class ManageUsersService implements IManageUsersService
         }
     }
 
-    public function UpdateUser($userId, $username, $email, $firstName, $lastName, $timezone, $extraAttributes, $customAttributes)
+    public function UpdateUser($userId, $username, $email, $firstName, $lastName, $timezone, $extraAttributes, SubmittedAttributeValues $customAttributes)
     {
         $currentUser = ServiceLocator::GetServer()->GetUserSession();
         if (!$currentUser->IsAdmin) {
@@ -239,12 +252,31 @@ class ManageUsersService implements IManageUsersService
             $attributes->Get(UserAttribute::Position)
         );
 
-        foreach ($customAttributes as $attribute) {
-            $user->ChangeCustomAttribute($attribute);
-        }
+        $this->ChangeAttributeValues(user: $user, userId: (int) $userId, submitted: $customAttributes);
         $this->userRepository->Update($user);
 
         return $user;
+    }
+
+    /**
+     */
+    private function ChangeAttributeValues(User $user, int $userId, SubmittedAttributeValues $submitted): void
+    {
+        $user->ChangeAttributeValues(values: $this->attributeService->ApplyEdit(
+            category: CustomAttributeCategory::USER,
+            subject: AttributeSubject::forUser(userId: $userId),
+            access: self::AdminAccess(),
+            stored: $user->AttributeValues(),
+            submitted: $submitted,
+        ));
+    }
+
+    /**
+     * Only application administrators may add or change users here.
+     */
+    private static function AdminAccess(): AccessContext
+    {
+        return AccessContext::admin();
     }
 
     public function ChangeGroups($user, $groupIds)

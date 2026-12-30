@@ -9,8 +9,10 @@ require_once(ROOT_DIR . 'lib/Application/Admin/ResourceImportCsv.php');
 require_once(ROOT_DIR . 'lib/Application/Admin/CsvImportResult.php');
 require_once(ROOT_DIR . 'lib/Email/Messages/ResourceStatusChangeEmail.php');
 
+use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
 use BaconQrCode\Renderer\GDLibRenderer;
 use BaconQrCode\Writer;
+use LibreBooking\Domain\Attribute\AccessContext;
 use LibreBooking\Domain\Attribute\AttributeCheck;
 
 class ManageResourcesActions
@@ -564,8 +566,22 @@ class ManageResourcesPresenter extends ActionPresenter
 
         Log::Debug('Changing attributes. ResourceId=%s, AttributeId=%s, Value=%s', $resourceId, $attributeValue->AttributeId, $attributeValue->Value);
 
-        $resource->ChangeAttribute($attributeValue);
+        $this->SetAttributeValues(resource: $resource, submitted: SubmittedAttributeValues::fromArray(values: [(int) $attributeValue->AttributeId => $attributeValue->Value]));
         $this->resourceRepository->Update($resource);
+    }
+
+    /**
+     * Applies the edit rule as an administrator, to the values sent only.
+     */
+    private function SetAttributeValues(BookableResource $resource, SubmittedAttributeValues $submitted): void
+    {
+        $resource->ChangeAttributeValues(values: $this->attributeService->ApplyEdit(
+            category: CustomAttributeCategory::RESOURCE,
+            subject: $resource->AttributeSubject(),
+            access: AccessContext::admin(),
+            stored: $resource->AttributeValues(),
+            submitted: $submitted,
+        ));
     }
 
     /**
@@ -600,11 +616,14 @@ class ManageResourcesPresenter extends ActionPresenter
         $this->resourceRepository->Update($resource);
     }
 
-    private function GetAttributeValues()
+    /**
+     * @return AttributeValue[]
+     */
+    private function AttributeValuesToValidate(): array
     {
         $attributes = [];
-        foreach ($this->page->GetAttributes() as $attribute) {
-            $attributes[] = new AttributeValue($attribute->Id, $attribute->Value);
+        foreach ($this->page->GetAttributeValues() as $id => $value) {
+            $attributes[] = new AttributeValue(attributeId: $id, value: $value);
         }
         return $attributes;
     }
@@ -689,6 +708,9 @@ class ManageResourcesPresenter extends ActionPresenter
         $unlimitedCapacity = $this->page->GetMaxParticipantsUnlimited();
         $allowConcurrent = $this->page->GetBulkAllowConcurrentReservations();
         $maxConcurrent = $this->page->GetMaxConcurrentReservations();
+
+        // A blank field is left unchanged, so it is not sent; '0' is a value.
+        $bulkAttributeValues = $this->page->GetAttributeValues()->withoutBlanks();
 
         $resourceIds = $this->page->GetBulkUpdateResourceIds();
 
@@ -809,12 +831,7 @@ class ManageResourcesPresenter extends ActionPresenter
                     }
                 }
 
-                /** @var AttributeValue $attribute */
-                foreach ($this->GetAttributeValues() as $attribute) {
-                    if (!empty($attribute->Value)) {
-                        $resource->ChangeAttribute($attribute);
-                    }
-                }
+                $this->SetAttributeValues(resource: $resource, submitted: $bulkAttributeValues);
 
                 $this->resourceRepository->Update($resource);
             } catch (Exception $ex) {
@@ -1071,8 +1088,9 @@ class ManageResourcesPresenter extends ActionPresenter
                     $resource->SetPeakCreditsPerSlot($row->creditsPeak);
                     $resource->SetMaxConcurrentReservations($row->maximumConcurrent);
 
+                    $submitted = [];
                     foreach ($row->attributes as $label => $value) {
-                        if (empty($value)) {
+                        if ($value === '') {
                             continue;
                         }
                         if (array_key_exists($label, $attributesIndexed)) {
@@ -1082,9 +1100,10 @@ class ManageResourcesPresenter extends ActionPresenter
                                 $messages[] = sprintf('Invalid value for %s in row %d', htmlspecialchars(string: $attribute->Label(), flags: ENT_QUOTES, double_encode: false), $row->rowNumber);
                                 continue;
                             }
-                            $resource->ChangeAttribute(new AttributeValue($attribute->Id(), $value));
+                            $submitted[(int) $attribute->Id()] = $value;
                         }
                     }
+                    $this->SetAttributeValues(resource: $resource, submitted: SubmittedAttributeValues::fromArray(values: $submitted));
 
                     $this->resourceRepository->Update($resource);
 
@@ -1126,7 +1145,7 @@ class ManageResourcesPresenter extends ActionPresenter
             ));
         }
         if ($action == ManageResourcesActions::ActionBulkUpdate) {
-            $attributes = $this->GetAttributeValues();
+            $attributes = $this->AttributeValuesToValidate();
             $this->page->RegisterValidator(
                 'bulkAttributeValidator',
                 new AttributeValidator(service: $this->attributeService, category: CustomAttributeCategory::RESOURCE, attributes: $attributes, entityId: null, isAdmin: true)

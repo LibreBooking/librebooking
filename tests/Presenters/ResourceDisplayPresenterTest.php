@@ -2,7 +2,11 @@
 
 declare(strict_types=1);
 
+use LibreBooking\Application\Attribute\ReservationAttributeAccess;
+use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
 use LibreBooking\Application\Authentication\UserSessionBuilder;
+use LibreBooking\Domain\Attribute\AttributeAccessLevel;
+use LibreBooking\Domain\Attribute\AttributeValues;
 
 require_once(ROOT_DIR . 'Presenters/ResourceDisplayPresenter.php');
 require_once(ROOT_DIR . 'Pages/ResourceDisplayPage.php');
@@ -108,7 +112,8 @@ class ResourceDisplayPresenterTest extends TestBase
             $this->guestUserService,
             $this->attributeService,
             $this->reservationRepository,
-            $this->termsOfServiceRepository
+            $this->termsOfServiceRepository,
+            new ReservationAttributeAccess(userRepository: new FakeUserRepository())
         );
     }
 
@@ -310,6 +315,31 @@ class ResourceDisplayPresenterTest extends TestBase
         $this->assertEquals($userAccount->WithoutAdminPrivileges(), $this->reservationCreateHandler->_LastSeries->BookedBy());
         $this->assertEquals($begin, $this->reservationCreateHandler->_LastSeries->CurrentInstance()->StartDate());
         $this->assertEquals($end, $this->reservationCreateHandler->_LastSeries->CurrentInstance()->EndDate());
+    }
+
+    public function testATabletBookingStoresOnlyTheValuesTheGuestMayEdit(): void
+    {
+        Date::_SetNow(Date::Parse('2016-03-11 13:46'));
+        $this->page->_Email = 'some@user.com';
+        $this->page->_BeginTime = '08:00';
+        $this->page->_EndTime = '17:00';
+        $this->page->_BeginDate = '2016-03-11';
+        $this->page->_Timezone = 'America/New_York';
+        $this->page->_AttributeValues = [1 => 'by the guest', 2 => 'admin only'];
+        $this->attributeService->_ByCategory[CustomAttributeCategory::RESERVATION] = [
+            FakeAttributeService::ReservationAttribute(id: 1),
+            FakeAttributeService::ReservationAttribute(id: 2, editLevel: AttributeAccessLevel::Admin),
+        ];
+        // the account is a resource admin, but an email does not authenticate it
+        $this->guestUserService->_UserSession = new FakeUserSession(123);
+        $this->reservationCreateHandler->_Success = true;
+        $this->displayEnabledResource(122, 'pub-122');
+        $this->page->_ReservationResourcePublicId = 'pub-122';
+        $this->presenter->reservationCreateHandler = $this->reservationCreateHandler;
+
+        $this->presenter->Reserve();
+
+        $this->assertEquals(AttributeValues::fromArray(values: [1 => 'by the guest']), $this->reservationCreateHandler->_LastSeries->AttributeValues());
     }
 
     public function testWhenReservationFails()
@@ -562,7 +592,8 @@ class ResourceDisplayPresenterTest extends TestBase
             ),
             $this->attributeService,
             $this->reservationRepository,
-            $this->termsOfServiceRepository
+            $this->termsOfServiceRepository,
+            new ReservationAttributeAccess(userRepository: new FakeUserRepository())
         );
         $presenter->reservationCreateHandler = $this->reservationCreateHandler;
 
@@ -641,7 +672,8 @@ class ResourceDisplayPresenterTest extends TestBase
             ),
             $this->attributeService,
             $this->reservationRepository,
-            $this->termsOfServiceRepository
+            $this->termsOfServiceRepository,
+            new ReservationAttributeAccess(userRepository: new FakeUserRepository())
         );
         $presenter->reservationCreateHandler = $this->reservationCreateHandler;
 
@@ -714,7 +746,10 @@ class TestResourceDisplayPage extends FakePageBase implements IResourceDisplayPa
 
     public $_Attributes;
 
-    public $_AttributeFormElements = [];
+    /**
+     * @var array<int, string>
+     */
+    public $_AttributeValues = [];
     public $_UpcomingReservations = [];
 
     /**
@@ -898,9 +933,9 @@ class TestResourceDisplayPage extends FakePageBase implements IResourceDisplayPa
         $this->_Attributes = $attributes;
     }
 
-    public function GetAttributes()
+    public function GetAttributeValues(): SubmittedAttributeValues
     {
-        return $this->_AttributeFormElements;
+        return SubmittedAttributeValues::fromArray(values: $this->_AttributeValues);
     }
 
     public function GetReferenceNumber()

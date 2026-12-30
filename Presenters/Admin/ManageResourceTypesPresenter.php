@@ -5,6 +5,10 @@ require_once(ROOT_DIR . 'Domain/Access/namespace.php');
 require_once(ROOT_DIR . 'Presenters/ActionPresenter.php');
 require_once(ROOT_DIR . 'Pages/Admin/ManageResourceTypesPage.php');
 
+use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
+use LibreBooking\Domain\Attribute\AccessContext;
+use LibreBooking\Domain\Attribute\AttributeSubject;
+
 class ManageResourceTypesActions
 {
     public const Add = 'Add';
@@ -115,7 +119,13 @@ class ManageResourceTypesPresenter extends ActionPresenter
 
         Log::Debug('Changing attributes. ResourceTypeId=%s, AttributeId=%s, Value=%s', $id, $attributeValue->AttributeId, $attributeValue->Value);
 
-        $type->ChangeAttribute($attributeValue);
+        $type->ChangeAttributeValues(values: $this->attributeService->ApplyEdit(
+            category: CustomAttributeCategory::RESOURCE_TYPE,
+            subject: AttributeSubject::forResourceType(resourceTypeId: empty($id) ? null : (int) $id),
+            access: AccessContext::admin(),
+            stored: $type->AttributeValues(),
+            submitted: SubmittedAttributeValues::fromArray(values: [(int) $attributeValue->AttributeId => $attributeValue->Value]),
+        ));
         $this->resourceRepository->UpdateResourceType($type);
     }
 

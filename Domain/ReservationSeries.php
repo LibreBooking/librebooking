@@ -8,6 +8,8 @@ require_once(ROOT_DIR . 'Domain/Values/ReservationReminder.php');
 require_once(ROOT_DIR . 'Domain/Values/ReservationPastTimeConstraint.php');
 require_once(ROOT_DIR . 'Domain/ReservationAttachment.php');
 
+use LibreBooking\Domain\Attribute\AttributeValues;
+
 class ReservationSeries
 {
     /**
@@ -211,17 +213,38 @@ class ReservationSeries
         return $this->_accessories;
     }
 
-    /**
-     * @var array|AttributeValue[]
-     */
-    protected $_attributeValues = [];
+    protected AttributeValues $_attributeValues;
 
-    /**
-     * @return array|AttributeValue[]
-     */
-    public function AttributeValues()
+    protected AttributeValues $_storedAttributeValues;
+
+    public function AttributeValues(): AttributeValues
     {
         return $this->_attributeValues;
+    }
+
+    /**
+     * The values as loaded, before any change; none for a new series.
+     */
+    public function StoredAttributeValues(): AttributeValues
+    {
+        return $this->_storedAttributeValues;
+    }
+
+    /**
+     * Sets the stored values without recording a change, as when loading.
+     */
+    public function WithAttributeValues(AttributeValues $values): void
+    {
+        $this->_attributeValues = $values;
+        $this->_storedAttributeValues = $values;
+    }
+
+    /**
+     * Sets the values; a new series has nothing stored to change.
+     */
+    public function ChangeAttributeValues(AttributeValues $values): void
+    {
+        $this->_attributeValues = $values;
     }
 
     /**
@@ -259,6 +282,8 @@ class ReservationSeries
         $this->repeatOptions = new RepeatNone();
         $this->startReminder = ReservationReminder::None();
         $this->endReminder = ReservationReminder::None();
+        $this->_attributeValues = AttributeValues::fromList(values: []);
+        $this->_storedAttributeValues = $this->_attributeValues;
     }
 
     /**
@@ -595,24 +620,11 @@ class ReservationSeries
     }
 
     /**
-     * @param AttributeValue $attributeValue
+     * @param int|string $customAttributeId
      */
-    public function AddAttributeValue(AttributeValue $attributeValue)
+    public function GetAttributeValue($customAttributeId): ?string
     {
-        $this->_attributeValues[$attributeValue->AttributeId] = $attributeValue;
-    }
-
-    /**
-     * @param $customAttributeId
-     * @return mixed
-     */
-    public function GetAttributeValue($customAttributeId)
-    {
-        if (array_key_exists($customAttributeId, $this->_attributeValues)) {
-            return $this->_attributeValues[$customAttributeId]->Value;
-        }
-
-        return null;
+        return $this->AttributeValues()->value(attributeId: (int) $customAttributeId);
     }
 
     public function IsMarkedForDelete($reservationId)

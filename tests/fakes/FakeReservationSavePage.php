@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 require_once(ROOT_DIR . 'Pages/Ajax/ReservationSavePage.php');
 
+use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
+
 class FakeReservationSavePage implements IReservationSavePage
 {
     public $userId = 110;
@@ -29,6 +31,9 @@ class FakeReservationSavePage implements IReservationSavePage
     public $participants = [10, 20, 40];
     public $invitees = [11, 21, 41];
     public $accessories = [];
+    /**
+     * @var array<int, string>
+     */
     public $attributes = [];
     public $attachment;
     public $startReminderValue = '15';
@@ -52,7 +57,7 @@ class FakeReservationSavePage implements IReservationSavePage
         $this->endDate = $now->AddDays(6)->Format('Y-m-d');
         $this->repeatTerminationDate = $now->AddDays(60)->Format('Y-m-d');
         $this->accessories = [new FakeAccessoryFormElement(1, 2, 'accessoryname')];
-        $this->attributes = [new AttributeFormElement(1, 'something')];
+        $this->attributes = [1 => 'something'];
         $this->attachment = new FakeUploadedFile();
     }
 
@@ -174,12 +179,9 @@ class FakeReservationSavePage implements IReservationSavePage
         return $this->accessories;
     }
 
-    /**
-     * @return AttributeFormElement[]|array
-     */
-    public function GetAttributes()
+    public function GetAttributeValues(): SubmittedAttributeValues
     {
-        return $this->attributes;
+        return SubmittedAttributeValues::fromArray(values: $this->attributes);
     }
 
     public function GetStartReminderValue()

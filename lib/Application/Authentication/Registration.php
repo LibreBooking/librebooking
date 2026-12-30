@@ -3,6 +3,11 @@
 require_once(ROOT_DIR . 'Domain/namespace.php');
 require_once(ROOT_DIR . 'Domain/Access/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Reservation/ReservationEvents.php');
+require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
+
+use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
+use LibreBooking\Domain\Attribute\AccessContext;
+use LibreBooking\Domain\Attribute\AttributeSubject;
 
 class Registration implements IRegistration
 {
@@ -31,12 +36,15 @@ class Registration implements IRegistration
      */
     private $groupRepository;
 
+    private IAttributeService $attributeService;
+
     public function __construct(
         $passwordEncryption = null,
         $userRepository = null,
         $notificationStrategy = null,
         $permissionAssignmentStrategy = null,
-        $groupRepository = null
+        $groupRepository = null,
+        ?IAttributeService $attributeService = null
     ) {
         $this->passwordEncryption = $passwordEncryption;
         $this->userRepository = $userRepository;
@@ -63,6 +71,8 @@ class Registration implements IRegistration
         if ($groupRepository == null) {
             $this->groupRepository = new GroupRepository();
         }
+
+        $this->attributeService = $attributeService ?? new AttributeService(attributeRepository: new AttributeRepository());
     }
 
     public function Register(
@@ -75,9 +85,10 @@ class Registration implements IRegistration
         $language,
         $homepageId,
         $additionalFields = [],
-        $attributeValues = [],
+        ?SubmittedAttributeValues $attributeValues = null,
         $groups = null,
-        $acceptTerms = false
+        $acceptTerms = false,
+        AccessContext $attributeAccess = new AccessContext(isOwner: true, isAdmin: false)
     ) {
         $homepageId = empty($homepageId) ? Pages::DEFAULT_HOMEPAGE_ID : $homepageId;
         $encryptedPassword = $this->passwordEncryption->EncryptPassword($password);
@@ -112,7 +123,15 @@ class Registration implements IRegistration
         }
 
         $user->ChangeAttributes($attributes->Get(UserAttribute::Phone), $attributes->Get(UserAttribute::Organization), $attributes->Get(UserAttribute::Position));
-        $user->ChangeCustomAttributes($attributeValues);
+        if ($attributeValues !== null && !$attributeValues->isEmpty()) {
+            $user->ChangeAttributeValues(values: $this->attributeService->ApplyEdit(
+                category: CustomAttributeCategory::USER,
+                subject: AttributeSubject::forUser(userId: null),
+                access: $attributeAccess,
+                stored: $user->AttributeValues(),
+                submitted: $attributeValues,
+            ));
+        }
         $user->AcceptTerms($acceptTerms);
 
         if ($groups != null) {
@@ -187,7 +206,7 @@ class Registration implements IRegistration
                 $user->LanguageCode(),
                 empty($defaultHomePageId) ? Pages::DEFAULT_HOMEPAGE_ID : $defaultHomePageId,
                 $additionalFields,
-                [],
+                null,
                 $this->GetUserGroups($user)
             );
         }

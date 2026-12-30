@@ -1,11 +1,14 @@
 <?php
 
-use LibreBooking\Domain\Attribute\AttributeAccessLevel;
+use LibreBooking\Domain\Attribute\AttributeValue as TypedAttributeValue;
+use LibreBooking\Domain\Attribute\AttributeValues;
+use LibreBooking\Domain\Attribute\ScopeDimension;
 
 require_once(ROOT_DIR . 'Domain/User.php');
 require_once(ROOT_DIR . 'Domain/Values/AccountStatus.php');
 require_once(ROOT_DIR . 'Domain/Values/FullName.php');
 require_once(ROOT_DIR . 'Domain/Values/UserPreferences.php');
+require_once(ROOT_DIR . 'Domain/Access/AttributeValueWriter.php');
 require_once(ROOT_DIR . 'lib/Email/Messages/AccountCreationEmail.php');
 
 interface IUserRepository extends IUserViewRepository
@@ -444,9 +447,7 @@ class UserRepository implements IUserRepository, IAccountActivationRepository
 
         $user->WithId($id);
 
-        foreach ($user->GetAddedAttributes() as $added) {
-            $db->Execute(new AddAttributeValueCommand($added->AttributeId, $added->Value, $user->Id(), CustomAttributeCategory::USER));
-        }
+        AttributeValueWriter::Replace(db: $db, entityId: (int) $user->Id(), category: CustomAttributeCategory::USER, values: $user->AttributeValues());
 
         $addedPreferences = $user->GetAddedEmailPreferences();
         foreach ($addedPreferences as $event) {
@@ -543,12 +544,8 @@ class UserRepository implements IUserRepository, IAccountActivationRepository
             $db->Execute(new AddEmailPreferenceCommand($userId, $event->EventCategory(), $event->EventType()));
         }
 
-        foreach ($user->GetRemovedAttributes() as $removed) {
-            $db->Execute(new RemoveAttributeValueCommand($removed->AttributeId, $user->Id()));
-        }
-
-        foreach ($user->GetAddedAttributes() as $added) {
-            $db->Execute(new AddAttributeValueCommand($added->AttributeId, $added->Value, $user->Id(), CustomAttributeCategory::USER));
+        if ($user->AttributeValuesChanged()) {
+            AttributeValueWriter::Replace(db: $db, entityId: (int) $user->Id(), category: CustomAttributeCategory::USER, values: $user->AttributeValues());
         }
 
         $db->Execute(new DeleteAllUserPreferences($user->Id()));
@@ -589,9 +586,45 @@ class UserRepository implements IUserRepository, IAccountActivationRepository
 
     public function DeleteById($userId)
     {
-        $deleteUserCommand = new DeleteUserCommand($userId);
-        ServiceLocator::GetDatabase()->Execute($deleteUserCommand);
+        $db = ServiceLocator::GetDatabase();
+        // The user's reservation series are deleted with the user (foreign key cascade).
+        $db->Execute(new DeleteUserReservationAttributeValuesCommand(userId: (int)$userId));
+        $db->Execute(new DeleteUserCommand($userId));
+        $this->DeleteAttributeData(db: $db, userId: (int)$userId);
         $this->_cache->Remove($userId);
+    }
+
+    /**
+     * Deletes every user who never logged in or last logged in before the
+     * date, for the data cleanup page.
+     *
+     * @param string $date in database format
+     */
+    public function DeleteUsersWithoutLoginSince(string $date): void
+    {
+        $select = new AdHocCommand('SELECT `user_id` FROM `users` WHERE `lastlogin` IS NULL OR `lastlogin` < @startDate');
+        $select->AddParameter(new Parameter(name: ParameterNames::START_DATE, value: $date));
+        $reader = ServiceLocator::GetDatabase()->Query($select);
+        $userIds = [];
+        while ($row = $reader->GetRow()) {
+            $userIds[] = (int)$row[ColumnNames::USER_ID];
+        }
+        $reader->Free();
+
+        // exactly the selected users, so that their attribute data goes with them
+        foreach ($userIds as $userId) {
+            $this->DeleteById($userId);
+        }
+    }
+
+    /**
+     * Deletes the user's attribute values and removes the user from attribute
+     * limits, except where the user is a limit's last id.
+     */
+    private function DeleteAttributeData(Database $db, int $userId): void
+    {
+        $db->Execute(new DeleteEntityAttributeValuesCommand(entityId: $userId, category: CustomAttributeCategory::USER));
+        $db->Execute(new DeleteEntityScopeCommand(dimension: ScopeDimension::User->value, entityId: $userId));
     }
 
     public function LoadEmailPreferences($userId)
@@ -780,15 +813,18 @@ class UserRepository implements IUserRepository, IAccountActivationRepository
         $getAttributes = new GetAttributeValuesCommand($userId, CustomAttributeCategory::USER);
         $attributeReader = ServiceLocator::GetDatabase()->Query($getAttributes);
 
+        $values = [];
         while ($attributeRow = $attributeReader->GetRow()) {
-            $user->WithAttribute(
-                attribute: new AttributeValue(attributeId: $attributeRow[ColumnNames::ATTRIBUTE_ID], value: $attributeRow[ColumnNames::ATTRIBUTE_VALUE]),
-                adminOnly: $attributeRow[ColumnNames::ATTRIBUTE_EDIT_LEVEL] === AttributeAccessLevel::Admin->value
+            $values[] = new TypedAttributeValue(
+                attributeId: (int) $attributeRow[ColumnNames::ATTRIBUTE_ID],
+                value: (string) $attributeRow[ColumnNames::ATTRIBUTE_VALUE],
             );
         }
+        $user->WithAttributeValues(values: AttributeValues::fromList(values: $values));
 
         $attributeReader->Free();
     }
+
 
     public function AddActivation(User $user, $activationCode)
     {

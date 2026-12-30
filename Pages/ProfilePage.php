@@ -4,6 +4,8 @@ require_once(ROOT_DIR . 'Pages/SecurePage.php');
 require_once(ROOT_DIR . 'Pages/Ajax/AutoCompletePage.php');
 require_once(ROOT_DIR . 'Presenters/ProfilePresenter.php');
 
+use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
+
 interface IProfilePage extends IPage, IActionPage
 {
     public function SetFirstName($firstName);
@@ -51,10 +53,9 @@ interface IProfilePage extends IPage, IActionPage
     public function GetDefaultSchedule();
 
     /**
-     * @abstract
-     * @return AttributeFormElement[]
+     * The posted attribute values by attribute id.
      */
-    public function GetAttributes();
+    public function GetAttributeValues(): SubmittedAttributeValues;
 
     /**
      * @param IAuthenticationActionOptions $options
@@ -196,9 +197,9 @@ class ProfilePage extends ActionPage implements IProfilePage
         $this->Set('Attributes', $attributes);
     }
 
-    public function GetAttributes()
+    public function GetAttributeValues(): SubmittedAttributeValues
     {
-        return AttributeFormParser::GetAttributes($this->GetForm(FormKeys::ATTRIBUTE_PREFIX));
+        return AttributeFormParser::GetAttributeValues(posted: $this->GetForm(FormKeys::ATTRIBUTE_PREFIX));
     }
 
     /**

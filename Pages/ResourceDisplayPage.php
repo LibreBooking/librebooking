@@ -2,6 +2,8 @@
 
 require_once(ROOT_DIR . 'Presenters/ResourceDisplayPresenter.php');
 
+use LibreBooking\Application\Attribute\ReservationAttributeAccess;
+use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
 use LibreBooking\Application\Authentication\UserSessionBuilder;
 
 interface IResourceDisplayPage extends IPage, IActionPage
@@ -111,9 +113,9 @@ interface IResourceDisplayPage extends IPage, IActionPage
     public function BindAttributes($attributes);
 
     /**
-     * @return AttributeFormElement[]|array
+     * The submitted attribute values by attribute id.
      */
-    public function GetAttributes();
+    public function GetAttributeValues(): SubmittedAttributeValues;
 
     /**
      * @return string
@@ -172,7 +174,8 @@ class ResourceDisplayPage extends ActionPage implements IResourceDisplayPage, IR
             ),
             new AttributeService(new AttributeRepository(), new GuestPermissionService()),
             new ReservationRepository(),
-            new TermsOfServiceRepository()
+            new TermsOfServiceRepository(),
+            new ReservationAttributeAccess(userRepository: new UserRepository()),
         );
 
         $this->Set('AllowReservations', Configuration::Instance()->GetKey(ConfigKeys::TABLET_VIEW_ALLOW_RESERVATIONS, new BooleanConverter()));
@@ -363,9 +366,9 @@ class ResourceDisplayPage extends ActionPage implements IResourceDisplayPage, IR
         $this->Set('Attributes', $attributes);
     }
 
-    public function GetAttributes()
+    public function GetAttributeValues(): SubmittedAttributeValues
     {
-        return AttributeFormParser::GetAttributes($this->GetForm(FormKeys::ATTRIBUTE_PREFIX));
+        return AttributeFormParser::GetAttributeValues(posted: $this->GetForm(FormKeys::ATTRIBUTE_PREFIX));
     }
 
     public function GetReferenceNumber()

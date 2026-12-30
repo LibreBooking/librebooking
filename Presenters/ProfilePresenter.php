@@ -7,6 +7,9 @@ require_once(ROOT_DIR . 'lib/Common/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
 require_once(ROOT_DIR . 'Presenters/ActionPresenter.php');
 
+use LibreBooking\Domain\Attribute\AccessContext;
+use LibreBooking\Domain\Attribute\AttributeSubject;
+
 class ProfileActions
 {
     public const Update = 'update';
@@ -83,7 +86,13 @@ class ProfilePresenter extends ActionPresenter
         $user->ChangeDefaultHomePage($this->page->GetHomepage());
         $user->ChangeTimezone($this->page->GetTimezone());
         $user->ChangeAttributes($this->page->GetPhone(), $this->page->GetOrganization(), $this->page->GetPosition());
-        $user->ChangeCustomAttributes($this->GetAttributeValues(), false);
+        $user->ChangeAttributeValues(values: $this->attributeService->ApplyEdit(
+            category: CustomAttributeCategory::USER,
+            subject: AttributeSubject::forUser(userId: (int) $userSession->UserId),
+            access: AccessContext::owner(),
+            stored: $user->AttributeValues(),
+            submitted: $this->page->GetAttributeValues(),
+        ));
 
         $userSession->Email = $this->page->GetEmail();
         $userSession->FirstName = $this->page->GetFirstName();
@@ -131,7 +140,7 @@ class ProfilePresenter extends ActionPresenter
         );
         $this->page->RegisterValidator(
             'additionalattributes',
-            new AttributeValidator($this->attributeService, CustomAttributeCategory::USER, $this->GetAttributeValues(), $userId)
+            new AttributeValidator(service: $this->attributeService, category: CustomAttributeCategory::USER, attributes: $this->AttributeValuesToValidate(), entityId: $userId)
         );
         if (Configuration::Instance()->GetKey(ConfigKeys::REGISTRATION_REQUIRE_PHONE, new BooleanConverter())) {
             $this->page->RegisterValidator('phoneRequired', new RequiredValidator($this->page->GetPhone()));
@@ -145,21 +154,15 @@ class ProfilePresenter extends ActionPresenter
     }
 
     /**
-     * Admin only attributes are not on the profile form, so any that are
-     * submitted are dropped.
-     *
-     * @return array|AttributeValue[]
+     * @return AttributeValue[]
      */
-    private function GetAttributeValues()
+    private function AttributeValuesToValidate(): array
     {
         $attributes = [];
-        foreach ($this->page->GetAttributes() as $attribute) {
-            $attributes[] = new AttributeValue($attribute->Id, $attribute->Value);
+        foreach ($this->page->GetAttributeValues() as $id => $value) {
+            $attributes[] = new AttributeValue(attributeId: $id, value: $value);
         }
-        return $this->attributeService->RemoveAdminOnlyValues(
-            category: CustomAttributeCategory::USER,
-            attributeValues: $attributes,
-        );
+        return $attributes;
     }
 
     private function PopulateTimezones()

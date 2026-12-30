@@ -19,7 +19,7 @@ class FakeAttributeRepository implements IAttributeRepository
     /**
      * @var AttributeEntityValue[]
      */
-    public $_EntityValues;
+    public $_EntityValues = [];
 
     /**
      * @var int

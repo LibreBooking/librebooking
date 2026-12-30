@@ -6,6 +6,8 @@ require_once(ROOT_DIR . 'Domain/namespace.php');
 require_once(ROOT_DIR . 'Domain/Access/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Schedule/namespace.php');
 
+use LibreBooking\Domain\Attribute\AttributeValues;
+
 class ReservationRepositoryTest extends TestBase
 {
     /**
@@ -77,7 +79,7 @@ class ReservationRepositoryTest extends TestBase
         $reservation->ChangeParticipants($participantIds);
         $reservation->ChangeInvitees($inviteeIds);
         $reservation->AddAccessory($accessory);
-        $reservation->AddAttributeValue($attribute);
+        $reservation->ChangeAttributeValues(values: AttributeValues::fromArray(values: [$attribute->AttributeId => $attribute->Value]));
         $reservation->AddAttachment($attachment);
         $reservation->AllowParticipation($allowParticipation);
 
@@ -387,10 +389,12 @@ class ReservationRepositoryTest extends TestBase
         $expected->WithStatus($statusId);
         $expected->WithAccessory(new ReservationAccessory($accessoryId1, $quantity1));
         $expected->WithAccessory(new ReservationAccessory($accessoryId2, $quantity2));
-        $expected->WithAttribute(new AttributeValue($attributeId1, $attributeValue1));
-        $expected->WithAttribute(new AttributeValue($attributeId2, $attributeValue2));
+        $expected->WithAttributeValues(values: AttributeValues::fromArray(values: [$attributeId1 => $attributeValue1, $attributeId2 => $attributeValue2]));
         $expected->WithAttachment($fileId, 'doc');
         $expected->AllowParticipation($allowParticipation);
+        foreach ($expected->AllResources() as $resource) {
+            $resource->WithAttributeValues(values: AttributeValues::fromList(values: []));
+        }
 
         $instance1 = new Reservation($expected, $duration->AddDays(10));
         $instance1->SetReferenceNumber('instance1');
@@ -1160,15 +1164,8 @@ class ReservationRepositoryTest extends TestBase
     {
         $builder = new ExistingReservationSeriesBuilder();
         $series = $builder->BuildTestVersion();
-        $series->WithAttribute(new AttributeValue(1, '1abc'));
-        $series->WithAttribute(new AttributeValue(2, '2abc'));
-        $series->WithAttribute(new AttributeValue(3, '3abc'));
-        $updatedAttributes = [
-            new AttributeValue(2, '22abc'),
-            new AttributeValue(3, '3abc'),
-            new AttributeValue(4, '4abc'),
-        ];
-        $series->ChangeAttributes($updatedAttributes);
+        $series->WithAttributeValues(values: AttributeValues::fromArray(values: [1 => '1abc', 2 => '2abc', 3 => '3abc']));
+        $series->ChangeAttributeValues(values: AttributeValues::fromArray(values: [2 => '22abc', 3 => '3abc', 4 => '4abc']));
 
         $seriesId = $series->SeriesId();
         $this->repository->Update($series);
@@ -1182,6 +1179,14 @@ class ReservationRepositoryTest extends TestBase
         $this->assertTrue($this->db->ContainsCommand($removeOldCommand));
         $this->assertTrue($this->db->ContainsCommand($addUpdated));
         $this->assertTrue($this->db->ContainsCommand($removeUpdated));
+        $this->assertFalse($this->db->ContainsCommand(new RemoveAttributeValueCommand(3, $seriesId)), 'an unchanged value is not rewritten');
+        $this->assertFalse($this->db->ContainsCommand(new AddAttributeValueCommand(3, '3abc', $seriesId, CustomAttributeCategory::RESERVATION)));
+        $commands = array_map(callback: get_class(...), array: $this->db->_Commands);
+        $this->assertLessThan(
+            array_search(needle: 'AddAttributeValueCommand', haystack: $commands, strict: true),
+            array_search(needle: 'RemoveAttributeValueCommand', haystack: $commands, strict: true),
+            'removes run before adds'
+        );
     }
 
     public function testAddAttachment()

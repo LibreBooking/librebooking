@@ -10,6 +10,9 @@ require_once(ROOT_DIR . 'lib/Application/Admin/ReservationImportCsv.php');
 require_once(ROOT_DIR . 'lib/Application/Admin/CsvImportResult.php');
 require_once(ROOT_DIR . 'lib/FileSystem/namespace.php');
 
+use LibreBooking\Application\Attribute\ReservationAttributeAccess;
+use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
+use LibreBooking\Domain\Attribute\AccessContext;
 use LibreBooking\Domain\Attribute\AttributeCheck;
 
 class ManageReservationsActions
@@ -496,17 +499,25 @@ class ManageReservationsPresenter extends ActionPresenter
                         $reservation->AddResource($resources[$r]);
                     }
 
+                    $submitted = [];
                     foreach ($row->attributes as $label => $value) {
-                        if (!empty($value) && array_key_exists($label, $attributesIndexed)) {
+                        if ($value !== '' && array_key_exists(key: $label, array: $attributesIndexed)) {
                             $attribute = $attributesIndexed[$label];
                             $reason = AttributeCheck::checkValue(definition: $attribute->Definition(), value: $value);
                             if ($reason !== null) {
                                 $messages[] = sprintf('Invalid value for %s in row %d', htmlspecialchars(string: $attribute->Label(), flags: ENT_QUOTES, double_encode: false), $row->rowNumber);
                                 continue;
                             }
-                            $reservation->AddAttributeValue(new AttributeValue($attribute->Id(), $value));
+                            $submitted[(int) $attribute->Id()] = $value;
                         }
                     }
+                    $reservation->ChangeAttributeValues(values: $this->attributeService->ApplyEdit(
+                        category: CustomAttributeCategory::RESERVATION,
+                        subject: (new ReservationAttributeAccess(userRepository: $this->userRepository))->subject(series: $reservation),
+                        access: AccessContext::admin(),
+                        stored: $reservation->AttributeValues(),
+                        submitted: SubmittedAttributeValues::fromArray(values: $submitted),
+                    ));
 
                     $this->manageReservationsService->UnsafeAdd($reservation);
 

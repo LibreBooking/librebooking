@@ -781,6 +781,10 @@ class InstallerDatabaseTest extends DatabaseTestCase
             sql: "INSERT INTO $database.`custom_attribute_entities` (`custom_attribute_id`, `entity_id`)
                 VALUES (1, 10), (1, 11), (3, 20)"
         );
+        // The entities exist, so the cleanup of limit entries keeps them.
+        $this->execute(sql: "INSERT INTO $database.`users` (`user_id`) VALUES (10), (11)");
+        $this->execute(sql: "INSERT INTO $database.`resources` (`resource_id`) VALUES (5), (6), (20)");
+        $this->execute(sql: "INSERT INTO $database.`resource_types` (`resource_type_id`) VALUES (3)");
 
         $results = $this->installer()->Upgrade();
 
@@ -828,6 +832,78 @@ class InstallerDatabaseTest extends DatabaseTestCase
         );
     }
 
+    public function testUpgradeRemovesOrphanedValuesAndScopeRows(): void
+    {
+        $this->createPaymentTableBeforeTheRepair(columns: [self::PAYMENT_COLUMNS]);
+        $database = '`' . $this->installDbName . '`';
+        $this->execute(sql: "INSERT INTO $database.`custom_attributes` (`custom_attribute_id`) VALUES (1), (2), (3)");
+        foreach (['users', 'resources', 'resource_types', 'reservation_series'] as $entityTable) {
+            $this->execute(sql: "INSERT INTO $database.`$entityTable` VALUES (1)");
+        }
+        // Categories: 1 reservation, 2 user, 4 resource, 5 resource type.
+        $this->execute(
+            sql: "INSERT INTO $database.`custom_attribute_values` (`custom_attribute_id`, `attribute_value`, `entity_id`, `attribute_category`)
+                VALUES (1, 'reservation', 1, 1), (1, 'gone', 9, 1),
+                    (1, 'user', 1, 2), (1, 'gone', 9, 2), (2, ' ', 1, 2), (3, '', 1, 2),
+                    (2, 'resource', 1, 4), (2, 'gone', 9, 4), (3, '0', 1, 4),
+                    (3, 'resource type', 1, 5), (3, 'gone', 9, 5)"
+        );
+        // A run of 4.3 that stopped after it created the table, with ids of
+        // entities that are gone.
+        $this->execute(
+            sql: "CREATE TABLE $database.`custom_attribute_scope` (`custom_attribute_id` MEDIUMINT(8) UNSIGNED NOT NULL,"
+                . ' `dimension` VARCHAR(20) NOT NULL, `entity_id` MEDIUMINT(8) UNSIGNED NOT NULL,'
+                . ' PRIMARY KEY (`custom_attribute_id`, `dimension`, `entity_id`))'
+        );
+        $this->execute(
+            sql: "INSERT INTO $database.`custom_attribute_scope` (`custom_attribute_id`, `dimension`, `entity_id`)
+                VALUES (1, 'user', 1), (1, 'user', 8), (1, 'user', 9),
+                    (2, 'user', 8), (2, 'user', 9),
+                    (2, 'resource', 1), (2, 'resource', 7),
+                    (3, 'resource_type', 6), (3, 'resource_type', 7),
+                    (3, 'resource', 7),
+                    (1, 'schedule', 99)"
+        );
+
+        $results = $this->installer()->Upgrade();
+
+        $this->assertAllSuccessful(results: $results);
+        $this->assertSame(
+            [
+                ['1', '1', '1', 'reservation'],
+                ['1', '2', '1', 'user'],
+                ['2', '4', '1', 'resource'],
+                ['3', '4', '1', '0'],
+                ['3', '5', '1', 'resource type'],
+            ],
+            array_map(
+                callback: array_values(...),
+                array: $this->rows(
+                    sql: "SELECT `custom_attribute_id`, `attribute_category`, `entity_id`, `attribute_value`
+                        FROM $database.`custom_attribute_values` ORDER BY 1, 2, 3"
+                )
+            )
+        );
+        $this->assertSame(
+            [
+                // Only the ids that exist stay.
+                ['1', 'schedule', '99'],
+                ['1', 'user', '1'],
+                ['2', 'resource', '1'],
+                // No id exists: the highest stays, so the limit matches nobody.
+                ['2', 'user', '9'],
+                ['3', 'resource', '7'],
+                ['3', 'resource_type', '7'],
+            ],
+            array_map(
+                callback: array_values(...),
+                array: $this->rows(
+                    sql: "SELECT `custom_attribute_id`, `dimension`, `entity_id` FROM $database.`custom_attribute_scope` ORDER BY 1, 2, 3"
+                )
+            )
+        );
+    }
+
     /**
      * Leaves the install database at the schema version before the repair,
      * holding only the version table and an empty `payment_configuration`
@@ -853,6 +929,16 @@ class InstallerDatabaseTest extends DatabaseTestCase
             sql: "CREATE TABLE $database.`custom_attributes` (`custom_attribute_id` MEDIUMINT(8) UNSIGNED NOT NULL AUTO_INCREMENT,"
                 . ' PRIMARY KEY (`custom_attribute_id`))'
         );
+        // It also removes attribute values and limit entries of entities that are gone.
+        $this->execute(
+            sql: "CREATE TABLE $database.`custom_attribute_values` (`custom_attribute_value_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,"
+                . ' `custom_attribute_id` MEDIUMINT(8) UNSIGNED NOT NULL, `attribute_value` TEXT NOT NULL,'
+                . ' `entity_id` MEDIUMINT(8) UNSIGNED NOT NULL, `attribute_category` TINYINT(2) UNSIGNED NOT NULL,'
+                . ' PRIMARY KEY (`custom_attribute_value_id`))'
+        );
+        foreach (['users' => 'user_id', 'resources' => 'resource_id', 'resource_types' => 'resource_type_id', 'reservation_series' => 'series_id'] as $entityTable => $idColumn) {
+            $this->execute(sql: "CREATE TABLE $database.`$entityTable` (`$idColumn` INT UNSIGNED NOT NULL, PRIMARY KEY (`$idColumn`))");
+        }
         $table = $database . '.`payment_configuration`';
         $this->execute(sql: "CREATE TABLE $table (" . implode(separator: ', ', array: $columns) . ')');
 

@@ -1,5 +1,8 @@
 <?php
 
+use LibreBooking\Domain\Attribute\AttributeSubject;
+use LibreBooking\Domain\Attribute\AttributeValues;
+
 interface IResource extends IPermissibleResource
 {
     /**
@@ -147,10 +150,9 @@ class BookableResource implements IBookableResource
     protected $_peakCreditsPerSlot;
     protected $_maxConcurrentReservations = 1;
 
-    /**
-     * @var array|AttributeValue[]
-     */
-    protected $_attributeValues = [];
+    protected ?AttributeValues $_attributeValues = null;
+
+    protected bool $_attributeValuesChanged = false;
 
     public function __construct(
         $resourceId,
@@ -264,9 +266,7 @@ class BookableResource implements IBookableResource
 
         if (isset($row[ColumnNames::ATTRIBUTE_LIST])) {
             $attributes = CustomAttributes::Parse($row[ColumnNames::ATTRIBUTE_LIST]);
-            foreach ($attributes->All() as $id => $value) {
-                $resource->WithAttribute(new AttributeValue($id, $value));
-            }
+            $resource->WithAttributeValues(values: AttributeValues::fromArray(values: $attributes->All()));
         }
         if (isset($row[ColumnNames::RESOURCE_GROUP_LIST])) {
             $groupIds = explode('!sep!', $row[ColumnNames::RESOURCE_GROUP_LIST]);
@@ -927,9 +927,43 @@ class BookableResource implements IBookableResource
         }
     }
 
-    public function WithAttribute(AttributeValue $attribute)
+    /**
+     * What this resource's attributes are entered for: the resource, its type and its schedule.
+     */
+    public function AttributeSubject(): AttributeSubject
     {
-        $this->_attributeValues[$attribute->AttributeId] = $attribute;
+        return AttributeSubject::forResource(
+            resourceId: empty($this->_resourceId) ? null : (int) $this->_resourceId,
+            resourceTypeId: empty($this->_resourceTypeId) ? null : (int) $this->_resourceTypeId,
+            scheduleId: empty($this->_scheduleId) ? null : (int) $this->_scheduleId,
+        );
+    }
+
+    /**
+     * Sets the stored values, as when loading.
+     */
+    public function WithAttributeValues(AttributeValues $values): void
+    {
+        $this->_attributeValues = $values;
+    }
+
+    public function AttributeValues(): AttributeValues
+    {
+        return $this->_attributeValues ?? AttributeValues::fromList(values: []);
+    }
+
+    /**
+     * Sets the values, which the repository then stores in place of the stored ones.
+     */
+    public function ChangeAttributeValues(AttributeValues $values): void
+    {
+        $this->_attributeValues = $values;
+        $this->_attributeValuesChanged = true;
+    }
+
+    public function AttributeValuesChanged(): bool
+    {
+        return $this->_attributeValuesChanged;
     }
 
     /**
@@ -971,70 +1005,11 @@ class BookableResource implements IBookableResource
     }
 
     /**
-     * @var array|AttributeValue[]
+     * @param int|string $customAttributeId
      */
-    private $_addedAttributeValues = [];
-
-    /**
-     * @var array|AttributeValue[]
-     */
-    private $_removedAttributeValues = [];
-
-    /**
-     * @param AttributeValue[]|array $attributes
-     */
-    public function ChangeAttributes($attributes)
+    public function GetAttributeValue($customAttributeId): ?string
     {
-        foreach ($attributes as $attribute) {
-            $this->ChangeAttribute($attribute);
-        }
-    }
-
-    /**
-     * @param $attribute AttributeValue
-     */
-    public function ChangeAttribute($attribute)
-    {
-        $this->_removedAttributeValues[] = $attribute;
-        $this->_addedAttributeValues[] = $attribute;
-        $this->AddAttributeValue($attribute);
-    }
-
-    /**
-     * @param $attributeValue AttributeValue
-     */
-    public function AddAttributeValue($attributeValue)
-    {
-        $this->_attributeValues[$attributeValue->AttributeId] = $attributeValue;
-    }
-
-    /**
-     * @return array|AttributeValue[]
-     */
-    public function GetAddedAttributes()
-    {
-        return $this->_addedAttributeValues;
-    }
-
-    /**
-     * @return array|AttributeValue[]
-     */
-    public function GetRemovedAttributes()
-    {
-        return $this->_removedAttributeValues;
-    }
-
-    /**
-     * @param $customAttributeId
-     * @return mixed
-     */
-    public function GetAttributeValue($customAttributeId)
-    {
-        if (array_key_exists($customAttributeId, $this->_attributeValues)) {
-            return $this->_attributeValues[$customAttributeId]->Value;
-        }
-
-        return null;
+        return $this->AttributeValues()->value(attributeId: (int) $customAttributeId);
     }
 
     /**

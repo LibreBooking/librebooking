@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 require_once(ROOT_DIR . 'Pages/RegistrationPage.php');
 
+use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
+
 class FakeRegistrationPage extends FakePageBase implements IRegistrationPage
 {
     public $_Timezone;
@@ -25,7 +27,7 @@ class FakeRegistrationPage extends FakePageBase implements IRegistrationPage
     public $_Attributes = [];
 
     /**
-     * @var array|AttributeFormElement[]
+     * @var array<int, string>
      */
     public $_AttributeValues = [];
 
@@ -40,7 +42,7 @@ class FakeRegistrationPage extends FakePageBase implements IRegistrationPage
 
     public function __construct()
     {
-        $this->_AttributeValues = [new AttributeFormElement(1, 2)];
+        $this->_AttributeValues = [1 => '2'];
     }
 
     public function RegisterClicked()
@@ -218,12 +220,9 @@ class FakeRegistrationPage extends FakePageBase implements IRegistrationPage
         $this->_Attributes = $attributeValues;
     }
 
-    /**
-     * @return array|AttributeFormElement[]
-     */
-    public function GetAttributes(): array
+    public function GetAttributeValues(): SubmittedAttributeValues
     {
-        return $this->_AttributeValues;
+        return SubmittedAttributeValues::fromArray(values: $this->_AttributeValues);
     }
 
     public function RedirectPage($url)

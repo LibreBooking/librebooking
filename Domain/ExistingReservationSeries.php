@@ -3,6 +3,8 @@
 require_once(ROOT_DIR . 'lib/Common/namespace.php');
 require_once(ROOT_DIR . 'Domain/Events/ReservationEvents.php');
 
+use LibreBooking\Domain\Attribute\AttributeValues;
+
 class ExistingReservationSeries extends ReservationSeries
 {
     /**
@@ -193,14 +195,6 @@ class ExistingReservationSeries extends ReservationSeries
     public function WithAccessory(ReservationAccessory $accessory)
     {
         $this->_accessories[] = $accessory;
-    }
-
-    /**
-     * @param AttributeValue $attributeValue
-     */
-    public function WithAttribute(AttributeValue $attributeValue)
-    {
-        $this->AddAttributeValue($attributeValue);
     }
 
     /**
@@ -760,39 +754,25 @@ class ExistingReservationSeries extends ReservationSeries
     }
 
     /**
-     * @param $attribute AttributeValue
+     * Sets the values and raises an event for each change. A set value
+     * always removes the stored row first, also when none was loaded: an
+     * old save may have stored a blank, which is not loaded.
      */
-    public function ChangeAttribute($attribute)
+    public function ChangeAttributeValues(AttributeValues $values): void
     {
-        $this->AddEvent(new AttributeAddedEvent($attribute, $this));
-        $this->AddEvent(new AttributeRemovedEvent($attribute, $this));
-        $this->AddAttributeValue($attribute);
-    }
+        $current = $this->AttributeValues();
+        $changes = $values->diff(before: $current);
 
-    /**
-     * @param $attributes AttributeValue[]|array
-     */
-    public function ChangeAttributes($attributes)
-    {
-        $diff = new ArrayDiff($this->_attributeValues, $attributes);
-
-        $added = $diff->GetAddedToArray1();
-        $removed = $diff->GetRemovedFromArray1();
-
-        /** @var AttributeValue $attribute */
-        foreach ($added as $attribute) {
-            $this->AddEvent(new AttributeAddedEvent($attribute, $this));
+        foreach ($changes->set as $value) {
+            $this->AddEvent(new AttributeRemovedEvent(attribute: new AttributeValue(attributeId: $value->attributeId, value: (string) $current->value(attributeId: $value->attributeId)), series: $this));
+            $this->AddEvent(new AttributeAddedEvent(attribute: new AttributeValue(attributeId: $value->attributeId, value: $value->value), series: $this));
         }
 
-        /** @var AttributeValue $attribute */
-        foreach ($removed as $attribute) {
-            $this->AddEvent(new AttributeRemovedEvent($attribute, $this));
+        foreach ($changes->removed as $attributeId) {
+            $this->AddEvent(new AttributeRemovedEvent(attribute: new AttributeValue(attributeId: $attributeId, value: (string) $current->value(attributeId: $attributeId)), series: $this));
         }
 
-        $this->_attributeValues = [];
-        foreach ($attributes as $attribute) {
-            $this->AddAttributeValue($attribute);
-        }
+        parent::ChangeAttributeValues(values: $values);
     }
 
     /**

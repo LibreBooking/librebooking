@@ -61,10 +61,7 @@ class UserSaveController implements IUserSaveController
         $userService = $this->serviceFactory->CreateAdmin();
 
         $extraAttributes = [UserAttribute::Phone => $request->phone, UserAttribute::Organization => $request->organization, UserAttribute::Position => $request->position];
-        $customAttributes = [];
-        foreach ($request->GetCustomAttributes() as $attribute) {
-            $customAttributes[] = new AttributeValue($attribute->attributeId, $attribute->attributeValue);
-        }
+        $customAttributes = AttributeValueRequest::ToSubmitted(requests: $request->GetCustomAttributes());
 
         $user = $userService->AddUser(
             $request->userName,
@@ -99,27 +96,22 @@ class UserSaveController implements IUserSaveController
         $userService = $this->serviceFactory->CreateAdmin();
 
         $extraAttributes = [UserAttribute::Phone => $request->phone, UserAttribute::Organization => $request->organization, UserAttribute::Position => $request->position];
-        $customAttributes = [];
-        foreach ($request->GetCustomAttributes() as $attribute) {
-            $customAttributes[] = new AttributeValue($attribute->attributeId, $attribute->attributeValue);
-        }
+        $customAttributes = AttributeValueRequest::ToSubmitted(requests: $request->GetCustomAttributes());
 
         $user = $userService->UpdateUser(
-            $userId,
-            $request->userName,
-            $request->emailAddress,
-            $request->firstName,
-            $request->lastName,
-            $request->timezone,
-            $extraAttributes,
-            $customAttributes
+            userId: $userId,
+            username: $request->userName,
+            email: $request->emailAddress,
+            firstName: $request->firstName,
+            lastName: $request->lastName,
+            timezone: $request->timezone,
+            extraAttributes: $extraAttributes,
+            customAttributes: $customAttributes
         );
 
         if ($user == null) {
             return new UserControllerResult(null, ['Only application administrators may update users']);
         }
-
-        //		$userService->ChangeAttributes($userId, $customAttributes);
 
         $userService->ChangeGroups($user, $request->groups);
 

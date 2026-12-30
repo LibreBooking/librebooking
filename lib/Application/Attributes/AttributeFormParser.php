@@ -1,5 +1,7 @@
 <?php
 
+use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
+
 class AttributeFormElement
 {
     /**
@@ -39,6 +41,33 @@ class AttributeFormParser
         }
 
         return [];
+    }
+
+    /**
+     * The raw values a form posted, by attribute id. A key that is not an
+     * attribute id is dropped. A list, as a checkbox posts, is read as its
+     * first item; a value that is still not a scalar is dropped.
+     *
+     * @param mixed $posted the result of $this->GetForm(FormKeys::ATTRIBUTE_PREFIX)
+     */
+    public static function GetAttributeValues(mixed $posted): SubmittedAttributeValues
+    {
+        if (!is_array($posted)) {
+            return SubmittedAttributeValues::none();
+        }
+
+        $values = [];
+        foreach ($posted as $id => $value) {
+            if (is_array($value)) {
+                $value = $value === [] ? null : reset($value);
+            }
+            if (!ctype_digit(text: (string) $id) || !is_scalar($value)) {
+                continue;
+            }
+            $values[(int) $id] = (string) $value;
+        }
+
+        return SubmittedAttributeValues::fromArray(values: $values);
     }
 
     /**

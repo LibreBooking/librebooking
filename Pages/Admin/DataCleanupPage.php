@@ -1,6 +1,7 @@
 <?php
 
 require_once(ROOT_DIR . 'Pages/Admin/AdminPage.php');
+require_once(ROOT_DIR . 'Domain/Access/namespace.php');
 
 class DataCleanupPage extends AdminPage
 {
@@ -77,6 +78,7 @@ class DataCleanupPage extends AdminPage
             $command->AddParameter(new Parameter(ParameterNames::START_DATE, $date));
 
             ServiceLocator::GetDatabase()->Execute($command);
+            ServiceLocator::GetDatabase()->Execute(new DeleteOrphanedReservationAttributeValuesCommand());
         }
         if ($action == 'deleteBlackouts') {
             $command = new AdHocCommand('delete from blackout_instances where start_date < @startDate');
@@ -85,10 +87,7 @@ class DataCleanupPage extends AdminPage
             ServiceLocator::GetDatabase()->Execute($command);
         }
         if ($action == 'deleteUsers') {
-            $command = new AdHocCommand('delete from users where lastlogin is null or lastlogin < @startDate');
-            $command->AddParameter(new Parameter(ParameterNames::START_DATE, $date));
-
-            ServiceLocator::GetDatabase()->Execute($command);
+            (new UserRepository())->DeleteUsersWithoutLoginSince(date: $date);
         }
     }
 

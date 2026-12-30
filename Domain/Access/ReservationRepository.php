@@ -2,6 +2,9 @@
 
 require_once(ROOT_DIR . 'Domain/namespace.php');
 
+use LibreBooking\Domain\Attribute\AttributeValue as TypedAttributeValue;
+use LibreBooking\Domain\Attribute\AttributeValues;
+
 class ReservationRepository implements IReservationRepository
 {
     public function LoadById($reservationId)
@@ -168,10 +171,10 @@ class ReservationRepository implements IReservationRepository
             $database->Execute($insertAccessory);
         }
 
-        foreach ($reservationSeries->AttributeValues() as $attribute) {
+        foreach ($reservationSeries->AttributeValues()->all() as $attribute) {
             $insertAttributeValue = new AddAttributeValueCommand(
-                $attribute->AttributeId,
-                $attribute->Value,
+                $attribute->attributeId,
+                $attribute->value,
                 $reservationSeriesId,
                 CustomAttributeCategory::RESERVATION
             );
@@ -352,12 +355,14 @@ class ReservationRepository implements IReservationRepository
                 CustomAttributeCategory::RESOURCE
             );
             $attributeReader = ServiceLocator::GetDatabase()->Query($attributeCommand);
+            $values = [];
             while ($attributeRow = $attributeReader->GetRow()) {
-                $resource->WithAttribute(new AttributeValue(
-                    $attributeRow[ColumnNames::ATTRIBUTE_ID],
-                    $attributeRow[ColumnNames::ATTRIBUTE_VALUE]
-                ));
+                $values[] = new TypedAttributeValue(
+                    attributeId: (int) $attributeRow[ColumnNames::ATTRIBUTE_ID],
+                    value: (string) $attributeRow[ColumnNames::ATTRIBUTE_VALUE],
+                );
             }
+            $resource->WithAttributeValues(values: AttributeValues::fromList(values: $values));
             $attributeReader->Free();
         }
         $reader->Free();
@@ -409,9 +414,14 @@ class ReservationRepository implements IReservationRepository
     {
         $getAttributes = new GetAttributeValuesCommand($series->SeriesId(), CustomAttributeCategory::RESERVATION);
         $reader = ServiceLocator::GetDatabase()->Query($getAttributes);
+        $values = [];
         while ($row = $reader->GetRow()) {
-            $series->WithAttribute(new AttributeValue($row[ColumnNames::ATTRIBUTE_ID], $row[ColumnNames::ATTRIBUTE_VALUE]));
+            $values[] = new TypedAttributeValue(
+                attributeId: (int) $row[ColumnNames::ATTRIBUTE_ID],
+                value: (string) $row[ColumnNames::ATTRIBUTE_VALUE],
+            );
         }
+        $series->WithAttributeValues(values: AttributeValues::fromList(values: $values));
         $reader->Free();
     }
 

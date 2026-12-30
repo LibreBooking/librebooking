@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 require_once(ROOT_DIR . 'lib/Application/Authentication/namespace.php');
 
+use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
+use LibreBooking\Domain\Attribute\AttributeAccessLevel;
+use LibreBooking\Domain\Attribute\AttributeValues;
+
 class RegistrationTest extends TestBase
 {
     /**
@@ -39,6 +43,8 @@ class RegistrationTest extends TestBase
     private $groups = null;
     private $acceptTerms = true;
 
+    private FakeAttributeService $attributeService;
+
     public function setUp(): void
     {
         parent::setup();
@@ -47,10 +53,15 @@ class RegistrationTest extends TestBase
         $this->groupRepository = new FakeGroupViewRepository();
 
         $this->fakeEncryption = new FakePasswordEncryption();
-        $this->registration = new Registration($this->fakeEncryption, $this->userRepository, null, null, $this->groupRepository);
+        $this->attributeService = new FakeAttributeService();
+        $this->attributeService->_ByCategory[CustomAttributeCategory::USER] = [
+            FakeAttributeService::UserAttribute(id: 1),
+            FakeAttributeService::UserAttribute(id: 2, editLevel: AttributeAccessLevel::Admin),
+        ];
+        $this->registration = new Registration($this->fakeEncryption, $this->userRepository, null, null, $this->groupRepository, $this->attributeService);
 
         $this->additionalFields = ['phone' => $this->phone, 'organization' => $this->organization, 'position' => $this->position];
-        $this->attributes = [new AttributeValue(1, 1)];
+        $this->attributes = [1 => '1'];
     }
 
     public function teardown(): void
@@ -77,7 +88,7 @@ class RegistrationTest extends TestBase
         );
 
         $user->ChangeAttributes($this->phone, $this->organization, $this->position);
-        $user->ChangeCustomAttributes($this->attributes);
+        $user->ChangeAttributeValues(values: AttributeValues::fromArray(values: $this->attributes));
         $user->WithGroups($this->groups);
         $user->AcceptTerms($this->acceptTerms);
 
@@ -95,7 +106,7 @@ class RegistrationTest extends TestBase
             $this->language,
             $this->homepageId,
             $this->additionalFields,
-            $this->attributes,
+            SubmittedAttributeValues::fromArray(values: $this->attributes),
             $this->groups,
             $this->acceptTerms
         );
@@ -122,7 +133,7 @@ class RegistrationTest extends TestBase
         );
 
         $user->ChangeAttributes($this->phone, $this->organization, $this->position);
-        $user->ChangeCustomAttributes($this->attributes);
+        $user->ChangeAttributeValues(values: AttributeValues::fromArray(values: $this->attributes));
 
         $this->userRepository->expects($this->once())
             ->method('Add')
@@ -138,7 +149,7 @@ class RegistrationTest extends TestBase
             $this->language,
             $this->homepageId,
             $this->additionalFields,
-            $this->attributes
+            SubmittedAttributeValues::fromArray(values: $this->attributes)
         );
 
         $this->assertTrue($this->fakeEncryption->_EncryptPasswordCalled);
@@ -163,13 +174,13 @@ class RegistrationTest extends TestBase
         );
 
         $user->ChangeAttributes($this->phone, $this->organization, $this->position);
-        $user->ChangeCustomAttributes($this->attributes);
+        $user->ChangeAttributeValues(values: AttributeValues::fromArray(values: $this->attributes));
 
         $this->userRepository->expects($this->once())
             ->method('Add')
             ->with($this->equalTo($user));
 
-        $adminRegistration = new AdminRegistration($this->fakeEncryption, $this->userRepository);
+        $adminRegistration = new AdminRegistration(passwordEncryption: $this->fakeEncryption, userRepository: $this->userRepository, attributeService: $this->attributeService);
 
         $registeredUser = $adminRegistration->Register(
             $this->login,
@@ -181,12 +192,33 @@ class RegistrationTest extends TestBase
             $this->language,
             $this->homepageId,
             $this->additionalFields,
-            $this->attributes
+            SubmittedAttributeValues::fromArray(values: $this->attributes)
         );
 
         $this->assertTrue($this->fakeEncryption->_EncryptPasswordCalled);
         $this->assertEquals($this->password, $this->fakeEncryption->_LastPassword);
         $this->assertEquals($user, $registeredUser);
+    }
+
+    public function testAnOwnerMayNotRegisterAnAdminValue(): void
+    {
+        $this->userRepository->expects($this->once())->method('Add');
+
+        $user = $this->registration->Register(
+            $this->login,
+            $this->email,
+            $this->fname,
+            $this->lname,
+            $this->password,
+            $this->timezone,
+            $this->language,
+            $this->homepageId,
+            $this->additionalFields,
+            SubmittedAttributeValues::fromArray(values: [1 => 'mine', 2 => 'admin']),
+        );
+
+        $this->assertSame('mine', $user->GetAttributeValue(1));
+        $this->assertNull($user->GetAttributeValue(2));
     }
 
     public function testAutoAssignsAllResourcesForThisUser()
