@@ -43,7 +43,7 @@
         "ext-ldap": "*",
         "symfony/html-sanitizer": "^7.4",
         "league/uri": "^7.10",
-        "twig/twig": "^3.31",
+        "twig/twig": "^3.32",
         "guzzlehttp/guzzle": "^7.0"
     },
     "scripts": {
