@@ -473,10 +473,23 @@ CreateCustomAttribute
   list), 4 (checkbox), 5 (datetime)
 | Allowed values for categoryId: 1 (reservation), 2 (user), 4
   (resource), 5 (resource type)
-| appliesToIds only allowed for category 2, 4, 5 and must match the id
-  of corresponding entities
-| secondaryCategoryId and secondaryEntityIds only applies to category 1
-  and must match the id of the corresponding entities
+| scope is a list of cases, each a list of conditions ``{dimension,
+  ids}``. The attribute applies when any case does, and a case applies
+  when all its conditions do. A list of conditions is read as one case,
+  an empty list means everywhere.
+| Dimensions are user, group, resource, resource_type and schedule. A
+  category allows: user (user, group), resource (resource,
+  resource_type, schedule), resource type (resource_type), reservation
+  (user, group, resource, resource_type, schedule). A case has at most
+  one condition per dimension.
+| viewLevel (everyone, owner or admin) is who sees the value and
+  editLevel (owner or admin) is who changes it. The edit level is never
+  less strict than the view level.
+| The old fields appliesToIds, adminOnly, isPrivate,
+  secondaryCategoryId and secondaryEntityIds still work, but cannot be
+  sent together with scope, viewLevel or editLevel. appliesToIds is for
+  category 2, 4 and 5, secondaryCategoryId and secondaryEntityIds for
+  category 1. They replace the whole scope with one case.
 
 **Route:** ``/Web/Services/index.php/Attributes/``
 
@@ -505,13 +518,34 @@ CreateCustomAttribute
            "only valid for select list"
        ],
        "sortOrder": 100,
-       "adminOnly": true,
-       "isPrivate": true,
-       "secondaryCategoryId": 4,
-       "secondaryEntityIds": [
-           1,
-           2
-       ]
+       "description": "text shown with the attribute",
+       "scope": [
+           [
+               {
+                   "dimension": "user",
+                   "ids": [
+                       1,
+                       2
+                   ]
+               },
+               {
+                   "dimension": "resource",
+                   "ids": [
+                       3
+                   ]
+               }
+           ],
+           [
+               {
+                   "dimension": "group",
+                   "ids": [
+                       4
+                   ]
+               }
+           ]
+       ],
+       "viewLevel": "owner",
+       "editLevel": "admin"
    }
 
 **Response:**
@@ -554,18 +588,35 @@ UpdateCustomAttribute
 
 **Description:**
 
-| Updates and existing custom attribute
+| Updates an existing custom attribute.
+| Only the fields in the request change, the others keep their stored
+  value. The type and the category cannot change: leave them out or
+  send the stored values. A missing attribute is answered with 404.
+| An empty list or text clears a field.
 | Allowed values for type: 1 (single line), 2 (multi line), 3 (select
   list), 4 (checkbox), 5 (datetime)
 | Allowed values for categoryId: 1 (reservation), 2 (user), 4
   (resource), 5 (resource type)
-| appliesToIds only allowed for category 2, 4, 5 and must match the id
-  of corresponding entities
-| secondaryCategoryId and secondaryEntityIds only applies to category 1
-  and must match the id of the corresponding entities
-| An update replaces the entity limits and the secondary scope of the
-  attribute with what the request sends, and clears them when they are
-  left out
+| scope is a list of cases, each a list of conditions ``{dimension,
+  ids}``. The attribute applies when any case does, and a case applies
+  when all its conditions do. A list of conditions is read as one case,
+  an empty list means everywhere.
+| Dimensions are user, group, resource, resource_type and schedule. A
+  category allows: user (user, group), resource (resource,
+  resource_type, schedule), resource type (resource_type), reservation
+  (user, group, resource, resource_type, schedule). A case has at most
+  one condition per dimension.
+| viewLevel (everyone, owner or admin) is who sees the value and
+  editLevel (owner or admin) is who changes it. The edit level is never
+  less strict than the view level.
+| The old fields appliesToIds, adminOnly, isPrivate,
+  secondaryCategoryId and secondaryEntityIds still work, but cannot be
+  sent together with scope, viewLevel or editLevel. appliesToIds is for
+  category 2, 4 and 5, secondaryCategoryId and secondaryEntityIds for
+  category 1. They replace the whole scope with one case. An old field
+  sent with the value the attribute already has changes nothing. Old
+  scope fields cannot change a scope they cannot express (several cases,
+  or other conditions): send scope instead.
 
 **Route:** ``/Web/Services/index.php/Attributes/:attributeId``
 
@@ -589,13 +640,34 @@ UpdateCustomAttribute
            "only valid for select list"
        ],
        "sortOrder": 100,
-       "adminOnly": true,
-       "isPrivate": true,
-       "secondaryCategoryId": 4,
-       "secondaryEntityIds": [
-           1,
-           2
-       ]
+       "description": "text shown with the attribute",
+       "scope": [
+           [
+               {
+                   "dimension": "user",
+                   "ids": [
+                       1,
+                       2
+                   ]
+               },
+               {
+                   "dimension": "resource",
+                   "ids": [
+                       3
+                   ]
+               }
+           ],
+           [
+               {
+                   "dimension": "group",
+                   "ids": [
+                       4
+                   ]
+               }
+           ]
+       ],
+       "viewLevel": "owner",
+       "editLevel": "admin"
    }
 
 **Response:**
@@ -644,7 +716,16 @@ GetCategoryAttributes
 **Description:**
 
 | Gets all custom attribute definitions for the requested category
-| Categories are RESERVATION = 1, USER = 2, RESOURCE = 4
+| Categories are RESERVATION = 1, USER = 2, RESOURCE = 4, RESOURCE_TYPE
+  = 5
+| Each definition has a type (1 single line, 2 multi line, 3 select
+  list, 4 checkbox, 5 datetime), a description, a viewLevel and an
+  editLevel (everyone, owner or admin) and a scope: a list of cases,
+  each a list of ``{dimension, ids}`` conditions. An empty scope means
+  everywhere. The old fields appliesToIds, adminOnly, isPrivate,
+  secondaryCategoryId and secondaryEntityIds are still returned, but
+  the scope fields among them are only filled when the scope is a
+  single case.
 
 **Route:** ``/Web/Services/index.php/Attributes/Category/:categoryId``
 
@@ -668,15 +749,27 @@ GetCategoryAttributes
                    "values"
                ],
                "sortOrder": 100,
-               "appliesToIds": [
-                   10
-               ],
-               "adminOnly": true,
-               "isPrivate": true,
-               "secondaryCategoryId": 1,
+               "appliesToIds": [],
+               "adminOnly": 1,
+               "isPrivate": false,
+               "secondaryCategoryId": 4,
                "secondaryEntityIds": [
                    1,
                    2
+               ],
+               "description": "text shown with the attribute",
+               "viewLevel": "admin",
+               "editLevel": "admin",
+               "scope": [
+                   [
+                       {
+                           "dimension": "resource",
+                           "ids": [
+                               1,
+                               2
+                           ]
+                       }
+                   ]
                ],
                "links": [],
                "message": null
@@ -699,7 +792,17 @@ GetAttribute
 
 **Description:**
 
-Gets all custom attribute definitions for the requested attribute
+| Gets the custom attribute definition for the requested attribute
+| Types are 1 (single line), 2 (multi line), 3 (select list), 4
+  (checkbox), 5 (datetime) and categories 1 (reservation), 2 (user), 4
+  (resource), 5 (resource type).
+| The definition has a description, a viewLevel and an editLevel
+  (everyone, owner or admin) and a scope: a list of cases, each a list
+  of ``{dimension, ids}`` conditions. An empty scope means everywhere.
+  The old fields appliesToIds, adminOnly, isPrivate,
+  secondaryCategoryId and secondaryEntityIds are still returned, but
+  the scope fields among them are only filled when the scope is a
+  single case.
 
 **Route:** ``/Web/Services/index.php/Attributes/:attributeId``
 
@@ -721,15 +824,27 @@ Gets all custom attribute definitions for the requested attribute
            "values"
        ],
        "sortOrder": 100,
-       "appliesToIds": [
-           10
-       ],
-       "adminOnly": true,
-       "isPrivate": true,
-       "secondaryCategoryId": 1,
+       "appliesToIds": [],
+       "adminOnly": 1,
+       "isPrivate": false,
+       "secondaryCategoryId": 4,
        "secondaryEntityIds": [
            1,
            2
+       ],
+       "description": "text shown with the attribute",
+       "viewLevel": "admin",
+       "editLevel": "admin",
+       "scope": [
+           [
+               {
+                   "dimension": "resource",
+                   "ids": [
+                       1,
+                       2
+                   ]
+               }
+           ]
        ],
        "links": [],
        "message": null

@@ -9,9 +9,12 @@ use LibreBooking\Domain\Attribute\AttributeAccessLevel;
 use LibreBooking\Domain\Attribute\AttributeCategory;
 use LibreBooking\Domain\Attribute\AttributeDefinition;
 use LibreBooking\Domain\Attribute\AttributeEdit;
+use LibreBooking\Domain\Attribute\AttributeScope;
 use LibreBooking\Domain\Attribute\AttributeSubject;
 use LibreBooking\Domain\Attribute\AttributeType;
 use LibreBooking\Domain\Attribute\AttributeValues;
+use LibreBooking\Domain\Attribute\ScopeCondition;
+use LibreBooking\Domain\Attribute\ScopeDimension;
 
 class FakeAttributeService implements IAttributeService
 {
@@ -31,6 +34,11 @@ class FakeAttributeService implements IAttributeService
     public $_EntityAttributeList;
 
     /**
+     * @var int[] the default groups NewUserSubject() adds
+     */
+    public array $_DefaultGroupIds = [];
+
+    /**
      * @param $category CustomAttributeCategory|int
      * @param $entityIds array|int[]|int
      * @return IEntityAttributeList
@@ -47,8 +55,9 @@ class FakeAttributeService implements IAttributeService
      * @param bool $isAdmin
      * @return AttributeServiceValidationResult
      */
-    public function Validate($category, $attributeValues, $entityIds = [], $isAdmin = false)
+    public function Validate($category, $attributeValues, $entityIds = [], $isAdmin = false, ?AttributeSubject $subject = null)
     {
+
         return $this->_ValidationResult;
     }
 
@@ -69,6 +78,11 @@ class FakeAttributeService implements IAttributeService
             stored: $stored,
             submitted: $submitted,
         );
+    }
+
+    public function NewUserSubject(array $groupIds = []): AttributeSubject
+    {
+        return AttributeSubject::forUser(userId: null, groupIds: array_merge($groupIds, $this->_DefaultGroupIds));
     }
 
     /**
@@ -107,6 +121,22 @@ class FakeAttributeService implements IAttributeService
                 access: new AttributeAccess(viewLevel: AttributeAccessLevel::Everyone, editLevel: $editLevel),
             )
         );
+    }
+
+    /**
+     * A resource select list (a, b) asked only for resources of this type
+     * or schedule.
+     */
+    public static function ResourceSelectLimitedTo(int $id, ScopeDimension $dimension, int $entityId): CustomAttribute
+    {
+        return CustomAttribute::FromDefinition(definition: new AttributeDefinition(
+            id: $id,
+            label: "attribute {$id}",
+            type: AttributeType::Select,
+            category: AttributeCategory::Resource,
+            options: ['a', 'b'],
+            scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: $dimension, ids: [$entityId])]),
+        ));
     }
 
     /**

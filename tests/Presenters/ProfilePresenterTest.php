@@ -7,8 +7,13 @@ require_once(ROOT_DIR . 'Presenters/ProfilePresenter.php');
 
 use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
 use LibreBooking\Domain\Attribute\AttributeAccessLevel;
+use LibreBooking\Domain\Attribute\AttributeCategory;
+use LibreBooking\Domain\Attribute\AttributeDefinition;
+use LibreBooking\Domain\Attribute\AttributeScope;
 use LibreBooking\Domain\Attribute\AttributeType;
 use LibreBooking\Domain\Attribute\AttributeValues;
+use LibreBooking\Domain\Attribute\ScopeCondition;
+use LibreBooking\Domain\Attribute\ScopeDimension;
 
 class ProfilePresenterTest extends TestBase
 {
@@ -72,6 +77,47 @@ class ProfilePresenterTest extends TestBase
         $this->presenter->UpdateProfile();
 
         $this->assertSame('mine', $this->userRepository->_UpdatedUser->GetAttributeValue(self::TEXT_ATTRIBUTE_ID));
+    }
+
+    public function testAUserWhoLeftTheGroupKeepsTheValue(): void
+    {
+        $this->attributeService->_ByCategory[CustomAttributeCategory::USER][] = $this->GroupSevenAttribute();
+        $this->userRepository->_User->WithGroups([new UserGroup(groupId: 8, groupName: 'other')]);
+        $this->Stored(values: [4 => 'kept']);
+        $this->page->method('GetAttributeValues')->willReturn(SubmittedAttributeValues::fromArray(values: [4 => 'changed']));
+
+        $this->presenter->UpdateProfile();
+
+        $user = $this->userRepository->_UpdatedUser;
+        $this->assertSame('kept', $user->GetAttributeValue(4));
+    }
+
+    public function testOnlyAMemberOfTheGroupIsAsked(): void
+    {
+        $groupAttribute = $this->GroupSevenAttribute();
+        $list = new AttributeList();
+        $list->AddDefinition($groupAttribute);
+        $this->attributeService->_EntityAttributeList = $list;
+        $this->userRepository->_User->WithGroups([new UserGroup(groupId: 8, groupName: 'other')]);
+        $page = $this->createMock(IProfilePage::class);
+        $page->expects($this->once())->method('SetAttributes')->with([]);
+        (new ProfilePresenter($page, $this->userRepository, $this->attributeService))->PageLoad();
+
+        $this->userRepository->_User->WithGroups([new UserGroup(groupId: 7, groupName: 'members')]);
+        $page = $this->createMock(IProfilePage::class);
+        $page->expects($this->once())->method('SetAttributes')->with([new LBAttribute($groupAttribute)]);
+        (new ProfilePresenter($page, $this->userRepository, $this->attributeService))->PageLoad();
+    }
+
+    private function GroupSevenAttribute(): CustomAttribute
+    {
+        return CustomAttribute::FromDefinition(definition: new AttributeDefinition(
+            id: 4,
+            label: 'group 7',
+            type: AttributeType::SingleLineText,
+            category: AttributeCategory::User,
+            scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Group, ids: [7])]),
+        ));
     }
 
     /**

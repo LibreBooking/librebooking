@@ -775,11 +775,15 @@ class InstallerDatabaseTest extends DatabaseTestCase
                     (2, 'Room setup', 1, 1, 0, NULL, 4, '0, 5, 6, 99999999,', 1),
                     (3, 'Floor', 1, 4, 0, NULL, NULL, NULL, NULL),
                     (4, 'Cost centre', 1, 1, 0, 1, 5, '3', 1),
-                    (5, 'Room size', 1, 4, 0, NULL, NULL, NULL, 1)"
+                    (5, 'Room size', 1, 4, 0, NULL, NULL, NULL, 1),
+                    (6, 'Zero', 1, 1, 0, NULL, 4, '0', NULL),
+                    (7, 'No id', 1, 1, 0, NULL, 4, 'abc', NULL),
+                    (8, 'Too big', 1, 1, 0, NULL, 2, '99999999', NULL),
+                    (9, 'Pin', 1, 2, 0, NULL, NULL, NULL, NULL)"
         );
         $this->execute(
             sql: "INSERT INTO $database.`custom_attribute_entities` (`custom_attribute_id`, `entity_id`)
-                VALUES (1, 10), (1, 11), (3, 20)"
+                VALUES (1, 10), (1, 11), (3, 20), (9, 0)"
         );
         // The entities exist, so the cleanup of limit entries keeps them.
         $this->execute(sql: "INSERT INTO $database.`users` (`user_id`) VALUES (10), (11)");
@@ -797,6 +801,7 @@ class InstallerDatabaseTest extends DatabaseTestCase
                 ['2', 'resource', '6'],
                 ['3', 'resource', '20'],
                 ['4', 'resource_type', '3'],
+                // 6 to 8 have no valid id, so they have no limit any more.
             ],
             array_map(
                 callback: array_values(...),
@@ -813,6 +818,10 @@ class InstallerDatabaseTest extends DatabaseTestCase
                 ['4', 'admin', 'admin'],
                 // Private only ever hid reservation attribute values.
                 ['5', 'everyone', 'owner'],
+                ['6', 'everyone', 'owner'],
+                ['7', 'everyone', 'owner'],
+                ['8', 'everyone', 'owner'],
+                ['9', 'everyone', 'owner'],
             ],
             array_map(
                 callback: array_values(...),
@@ -900,6 +909,81 @@ class InstallerDatabaseTest extends DatabaseTestCase
                 array: $this->rows(
                     sql: "SELECT `custom_attribute_id`, `dimension`, `entity_id` FROM $database.`custom_attribute_scope` ORDER BY 1, 2, 3"
                 )
+            )
+        );
+    }
+
+    /**
+     * A run of 4.3 before cases existed made the scope table without a case
+     * column. The upgrade adds it, puts every entry in case 0 and makes the
+     * case part of the primary key.
+     */
+    public function testUpgradeAddsTheCaseColumn(): void
+    {
+        $this->createPaymentTableBeforeTheRepair(columns: [self::PAYMENT_COLUMNS]);
+        $database = '`' . $this->installDbName . '`';
+        $this->execute(sql: "INSERT INTO $database.`custom_attributes` (`custom_attribute_id`) VALUES (1)");
+        $this->execute(sql: "INSERT INTO $database.`users` VALUES (1), (2)");
+        $this->execute(
+            sql: "CREATE TABLE $database.`custom_attribute_scope` (`custom_attribute_id` MEDIUMINT(8) UNSIGNED NOT NULL,"
+                . ' `dimension` VARCHAR(20) NOT NULL, `entity_id` MEDIUMINT(8) UNSIGNED NOT NULL,'
+                . ' PRIMARY KEY (`custom_attribute_id`, `dimension`, `entity_id`))'
+        );
+        $this->execute(sql: "INSERT INTO $database.`custom_attribute_scope` VALUES (1, 'user', 1), (1, 'user', 2)");
+
+        $results = $this->installer()->Upgrade();
+
+        $this->assertAllSuccessful(results: $results);
+        $this->assertSame(
+            [['1', '0', 'user', '1'], ['1', '0', 'user', '2']],
+            array_map(
+                callback: array_values(...),
+                array: $this->rows(
+                    sql: "SELECT `custom_attribute_id`, `case_no`, `dimension`, `entity_id` FROM $database.`custom_attribute_scope` ORDER BY 1, 2, 3, 4"
+                )
+            )
+        );
+        $this->assertSame(
+            ['custom_attribute_id', 'case_no', 'dimension', 'entity_id'],
+            array_column(
+                array: $this->rows(
+                    sql: "SELECT `COLUMN_NAME` FROM information_schema.KEY_COLUMN_USAGE WHERE TABLE_SCHEMA = '{$this->installDbName}'
+                        AND TABLE_NAME = 'custom_attribute_scope' AND CONSTRAINT_NAME = 'PRIMARY' ORDER BY `ORDINAL_POSITION`"
+                ),
+                column_key: 'COLUMN_NAME'
+            )
+        );
+    }
+
+    /**
+     * The cleanup of entries whose entity is gone keeps the last id of each
+     * case, not of each attribute and dimension.
+     */
+    public function testUpgradeKeepsTheLastIdOfEachCase(): void
+    {
+        $this->createPaymentTableBeforeTheRepair(columns: [self::PAYMENT_COLUMNS]);
+        $database = '`' . $this->installDbName . '`';
+        $this->execute(sql: "INSERT INTO $database.`custom_attributes` (`custom_attribute_id`) VALUES (1)");
+        $this->execute(sql: "INSERT INTO $database.`users` VALUES (1)");
+        // A run of 4.3 that stopped after it added the case column.
+        $this->execute(
+            sql: "CREATE TABLE $database.`custom_attribute_scope` (`custom_attribute_id` MEDIUMINT(8) UNSIGNED NOT NULL,"
+                . ' `case_no` TINYINT UNSIGNED NOT NULL DEFAULT 0,'
+                . ' `dimension` VARCHAR(20) NOT NULL, `entity_id` MEDIUMINT(8) UNSIGNED NOT NULL,'
+                . ' PRIMARY KEY (`custom_attribute_id`, `case_no`, `dimension`, `entity_id`))'
+        );
+        $this->execute(
+            sql: "INSERT INTO $database.`custom_attribute_scope` VALUES (1, 0, 'user', 8), (1, 0, 'user', 9), (1, 1, 'user', 1), (1, 1, 'user', 9)"
+        );
+
+        $results = $this->installer()->Upgrade();
+
+        $this->assertAllSuccessful(results: $results);
+        $this->assertSame(
+            [['0', '9'], ['1', '1']],
+            array_map(
+                callback: array_values(...),
+                array: $this->rows(sql: "SELECT `case_no`, `entity_id` FROM $database.`custom_attribute_scope` ORDER BY 1, 2")
             )
         );
     }

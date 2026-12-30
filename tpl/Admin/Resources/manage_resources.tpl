@@ -576,35 +576,26 @@
                                                         </div>
                                                     </div>
                                                     <hr class="hr" />
-                                                    {if $AttributeList|default:array()|count > 0}
-                                                        {assign var="hasResults" value=false}
-                                                        {foreach from=$AttributeList item=attribute name=attrLoop}
-                                                            {if $attribute->AppliesToEntity($id)}
-                                                                {if !$hasResults}
-                                                                    {assign var="hasResults" value=true}
-                                                                    {* Content at the start of the iteration *}
-                                                                    <div class="mb-4">
-                                                                        <span class="fs-6 fw-bold">{translate key='CustomAttributes'}</span>
-                                                                        <a id="customAttributesControl" class="link-primary" href="#"
-                                                                            data-bs-toggle="collapse"
-                                                                            data-bs-target="#customAttributes{$id}">
-                                                                            <i id="customAttributesIcon{$id}"
-                                                                                class="bi bi-chevron-down"></i>
-                                                                        </a>
-                                                                        <div id="customAttributes{$id}" class="collapse show">
-                                                                            <div>
-                                                                            {/if}
-                                                                            {include file='Admin/InlineAttributeEdit.tpl' url="{$smarty.server.SCRIPT_NAME}?action={ManageResourcesActions::ActionChangeAttribute}"
-                                                                            id=$id attribute=$attribute
-                                                                            value=$resource->GetAttributeValue($attribute->Id())}
-                                                                        {/if}
+                                                    {assign var=resourceAttributes value=$AttributesByResource[$id]|default:array()}
+                                                    {if $resourceAttributes|count > 0}
+                                                        <div class="mb-4">
+                                                            <span class="fs-6 fw-bold">{translate key='CustomAttributes'}</span>
+                                                            <a id="customAttributesControl" class="link-primary" href="#"
+                                                                data-bs-toggle="collapse"
+                                                                data-bs-target="#customAttributes{$id}">
+                                                                <i id="customAttributesIcon{$id}"
+                                                                    class="bi bi-chevron-down"></i>
+                                                            </a>
+                                                            <div id="customAttributes{$id}" class="collapse show">
+                                                                <div>
+                                                                    {foreach from=$resourceAttributes item=attribute}
+                                                                        {include file='Admin/InlineAttributeEdit.tpl' url="{$smarty.server.SCRIPT_NAME}?action={ManageResourcesActions::ActionChangeAttribute}"
+                                                                        id=$id attribute=$attribute
+                                                                        value=$resource->GetAttributeValue($attribute->Id())}
                                                                     {/foreach}
-                                                                    {if $hasResults}
-                                                                        {* Content at the end of the iteration *}
-                                                                    </div>
                                                                 </div>
                                                             </div>
-                                                        {/if}
+                                                        </div>
                                                     {/if}
                                                     <div class="">
                                                         <div class="fs-6 fw-bold me-2">{translate key='Public'}</div>
@@ -1808,12 +1799,10 @@
                                 </h2>
                                 <div id="panelAdditionalAttributes" class="accordion-collapse collapse">
                                     <div class="accordion-body">
-                                        {foreach from=$AttributeFilters item=attribute}
-                                            {if !$attribute->UniquePerEntity()}
-                                                <div class="customAttribute">
-                                                    {control type="AttributeControl" attribute=$attribute searchmode=true}
-                                                </div>
-                                            {/if}
+                                        {foreach from=$BulkEditAttributes|default:array() item=attribute}
+                                            <div class="customAttribute">
+                                                {control type="AttributeControl" attribute=$attribute searchmode=true}
+                                            </div>
                                         {/foreach}
                                     </div>
                                 </div>

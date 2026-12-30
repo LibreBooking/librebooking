@@ -6,6 +6,12 @@ require_once(ROOT_DIR . 'lib/Application/Authentication/namespace.php');
 
 use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
 use LibreBooking\Domain\Attribute\AttributeAccessLevel;
+use LibreBooking\Domain\Attribute\AttributeCategory;
+use LibreBooking\Domain\Attribute\AttributeDefinition;
+use LibreBooking\Domain\Attribute\AttributeScope;
+use LibreBooking\Domain\Attribute\AttributeType;
+use LibreBooking\Domain\Attribute\ScopeCondition;
+use LibreBooking\Domain\Attribute\ScopeDimension;
 use LibreBooking\Domain\Attribute\AttributeValues;
 
 class RegistrationTest extends TestBase
@@ -219,6 +225,46 @@ class RegistrationTest extends TestBase
 
         $this->assertSame('mine', $user->GetAttributeValue(1));
         $this->assertNull($user->GetAttributeValue(2));
+    }
+
+    public function testRegistrationAsksAnAttributeOfADefaultGroup(): void
+    {
+        $this->attributeService->_DefaultGroupIds = [7];
+        $this->attributeService->_ByCategory[CustomAttributeCategory::USER] = [
+            self::GroupAttribute(id: 3, groupId: 7),
+            self::GroupAttribute(id: 4, groupId: 8),
+            self::GroupAttribute(id: 5, groupId: 9),
+        ];
+        $this->userRepository->expects($this->once())->method('Add');
+
+        $user = $this->registration->Register(
+            $this->login,
+            $this->email,
+            $this->fname,
+            $this->lname,
+            $this->password,
+            $this->timezone,
+            $this->language,
+            $this->homepageId,
+            $this->additionalFields,
+            SubmittedAttributeValues::fromArray(values: [3 => 'default', 4 => 'other', 5 => 'given']),
+            [new UserGroup(groupId: 9, groupName: 'given')],
+        );
+
+        $this->assertSame('default', $user->GetAttributeValue(3));
+        $this->assertNull($user->GetAttributeValue(4));
+        $this->assertSame('given', $user->GetAttributeValue(5));
+    }
+
+    private static function GroupAttribute(int $id, int $groupId): CustomAttribute
+    {
+        return CustomAttribute::FromDefinition(definition: new AttributeDefinition(
+            id: $id,
+            label: "attribute {$id}",
+            type: AttributeType::SingleLineText,
+            category: AttributeCategory::User,
+            scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Group, ids: [$groupId])]),
+        ));
     }
 
     public function testAutoAssignsAllResourcesForThisUser()

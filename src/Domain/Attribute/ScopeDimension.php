@@ -10,6 +10,7 @@ namespace LibreBooking\Domain\Attribute;
 enum ScopeDimension: string
 {
     case User = 'user';
+    case Group = 'group';
     case Resource = 'resource';
     case ResourceType = 'resource_type';
     case Schedule = 'schedule';

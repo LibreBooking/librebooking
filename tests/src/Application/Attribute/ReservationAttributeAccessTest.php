@@ -10,9 +10,12 @@ use FakeUserRepository;
 use FakeUserSession;
 use LibreBooking\Application\Attribute\ReservationAttributeAccess;
 use LibreBooking\Domain\Attribute\AccessContext;
+use LibreBooking\Domain\Attribute\AttributeScope;
+use LibreBooking\Domain\Attribute\ScopeCondition;
 use LibreBooking\Domain\Attribute\ScopeDimension;
 use TestBase;
 use TestReservationSeries;
+use UserGroup;
 
 class ReservationAttributeAccessTest extends TestBase
 {
@@ -34,6 +37,7 @@ class ReservationAttributeAccessTest extends TestBase
         $this->booker->_SetIsAdminForUser(false);
         $this->userRepository = new FakeUserRepository();
         $this->userRepository->_UserById = [1 => $this->owner, 2 => $this->booker];
+        $this->userRepository->_GroupsByUserId = [1 => [new UserGroup(groupId: 4, groupName: 'owners'), new UserGroup(groupId: 6, groupName: 'others')], 2 => [new UserGroup(groupId: 5, groupName: 'bookers')]];
 
         $this->series = new TestReservationSeries();
         $this->series->WithOwnerId(1);
@@ -56,6 +60,18 @@ class ReservationAttributeAccessTest extends TestBase
         $this->assertSame([10, 11], $subject->ids(ScopeDimension::Resource));
         $this->assertSame([3], $subject->ids(ScopeDimension::ResourceType), 'a resource without type adds no type');
         $this->assertSame([7, 8], $subject->ids(ScopeDimension::Schedule));
+        $this->assertSame([4, 6], $subject->ids(ScopeDimension::Group), 'the owner\'s groups, not the booker\'s');
+    }
+
+    public function testAReservationAttributeLimitedToAGroupFollowsTheOwnersGroups(): void
+    {
+        $scope = AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Group, ids: [4])]);
+        $this->series->WithResource(new FakeBookableResource(10));
+
+        $this->assertTrue($scope->appliesTo(subject: $this->Access()->subject(series: $this->series)));
+
+        $this->series->WithOwnerId(2);
+        $this->assertFalse($scope->appliesTo(subject: $this->Access()->subject(series: $this->series)));
     }
 
     public function testTheBookerActsAsOwnerAndIsNoAdminByDefault(): void

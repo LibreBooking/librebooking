@@ -7,7 +7,7 @@ require_once(ROOT_DIR . 'Domain/namespace.php');
 class FakeAttributeRepository implements IAttributeRepository
 {
     /**
-     * @var CustomAttribute
+     * @var CustomAttribute|null
      */
     public $_CustomAttribute;
 

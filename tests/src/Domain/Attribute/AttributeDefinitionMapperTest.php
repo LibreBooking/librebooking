@@ -92,31 +92,28 @@ class AttributeDefinitionMapperTest extends TestBase
     public function testReadsScopeAndLevels(): void
     {
         $definition = AttributeDefinitionMapper::fromRow(row: $this->row(changes: [
-            ColumnNames::ATTRIBUTE_SCOPE => 'resource:7!sep!schedule:2!sep!schedule:4',
+            ColumnNames::ATTRIBUTE_SCOPE => '0:resource:7!sep!0:schedule:2!sep!0:schedule:4',
             ColumnNames::ATTRIBUTE_VIEW_LEVEL => 'owner',
             ColumnNames::ATTRIBUTE_EDIT_LEVEL => 'admin',
         ]));
 
-        $this->assertSame([7], $definition->scope->condition(dimension: ScopeDimension::Resource)?->ids);
-        $this->assertSame([2, 4], $definition->scope->condition(dimension: ScopeDimension::Schedule)?->ids);
+        $this->assertSame([7], $definition->scope->singleCase()?->condition(dimension: ScopeDimension::Resource)?->ids);
+        $this->assertSame([2, 4], $definition->scope->singleCase()->condition(dimension: ScopeDimension::Schedule)?->ids);
         $this->assertSame(AttributeAccessLevel::Owner, $definition->access->viewLevel);
         $this->assertSame(AttributeAccessLevel::Admin, $definition->access->editLevel);
     }
 
-    public function testKeepsScopePairsInColumnOrder(): void
+    public function testTheMapperGroupsPairsByCase(): void
     {
-        $this->assertSame(
-            [[ScopeDimension::Resource, 7], [ScopeDimension::Schedule, 2]],
-            AttributeDefinitionMapper::scopePairs(text: 'resource:7!sep!schedule:2')
-        );
-        $this->assertSame([], AttributeDefinitionMapper::scopePairs(text: null));
-    }
+        $scope = AttributeDefinitionMapper::scope(text: '0:resource:7!sep!0:user:3!sep!0:user:5!sep!2:resource:7!sep!1:user:4');
 
-    public function testSkipsAnIdOfZeroInAStoredScope(): void
-    {
-        $scope = AttributeDefinitionMapper::scope(text: 'user:0!sep!user:5!sep!resource:0');
-
-        $this->assertSame([5], $scope->condition(dimension: ScopeDimension::User)?->ids);
-        $this->assertNull($scope->condition(dimension: ScopeDimension::Resource));
+        $this->assertCount(3, $scope->cases);
+        $this->assertSame([3, 5], $scope->cases[0]->condition(dimension: ScopeDimension::User)?->ids);
+        $this->assertSame([7], $scope->cases[0]->condition(dimension: ScopeDimension::Resource)?->ids);
+        $this->assertSame([4], $scope->cases[1]->condition(dimension: ScopeDimension::User)?->ids);
+        $this->assertNull($scope->cases[1]->condition(dimension: ScopeDimension::Resource));
+        $this->assertCount(1, $scope->cases[1]->conditions);
+        $this->assertSame([7], $scope->cases[2]->condition(dimension: ScopeDimension::Resource)?->ids);
+        $this->assertCount(1, $scope->cases[2]->conditions);
     }
 }

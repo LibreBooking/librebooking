@@ -64,16 +64,17 @@ class UserSaveController implements IUserSaveController
         $customAttributes = AttributeValueRequest::ToSubmitted(requests: $request->GetCustomAttributes());
 
         $user = $userService->AddUser(
-            $request->userName,
-            $request->emailAddress,
-            $request->firstName,
-            $request->lastName,
-            $request->password,
-            $request->timezone,
-            $request->language,
-            Pages::DEFAULT_HOMEPAGE_ID,
-            $extraAttributes,
-            $customAttributes
+            username: $request->userName,
+            email: $request->emailAddress,
+            firstName: $request->firstName,
+            lastName: $request->lastName,
+            password: $request->password,
+            timezone: $request->timezone,
+            language: $request->language,
+            homePageId: Pages::DEFAULT_HOMEPAGE_ID,
+            extraAttributes: $extraAttributes,
+            customAttributes: $customAttributes,
+            groupIds: $request->groups ?? []
         );
 
         if ($user == null) {
@@ -98,6 +99,7 @@ class UserSaveController implements IUserSaveController
         $extraAttributes = [UserAttribute::Phone => $request->phone, UserAttribute::Organization => $request->organization, UserAttribute::Position => $request->position];
         $customAttributes = AttributeValueRequest::ToSubmitted(requests: $request->GetCustomAttributes());
 
+        // the values apply to the groups the request gives, as ChangeGroups sets them below
         $user = $userService->UpdateUser(
             userId: $userId,
             username: $request->userName,
@@ -106,7 +108,8 @@ class UserSaveController implements IUserSaveController
             lastName: $request->lastName,
             timezone: $request->timezone,
             extraAttributes: $extraAttributes,
-            customAttributes: $customAttributes
+            customAttributes: $customAttributes,
+            groupIds: $request->groups,
         );
 
         if ($user == null) {

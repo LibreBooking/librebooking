@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 require_once(ROOT_DIR . 'Domain/Access/AttributeRepository.php');
 
+use LibreBooking\Domain\Attribute\AttributeScope;
+use LibreBooking\Domain\Attribute\ScopeCase;
+use LibreBooking\Domain\Attribute\ScopeCondition;
+use LibreBooking\Domain\Attribute\ScopeDimension;
+
 class AttributeRepositoryTest extends TestBase
 {
     /**
@@ -67,7 +72,7 @@ class AttributeRepositoryTest extends TestBase
             viewLevel: 'admin',
             editLevel: 'admin'
         )));
-        $this->assertTrue($this->db->ContainsCommand(new AddAttributeScopeCommand(attributeId: 31, dimension: 'user', entityId: 828)));
+        $this->assertTrue($this->db->ContainsCommand(new AddAttributeScopeCommand(attributeId: 31, caseNo: 0, dimension: 'user', entityId: 828)));
         $this->assertCount(2, $this->db->_Commands);
     }
 
@@ -93,7 +98,7 @@ class AttributeRepositoryTest extends TestBase
             $required,
             $possibleValues,
             $sortOrder,
-            'user:1!sep!user:2!sep!user:3',
+            '0:user:1!sep!0:user:2!sep!0:user:3',
             '1!sep!2!sep!3',
             'admin',
             'admin'
@@ -119,7 +124,7 @@ class AttributeRepositoryTest extends TestBase
         $row = $this->GetAttributeRow(
             id: $id,
             category: CustomAttributeCategory::RESOURCE,
-            scope: 'resource:12!sep!resource:13'
+            scope: '0:resource:12!sep!0:resource:13'
         );
 
         $this->db->SetRows([$row]);
@@ -166,8 +171,8 @@ class AttributeRepositoryTest extends TestBase
                     editLevel: 'admin'
                 ),
                 new DeleteAttributeScopeCommand(attributeId: $id),
-                new AddAttributeScopeCommand(attributeId: $id, dimension: 'user', entityId: 828),
-                new AddAttributeScopeCommand(attributeId: $id, dimension: 'user', entityId: 829),
+                new AddAttributeScopeCommand(attributeId: $id, caseNo: 0, dimension: 'user', entityId: 828),
+                new AddAttributeScopeCommand(attributeId: $id, caseNo: 0, dimension: 'user', entityId: 829),
             ],
             $this->db->_Commands
         );
@@ -182,6 +187,31 @@ class AttributeRepositoryTest extends TestBase
         $this->repository->Update(attribute: $unlimited);
 
         $this->assertEquals([new DeleteAttributeScopeCommand(attributeId: 5)], array_slice(array: $this->db->_Commands, offset: 1));
+    }
+
+    public function testTheRepositoryWritesCaseNumbers(): void
+    {
+        $attribute = new CustomAttribute(id: 5, label: 'Room setup', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESERVATION, regex: null, required: false, possibleValues: null, sortOrder: 1);
+        $attribute->ChangeScope(scope: new AttributeScope(cases: [
+            new ScopeCase(conditions: [
+                new ScopeCondition(dimension: ScopeDimension::User, ids: [3, 4]),
+                new ScopeCondition(dimension: ScopeDimension::Schedule, ids: [2]),
+            ]),
+            new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::Resource, ids: [7])]),
+        ]));
+
+        $this->repository->Update(attribute: $attribute);
+
+        $this->assertEquals(
+            [
+                new DeleteAttributeScopeCommand(attributeId: 5),
+                new AddAttributeScopeCommand(attributeId: 5, caseNo: 0, dimension: 'user', entityId: 3),
+                new AddAttributeScopeCommand(attributeId: 5, caseNo: 0, dimension: 'user', entityId: 4),
+                new AddAttributeScopeCommand(attributeId: 5, caseNo: 0, dimension: 'schedule', entityId: 2),
+                new AddAttributeScopeCommand(attributeId: 5, caseNo: 1, dimension: 'resource', entityId: 7),
+            ],
+            array_slice(array: $this->db->_Commands, offset: 1)
+        );
     }
 
     public function testDeletesAttributeById()
@@ -203,7 +233,7 @@ class AttributeRepositoryTest extends TestBase
         $required = false;
         $possibleValues = 'val1,val2,val3';
         $sortOrder = '4';
-        $scope = 'user:12';
+        $scope = '0:user:12';
         $entityDescriptions = 'entity desc';
 
         $row1 = $this->GetAttributeRow(

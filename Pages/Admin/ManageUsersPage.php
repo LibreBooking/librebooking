@@ -90,7 +90,11 @@ interface IManageUsersPage extends IPageable, IActionPage
     /**
      * @param $attributeList CustomAttribute[]
      */
-    public function BindAttributeList($attributeList);
+    /**
+     * @param CustomAttribute[] $attributeList
+     * @param array<int, CustomAttribute[]> $attributesByUser the attributes that apply to each listed user, by user id
+     */
+    public function BindAttributeList($attributeList, array $attributesByUser);
 
     /**
      * The posted attribute values by attribute id.
@@ -379,9 +383,10 @@ class ManageUsersPage extends ActionPage implements IManageUsersPage
         return $this->GetFormString(key: FormKeys::LANGUAGE);
     }
 
-    public function BindAttributeList($attributeList)
+    public function BindAttributeList($attributeList, array $attributesByUser)
     {
         $this->Set('AttributeList', $attributeList);
+        $this->Set('AttributesByUser', $attributesByUser);
     }
 
     public function GetAttributeValues(): SubmittedAttributeValues

@@ -5,6 +5,8 @@ declare(strict_types=1);
 require_once(ROOT_DIR . 'WebServices/Validators/ResourceRequestValidator.php');
 require_once(ROOT_DIR . 'tests/WebServices/Validators/RequiredColorFixture.php');
 
+use LibreBooking\Domain\Attribute\ScopeDimension;
+
 class ResourceRequestValidatorTest extends TestBase
 {
     private const int RESOURCE_ID = 7;
@@ -270,6 +272,24 @@ class ResourceRequestValidatorTest extends TestBase
         }
 
         return $validator->ValidateUpdateRequest(resourceId: $resourceId, updateRequest: $request);
+    }
+
+    public function testAttributesAreCheckedAgainstTheRequestedTypeAndSchedule(): void
+    {
+        $repository = new FakeAttributeRepository();
+        $repository->_CustomAttributes = [
+            FakeAttributeService::ResourceSelectLimitedTo(id: 1, dimension: ScopeDimension::Schedule, entityId: 3),
+            FakeAttributeService::ResourceSelectLimitedTo(id: 2, dimension: ScopeDimension::ResourceType, entityId: 2),
+        ];
+        $validator = new ResourceRequestValidator(attributeService: new AttributeService($repository), groupRepository: $this->groupRepository);
+        $request = ResourceRequest::Example();
+        $request->adminGroupId = null;
+        $request->scheduleId = 3;
+        $request->typeId = 2;
+        $request->customAttributes = [new AttributeValueRequest(attributeId: 1, attributeValue: 'c'), new AttributeValueRequest(attributeId: 2, attributeValue: 'c')];
+
+        $this->assertCount(2, $validator->ValidateCreateRequest(createRequest: $request));
+        $this->assertCount(2, $validator->ValidateUpdateRequest(resourceId: 7, updateRequest: $request));
     }
 
     public function testUpdateAndDeleteRequireResourceId()

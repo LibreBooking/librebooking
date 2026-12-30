@@ -27,4 +27,19 @@ enum AttributeCategory: int
             self::ResourceType => ScopeDimension::ResourceType,
         };
     }
+
+    /**
+     * The dimensions a scope of this category may limit by, in the order the admin page shows them.
+     *
+     * @return list<ScopeDimension>
+     */
+    public function scopeDimensions(): array
+    {
+        return match ($this) {
+            self::User => [ScopeDimension::User, ScopeDimension::Group],
+            self::Resource => [ScopeDimension::Resource, ScopeDimension::ResourceType, ScopeDimension::Schedule],
+            self::ResourceType => [ScopeDimension::ResourceType],
+            self::Reservation => [ScopeDimension::User, ScopeDimension::Group, ScopeDimension::Resource, ScopeDimension::ResourceType, ScopeDimension::Schedule],
+        };
+    }
 }

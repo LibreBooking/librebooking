@@ -35,7 +35,8 @@ test('editing an unlimited attribute after a limited one shows that it applies t
   await expect(edit(5)).toBeVisible();
 
   await edit(5).click();
-  await expect(dialog.locator('#editAppliesTo')).toContainText('Conference Room 2');
+  await expect(dialog.locator('.attributeAsk')).toHaveValue('when');
+  await expect(dialog.locator('.scopeCase')).toHaveCount(1);
   // Bootstrap ignores the dismiss while the dialog is still fading in
   await expect(async () => {
     await dialog.locator('button.cancel').click();
@@ -43,5 +44,6 @@ test('editing an unlimited attribute after a limited one shows that it applies t
   }).toPass();
 
   await edit(3).click();
-  await expect(dialog.locator('#editAppliesTo')).toHaveText('All');
+  await expect(dialog.locator('.attributeAsk')).toHaveValue('always');
+  await expect(dialog.locator('.scopeCase')).toHaveCount(0);
 });

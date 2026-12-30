@@ -6,7 +6,14 @@ require_once(ROOT_DIR . 'Presenters/Admin/ManageResourcesPresenter.php');
 require_once(ROOT_DIR . 'Pages/Admin/ManageResourcesPage.php');
 
 use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
+use LibreBooking\Domain\Attribute\AttributeCategory;
+use LibreBooking\Domain\Attribute\AttributeDefinition;
+use LibreBooking\Domain\Attribute\AttributeScope;
+use LibreBooking\Domain\Attribute\AttributeType;
 use LibreBooking\Domain\Attribute\AttributeValues;
+use LibreBooking\Domain\Attribute\ScopeCase;
+use LibreBooking\Domain\Attribute\ScopeCondition;
+use LibreBooking\Domain\Attribute\ScopeDimension;
 
 class ManageResourcesPresenterTest extends TestBase
 {
@@ -101,6 +108,41 @@ class ManageResourcesPresenterTest extends TestBase
         $this->page->expects($this->once())->method('ShowExportCsv');
 
         $this->presenter->ExportResources();
+    }
+
+    public function testTheListShowsEachResourceTheAttributesThatApplyToIt(): void
+    {
+        $everywhere = FakeAttributeService::ResourceAttribute(id: 1);
+        $forResource1 = FakeAttributeService::ResourceAttribute(id: 2, resourceIds: [1]);
+        // resource 1, or a resource of schedule 9
+        $twoCases = CustomAttribute::FromDefinition(definition: new AttributeDefinition(
+            id: 3,
+            label: 'two cases',
+            type: AttributeType::SingleLineText,
+            category: AttributeCategory::Resource,
+            scope: new AttributeScope(cases: [
+                new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::Resource, ids: [1])]),
+                new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::Schedule, ids: [9])]),
+            ]),
+        ));
+        $this->attributeService->_ByCategory[CustomAttributeCategory::RESOURCE] = [$everywhere, $forResource1, $twoCases];
+        $resources = [];
+        foreach ([1 => 8, 2 => 9, 3 => 8] as $resourceId => $scheduleId) {
+            $resources[] = $resource = new FakeBookableResource($resourceId);
+            $resource->SetScheduleId($scheduleId);
+        }
+        $this->resourceRepository->method('GetList')->willReturn(new PageableData($resources));
+
+        $this->page->expects($this->once())->method('BindAttributeList')->with(
+            [$everywhere, $forResource1, $twoCases],
+            [1 => [$everywhere, $forResource1, $twoCases], 2 => [0 => $everywhere, 2 => $twoCases], 3 => [$everywhere]]
+        );
+        $this->page->expects($this->once())->method('BindAttributeFilters')->with(
+            [new LBAttribute($everywhere), new LBAttribute($forResource1), new LBAttribute($twoCases)],
+            [new LBAttribute($everywhere), new LBAttribute($twoCases)]
+        );
+
+        $this->presenter->PageLoad();
     }
 
     private function ExpectGetListPaging(?int $expectedPageNumber, ?int $expectedPageSize): void
@@ -364,6 +406,44 @@ class ManageResourcesPresenterTest extends TestBase
         $validator->Validate();
         $this->assertFalse($validator->IsValid());
         $this->assertSame(['CustomAttributeInvalidAttribute'], $validator->Messages());
+    }
+
+    public function testBulkEditChecksEachResourceWithItsTypeAndNewSchedule(): void
+    {
+        $attributeRepository = new FakeAttributeRepository();
+        $attributeRepository->_CustomAttributes = [
+            FakeAttributeService::ResourceSelectLimitedTo(id: 1, dimension: ScopeDimension::Schedule, entityId: 4),
+            FakeAttributeService::ResourceSelectLimitedTo(id: 2, dimension: ScopeDimension::ResourceType, entityId: 2),
+        ];
+        $presenter = new ManageResourcesPresenter(
+            $this->page,
+            $this->resourceRepository,
+            $this->createMock(IScheduleRepository::class),
+            $this->createMock(IImageFactory::class),
+            $this->createMock(IGroupViewRepository::class),
+            new AttributeService($attributeRepository),
+            $this->createMock(IReservationViewRepository::class)
+        );
+        $resource = BookableResource::CreateNew(resourceName: 'room', scheduleId: 3);
+        $resource->SetResourceId(1);
+        $resource->SetResourceTypeId(2);
+        $this->page->method('GetAction')->willReturn(ManageResourcesActions::ActionBulkUpdate);
+        $this->page->method('GetBulkUpdateResourceIds')->willReturn([1]);
+        $this->page->method('GetScheduleId')->willReturn(4);
+        $this->page->method('GetResourceTypeId')->willReturn(-1);
+        $this->page->method('GetAttributeValues')->willReturn(SubmittedAttributeValues::fromArray(values: [1 => 'c', 2 => 'c']));
+        $this->resourceRepository->method('LoadById')->willReturn($resource);
+        $validator = null;
+        $this->page->method('RegisterValidator')->willReturnCallback(function ($validatorId, $registered) use (&$validator) {
+            $validator = $registered;
+        });
+        $this->page->method('IsValid')->willReturn(false);
+
+        $presenter->ProcessAction();
+        $validator->Validate();
+
+        $this->assertCount(2, $validator->Messages());
+        $this->assertSame(3, $resource->GetScheduleId(), 'the check leaves the loaded resource unchanged');
     }
 
     /**

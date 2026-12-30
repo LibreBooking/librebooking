@@ -3,6 +3,7 @@
 require_once(ROOT_DIR . 'Domain/Values/RoleLevel.php');
 require_once(ROOT_DIR . 'Domain/Values/EmailPreferences.php');
 
+use LibreBooking\Domain\Attribute\AttributeSubject;
 use LibreBooking\Domain\Attribute\AttributeValues;
 
 class User
@@ -811,6 +812,14 @@ class User
         $this->attributeValues = $values;
     }
 
+    /**
+     * The user with their groups, which decide where user attributes apply.
+     */
+    public function AttributeSubject(): AttributeSubject
+    {
+        return AttributeSubject::forUser(userId: empty($this->Id()) ? null : (int) $this->Id(), groupIds: UserGroup::Ids(groups: $this->Groups()));
+    }
+
     public function AttributeValues(): AttributeValues
     {
         return $this->attributeValues ?? AttributeValues::fromList(values: []);
@@ -1070,6 +1079,15 @@ class UserGroup
         $this->GroupName = $groupName;
         $this->AdminGroupId = $adminGroupId;
         $this->AddRole($roleLevel);
+    }
+
+    /**
+     * @param UserGroup[] $groups
+     * @return list<int>
+     */
+    public static function Ids(array $groups): array
+    {
+        return array_values(array_map(callback: static fn (UserGroup $group): int => (int) $group->GroupId, array: $groups));
     }
 
     /**

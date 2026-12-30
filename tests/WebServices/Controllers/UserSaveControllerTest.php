@@ -61,7 +61,8 @@ class UserSaveControllerTest extends TestBase
                                      $this->equalTo($request->language),
                                      $this->equalTo(Pages::DEFAULT_HOMEPAGE_ID),
                                      $this->equalTo([UserAttribute::Phone => $request->phone, UserAttribute::Organization => $request->organization, UserAttribute::Position => $request->position]),
-                                     $this->equalTo(SubmittedAttributeValues::fromArray(values: [99 => 'attribute value']))
+                                     $this->equalTo(SubmittedAttributeValues::fromArray(values: [99 => 'attribute value'])),
+                                     $this->equalTo($request->groups)
                                  )
                                  ->willReturn($createdUser);
 
@@ -116,7 +117,8 @@ class UserSaveControllerTest extends TestBase
                                      $this->equalTo($request->lastName),
                                      $this->equalTo($request->timezone),
                                      $this->equalTo([UserAttribute::Phone => $request->phone, UserAttribute::Organization => $request->organization, UserAttribute::Position => $request->position]),
-                                     $this->equalTo(SubmittedAttributeValues::fromArray(values: [99 => 'attribute value']))
+                                     $this->equalTo(SubmittedAttributeValues::fromArray(values: [99 => 'attribute value'])),
+                                     $this->equalTo($request->groups)
                                  )
                                  ->willReturn($user);
 

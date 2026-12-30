@@ -124,7 +124,7 @@ class AccountController implements IAccountController
         $user->ChangeAttributes($request->phone, $request->organization, $request->position);
         $user->ChangeAttributeValues(values: $this->attributeService->ApplyEdit(
             category: CustomAttributeCategory::USER,
-            subject: AttributeSubject::forUser(userId: (int) $session->UserId),
+            subject: $user->AttributeSubject(),
             access: self::OwnerAccess(),
             stored: $user->AttributeValues(),
             submitted: AttributeValueRequest::ToSubmitted(requests: $request->GetCustomAttributes()),

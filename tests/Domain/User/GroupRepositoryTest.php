@@ -226,6 +226,17 @@ class GroupRepositoryTest extends TestBase
         $this->assertTrue($this->db->ContainsCommand($deleteGroupCommand));
     }
 
+    public function testRemoveTakesTheGroupOutOfAttributeLimitsAfterTheDelete()
+    {
+        $id = 123;
+        $this->repository->Remove(new Group(id: $id, name: ''));
+
+        $this->assertEquals(
+            [new DeleteGroupCommand($id), new DeleteEntityScopeCommand(dimension: 'group', entityId: $id)],
+            $this->db->_Commands
+        );
+    }
+
     public function testCanAddNewGroup()
     {
         $newId = 40298;

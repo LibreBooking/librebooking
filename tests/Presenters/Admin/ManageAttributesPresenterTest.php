@@ -5,6 +5,14 @@ declare(strict_types=1);
 require_once(ROOT_DIR . 'Domain/Access/namespace.php');
 require_once(ROOT_DIR . 'Pages/Admin/ManageAttributesPage.php');
 
+use LibreBooking\Domain\Attribute\AttributeAccess;
+use LibreBooking\Domain\Attribute\AttributeAccessLevel;
+use LibreBooking\Domain\Attribute\AttributeScope;
+use LibreBooking\Domain\Attribute\ScopeCase;
+use LibreBooking\Domain\Attribute\ScopeCondition;
+use LibreBooking\Domain\Attribute\ScopeDimension;
+use PHPUnit\Framework\Attributes\DataProvider;
+
 class ManageAttributesPresenterTest extends TestBase
 {
     /**
@@ -51,93 +59,154 @@ class ManageAttributesPresenterTest extends TestBase
 
     public function testAddsNewAttribute()
     {
-        $label = 'new label';
-        $scope = CustomAttributeCategory::RESERVATION;
-        $type = CustomAttributeTypes::SINGLE_LINE_TEXTBOX;
-        $required = true;
-        $regex = '/$\d^/';
-        $possibleValues = '1,2,3';
-        $sortOrder = 5;
-        $entityIds = [10];
-        $adminOnly = true;
-        $secondaryEntityIds = [1029, 2028];
+        $this->page->_label = 'new label';
+        $this->page->_type = CustomAttributeTypes::SINGLE_LINE_TEXTBOX;
+        $this->page->_category = CustomAttributeCategory::RESERVATION;
+        $this->page->_required = true;
+        $this->page->_regex = '/$\d^/';
+        $this->page->_possibleValues = '1,2,3';
+        $this->page->_sortOrder = 5;
+        $this->page->_description = 'Help';
 
-        $this->page->_label = $label;
-        $this->page->_type = $type;
-        $this->page->_category = $scope;
-        $this->page->_required = $required;
-        $this->page->_regex = $regex;
-        $this->page->_possibleValues = $possibleValues;
-        $this->page->_sortOrder = $sortOrder;
-        $this->page->_entityIds = $entityIds;
-        $this->page->_adminOnly = $adminOnly;
-        $this->page->_limitAttributeScope = true;
-        $this->page->_secondaryCategory = CustomAttributeCategory::USER;
-        $this->page->_secondaryEntityIds = $secondaryEntityIds;
-
-        $expectedAttribute = CustomAttribute::Create($label, $type, $scope, $regex, $required, $possibleValues, $sortOrder, $entityIds, $adminOnly);
-        $expectedAttribute->WithSecondaryEntities(CustomAttributeCategory::USER, $secondaryEntityIds);
+        $expected = CustomAttribute::Create(
+            label: 'new label',
+            type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
+            category: CustomAttributeCategory::RESERVATION,
+            regex: '/$\d^/',
+            required: true,
+            possibleValues: '1,2,3',
+            sortOrder: 5
+        );
+        $expected->WithDescription('Help');
 
         $this->attributeRepository->expects($this->once())
                 ->method('Add')
-                ->with($this->equalTo($expectedAttribute))
+                ->with($this->equalTo($expected))
                 ->willReturn(1);
 
         $this->presenter->AddAttribute();
     }
 
-    public function testUpdatesAttribute()
+    public function testAddStoresCasesAndLevels(): void
     {
-        $attributeId = 1091;
-        $label = 'new label';
-        $required = true;
-        $regex = '/$\d^/';
-        $possibleValues = '1,2,3';
-        $sortOrder = 5;
-        $entityIds = [1,2,3];
-        $isPrivate = true;
-        // Admin only wins over private, so the update turns admin only off.
-        $adminOnly = false;
-        $secondaryEntityIds = [1029, 2028];
+        $this->page->_label = 'Badge';
+        $this->page->_type = CustomAttributeTypes::SINGLE_LINE_TEXTBOX;
+        $this->page->_category = CustomAttributeCategory::RESERVATION;
+        $this->page->_sortOrder = 1;
+        $this->page->_ask = 'when';
+        $this->page->_scopeCases = [[['dimension' => 'resource', 'ids' => [1, 2]], ['dimension' => 'schedule', 'ids' => [3]]], [['dimension' => 'group', 'ids' => [4]]]];
+        $this->page->_viewLevel = 'owner';
+        $this->page->_editLevel = 'admin';
+        $added = null;
+        $this->attributeRepository->expects($this->once())->method('Add')->willReturnCallback(function (CustomAttribute $attribute) use (&$added) {
+            $added = $attribute;
+            return 1;
+        });
 
-        $this->page->_label = $label;
-        $this->page->_required = $required;
-        $this->page->_regex = $regex;
-        $this->page->_possibleValues = $possibleValues;
-        $this->page->_attributeId = $attributeId;
-        $this->page->_sortOrder = $sortOrder;
-        $this->page->_entityIds = $entityIds;
-        $this->page->_adminOnly = $adminOnly;
-        $this->page->_limitAttributeScope = true;
-        $this->page->_secondaryCategory = CustomAttributeCategory::USER;
-        $this->page->_secondaryEntityIds = $secondaryEntityIds;
-        $this->page->_isPrivate = $isPrivate;
-        $this->page->_description = '  Shown as help next to the field  ';
+        $this->presenter->AddAttribute();
 
-        $expectedAttribute = CustomAttribute::Create('', CustomAttributeTypes::CHECKBOX, CustomAttributeCategory::RESERVATION, null, false, null, $sortOrder, $entityIds, true);
+        $this->assertEquals(self::TwoCases(), $added->Scope());
+        $this->assertEquals(new AttributeAccess(viewLevel: AttributeAccessLevel::Owner, editLevel: AttributeAccessLevel::Admin), $added->Access());
+    }
 
-        $this->attributeRepository->expects($this->once())
-                ->method('LoadById')
-                ->with($this->equalTo($attributeId))
-                ->willReturn($expectedAttribute);
-
-        $this->attributeRepository->expects($this->once())
-                ->method('Update')
-                ->with($this->anything());
+    public function testAlwaysClearsTheScope(): void
+    {
+        $attribute = $this->StoredAttribute();
+        $this->PostUnchanged();
+        $this->page->_ask = 'always';
 
         $this->presenter->UpdateAttribute();
 
-        $this->assertEquals($label, $expectedAttribute->Label());
-        $this->assertEquals($regex, $expectedAttribute->Regex());
-        $this->assertEquals('Shown as help next to the field', $expectedAttribute->Description());
-        $this->assertEquals($required, $expectedAttribute->Required());
-        $this->assertEquals($possibleValues, $expectedAttribute->PossibleValues());
-        $this->assertEquals($sortOrder, $expectedAttribute->SortOrder());
-        $this->assertEquals([], $expectedAttribute->EntityIds(), 'cannot set entityids for reservation');
-        $this->assertEquals($adminOnly, $expectedAttribute->AdminOnly());
-        $this->assertEquals($secondaryEntityIds, $expectedAttribute->SecondaryEntityIds());
-        $this->assertEquals(CustomAttributeCategory::USER, $expectedAttribute->SecondaryCategory());
-        $this->assertEquals($isPrivate, $expectedAttribute->IsPrivate());
+        $this->assertTrue($attribute->Scope()->isEmpty());
+    }
+
+    public function testUpdateReplacesScopeAndLevels(): void
+    {
+        $attribute = $this->StoredAttribute();
+        $this->PostUnchanged();
+        $this->page->_scopeCases = [[['dimension' => 'user', 'ids' => [9]]]];
+        $this->page->_viewLevel = 'admin';
+        $this->page->_editLevel = 'admin';
+        $this->page->_label = 'Colour';
+        $this->page->_required = true;
+        $this->page->_description = '  Shown as help next to the field  ';
+
+        $this->presenter->UpdateAttribute();
+
+        $this->assertSame('Colour', $attribute->Label());
+        $this->assertTrue($attribute->Required());
+        $this->assertSame('Shown as help next to the field', $attribute->Description());
+        $this->assertEquals(AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [9])]), $attribute->Scope());
+        $this->assertEquals(new AttributeAccess(viewLevel: AttributeAccessLevel::Admin, editLevel: AttributeAccessLevel::Admin), $attribute->Access());
+    }
+
+    public function testUpdateKeepsScopeAndLevelsWhenNotChanged(): void
+    {
+        $attribute = $this->StoredAttribute();
+        $this->PostUnchanged();
+        $this->attributeRepository->expects($this->once())->method('Update')->with($this->identicalTo($attribute));
+
+        $this->presenter->UpdateAttribute();
+
+        $this->assertEquals(self::TwoCases(), $attribute->Scope());
+        $this->assertEquals(new AttributeAccess(viewLevel: AttributeAccessLevel::Owner, editLevel: AttributeAccessLevel::Admin), $attribute->Access());
+        $this->assertSame('Badge', $attribute->Label());
+    }
+
+    public function testRejectsAnInvalidLevelPair(): void
+    {
+        $this->StoredAttribute();
+        $this->PostUnchanged();
+        $this->page->_action = ManageAttributesActions::UpdateAttribute;
+        $this->page->_viewLevel = 'admin';
+        $this->page->_editLevel = 'owner';
+        $this->attributeRepository->expects($this->never())->method('Update');
+
+        $this->presenter->ProcessAction();
+
+        $validator = $this->page->_Validators['attributeLevelsValidator'];
+        $validator->Validate();
+        $this->assertFalse($validator->IsValid());
+        $this->assertSame(['AttributeLevelsInvalid'], $validator->Messages());
+        $this->assertTrue($this->Validated('attributeScopeValidator')->IsValid());
+    }
+
+    /**
+     * @return array<string, array{int, string, list<list<array{dimension: string, ids: list<int>}>>, bool}>
+     */
+    public static function invalidScopes(): array
+    {
+        // the presenter refuses the first two itself; for the third, the
+        // real page reports the failed validator
+        return [
+            'a dimension the category does not have' => [CustomAttributeCategory::RESOURCE_TYPE, 'when', [[['dimension' => 'schedule', 'ids' => [3]]]], true],
+            'when without a chosen entity' => [CustomAttributeCategory::RESERVATION, 'when', [], true],
+            'an unknown category' => [3, 'always', [], false],
+        ];
+    }
+
+    /**
+     * @param list<list<array{dimension: string, ids: list<int>}>> $cases
+     */
+    #[DataProvider('invalidScopes')]
+    public function testRejectsAnInvalidScope(int $category, string $ask, array $cases, bool $pageIsValid): void
+    {
+        $this->page->_action = ManageAttributesActions::AddAttribute;
+        $this->page->_label = 'Badge';
+        $this->page->_type = CustomAttributeTypes::SINGLE_LINE_TEXTBOX;
+        $this->page->_category = $category;
+        $this->page->_sortOrder = 1;
+        $this->page->_ask = $ask;
+        $this->page->_scopeCases = $cases;
+        $this->page->_IsValid = $pageIsValid;
+        $this->attributeRepository->expects($this->never())->method('Add');
+
+        $this->presenter->ProcessAction();
+
+        $validator = $this->Validated('attributeScopeValidator');
+        $this->assertFalse($validator->IsValid());
+        $this->assertSame(['AttributeScopeInvalid'], $validator->Messages());
+        $this->assertTrue($this->Validated('attributeLevelsValidator')->IsValid());
     }
 
     public function testDeletesAttributeById()
@@ -159,7 +228,6 @@ class ManageAttributesPresenterTest extends TestBase
         $this->page->_type = CustomAttributeTypes::CHECKBOX;
         $this->page->_category = CustomAttributeCategory::USER;
         $this->page->_sortOrder = 1;
-        $this->page->_entityIds = [];
         $attribute = CustomAttribute::Create(
             label: 'Colour',
             type: CustomAttributeTypes::SELECT_LIST,
@@ -176,6 +244,61 @@ class ManageAttributesPresenterTest extends TestBase
         $this->assertSame(CustomAttributeTypes::SELECT_LIST, $attribute->Type());
         $this->assertSame(CustomAttributeCategory::RESOURCE, $attribute->Category());
     }
+
+    private function Validated(string $id): IValidator
+    {
+        $validator = $this->page->_Validators[$id];
+        $validator->Validate();
+
+        return $validator;
+    }
+
+    private static function TwoCases(): AttributeScope
+    {
+        return new AttributeScope(cases: [
+            new ScopeCase(conditions: [
+                new ScopeCondition(dimension: ScopeDimension::Resource, ids: [1, 2]),
+                new ScopeCondition(dimension: ScopeDimension::Schedule, ids: [3]),
+            ]),
+            new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::Group, ids: [4])]),
+        ]);
+    }
+
+    /**
+     * A reservation attribute with two cases, seen by the person booking and changed by admins.
+     */
+    private function StoredAttribute(): CustomAttribute
+    {
+        $attribute = new CustomAttribute(
+            id: 12,
+            label: 'Badge',
+            type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
+            category: CustomAttributeCategory::RESERVATION,
+            regex: null,
+            required: false,
+            possibleValues: null,
+            sortOrder: 1
+        );
+        $attribute->ChangeScope(scope: self::TwoCases());
+        $attribute->ChangeAccess(access: new AttributeAccess(viewLevel: AttributeAccessLevel::Owner, editLevel: AttributeAccessLevel::Admin));
+        $this->attributeRepository->method('LoadById')->with($this->equalTo(12))->willReturn($attribute);
+
+        return $attribute;
+    }
+
+    /**
+     * What the edit dialog posts for StoredAttribute() when nothing is changed.
+     */
+    private function PostUnchanged(): void
+    {
+        $this->page->_attributeId = 12;
+        $this->page->_label = 'Badge';
+        $this->page->_sortOrder = 1;
+        $this->page->_ask = 'when';
+        $this->page->_scopeCases = [[['dimension' => 'resource', 'ids' => [1, 2]], ['dimension' => 'schedule', 'ids' => [3]]], [['dimension' => 'group', 'ids' => [4]]]];
+        $this->page->_viewLevel = 'owner';
+        $this->page->_editLevel = 'admin';
+    }
 }
 
 class FakeAttributePage extends FakeActionPageBase implements IManageAttributesPage
@@ -190,13 +313,13 @@ class FakeAttributePage extends FakeActionPageBase implements IManageAttributesP
     public $_boundAttributes;
     public $_attributeId;
     public $_sortOrder;
-    public $_entityIds = [];
-    public $_adminOnly;
-    public $_limitAttributeScope;
-    public $_secondaryCategory;
-    public $_secondaryEntityIds = [];
-    public $_isPrivate;
     public $_description;
+    public $_action;
+    /** @var list<list<array{dimension: string, ids: int[]}>> */
+    public array $_scopeCases = [];
+    public string $_ask = 'always';
+    public ?string $_viewLevel = null;
+    public ?string $_editLevel = null;
 
 
     public function GetLabel()
@@ -222,11 +345,6 @@ class FakeAttributePage extends FakeActionPageBase implements IManageAttributesP
     public function GetIsRequired()
     {
         return $this->_required;
-    }
-
-    public function GetEntityIds(): array
-    {
-        return $this->_entityIds;
     }
 
     public function GetPossibleValues()
@@ -259,33 +377,33 @@ class FakeAttributePage extends FakeActionPageBase implements IManageAttributesP
         return $this->_attributeId;
     }
 
-    public function GetIsAdminOnly()
-    {
-        return $this->_adminOnly;
-    }
-
-    public function GetSecondaryEntityIds(): array
-    {
-        return $this->_secondaryEntityIds;
-    }
-
-    public function GetSecondaryCategory(): ?int
-    {
-        return $this->_secondaryCategory;
-    }
-
-    public function GetLimitAttributeScope()
-    {
-        return $this->_limitAttributeScope;
-    }
-
-    public function GetIsPrivate()
-    {
-        return $this->_isPrivate;
-    }
-
     public function GetDescription()
     {
         return $this->_description;
+    }
+
+    public function GetAction()
+    {
+        return $this->_action;
+    }
+
+    public function GetScopeCases(): array
+    {
+        return $this->_scopeCases;
+    }
+
+    public function GetAsk(): string
+    {
+        return $this->_ask;
+    }
+
+    public function GetViewLevel(): ?string
+    {
+        return $this->_viewLevel;
+    }
+
+    public function GetEditLevel(): ?string
+    {
+        return $this->_editLevel;
     }
 }

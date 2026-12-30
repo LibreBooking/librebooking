@@ -242,7 +242,14 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
         $this->page->BindResources($resources);
 
         $attributeList = $this->attributeService->GetByCategory(CustomAttributeCategory::USER);
-        $this->page->BindAttributeList($attributeList);
+        $attributesByUser = [];
+        foreach ($users as $listedUser) {
+            $attributesByUser[$listedUser->Id] = CustomAttribute::ApplyingTo(
+                attributes: $attributeList,
+                subject: AttributeSubject::forUser(userId: (int) $listedUser->Id, groupIds: array_map(callback: intval(...), array: $listedUser->GroupIds))
+            );
+        }
+        $this->page->BindAttributeList(attributeList: $attributeList, attributesByUser: $attributesByUser);
 
         $this->page->BindStatusDescriptions();
     }
@@ -634,7 +641,7 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
         $attributesIndexed = [];
         /** @var CustomAttribute $attribute */
         foreach ($attributes as $attribute) {
-            if (!$attribute->UniquePerEntity()) {
+            if (!$attribute->LimitedToEntities()) {
                 $attributesIndexed[strtolower($attribute->Label())] = $attribute;
             }
         }
@@ -774,7 +781,10 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
                     }
                     $user->ChangeAttributeValues(values: $this->attributeService->ApplyEdit(
                         category: CustomAttributeCategory::USER,
-                        subject: AttributeSubject::forUser(userId: (int) $user->Id()),
+                        // A new user also has the default groups, which UserRepository::Add adds.
+                        subject: $shouldUpdate
+                            ? $user->AttributeSubject()
+                            : $this->attributeService->NewUserSubject(groupIds: UserGroup::Ids(groups: $user->Groups())),
                         access: AccessContext::admin(),
                         stored: $user->AttributeValues(),
                         submitted: SubmittedAttributeValues::fromArray(values: $submitted),
@@ -848,7 +858,7 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
         $attributes = $this->attributeService->GetByCategory(CustomAttributeCategory::USER);
         $importAttributes = [];
         foreach ($attributes as $attribute) {
-            if (!$attribute->UniquePerEntity()) {
+            if (!$attribute->LimitedToEntities()) {
                 $importAttributes[] = $attribute;
             }
         }
@@ -875,6 +885,9 @@ class ManageUsersPresenter extends ActionPresenter implements IManageUsersPresen
         $user = $this->userRepository->LoadById($userId);
         $attributes = $this->attributeService->GetAttributes(CustomAttributeCategory::USER, [$userId]);
 
-        $this->page->ShowUserUpdate($user, $attributes->GetDefinitions());
+        $this->page->ShowUserUpdate($user, $attributes->GetDefinitions(
+            entityId: $userId,
+            subject: $user->AttributeSubject()
+        ));
     }
 }

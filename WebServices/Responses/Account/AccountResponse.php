@@ -2,6 +2,8 @@
 
 require_once(ROOT_DIR . 'lib/WebService/namespace.php');
 
+use LibreBooking\Domain\Attribute\AttributeSubject;
+
 class AccountResponse extends RestResponse
 {
     public $userId;
@@ -30,7 +32,10 @@ class AccountResponse extends RestResponse
         $this->timezone = $user->Timezone();
         $this->language = $user->Language();
         $this->emailAddress = $user->EmailAddress();
-        $attributeValues = $attributeList->GetAttributes($this->userId);
+        $attributeValues = $attributeList->GetAttributes(
+            entityId: $this->userId,
+            subject: $user->AttributeSubject()
+        );
 
         $i = 0;
         foreach ($attributeValues as $av) {

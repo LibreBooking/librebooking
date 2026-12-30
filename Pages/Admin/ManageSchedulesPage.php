@@ -190,6 +190,11 @@ interface IManageSchedulesPage extends IUpdateSchedulePage, IActionPage, IPageab
     public function BindEvents($events);
 
     /**
+     * @param list<array{Id: int, Name: string}> $schedules
+     */
+    public function SetSchedulesJson(array $schedules): void;
+
+    /**
      * @return string|null
      */
     public function GetSlotStart();
@@ -581,6 +586,11 @@ class ManageSchedulesPage extends ActionPage implements IManageSchedulesPage
     public function BindEvents($events)
     {
         $this->SetJson($events);
+    }
+
+    public function SetSchedulesJson(array $schedules): void
+    {
+        $this->SetJson($schedules);
     }
 
     public function GetCustomLayoutStartRange(): ?string

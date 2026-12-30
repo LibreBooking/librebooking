@@ -2,6 +2,12 @@
 
 declare(strict_types=1);
 
+use LibreBooking\Domain\Attribute\AttributeAccess;
+use LibreBooking\Domain\Attribute\AttributeAccessLevel;
+use LibreBooking\Domain\Attribute\AttributeScope;
+use LibreBooking\Domain\Attribute\ScopeCase;
+use LibreBooking\Domain\Attribute\ScopeCondition;
+use LibreBooking\Domain\Attribute\ScopeDimension;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 require_once(ROOT_DIR . 'WebServices/Requests/CustomAttributes/CustomAttributeRequest.php');
@@ -86,6 +92,7 @@ class AttributeSaveControllerTest extends TestBase
     public function testUpdatesAttribute()
     {
         $attributeId = 123;
+        $this->Stored(type: CustomAttributeTypes::SELECT_LIST, category: CustomAttributeCategory::USER, id: $attributeId, possibleValues: '1,2');
         $request = new CustomAttributeRequest();
         $request->label = 'attributename';
         $request->type = CustomAttributeTypes::SELECT_LIST;
@@ -118,6 +125,7 @@ class AttributeSaveControllerTest extends TestBase
 
     public function testUpdateAcceptsOptionsAsAnArray(): void
     {
+        $this->Stored(type: CustomAttributeTypes::SELECT_LIST, category: CustomAttributeCategory::USER, possibleValues: '1,2');
         $request = new CustomAttributeRequest();
         $request->label = 'attributename';
         $request->type = CustomAttributeTypes::SELECT_LIST;
@@ -142,38 +150,37 @@ class AttributeSaveControllerTest extends TestBase
         // The API copies the JSON without checking types, so a client can send a string
         $request->required = 'false'; // @phpstan-ignore assign.propertyType
 
-        $this->controller->Create(request: $request, session: $this->session);
-        $this->controller->Update(attributeId: 1, request: $request, session: $this->session);
+        $this->assertSame([], $this->controller->Create(request: $request, session: $this->session)->Errors());
+        // An update changes only the fields it sends
+        $update = new CustomAttributeRequest();
+        $update->required = 'false'; // @phpstan-ignore assign.propertyType
+        $this->assertSame([], $this->controller->Update(attributeId: 1, request: $update, session: $this->session)->Errors());
 
         $this->assertFalse($this->attributeRepository->_Added->Required());
         $this->assertFalse($this->attributeRepository->_Updated->Required());
     }
 
-    public function testUpdateKeepsTheStoredDescription(): void
-    {
-        $this->attributeRepository->_CustomAttribute->WithDescription('stored description');
-        $request = new CustomAttributeRequest();
-        $request->label = 'attributename';
-        $request->type = CustomAttributeTypes::SINGLE_LINE_TEXTBOX;
-        $request->categoryId = CustomAttributeCategory::USER;
-
-        $result = $this->controller->Update(1, $request, $this->session);
-
-        $this->assertTrue($result->WasSuccessful());
-        $this->assertSame('stored description', $this->attributeRepository->_Updated->Description());
-    }
-
     public function testWhenUpdateRequestIsInvalid()
     {
         $request = new CustomAttributeRequest();
+        $request->label = '';
 
         $result = $this->controller->Update(1, $request, $this->session);
 
         $this->assertEquals(false, $result->WasSuccessful());
     }
 
+    public function testUpdateNeedsAnAttributeId(): void
+    {
+        $result = $this->controller->Update(0, new CustomAttributeRequest(), $this->session);
+
+        $this->assertFalse($result->WasSuccessful());
+        $this->assertSame(['attributeId is required'], $result->Errors());
+    }
+
     public function testRejectsAnUnknownSecondaryCategory(): void
     {
+        $this->Stored(type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESERVATION);
         $request = new CustomAttributeRequest();
         $request->label = 'attributename';
         $request->type = CustomAttributeTypes::SINGLE_LINE_TEXTBOX;
@@ -210,6 +217,7 @@ class AttributeSaveControllerTest extends TestBase
     #[DataProvider('invalidIdLists')]
     public function testRejectsAnInvalidScopeId(string $property, array|string $ids): void
     {
+        $this->Stored(type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: $property === 'appliesToIds' ? CustomAttributeCategory::USER : CustomAttributeCategory::RESERVATION);
         $request = new CustomAttributeRequest();
         $request->label = 'attributename';
         $request->type = CustomAttributeTypes::SINGLE_LINE_TEXTBOX;
@@ -225,6 +233,542 @@ class AttributeSaveControllerTest extends TestBase
         $this->assertStringStartsWith($property . ' is invalid', implode(separator: "\n", array: $update->Errors()));
         $this->assertNull($this->attributeRepository->_Updated);
         $this->assertNull($this->attributeRepository->_Added);
+    }
+
+    public function testAcceptsTheDateType(): void
+    {
+        $request = $this->NewRequest(type: CustomAttributeTypes::DATETIME);
+
+        $this->assertTrue($this->controller->Create($request, $this->session)->WasSuccessful());
+        $this->assertSame(CustomAttributeTypes::DATETIME, $this->attributeRepository->_Added->Type());
+    }
+
+    public function testUpdateChangesOnlySentFields(): void
+    {
+        $stored = $this->Stored(type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESERVATION, regex: '/a/', required: true, sortOrder: 5);
+        $stored->WithDescription('stored description');
+        $scope = new AttributeScope(cases: [
+            new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [1]), new ScopeCondition(dimension: ScopeDimension::Resource, ids: [2])]),
+            new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::Group, ids: [3])]),
+        ]);
+        $access = new AttributeAccess(viewLevel: AttributeAccessLevel::Owner, editLevel: AttributeAccessLevel::Admin);
+        $stored->ChangeScope(scope: $scope);
+        $stored->ChangeAccess(access: $access);
+        $request = new CustomAttributeRequest();
+        $request->label = 'new label';
+
+        $result = $this->controller->Update(1, $request, $this->session);
+
+        $this->assertTrue($result->WasSuccessful());
+        $updated = $this->attributeRepository->_Updated;
+        $this->assertSame('new label', $updated->Label());
+        $this->assertSame('/a/', $updated->Regex());
+        $this->assertTrue($updated->Required());
+        $this->assertSame(5, $updated->SortOrder());
+        $this->assertSame('stored description', $updated->Description());
+        $this->assertEquals($scope, $updated->Scope());
+        $this->assertEquals($access, $updated->Access());
+        $this->assertSame(CustomAttributeTypes::SINGLE_LINE_TEXTBOX, $updated->Type());
+        $this->assertSame(CustomAttributeCategory::RESERVATION, $updated->Category());
+    }
+
+    public function testUpdateCanClearWhatItSendsEmpty(): void
+    {
+        $stored = $this->Stored(type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::USER, regex: '/a/');
+        $stored->WithDescription('stored description');
+        $stored->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [1])]));
+        $request = new CustomAttributeRequest();
+        $request->regex = '';
+        $request->description = '';
+        $request->scope = [];
+
+        $result = $this->controller->Update(1, $request, $this->session);
+
+        $this->assertTrue($result->WasSuccessful());
+        $this->assertNull($this->attributeRepository->_Updated->Regex());
+        $this->assertNull($this->attributeRepository->_Updated->Description());
+        $this->assertTrue($this->attributeRepository->_Updated->Scope()->isEmpty());
+    }
+
+    /**
+     * @return array<string, array{string, int, string}>
+     */
+    public static function fixedFields(): array
+    {
+        return [
+            'a different type' => ['type', CustomAttributeTypes::MULTI_LINE_TEXTBOX, 'type cannot be changed'],
+            'a different category' => ['categoryId', CustomAttributeCategory::RESOURCE, 'categoryId cannot be changed'],
+        ];
+    }
+
+    #[DataProvider('fixedFields')]
+    public function testUpdateRejectsAChangeOfAFixedField(string $field, int $value, string $error): void
+    {
+        $this->Stored(type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::USER);
+        $request = new CustomAttributeRequest();
+        $request->{$field} = $value;
+
+        $result = $this->controller->Update(1, $request, $this->session);
+
+        $this->assertFalse($result->WasSuccessful());
+        $this->assertSame([$error], $result->Errors());
+        $this->assertNull($this->attributeRepository->_Updated);
+    }
+
+    public function testUpdateAcceptsTheSameTypeAndCategory(): void
+    {
+        $this->Stored(type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::USER);
+        $request = new CustomAttributeRequest();
+        $request->type = (string)CustomAttributeTypes::SINGLE_LINE_TEXTBOX;
+        $request->categoryId = CustomAttributeCategory::USER;
+
+        $this->assertTrue($this->controller->Update(1, $request, $this->session)->WasSuccessful());
+    }
+
+    public function testUpdateOfAMissingAttributeFails(): void
+    {
+        $this->attributeRepository->_CustomAttribute = null;
+        $request = new CustomAttributeRequest();
+        $request->label = 'label';
+
+        $result = $this->controller->Update(1, $request, $this->session);
+
+        $this->assertFalse($result->WasSuccessful());
+        $this->assertTrue($result->IsNotFound());
+        $this->assertNull($this->attributeRepository->_Updated);
+    }
+
+    public function testUpdateOfAnAttributeWithoutChangesKeepsItAsItIs(): void
+    {
+        $stored = $this->Stored(type: CustomAttributeTypes::SELECT_LIST, category: CustomAttributeCategory::USER, possibleValues: 'a,b');
+
+        $result = $this->controller->Update(1, new CustomAttributeRequest(), $this->session);
+
+        $this->assertTrue($result->WasSuccessful());
+        $this->assertEquals($stored->Definition(), $this->attributeRepository->_Updated->Definition());
+    }
+
+    public function testUpdateOfASelectListCannotEmptyItsOptions(): void
+    {
+        $this->Stored(type: CustomAttributeTypes::SELECT_LIST, category: CustomAttributeCategory::USER, possibleValues: 'a,b');
+        $request = new CustomAttributeRequest();
+        $request->possibleValues = [];
+
+        $result = $this->controller->Update(1, $request, $this->session);
+
+        $this->assertFalse($result->WasSuccessful());
+        $this->assertSame(['possibleValues is required when the type is a select list'], $result->Errors());
+    }
+
+    public function testCreateWithCasesAndLevels(): void
+    {
+        $request = $this->NewRequest(category: CustomAttributeCategory::RESERVATION);
+        $request->scope = [
+            [['dimension' => 'user', 'ids' => [2, 1]], ['dimension' => 'resource', 'ids' => [3]]],
+            [['dimension' => 'group', 'ids' => [4]]],
+        ];
+        $request->viewLevel = 'admin';
+        $request->editLevel = 'admin';
+
+        $result = $this->controller->Create($request, $this->session);
+
+        $this->assertTrue($result->WasSuccessful(), implode(separator: "\n", array: $result->Errors()));
+        $added = $this->attributeRepository->_Added;
+        $this->assertEquals(
+            new AttributeScope(cases: [
+                new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [1, 2]), new ScopeCondition(dimension: ScopeDimension::Resource, ids: [3])]),
+                new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::Group, ids: [4])]),
+            ]),
+            $added->Scope()
+        );
+        $this->assertEquals(new AttributeAccess(viewLevel: AttributeAccessLevel::Admin, editLevel: AttributeAccessLevel::Admin), $added->Access());
+    }
+
+    public function testAFlatScopeIsOneCase(): void
+    {
+        $request = new CustomAttributeRequest(json_decode(json: json_encode(value: [
+            'label' => 'label',
+            'type' => 1,
+            'categoryId' => CustomAttributeCategory::RESERVATION,
+            'scope' => [['dimension' => 'resource_type', 'ids' => [5]], ['dimension' => 'schedule', 'ids' => [6, 7]]],
+        ])));
+
+        $result = $this->controller->Create($request, $this->session);
+
+        $this->assertTrue($result->WasSuccessful(), implode(separator: "\n", array: $result->Errors()));
+        $this->assertEquals(
+            AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::ResourceType, ids: [5]), new ScopeCondition(dimension: ScopeDimension::Schedule, ids: [6, 7])]),
+            $this->attributeRepository->_Added->Scope()
+        );
+    }
+
+    public function testACaseInJsonIsRead(): void
+    {
+        $request = new CustomAttributeRequest(json_decode(json: '{"scope": [[{"dimension": "user", "ids": [1]}], [{"dimension": "group", "ids": [2]}]]}'));
+        $request->label = 'label';
+        $request->type = 1;
+        $request->categoryId = CustomAttributeCategory::USER;
+
+        $result = $this->controller->Create($request, $this->session);
+
+        $this->assertTrue($result->WasSuccessful(), implode(separator: "\n", array: $result->Errors()));
+        $this->assertEquals(new AttributeScope(cases: [
+            new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [1])]),
+            new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::Group, ids: [2])]),
+        ]), $this->attributeRepository->_Added->Scope());
+    }
+
+    public function testCreateStoresTheDescription(): void
+    {
+        $request = $this->NewRequest();
+        $request->description = '  Shown below the field  ';
+
+        $result = $this->controller->Create($request, $this->session);
+
+        $this->assertTrue($result->WasSuccessful());
+        $this->assertSame('Shown below the field', $this->attributeRepository->_Added->Description());
+    }
+
+    public function testUpdateStoresTheDescription(): void
+    {
+        $this->Stored(type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::USER);
+        $request = new CustomAttributeRequest();
+        $request->description = 'Shown below the field';
+
+        $this->assertTrue($this->controller->Update(1, $request, $this->session)->WasSuccessful());
+        $this->assertSame('Shown below the field', $this->attributeRepository->_Updated->Description());
+    }
+
+    public function testUpdateReplacesTheScope(): void
+    {
+        $stored = $this->Stored(type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::USER);
+        $stored->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [1])]));
+        $request = new CustomAttributeRequest();
+        $request->scope = [[['dimension' => 'group', 'ids' => [8]]], [['dimension' => 'user', 'ids' => [9]]]];
+
+        $result = $this->controller->Update(1, $request, $this->session);
+
+        $this->assertTrue($result->WasSuccessful(), implode(separator: "\n", array: $result->Errors()));
+        $this->assertEquals(
+            new AttributeScope(cases: [
+                new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::Group, ids: [8])]),
+                new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [9])]),
+            ]),
+            $this->attributeRepository->_Updated->Scope()
+        );
+    }
+
+    /**
+     * @return array<string, array{AttributeAccess, string, string, AttributeAccess}>
+     */
+    public static function singleLevels(): array
+    {
+        return [
+            'only a view level' => [new AttributeAccess(viewLevel: AttributeAccessLevel::Everyone, editLevel: AttributeAccessLevel::Admin), 'viewLevel', 'owner', new AttributeAccess(viewLevel: AttributeAccessLevel::Owner, editLevel: AttributeAccessLevel::Admin)],
+            'only an edit level' => [new AttributeAccess(), 'editLevel', 'admin', new AttributeAccess(viewLevel: AttributeAccessLevel::Everyone, editLevel: AttributeAccessLevel::Admin)],
+        ];
+    }
+
+    /**
+     * A level that is not sent keeps its stored value.
+     */
+    #[DataProvider('singleLevels')]
+    public function testUpdateWithOnlyOneLevel(AttributeAccess $stored, string $field, string $level, AttributeAccess $expected): void
+    {
+        $this->Stored(type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESERVATION)->ChangeAccess(access: $stored);
+        $request = new CustomAttributeRequest();
+        $request->{$field} = $level;
+
+        $result = $this->controller->Update(1, $request, $this->session);
+
+        $this->assertTrue($result->WasSuccessful());
+        $this->assertEquals($expected, $this->attributeRepository->_Updated->Access());
+    }
+
+    /**
+     * @return array<string, array{mixed, ?string, string}>
+     */
+    public static function invalidLevels(): array
+    {
+        return [
+            'edit level less strict than view level' => ['admin', 'owner', 'viewLevel or editLevel is invalid: Edit level owner is not allowed with view level admin'],
+            'edit level everyone' => [null, 'everyone', 'viewLevel or editLevel is invalid: Edit level everyone is not allowed with view level everyone'],
+            'unknown view level' => ['nobody', null, 'viewLevel or editLevel is invalid: Unknown view level. Allowed values: everyone, owner, admin'],
+            'unknown edit level' => [null, 'nobody', 'viewLevel or editLevel is invalid: Unknown edit level. Allowed values: everyone, owner, admin'],
+            'level of the wrong type' => [['admin'], null, 'viewLevel or editLevel is invalid: Unknown view level. Allowed values: everyone, owner, admin'],
+        ];
+    }
+
+    #[DataProvider('invalidLevels')]
+    public function testRejectsAnInvalidLevelPair(mixed $viewLevel, ?string $editLevel, string $error): void
+    {
+        $request = $this->NewRequest();
+        $request->viewLevel = $viewLevel;
+        $request->editLevel = $editLevel;
+
+        $result = $this->controller->Create($request, $this->session);
+
+        $this->assertFalse($result->WasSuccessful());
+        $this->assertNull($this->attributeRepository->_Added);
+        $this->assertSame([$error], $result->Errors());
+    }
+
+    public function testRejectsAViewLevelThatMakesTheStoredEditLevelInvalid(): void
+    {
+        $this->Stored(type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESERVATION);
+        $request = new CustomAttributeRequest();
+        $request->viewLevel = 'admin';
+
+        $result = $this->controller->Update(1, $request, $this->session);
+
+        $this->assertFalse($result->WasSuccessful());
+        $this->assertSame(['viewLevel or editLevel is invalid: Edit level owner is not allowed with view level admin'], $result->Errors());
+        $this->assertNull($this->attributeRepository->_Updated);
+    }
+
+    /**
+     * @return array<string, array{int, mixed}>
+     */
+    public static function invalidScopes(): array
+    {
+        $condition = ['dimension' => 'user', 'ids' => [1]];
+
+        return [
+            'a dimension the category does not have' => [CustomAttributeCategory::USER, [[['dimension' => 'schedule', 'ids' => [1]]]]],
+            'group on a resource attribute' => [CustomAttributeCategory::RESOURCE, [[['dimension' => 'group', 'ids' => [1]]]]],
+            'user on a resource type attribute' => [CustomAttributeCategory::RESOURCE_TYPE, [[$condition]]],
+            'a flat scope with a dimension the category does not have' => [CustomAttributeCategory::USER, [['dimension' => 'schedule', 'ids' => [1]]]],
+            'an empty case' => [CustomAttributeCategory::USER, [[]]],
+            'an empty case next to a good one' => [CustomAttributeCategory::USER, [[$condition], []]],
+            'a dimension twice in a case' => [CustomAttributeCategory::USER, [[$condition, ['dimension' => 'user', 'ids' => [2]]]]],
+            'an unknown dimension' => [CustomAttributeCategory::USER, [[['dimension' => 'colour', 'ids' => [1]]]]],
+            'no dimension' => [CustomAttributeCategory::USER, [[['ids' => [1]]]]],
+            'no ids' => [CustomAttributeCategory::USER, [[['dimension' => 'user']]]],
+            'empty ids' => [CustomAttributeCategory::USER, [[['dimension' => 'user', 'ids' => []]]]],
+            'an id of zero' => [CustomAttributeCategory::USER, [[['dimension' => 'user', 'ids' => [0]]]]],
+            'an id above the column maximum' => [CustomAttributeCategory::USER, [[['dimension' => 'user', 'ids' => [16777216]]]]],
+            'ids as a comma list' => [CustomAttributeCategory::USER, [[['dimension' => 'user', 'ids' => '1,2']]]],
+            'a scope that is not a list' => [CustomAttributeCategory::USER, 'user'],
+            'a condition that is not an object' => [CustomAttributeCategory::USER, [[5]]],
+            'conditions and cases mixed' => [CustomAttributeCategory::USER, [$condition, [$condition]]],
+            'more cases than the column holds' => [CustomAttributeCategory::USER, array_fill(start_index: 0, count: AttributeScope::MAX_CASES + 1, value: [$condition])],
+        ];
+    }
+
+    #[DataProvider('invalidScopes')]
+    public function testRejectsAnInvalidScope(int $category, mixed $scope): void
+    {
+        $request = $this->NewRequest(category: $category);
+        $request->scope = $scope;
+        $this->Stored(type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: $category);
+        $update = new CustomAttributeRequest();
+        $update->scope = $scope;
+
+        $create = $this->controller->Create($request, $this->session);
+        $updated = $this->controller->Update(1, $update, $this->session);
+
+        $this->assertFalse($create->WasSuccessful());
+        $this->assertFalse($updated->WasSuccessful());
+        $this->assertStringStartsWith('scope is invalid', implode(separator: "\n", array: $create->Errors()));
+        $this->assertNull($this->attributeRepository->_Added);
+        $this->assertNull($this->attributeRepository->_Updated);
+    }
+
+    public function testAcceptsAsManyCasesAsTheColumnHolds(): void
+    {
+        $request = $this->NewRequest();
+        $request->scope = array_fill(start_index: 0, count: AttributeScope::MAX_CASES, value: [['dimension' => 'user', 'ids' => [1]]]);
+
+        $this->assertTrue($this->controller->Create($request, $this->session)->WasSuccessful());
+    }
+
+    /**
+     * @return array<string, array{string, mixed, string, mixed}>
+     */
+    public static function mixedFields(): array
+    {
+        return [
+            'appliesToIds and scope' => ['appliesToIds', [1], 'scope', []],
+            'adminOnly and viewLevel' => ['adminOnly', false, 'viewLevel', 'admin'],
+            'isPrivate and editLevel' => ['isPrivate', false, 'editLevel', 'admin'],
+            'secondaryCategoryId and scope' => ['secondaryCategoryId', CustomAttributeCategory::USER, 'scope', []],
+            'secondaryEntityIds and viewLevel' => ['secondaryEntityIds', [1], 'viewLevel', 'owner'],
+        ];
+    }
+
+    #[DataProvider('mixedFields')]
+    public function testRejectsOldAndNewFieldsTogether(string $old, mixed $oldValue, string $new, mixed $newValue): void
+    {
+        $this->Stored(type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESERVATION);
+        $request = $this->NewRequest(category: CustomAttributeCategory::RESERVATION);
+        $request->$old = $oldValue;
+        $request->$new = $newValue;
+        $update = new CustomAttributeRequest();
+        $update->$old = $oldValue;
+        $update->$new = $newValue;
+
+        $create = $this->controller->Create($request, $this->session);
+        $updated = $this->controller->Update(1, $update, $this->session);
+
+        $this->assertFalse($create->WasSuccessful());
+        $this->assertFalse($updated->WasSuccessful());
+        $this->assertStringContainsString('cannot be combined', implode(separator: "\n", array: $create->Errors()));
+        $this->assertNull($this->attributeRepository->_Added);
+        $this->assertNull($this->attributeRepository->_Updated);
+    }
+
+    public function testOldFieldsStillWork(): void
+    {
+        $request = $this->NewRequest(category: CustomAttributeCategory::RESOURCE);
+        $request->appliesToIds = [7, 3];
+        $request->adminOnly = true;
+
+        $this->assertTrue($this->controller->Create($request, $this->session)->WasSuccessful());
+        $added = $this->attributeRepository->_Added;
+        $this->assertEquals(AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Resource, ids: [3, 7])]), $added->Scope());
+        $this->assertSame([3, 7], $added->EntityIds());
+        $this->assertSame(1, $added->AdminOnly());
+        $this->assertEquals(new AttributeAccess(viewLevel: AttributeAccessLevel::Admin, editLevel: AttributeAccessLevel::Admin), $added->Access());
+    }
+
+    public function testOldFieldsStillWorkForAReservation(): void
+    {
+        $request = $this->NewRequest(category: CustomAttributeCategory::RESERVATION);
+        $request->secondaryCategoryId = CustomAttributeCategory::RESOURCE_TYPE;
+        $request->secondaryEntityIds = '5,6';
+        $request->isPrivate = true;
+
+        $this->assertTrue($this->controller->Create($request, $this->session)->WasSuccessful());
+        $added = $this->attributeRepository->_Added;
+        $this->assertEquals(AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::ResourceType, ids: [5, 6])]), $added->Scope());
+        $this->assertTrue($added->IsPrivate());
+    }
+
+    #[DataProvider('scopesTheOldFieldsCannotExpress')]
+    public function testOldFieldsCannotChangeAScopeTheyCannotExpress(int $category, AttributeScope $scope, string $property, array|string|int $value): void
+    {
+        $stored = $this->Stored(type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: $category);
+        $stored->ChangeScope(scope: $scope);
+        $request = new CustomAttributeRequest();
+        $request->$property = $value;
+
+        $result = $this->controller->Update(1, $request, $this->session);
+
+        $this->assertFalse($result->WasSuccessful());
+        $this->assertStringContainsString('Send it as scope', implode(separator: "\n", array: $result->Errors()));
+        $this->assertNull($this->attributeRepository->_Updated);
+    }
+
+    public static function scopesTheOldFieldsCannotExpress(): array
+    {
+        $user = new ScopeCondition(dimension: ScopeDimension::User, ids: [1]);
+        $group = new ScopeCondition(dimension: ScopeDimension::Group, ids: [2]);
+        $resource = new ScopeCondition(dimension: ScopeDimension::Resource, ids: [3]);
+
+        return [
+            'two cases' => [CustomAttributeCategory::USER, new AttributeScope(cases: [new ScopeCase(conditions: [$user]), new ScopeCase(conditions: [$group])]), 'appliesToIds', [4]],
+            'a group rule' => [CustomAttributeCategory::USER, AttributeScope::single(conditions: [$user, $group]), 'appliesToIds', [4]],
+            'only a group' => [CustomAttributeCategory::USER, AttributeScope::single(conditions: [$group]), 'appliesToIds', [4]],
+            'reservation with two rules' => [CustomAttributeCategory::RESERVATION, AttributeScope::single(conditions: [$user, $resource]), 'secondaryEntityIds', '4'],
+            'reservation with a group' => [CustomAttributeCategory::RESERVATION, AttributeScope::single(conditions: [$group]), 'secondaryCategoryId', CustomAttributeCategory::USER],
+        ];
+    }
+
+    public function testOldFieldsSentBackUnchangedKeepTheScopeAndLevels(): void
+    {
+        $stored = $this->Stored(type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESERVATION);
+        $scope = new AttributeScope(cases: [
+            new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [1])]),
+            new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::Group, ids: [2]), new ScopeCondition(dimension: ScopeDimension::Schedule, ids: [3])]),
+        ]);
+        $access = new AttributeAccess(viewLevel: AttributeAccessLevel::Owner, editLevel: AttributeAccessLevel::Admin);
+        $stored->ChangeScope(scope: $scope);
+        $stored->ChangeAccess(access: $access);
+        // what GET returns for it
+        $request = new CustomAttributeRequest(json_decode(json: '{"label": "new", "appliesToIds": [], "adminOnly": 0, "isPrivate": true, "secondaryCategoryId": null, "secondaryEntityIds": []}'));
+
+        $this->assertTrue($this->controller->Update(1, $request, $this->session)->WasSuccessful());
+        $this->assertSame('new', $this->attributeRepository->_Updated->Label());
+        $this->assertEquals($scope, $this->attributeRepository->_Updated->Scope());
+        $this->assertEquals($access, $this->attributeRepository->_Updated->Access());
+    }
+
+    public function testAnOldFieldChangesAScopeItCanExpress(): void
+    {
+        $stored = $this->Stored(type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESERVATION);
+        $stored->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Resource, ids: [1])]));
+        $request = new CustomAttributeRequest();
+        $request->secondaryEntityIds = [4, 5];
+
+        $this->assertTrue($this->controller->Update(1, $request, $this->session)->WasSuccessful());
+        $this->assertEquals(AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Resource, ids: [4, 5])]), $this->attributeRepository->_Updated->Scope());
+    }
+
+    public function testSecondaryEntityIdsNeedASecondaryCategory(): void
+    {
+        $this->Stored(type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESERVATION);
+        $request = new CustomAttributeRequest();
+        $request->secondaryEntityIds = [5];
+
+        $result = $this->controller->Update(1, $request, $this->session);
+
+        $this->assertFalse($result->WasSuccessful());
+        $this->assertStringContainsString('secondaryEntityIds needs secondaryCategoryId', implode(separator: "\n", array: $result->Errors()));
+        $this->assertNull($this->attributeRepository->_Updated);
+    }
+
+    public function testEmptyAppliesToIdsGiveAnEmptyScope(): void
+    {
+        $stored = $this->Stored(type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::USER);
+        $stored->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [1])]));
+        $request = new CustomAttributeRequest();
+        $request->appliesToIds = [];
+
+        $this->assertTrue($this->controller->Update(1, $request, $this->session)->WasSuccessful());
+        $this->assertTrue($this->attributeRepository->_Updated->Scope()->isEmpty());
+    }
+
+    public function testAnExplicitEmptyListIsNotAbsent(): void
+    {
+        $request = new CustomAttributeRequest(json_decode(json: '{"appliesToIds": [], "scope": null}'));
+
+        $this->assertSame([], $request->appliesToIds);
+        $this->assertNull($request->scope);
+        $this->assertNull((new CustomAttributeRequest())->appliesToIds);
+    }
+
+    public function testAnOldAdminOnlyUpdateKeepsTheScope(): void
+    {
+        $stored = $this->Stored(type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::USER);
+        $scope = new AttributeScope(cases: [
+            new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [1])]),
+            new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::Group, ids: [2])]),
+        ]);
+        $stored->ChangeScope(scope: $scope);
+        $request = new CustomAttributeRequest();
+        $request->adminOnly = true;
+
+        $this->assertTrue($this->controller->Update(1, $request, $this->session)->WasSuccessful());
+        $this->assertEquals($scope, $this->attributeRepository->_Updated->Scope());
+        $this->assertSame(1, $this->attributeRepository->_Updated->AdminOnly());
+    }
+
+    private function NewRequest(int $type = CustomAttributeTypes::SINGLE_LINE_TEXTBOX, int $category = CustomAttributeCategory::USER): CustomAttributeRequest
+    {
+        $request = new CustomAttributeRequest();
+        $request->label = 'label';
+        $request->type = $type;
+        $request->categoryId = $category;
+
+        return $request;
+    }
+
+    private function Stored(int $type, int $category, int $id = 1, ?string $regex = null, bool $required = false, ?string $possibleValues = null, int $sortOrder = 0): CustomAttribute
+    {
+        $attribute = new CustomAttribute($id, 'stored', $type, $category, $regex, $required, $possibleValues, $sortOrder);
+        $this->attributeRepository->_CustomAttribute = $attribute;
+
+        return $attribute;
     }
 
     public function testDeletesAttribute()

@@ -156,7 +156,11 @@ interface IManageResourcesPage extends IUpdateResourcePage, IActionPage, IPageab
     /**
      * @param $attributeList CustomAttribute[]
      */
-    public function BindAttributeList($attributeList);
+    /**
+     * @param CustomAttribute[] $attributeList
+     * @param array<int, CustomAttribute[]> $attributesByResource the attributes that apply to each listed resource, by resource id
+     */
+    public function BindAttributeList($attributeList, array $attributesByResource);
 
     /**
      * The posted attribute values by attribute id.
@@ -194,8 +198,9 @@ interface IManageResourcesPage extends IUpdateResourcePage, IActionPage, IPageab
 
     /**
      * @param LBAttribute[] $attributeFilters
+     * @param LBAttribute[] $bulkEditAttributes the attributes the bulk edit offers
      */
-    public function BindAttributeFilters($attributeFilters);
+    public function BindAttributeFilters($attributeFilters, array $bulkEditAttributes);
 
     /**
      * @return bool
@@ -666,9 +671,10 @@ class ManageResourcesPage extends ActionPage implements IManageResourcesPage
     /**
      * @param $attributeList CustomAttribute[]
      */
-    public function BindAttributeList($attributeList)
+    public function BindAttributeList($attributeList, array $attributesByResource)
     {
         $this->Set('AttributeList', $attributeList);
+        $this->Set('AttributesByResource', $attributesByResource);
     }
 
     public function GetAttributeValues(): SubmittedAttributeValues
@@ -766,9 +772,10 @@ class ManageResourcesPage extends ActionPage implements IManageResourcesPage
         return $filterValues;
     }
 
-    public function BindAttributeFilters($attributeFilters)
+    public function BindAttributeFilters($attributeFilters, array $bulkEditAttributes)
     {
         $this->Set('AttributeFilters', $attributeFilters);
+        $this->Set('BulkEditAttributes', $bulkEditAttributes);
     }
 
     /**

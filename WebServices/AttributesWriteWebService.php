@@ -21,10 +21,12 @@ class AttributesWriteWebService
     /**
      * @name CreateCustomAttribute
      * @description Creates a new custom attribute.
-     * Allowed values for type: 1 (single line),  2 (multi line), 3 (select list), 4 (checkbox), 5 (datetime)
+     * Allowed values for type: 1 (single line), 2 (multi line), 3 (select list), 4 (checkbox), 5 (datetime)
      * Allowed values for categoryId: 1 (reservation), 2 (user), 4 (resource), 5 (resource type)
-     * appliesToIds only allowed for category 2, 4, 5 and must match the id of corresponding entities
-     * secondaryCategoryId and secondaryEntityIds only applies to category 1 and must match the id of the corresponding entities
+     * scope is a list of cases, each a list of conditions {dimension, ids}. The attribute applies when any case does, and a case applies when all its conditions do. A list of conditions is read as one case, an empty list means everywhere.
+     * Dimensions are user, group, resource, resource_type and schedule. A category allows: user (user, group), resource (resource, resource_type, schedule), resource type (resource_type), reservation (user, group, resource, resource_type, schedule). A case has at most one condition per dimension.
+     * viewLevel (everyone, owner or admin) is who sees the value and editLevel (owner or admin) is who changes it. The edit level is never less strict than the view level.
+     * The old fields appliesToIds, adminOnly, isPrivate, secondaryCategoryId and secondaryEntityIds still work, but cannot be sent together with scope, viewLevel or editLevel. appliesToIds is for category 2, 4 and 5, secondaryCategoryId and secondaryEntityIds for category 1. They replace the whole scope with one case.
      * @request CustomAttributeRequest
      * @response CustomAttributeCreatedResponse
      * @return void
@@ -51,11 +53,15 @@ class AttributesWriteWebService
 
     /**
      * @name UpdateCustomAttribute
-     * @description Updates and existing custom attribute
-     * Allowed values for type: 1 (single line),  2 (multi line), 3 (select list), 4 (checkbox), 5 (datetime)
+     * @description Updates an existing custom attribute.
+     * Only the fields in the request change, the others keep their stored value. The type and the category cannot change: leave them out or send the stored values.
+     * An empty list or text clears a field. The scope, and the levels with the old fields, are described below.
+     * Allowed values for type: 1 (single line), 2 (multi line), 3 (select list), 4 (checkbox), 5 (datetime)
      * Allowed values for categoryId: 1 (reservation), 2 (user), 4 (resource), 5 (resource type)
-     * appliesToIds only allowed for category 2, 4, 5 and must match the id of corresponding entities
-     * secondaryCategoryId and secondaryEntityIds only applies to category 1 and must match the id of the corresponding entities
+     * scope is a list of cases, each a list of conditions {dimension, ids}. The attribute applies when any case does, and a case applies when all its conditions do. A list of conditions is read as one case, an empty list means everywhere.
+     * Dimensions are user, group, resource, resource_type and schedule. A category allows: user (user, group), resource (resource, resource_type, schedule), resource type (resource_type), reservation (user, group, resource, resource_type, schedule). A case has at most one condition per dimension.
+     * viewLevel (everyone, owner or admin) is who sees the value and editLevel (owner or admin) is who changes it. The edit level is never less strict than the view level.
+     * The old fields appliesToIds, adminOnly, isPrivate, secondaryCategoryId and secondaryEntityIds still work, but cannot be sent together with scope, viewLevel or editLevel. appliesToIds is for category 2, 4 and 5, secondaryCategoryId and secondaryEntityIds for category 1. They replace the whole scope with one case. An old field sent with the value the attribute already has changes nothing. Old scope fields cannot change a scope they cannot express (several cases, or other conditions): send scope instead.
      * @request CustomAttributeRequest
      * @response CustomAttributeUpdatedResponse
      * @param int $attributeId
@@ -76,6 +82,12 @@ class AttributesWriteWebService
             $this->server->WriteResponse(new CustomAttributeUpdatedResponse($this->server, $result->AttributeId()), RestResponse::CREATED_CODE);
         } else {
             Log::Debug('AttributesWriteWebService.Update() - Update Failed.');
+
+            if ($result->IsNotFound()) {
+                $this->server->WriteResponse(RestResponse::NotFound(), RestResponse::NOT_FOUND_CODE);
+
+                return;
+            }
 
             $this->server->WriteResponse(new FailedResponse($result->Errors()), RestResponse::BAD_REQUEST_CODE);
         }

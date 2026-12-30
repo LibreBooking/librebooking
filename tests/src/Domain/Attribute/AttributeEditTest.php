@@ -54,7 +54,7 @@ class AttributeEditTest extends \TestBase
 
     public function testAValueOutsideTheScopeIsKept(): void
     {
-        $scoped = $this->definition(scope: new AttributeScope(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [5])]));
+        $scoped = $this->definition(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [5])]));
         $subject = AttributeSubject::forUser(userId: 6);
 
         $kept = $this->apply(stored: [1 => 'a'], submitted: SubmittedAttributeValues::fromArray(values: [1 => 'b']), definitions: [$scoped], subject: $subject);

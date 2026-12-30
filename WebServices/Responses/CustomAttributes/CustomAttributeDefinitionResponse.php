@@ -2,6 +2,8 @@
 
 require_once(ROOT_DIR . 'lib/WebService/namespace.php');
 
+use LibreBooking\Domain\Attribute\ScopeCondition;
+
 class CustomAttributeDefinitionResponse extends RestResponse
 {
     public $id;
@@ -41,29 +43,51 @@ class CustomAttributeDefinitionResponse extends RestResponse
     public $sortOrder;
 
     /**
-     * @var int[]
+     * @var int[] old field: the entities the attribute is limited to, only when the scope is a single case
      */
     public $appliesToIds = [];
 
     /**
-     * @var int 1 when the attribute is admin-only, otherwise 0
+     * @var int old field: 1 when only administrators see the value, otherwise 0
      */
     public $adminOnly;
 
     /**
-     * @var bool
+     * @var bool old field: whether only the owner and administrators see the value
      */
     public $isPrivate;
 
     /**
-     * @var int|null null when the attribute is not limited to secondary entities
+     * @var int|null old field: null unless the scope is a single case limited by one user, resource or resource type condition
      */
     public $secondaryCategoryId;
 
     /**
-     * @var int[]
+     * @var int[] old field, see secondaryCategoryId
      */
     public $secondaryEntityIds;
+
+    /**
+     * @var string|null
+     */
+    public $description;
+
+    /**
+     * @var string everyone, owner or admin
+     */
+    public $viewLevel;
+
+    /**
+     * @var string owner or admin
+     */
+    public $editLevel;
+
+    /**
+     * Where the attribute applies, as cases of conditions. An empty list means everywhere.
+     *
+     * @var array<int, array<int, array{dimension: string, ids: int[]}>>
+     */
+    public $scope = [];
 
     public function __construct(IRestServer $server, CustomAttribute $attribute)
     {
@@ -80,6 +104,15 @@ class CustomAttributeDefinitionResponse extends RestResponse
         $this->adminOnly = $attribute->AdminOnly();
         $this->secondaryCategoryId = $attribute->SecondaryCategory();
         $this->secondaryEntityIds = $attribute->SecondaryEntityIds();
+        $this->description = $attribute->Description();
+        $this->viewLevel = $attribute->Access()->viewLevel->value;
+        $this->editLevel = $attribute->Access()->editLevel->value;
+        foreach ($attribute->Scope()->cases as $case) {
+            $this->scope[] = array_map(
+                callback: static fn (ScopeCondition $condition): array => ['dimension' => $condition->dimension->value, 'ids' => $condition->ids],
+                array: $case->conditions
+            );
+        }
 
         $this->AddService($server, WebServices::AllCustomAttributes, [WebServiceParams::AttributeCategoryId => $this->categoryId]);
         $this->AddService($server, WebServices::GetCustomAttribute, [WebServiceParams::AttributeId => $this->id]);
@@ -110,10 +143,14 @@ class ExampleCustomAttributeDefinitionResponse extends CustomAttributeDefinition
         $this->regex = 'validation regex';
         $this->required = true;
         $this->sortOrder = 100;
-        $this->appliesToIds = [10];
+        $this->appliesToIds = [];
         $this->adminOnly = 1;
-        $this->isPrivate = true;
-        $this->secondaryCategoryId = 1;
+        $this->isPrivate = false;
+        $this->secondaryCategoryId = CustomAttributeCategory::RESOURCE;
         $this->secondaryEntityIds = [1,2];
+        $this->description = 'text shown with the attribute';
+        $this->viewLevel = 'admin';
+        $this->editLevel = 'admin';
+        $this->scope = [[['dimension' => 'resource', 'ids' => [1, 2]]]];
     }
 }

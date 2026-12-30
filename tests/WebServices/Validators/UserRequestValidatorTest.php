@@ -5,6 +5,14 @@ declare(strict_types=1);
 require_once(ROOT_DIR . 'WebServices/Validators/UserRequestValidator.php');
 require_once(ROOT_DIR . 'tests/WebServices/Validators/RequiredColorFixture.php');
 
+use LibreBooking\Domain\Attribute\AttributeCategory;
+use LibreBooking\Domain\Attribute\AttributeDefinition;
+use LibreBooking\Domain\Attribute\AttributeScope;
+use LibreBooking\Domain\Attribute\AttributeSubject;
+use LibreBooking\Domain\Attribute\AttributeType;
+use LibreBooking\Domain\Attribute\ScopeCondition;
+use LibreBooking\Domain\Attribute\ScopeDimension;
+
 class UserRequestValidatorTest extends TestBase
 {
     private const int USER_ID = 7;
@@ -24,6 +32,7 @@ class UserRequestValidatorTest extends TestBase
         parent::setup();
 
         $this->attributeService = $this->createMock('IAttributeService');
+        $this->attributeService->method('NewUserSubject')->willReturn(AttributeSubject::forUser(userId: null));
         $this->userRepository = $this->createMock('IUserViewRepository');
 
         $this->validator = new UserRequestValidator($this->attributeService, $this->userRepository);
@@ -91,6 +100,47 @@ class UserRequestValidatorTest extends TestBase
 
         $errors = $this->validator->ValidateCreateRequest($request);
         $this->assertTrue(count($errors) == 1);
+    }
+
+    public function testCreateChecksAttributesOfTheRequestedGroups(): void
+    {
+        $repository = new FakeAttributeRepository();
+        $repository->_CustomAttributes = [CustomAttribute::FromDefinition(definition: new AttributeDefinition(
+            id: 1,
+            label: 'Colour',
+            type: AttributeType::Select,
+            category: AttributeCategory::User,
+            options: ['a', 'b'],
+            scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Group, ids: [9])]),
+        ))];
+        $service = new AttributeService(attributeRepository: $repository, groupRepository: new FakeGroupViewRepository());
+        $validator = new UserRequestValidator(attributeService: $service, userRepository: $this->userRepository);
+        $request = CreateUserRequest::Example();
+        $request->groups = [9];
+        $request->customAttributes = [new AttributeValueRequest(attributeId: 1, attributeValue: 'c')];
+
+        $this->assertSame([Resources::GetInstance()->GetString(key: 'CustomAttributeInvalid', args: 'Colour')], $validator->ValidateCreateRequest(createRequest: $request));
+    }
+
+    public function testUpdateChecksAttributesOfTheRequestedGroups(): void
+    {
+        // user 7 is in no group; the request puts them into group 9
+        $repository = new FakeAttributeRepository();
+        $repository->_CustomAttributes = [CustomAttribute::FromDefinition(definition: new AttributeDefinition(
+            id: 1,
+            label: 'Colour',
+            type: AttributeType::Select,
+            category: AttributeCategory::User,
+            options: ['a', 'b'],
+            scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Group, ids: [9])]),
+        ))];
+        $service = new AttributeService(attributeRepository: $repository, userRepository: new FakeUserRepository());
+        $validator = new UserRequestValidator(attributeService: $service, userRepository: $this->userRepository);
+        $request = UpdateUserRequest::Example();
+        $request->groups = [9];
+        $request->customAttributes = [new AttributeValueRequest(attributeId: 1, attributeValue: 'c')];
+
+        $this->assertSame([Resources::GetInstance()->GetString(key: 'CustomAttributeInvalid', args: 'Colour')], $validator->ValidateUpdateRequest(userId: 7, updateRequest: $request));
     }
 
     public function testWhenUpdateRequestIsJunk()

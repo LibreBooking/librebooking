@@ -528,17 +528,20 @@ class ScheduleRepositoryTest extends TestBase
         $this->assertTrue($this->db->ContainsCommand($expectedInsertScheduleCommand));
     }
 
-    public function testCanDeleteSchedule()
+    public function testDeletingAScheduleCleansUpAttributeData(): void
     {
         $id = 123;
         $schedule = new Schedule($id, null, false, null, null);
 
-        $deleteScheduleCommand = new DeleteScheduleCommand($id);
-
         $this->scheduleRepository->Delete($schedule);
 
-        $actualDeleteCommand = $this->db->_LastCommand;
-
-        $this->assertEquals($deleteScheduleCommand, $actualDeleteCommand);
+        // The database removes the hidden resources of the schedule; their
+        // attribute values and limit entries are swept afterwards.
+        $this->assertEquals([
+            new DeleteScheduleCommand($id),
+            new DeleteOrphanedResourceAttributeValuesCommand(),
+            new DeleteOrphanedScopeEntitiesCommand(dimension: 'resource'),
+            new DeleteEntityScopeCommand(dimension: 'schedule', entityId: $id),
+        ], $this->db->_Commands);
     }
 }

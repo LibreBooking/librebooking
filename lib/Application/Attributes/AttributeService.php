@@ -31,9 +31,13 @@ interface IAttributeService
      * @param $attributeValues AttributeValue[]|array
      * @param $entityIds int[]
      * @param bool $isAdmin
+     * @param AttributeSubject|null $subject checks against this subject
+     *                                       instead of the one built from
+     *                                       $entityIds, for an entity the
+     *                                       save changes or creates
      * @return AttributeServiceValidationResult
      */
-    public function Validate($category, $attributeValues, $entityIds = [], $isAdmin = false);
+    public function Validate($category, $attributeValues, $entityIds = [], $isAdmin = false, ?AttributeSubject $subject = null);
 
     /**
      * Checks submitted values against the attributes of a category
@@ -75,6 +79,14 @@ interface IAttributeService
      * @return LBAttribute[]
      */
     public function GetReservationAttributes(UserSession $userSession, ReservationView $reservationView, $requestedUserId = 0, $requestedResourceIds = []): array;
+
+    /**
+     * A user who does not exist yet, with the given groups and the default
+     * groups that every new account gets (see UserRepository::Add).
+     *
+     * @param int[] $groupIds
+     */
+    public function NewUserSubject(array $groupIds = []): AttributeSubject;
 }
 
 class AttributeService implements IAttributeService
@@ -104,11 +116,26 @@ class AttributeService implements IAttributeService
     private $permissionService;
 
     /**
+     * @var array<int, list<int>> by user id, loaded when a scope needs them
+     */
+    private array $groupIds = [];
+
+    /**
+     * @var list<int>|null loaded when a new user's subject is first needed
+     */
+    private ?array $defaultGroupIds = null;
+
+    /**
      * @param IAttributeRepository $attributeRepository
      * @param IPermissionService|null $permissionService
      */
-    public function __construct(IAttributeRepository $attributeRepository, $permissionService = null)
-    {
+    public function __construct(
+        IAttributeRepository $attributeRepository,
+        $permissionService = null,
+        private ?IUserRepository $userRepository = null,
+        private ?IGroupViewRepository $groupRepository = null,
+        private ?IResourceRepository $resourceRepository = null
+    ) {
         $this->attributeRepository = $attributeRepository;
         $this->permissionService = $permissionService;
     }
@@ -186,19 +213,19 @@ class AttributeService implements IAttributeService
      * single entity being edited (none for a new one), and $isAdmin decides
      * both edit rights and whether required values may be left empty.
      */
-    public function Validate($category, $attributeValues, $entityIds = [], $isAdmin = false)
+    public function Validate($category, $attributeValues, $entityIds = [], $isAdmin = false, ?AttributeSubject $subject = null)
     {
         $entityIds = is_array($entityIds) ? $entityIds : [$entityIds];
-        $entityId = empty($entityIds) ? null : (int) reset($entityIds);
+        $entityId = empty(reset($entityIds)) ? null : (int) reset($entityIds);
 
         $submitted = [];
         foreach ($attributeValues as $value) {
             $submitted[(int) $value->AttributeId] = $value->Value;
         }
 
-        $subject = match ((int) $category) {
-            CustomAttributeCategory::USER => AttributeSubject::forUser(userId: $entityId),
-            CustomAttributeCategory::RESOURCE => AttributeSubject::forResource(resourceId: $entityId, resourceTypeId: null, scheduleId: null),
+        $subject ??= match ((int) $category) {
+            CustomAttributeCategory::USER => $entityId === null ? $this->NewUserSubject() : AttributeSubject::forUser(userId: $entityId, groupIds: $this->GroupIds(userId: $entityId)),
+            CustomAttributeCategory::RESOURCE => $entityId === null ? AttributeSubject::forResource(resourceId: null, resourceTypeId: null, scheduleId: null) : $this->ResourceSubject(resourceId: $entityId),
             CustomAttributeCategory::RESOURCE_TYPE => AttributeSubject::forResourceType(resourceTypeId: $entityId),
             default => AttributeSubject::forReservation(ownerId: null, resourceIds: [], resourceTypeIds: [], scheduleIds: []),
         };
@@ -369,12 +396,50 @@ class AttributeService implements IAttributeService
             callback: static fn ($resource): bool => $resource !== null
         ));
 
+        $ownerId = $requestedUserId > 0 && $this->CanReserveFor(userSession: $userSession, requestedUserId: $requestedUserId) ? $requestedUserId : null;
+
         return AttributeSubject::forReservation(
-            ownerId: $requestedUserId > 0 && $this->CanReserveFor(userSession: $userSession, requestedUserId: $requestedUserId) ? $requestedUserId : null,
+            ownerId: $ownerId,
             resourceIds: array_map(callback: static fn (ResourceDto $resource): int => (int)$resource->GetId(), array: $resources),
             resourceTypeIds: array_values(array_filter(array: array_map(callback: static fn (ResourceDto $resource): ?int => $resource->GetResourceTypeId() === null ? null : (int)$resource->GetResourceTypeId(), array: $resources))),
-            scheduleIds: array_map(callback: static fn (ResourceDto $resource): int => (int)$resource->GetScheduleId(), array: $resources)
+            scheduleIds: array_map(callback: static fn (ResourceDto $resource): int => (int)$resource->GetScheduleId(), array: $resources),
+            ownerGroupIds: $ownerId === null ? [] : $this->GroupIds(userId: $ownerId)
         );
+    }
+
+    public function NewUserSubject(array $groupIds = []): AttributeSubject
+    {
+        if ($this->defaultGroupIds === null) {
+            $this->groupRepository ??= new GroupRepository();
+            $this->defaultGroupIds = [];
+            foreach ($this->groupRepository->GetList()->Results() as $group) {
+                if ($group->IsDefault()) {
+                    $this->defaultGroupIds[] = (int) $group->Id();
+                }
+            }
+        }
+
+        return AttributeSubject::forUser(userId: null, groupIds: array_values(array_unique(array: array_merge($groupIds, $this->defaultGroupIds))));
+    }
+
+    /**
+     * The subject the resource is saved with: its id, type and schedule.
+     */
+    private function ResourceSubject(int $resourceId): AttributeSubject
+    {
+        $this->resourceRepository ??= new ResourceRepository();
+
+        return $this->resourceRepository->LoadById($resourceId)->AttributeSubject();
+    }
+
+    /**
+     * @return list<int>
+     */
+    private function GroupIds(int $userId): array
+    {
+        $this->userRepository ??= new UserRepository();
+
+        return $this->groupIds[$userId] ??= UserGroup::Ids(groups: $this->userRepository->LoadGroups($userId));
     }
 
     private function GetAllowedResources($userSession)

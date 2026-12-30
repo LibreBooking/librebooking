@@ -99,10 +99,11 @@ class AddAttributeCommand extends SqlCommand
 
 class AddAttributeScopeCommand extends SqlCommand
 {
-    public function __construct($attributeId, string $dimension, $entityId)
+    public function __construct($attributeId, int $caseNo, string $dimension, $entityId)
     {
         parent::__construct(Queries::ADD_ATTRIBUTE_SCOPE);
         $this->AddParameter(new Parameter(ParameterNames::ATTRIBUTE_ID, $attributeId));
+        $this->AddParameter(new Parameter(name: ParameterNames::ATTRIBUTE_SCOPE_CASE, value: $caseNo));
         $this->AddParameter(new Parameter(name: ParameterNames::ATTRIBUTE_SCOPE_DIMENSION, value: $dimension));
         $this->AddParameter(new Parameter(ParameterNames::ATTRIBUTE_ENTITY_ID, $entityId));
     }
@@ -878,6 +879,27 @@ class DeleteResourceReservationAttributeValuesCommand extends SqlCommand
     {
         parent::__construct(Queries::DELETE_RESOURCE_RESERVATION_ATTRIBUTE_VALUES);
         $this->AddParameter(new Parameter(name: ParameterNames::RESOURCE_ID, value: $resourceId));
+    }
+}
+
+class DeleteOrphanedResourceAttributeValuesCommand extends SqlCommand
+{
+    public function __construct()
+    {
+        parent::__construct(Queries::DELETE_ORPHANED_RESOURCE_ATTRIBUTE_VALUES);
+    }
+}
+
+class DeleteOrphanedScopeEntitiesCommand extends SqlCommand
+{
+    public function __construct(string $dimension)
+    {
+        [$table, $column] = match ($dimension) {
+            'resource' => ['resources', 'resource_id'],
+            default => throw new InvalidArgumentException('Unsupported scope dimension ' . $dimension),
+        };
+        parent::__construct(sprintf(Queries::DELETE_ORPHANED_SCOPE_ENTITIES, $table, $column));
+        $this->AddParameter(new Parameter(name: ParameterNames::ATTRIBUTE_SCOPE_DIMENSION, value: $dimension));
     }
 }
 

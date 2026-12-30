@@ -15,7 +15,10 @@ abstract class UserRequestBase extends JsonRequest
     public $position;
     /** @var array|AttributeValueRequest[] */
     public $customAttributes = [];
-    /** @var array|int[] */
+    /**
+     * @var int[]|null empty when the request sends no groups; an explicit
+     *                 null leaves an updated user's groups unchanged
+     */
     public $groups = [];
 
     /**

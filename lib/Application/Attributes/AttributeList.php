@@ -1,5 +1,7 @@
 <?php
 
+use LibreBooking\Domain\Attribute\AttributeSubject;
+
 interface IEntityAttributeList
 {
     /**
@@ -9,64 +11,34 @@ interface IEntityAttributeList
 
     /**
      * @param int|null $entityId
-     * @return array|CustomAttribute[]
+     * @param AttributeSubject|null $subject what the attributes are for; by default the entity alone
+     * @return array|CustomAttribute[] the attributes whose scope applies, by attribute id
      */
-    public function GetDefinitions($entityId = null);
+    public function GetDefinitions($entityId = null, ?AttributeSubject $subject = null);
 
     /**
      * @param $entityId int|null
-     * @return array|LBAttribute[]
+     * @param AttributeSubject|null $subject what the attributes are for; by default the entity alone
+     * @return array|LBAttribute[] the attributes whose scope applies, with the entity's values
      */
-    public function GetAttributes($entityId = null);
+    public function GetAttributes($entityId = null, ?AttributeSubject $subject = null);
 }
 
 class AttributeList implements IEntityAttributeList
 {
     /**
-     * @var array|string[]
+     * @var array<int, CustomAttribute> by attribute id, in the order added
      */
-    private $labels = [];
+    private array $definitions = [];
 
     /**
-     * @var array<int, array<int, LBAttribute>> entity id => attribute id => value
+     * @var array<int, array<int, mixed>> entity id => attribute id => value
      */
-    private $values = [];
-
-    /**
-     * @var array|int
-     */
-    private $attribute_order = [];
-
-    /**
-     * @var CustomAttribute[]|array
-     */
-    private $definitions = [];
-
-    /**
-     * @var CustomAttribute[][]|array
-     */
-    private $entityDefinitions = [];
-
-    /**
-     * @var array|int[]
-     */
-    private $entityAttributes = [];
+    private array $values = [];
 
     public function AddDefinition(CustomAttribute $attribute)
     {
-        $this->labels[] = $attribute->Label();
-        $this->attribute_order[$attribute->Id()] = 1;
-        if ($attribute->UniquePerEntity()) {
-            $entityIds = $attribute->EntityIds();
-            foreach ($entityIds as $entityId) {
-                $this->entityDefinitions[$entityId][$attribute->Id()] = $attribute;
-            }
-            $this->entityAttributes[$attribute->Id()] = 1;
-            //			Log::Debug('Adding custom attribute definition for entityId=%s, label=%s', $attribute->EntityId(), $attribute->Label());
-        } else {
-            $this->definitions[$attribute->Id()] = $attribute;
-            //			Log::Debug('Adding custom attribute definition label=%s', $attribute->Label());
-        }
+        $this->definitions[$attribute->Id()] = $attribute;
     }
 
     /**
@@ -74,20 +46,12 @@ class AttributeList implements IEntityAttributeList
      */
     public function GetLabels()
     {
-        return $this->labels;
+        return array_values(array_map(callback: static fn (CustomAttribute $attribute): string => $attribute->Label(), array: $this->definitions));
     }
 
-    /**
-     * @param int|null $entityId
-     * @return array|CustomAttribute[]
-     */
-    public function GetDefinitions($entityId = null)
+    public function GetDefinitions($entityId = null, ?AttributeSubject $subject = null)
     {
-        if (empty($entityId) || !array_key_exists($entityId, $this->entityDefinitions)) {
-            return $this->definitions;
-        }
-
-        return array_merge($this->definitions, $this->entityDefinitions[$entityId]);
+        return CustomAttribute::ApplyingTo(attributes: $this->definitions, subject: $subject ?? $this->EntitySubject(entityId: $entityId));
     }
 
     /**
@@ -95,79 +59,34 @@ class AttributeList implements IEntityAttributeList
      */
     public function AddValue($attributeEntityValue)
     {
-        $entityId = $attributeEntityValue->EntityId;
-        $attributeId = $attributeEntityValue->AttributeId;
-
-        if ($this->AttributeExistsAndIsNotEntity($attributeId, $entityId)) {
-            Log::Debug('Adding custom attribute value for entityId=%s, attributeId=%s', $entityId, $attributeId);
-            $this->values[$entityId][$attributeId] = new LBAttribute($this->definitions[$attributeId], $attributeEntityValue->Value);
-        } elseif ($this->EntityAttributeExists($attributeId, $entityId)) {
-            Log::Debug(
-                'Adding entity specific custom attribute value for entityId=%s, attributeId=%s',
-                $entityId,
-                $attributeId
-            );
-            $this->values[$entityId][$attributeId] = new LBAttribute($this->entityDefinitions[$entityId][$attributeId], $attributeEntityValue->Value);
-        }
+        $this->values[$attributeEntityValue->EntityId][$attributeEntityValue->AttributeId] = $attributeEntityValue->Value;
     }
 
-    public function GetAttributes($entityId = null)
+    public function GetAttributes($entityId = null, ?AttributeSubject $subject = null)
     {
         $attributes = [];
-        foreach ($this->attribute_order as $attributeId => $placeholder) {
-            $definition = null;
-            if ($this->AttributeExistsAndIsNotEntity($attributeId, $entityId)) {
-                $definition = $this->definitions[$attributeId];
-            } elseif (!empty($entityId) && $this->EntityAttributeExists($attributeId, $entityId)) {
-                $definition = $this->entityDefinitions[$entityId][$attributeId];
-            }
-
-            if ($definition != null) {
-                if (empty($entityId) || !array_key_exists($entityId, $this->values) || !array_key_exists(
-                    $attributeId,
-                    $this->values[$entityId]
-                )
-                ) {
-                    $attributes[] = new LBAttribute($definition);
-                } else {
-                    $attributes[] = $this->values[$entityId][$definition->Id()];
-                }
-            }
+        foreach ($this->GetDefinitions(entityId: $entityId, subject: $subject) as $attributeId => $definition) {
+            $value = empty($entityId) ? null : ($this->values[$entityId][$attributeId] ?? null);
+            $attributes[] = new LBAttribute(attributeDefinition: $definition, value: $value);
         }
-
-        Log::Debug('Found %s attributes for entityId %s', count($attributes), $entityId);
 
         return $attributes;
     }
 
     /**
-     * @param $attributeId int
-     * @param $entityId int
-     * @return bool
+     * The entity known only by its id: enough for limits on the category's own
+     * dimension. Callers that know more pass their own subject.
      */
-    private function AttributeExistsAndIsNotEntity($attributeId, $entityId)
+    private function EntitySubject($entityId): AttributeSubject
     {
-        return array_key_exists($attributeId, $this->definitions) && !$this->IsEntityAttribute($attributeId, $entityId);
-    }
+        $id = empty($entityId) ? null : (int) $entityId;
+        $category = reset($this->definitions);
 
-    /**
-     * @param $attributeId int
-     * @param $entityId int
-     * @return bool
-     */
-    private function EntityAttributeExists($attributeId, $entityId)
-    {
-        return $this->IsEntityAttribute($attributeId, $entityId) &&
-        array_key_exists($entityId, $this->entityDefinitions) && array_key_exists($attributeId, $this->entityDefinitions[$entityId]);
-    }
-
-    /**
-     * @param $attributeId int
-     * @param $entityId int
-     * @return bool
-     */
-    private function IsEntityAttribute($attributeId, $entityId)
-    {
-        return array_key_exists($attributeId, $this->entityAttributes) && ($entityId != null && array_key_exists($entityId, $this->entityDefinitions));
+        return match ($category === false ? null : $category->Category()) {
+            CustomAttributeCategory::RESOURCE => AttributeSubject::forResource(resourceId: $id, resourceTypeId: null, scheduleId: null),
+            CustomAttributeCategory::RESOURCE_TYPE => AttributeSubject::forResourceType(resourceTypeId: $id),
+            CustomAttributeCategory::RESERVATION => AttributeSubject::forReservation(ownerId: null, resourceIds: [], resourceTypeIds: [], scheduleIds: []),
+            default => AttributeSubject::forUser(userId: $id),
+        };
     }
 }

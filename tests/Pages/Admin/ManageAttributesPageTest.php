@@ -6,36 +6,34 @@ require_once(ROOT_DIR . 'Pages/Admin/ManageAttributesPage.php');
 
 class ManageAttributesPageTest extends TestBase
 {
-    public function testEntityIdsAreParsedAsIntegers(): void
+    public function testReadsTheForm(): void
     {
-        $this->fakeServer->SetForm(FormKeys::ATTRIBUTE_ENTITY, ['10', 'abc', '11']);
+        $this->fakeServer->SetForm(FormKeys::ATTRIBUTE_SCOPE, [
+            '0' => ['resource' => ['1', 'abc', '2'], 'schedule' => ['3']],
+            '2' => ['user' => []],
+            '3' => ['group' => ['', 'x']],
+            '5' => ['group' => ['4'], 'user' => []],
+        ]);
+        $this->fakeServer->SetForm(FormKeys::ATTRIBUTE_ASK, 'when');
+        $this->fakeServer->SetForm(FormKeys::ATTRIBUTE_VIEW_LEVEL, 'owner');
+        $this->fakeServer->SetForm(FormKeys::ATTRIBUTE_EDIT_LEVEL, 'admin');
+        $page = $this->CreatePage();
 
-        $this->assertSame([10, 11], $this->CreatePage()->GetEntityIds());
+        // cases without a chosen entity are dropped
+        $this->assertSame([[['dimension' => 'resource', 'ids' => [1, 2]], ['dimension' => 'schedule', 'ids' => [3]]], [['dimension' => 'group', 'ids' => [4]]]], $page->GetScopeCases());
+        $this->assertSame('when', $page->GetAsk());
+        $this->assertSame('owner', $page->GetViewLevel());
+        $this->assertSame('admin', $page->GetEditLevel());
     }
 
-    public function testEntityIdsWrapASingleId(): void
-    {
-        $this->fakeServer->SetForm(FormKeys::ATTRIBUTE_ENTITY, '10');
-
-        $this->assertSame([10], $this->CreatePage()->GetEntityIds());
-    }
-
-    public function testEntityIdsAreEmptyWhenNothingIsSubmitted(): void
+    public function testNothingSubmittedIsNoCaseAndNoAnswer(): void
     {
         $page = $this->CreatePage();
 
-        $this->assertSame([], $page->GetEntityIds());
-        $this->assertSame([], $page->GetSecondaryEntityIds());
-    }
-
-    public function testSecondaryEntitiesAreParsedAsIntegers(): void
-    {
-        $this->fakeServer->SetForm(FormKeys::ATTRIBUTE_SECONDARY_ENTITY_IDS, ['1029', '2028']);
-        $this->fakeServer->SetForm(FormKeys::ATTRIBUTE_SECONDARY_CATEGORY, (string)CustomAttributeCategory::USER);
-        $page = $this->CreatePage();
-
-        $this->assertSame([1029, 2028], $page->GetSecondaryEntityIds());
-        $this->assertSame(CustomAttributeCategory::USER, $page->GetSecondaryCategory());
+        $this->assertSame([], $page->GetScopeCases());
+        $this->assertSame('', $page->GetAsk());
+        $this->assertNull($page->GetViewLevel());
+        $this->assertNull($page->GetEditLevel());
     }
 
     public function testSortOrderAndAttributeIdAreParsedAsIntegers(): void

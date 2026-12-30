@@ -70,7 +70,7 @@ class AttributeCheckTest extends \TestBase
     {
         $definition = $this->text(
             required: true,
-            scope: new AttributeScope(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [5])]),
+            scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [5])]),
         );
 
         $this->assertSame([], $this->check(definition: $definition, submitted: SubmittedAttributeValues::fromArray(values: []), subject: AttributeSubject::forUser(userId: 6)));
@@ -80,7 +80,7 @@ class AttributeCheckTest extends \TestBase
     {
         $definition = $this->text(
             required: true,
-            scope: new AttributeScope(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [5])]),
+            scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [5])]),
         );
 
         $this->assertSame([], $this->check(definition: $definition, submitted: SubmittedAttributeValues::fromArray(values: []), subject: AttributeSubject::forUser(userId: null)));

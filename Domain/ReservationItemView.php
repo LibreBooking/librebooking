@@ -336,6 +336,11 @@ class ReservationItemView implements IReservedItemView
     public $ResourceId;
 
     /**
+     * @var int|null
+     */
+    public $ResourceTypeId = null;
+
+    /**
      * @var null|string
      */
     public $OwnerFirstName;
@@ -658,6 +663,9 @@ class ReservationItemView implements IReservedItemView
         $view->CreditsConsumed = $row[ColumnNames::CREDIT_COUNT];
         $view->ResourceAdminGroupId = $row[ColumnNames::RESOURCE_ADMIN_GROUP_ID_RESERVATIONS];
         $view->ScheduleAdminGroupId = $row[ColumnNames::SCHEDULE_ADMIN_GROUP_ID_RESERVATIONS];
+        if (!empty($row[ColumnNames::RESOURCE_TYPE_ID])) {
+            $view->ResourceTypeId = (int) $row[ColumnNames::RESOURCE_TYPE_ID];
+        }
 
         return $view;
     }
