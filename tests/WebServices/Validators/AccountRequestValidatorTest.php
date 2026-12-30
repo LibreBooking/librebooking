@@ -185,4 +185,30 @@ class AccountRequestValidatorTest extends TestBase
     {
         $this->attributeService->_ValidationResult = new AttributeServiceValidationResult(isValid: true, errors: []);
     }
+
+    public function testUpdateChecksAttributesLimitedToTheSessionUser()
+    {
+        $validator = new AccountRequestValidator(attributeService: $this->AttributeServiceWithBadgeFor(entityId: 1, category: CustomAttributeCategory::USER), userRepository: $this->userRepository);
+        $request = UpdateAccountRequest::Example();
+        $request->customAttributes = [new AttributeValueRequest(attributeId: 1, attributeValue: 'note')];
+
+        $errors = $validator->ValidateUpdate($request, $this->session);
+
+        $this->assertSame([Resources::GetInstance()->GetString(key: 'CustomAttributeRequired', args: 'Badge')], $errors);
+    }
+
+    /**
+     * A real attribute service with an optional note (id 1) and a required
+     * badge (id 50) that applies only to entity {$entityId}.
+     */
+    private function AttributeServiceWithBadgeFor(int $entityId, int $category): AttributeService
+    {
+        $repository = new FakeAttributeRepository();
+        $repository->_CustomAttributes = [
+            new CustomAttribute(id: 1, label: 'Note', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: $category, regex: null, required: false, possibleValues: null, sortOrder: 0),
+            new CustomAttribute(id: 50, label: 'Badge', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: $category, regex: null, required: true, possibleValues: null, sortOrder: 1, entityIds: [$entityId]),
+        ];
+
+        return new AttributeService($repository);
+    }
 }

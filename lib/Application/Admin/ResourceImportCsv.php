@@ -2,6 +2,8 @@
 
 class ResourceImportCsvRow
 {
+    public int $rowNumber = 0;
+
     public $name;
     public $status;
     public $schedule;
@@ -218,6 +220,7 @@ class ResourceImportCsv
             $row = new ResourceImportCsvRow($values, $headers, $this->attributes);
 
             if ($row->IsValid()) {
+                $row->rowNumber = $i;
                 $rows[] = $row;
             } else {
                 Log::Error('Skipped import of resource row %s. Values %s', $i, print_r($values, true));

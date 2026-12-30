@@ -4,9 +4,13 @@ declare(strict_types=1);
 
 require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
 
+use LibreBooking\Domain\Attribute\AccessContext;
+use LibreBooking\Domain\Attribute\AttributeAccess;
+use LibreBooking\Domain\Attribute\AttributeAccessLevel;
 use LibreBooking\Domain\Attribute\AttributeCategory;
 use LibreBooking\Domain\Attribute\AttributeDefinition;
 use LibreBooking\Domain\Attribute\AttributeScope;
+use LibreBooking\Domain\Attribute\AttributeSubject;
 use LibreBooking\Domain\Attribute\AttributeType;
 use LibreBooking\Domain\Attribute\ScopeCondition;
 use LibreBooking\Domain\Attribute\ScopeDimension;
@@ -132,24 +136,23 @@ class AttributeServiceTest extends TestBase
     }
 
     /**
-     * @return array<string, array{bool, bool}>
+     * Only an administrator may leave a required value empty; '0' is not empty.
+     *
+     * @return array<string, array{bool}>
      */
     public static function skipEmptyFlags(): array
     {
         return [
-            'ignore empty' => [true, false],
-            'admin' => [false, true],
-            'ignore empty and admin' => [true, true],
+            'admin' => [true],
         ];
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('skipEmptyFlags')]
-    public function testZeroIsRejectedWhenItIsNotAPossibleValue(bool $ignoreEmpty, bool $isAdmin): void
+    public function testZeroIsRejectedWhenItIsNotAPossibleValue(bool $isAdmin): void
     {
         $result = $this->validateRequiredAttribute(
             attribute: self::requiredAttribute(type: CustomAttributeTypes::SELECT_LIST, possibleValues: 'red,green'),
             value: '0',
-            ignoreEmpty: $ignoreEmpty,
             isAdmin: $isAdmin
         );
 
@@ -158,7 +161,7 @@ class AttributeServiceTest extends TestBase
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('skipEmptyFlags')]
-    public function testZeroIsRejectedWhenItDoesNotMatchTheRegex(bool $ignoreEmpty, bool $isAdmin): void
+    public function testZeroIsRejectedWhenItDoesNotMatchTheRegex(bool $isAdmin): void
     {
         $result = $this->validateRequiredAttribute(
             attribute: self::requiredAttribute(
@@ -166,7 +169,6 @@ class AttributeServiceTest extends TestBase
                 regex: self::POSITIVE_INTEGER_REGEX
             ),
             value: '0',
-            ignoreEmpty: $ignoreEmpty,
             isAdmin: $isAdmin
         );
 
@@ -175,12 +177,11 @@ class AttributeServiceTest extends TestBase
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('skipEmptyFlags')]
-    public function testZeroIsAcceptedWhenItIsAPossibleValue(bool $ignoreEmpty, bool $isAdmin): void
+    public function testZeroIsAcceptedWhenItIsAPossibleValue(bool $isAdmin): void
     {
         $result = $this->validateRequiredAttribute(
             attribute: self::requiredAttribute(type: CustomAttributeTypes::SELECT_LIST, possibleValues: '0,1,2'),
             value: '0',
-            ignoreEmpty: $ignoreEmpty,
             isAdmin: $isAdmin
         );
 
@@ -189,12 +190,11 @@ class AttributeServiceTest extends TestBase
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('skipEmptyFlags')]
-    public function testZeroIsAcceptedForACheckbox(bool $ignoreEmpty, bool $isAdmin): void
+    public function testZeroIsAcceptedForACheckbox(bool $isAdmin): void
     {
         $result = $this->validateRequiredAttribute(
             attribute: self::requiredAttribute(type: CustomAttributeTypes::CHECKBOX),
             value: '0',
-            ignoreEmpty: $ignoreEmpty,
             isAdmin: $isAdmin
         );
 
@@ -203,12 +203,11 @@ class AttributeServiceTest extends TestBase
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('skipEmptyFlags')]
-    public function testEmptyRequiredValueIsStillSkipped(bool $ignoreEmpty, bool $isAdmin): void
+    public function testEmptyRequiredValueIsStillSkipped(bool $isAdmin): void
     {
         $result = $this->validateRequiredAttribute(
             attribute: self::requiredAttribute(type: CustomAttributeTypes::SELECT_LIST, possibleValues: 'red,green'),
             value: ' ',
-            ignoreEmpty: $ignoreEmpty,
             isAdmin: $isAdmin
         );
 
@@ -219,13 +218,11 @@ class AttributeServiceTest extends TestBase
     /**
      * @param CustomAttribute $attribute The only attribute defined for users.
      * @param string $value The value submitted for that attribute.
-     * @param bool $ignoreEmpty Whether the caller asks to skip empty values.
      * @param bool $isAdmin Whether an administrator submits the value.
      */
     private function validateRequiredAttribute(
         CustomAttribute $attribute,
         string $value,
-        bool $ignoreEmpty,
         bool $isAdmin
     ): AttributeServiceValidationResult {
         $this->attributeRepository->_CustomAttributes = [$attribute];
@@ -234,7 +231,6 @@ class AttributeServiceTest extends TestBase
             category: CustomAttributeCategory::USER,
             attributeValues: [new AttributeValue(attributeId: self::REQUIRED_ATTRIBUTE_ID, value: $value)],
             entityIds: [],
-            ignoreEmpty: $ignoreEmpty,
             isAdmin: $isAdmin
         );
     }
@@ -280,7 +276,7 @@ class AttributeServiceTest extends TestBase
         $this->attributeRepository->_CustomAttributes = $attributes;
         $this->attributeRepository->_EntityValues = [];
 
-        $result = $this->attributeService->Validate($category, $values, null, false, $isAdmin);
+        $result = $this->attributeService->Validate(category: $category, attributeValues: $values, entityIds: null, isAdmin: $isAdmin);
 
         $this->assertTrue($result->IsValid());
     }
@@ -296,9 +292,110 @@ class AttributeServiceTest extends TestBase
         $this->attributeRepository->_CustomAttributes = $attributes;
         $this->attributeRepository->_EntityValues = [];
 
-        $result = $this->attributeService->Validate($category, $values, null, false, $isAdmin);
+        $result = $this->attributeService->Validate(category: $category, attributeValues: $values, entityIds: null, isAdmin: $isAdmin);
 
         $this->assertFalse($result->IsValid());
+    }
+
+    public function testAnOptionalSelectAcceptsOnlyItsOptions(): void
+    {
+        $this->attributeRepository->_CustomAttributes = [$this->colour()];
+
+        $result = $this->attributeService->Validate(
+            category: CustomAttributeCategory::USER,
+            attributeValues: [new AttributeValue(attributeId: 1, value: 'green')],
+        );
+
+        $this->assertFalse($result->IsValid());
+        $this->assertSame([Resources::GetInstance()->GetString(key: 'CustomAttributeInvalid', args: 'Colour')], $result->Errors());
+        $this->assertCount(1, $result->InvalidAttributes());
+        $this->assertSame('Colour', $result->InvalidAttributes()[0]->Attribute->Label());
+
+        $result = $this->attributeService->Validate(
+            category: CustomAttributeCategory::USER,
+            attributeValues: [new AttributeValue(attributeId: 1, value: 'red')],
+        );
+
+        $this->assertTrue($result->IsValid());
+    }
+
+    public function testADateMustParse(): void
+    {
+        $this->attributeRepository->_CustomAttributes = [
+            new CustomAttribute(id: 1, label: 'Due', type: CustomAttributeTypes::DATETIME, category: CustomAttributeCategory::USER, regex: null, required: false, possibleValues: null, sortOrder: 0),
+        ];
+
+        $invalid = $this->attributeService->Validate(
+            category: CustomAttributeCategory::USER,
+            attributeValues: [new AttributeValue(attributeId: 1, value: 'tomorrow')],
+        );
+        $valid = $this->attributeService->Validate(
+            category: CustomAttributeCategory::USER,
+            attributeValues: [new AttributeValue(attributeId: 1, value: '2026-12-15 14:30')],
+        );
+
+        $this->assertFalse($invalid->IsValid());
+        $this->assertSame([Resources::GetInstance()->GetString(key: 'CustomAttributeInvalid', args: 'Due')], $invalid->Errors());
+        $this->assertTrue($valid->IsValid());
+    }
+
+    public function testAnAttributeLimitedToIdsDoesNotApplyToANewEntity(): void
+    {
+        $this->attributeRepository->_CustomAttributes = [
+            new CustomAttribute(id: 1, label: 'Badge', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::USER, regex: null, required: true, possibleValues: null, sortOrder: 0, entityIds: [5]),
+        ];
+
+        $forNewEntity = $this->attributeService->Validate(category: CustomAttributeCategory::USER, attributeValues: [], entityIds: []);
+        $forEntity5 = $this->attributeService->Validate(category: CustomAttributeCategory::USER, attributeValues: [], entityIds: [5]);
+
+        $this->assertTrue($forNewEntity->IsValid());
+        $this->assertFalse($forEntity5->IsValid());
+    }
+
+    public function testAnAdminMayLeaveARequiredValueEmpty(): void
+    {
+        $this->attributeRepository->_CustomAttributes = [
+            new CustomAttribute(id: 1, label: 'Badge', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::USER, regex: null, required: true, possibleValues: null, sortOrder: 0),
+        ];
+
+        $result = $this->attributeService->Validate(
+            category: CustomAttributeCategory::USER,
+            attributeValues: [],
+            entityIds: 5,
+            isAdmin: true,
+        );
+
+        $this->assertTrue($result->IsValid());
+    }
+
+    public function testCheckUsesTheSubjectAndAccess(): void
+    {
+        $required = new CustomAttribute(id: 1, label: 'Cost centre', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESERVATION, regex: null, required: true, possibleValues: null, sortOrder: 0);
+        $required->WithSecondaryEntities(category: CustomAttributeCategory::RESOURCE, entityIds: [4]);
+        $this->attributeRepository->_CustomAttributes = [$required];
+        $access = AccessContext::owner();
+
+        $otherResource = $this->attributeService->Check(
+            category: CustomAttributeCategory::RESERVATION,
+            subject: AttributeSubject::forReservation(ownerId: 1, resourceIds: [3], resourceTypeIds: [], scheduleIds: [1]),
+            access: $access,
+            submitted: [],
+        );
+        $limitedResource = $this->attributeService->Check(
+            category: CustomAttributeCategory::RESERVATION,
+            subject: AttributeSubject::forReservation(ownerId: 1, resourceIds: [4], resourceTypeIds: [], scheduleIds: [1]),
+            access: $access,
+            submitted: [],
+        );
+
+        $this->assertTrue($otherResource->IsValid());
+        $this->assertFalse($limitedResource->IsValid());
+        $this->assertSame([Resources::GetInstance()->GetString(key: 'CustomAttributeRequired', args: 'Cost centre')], $limitedResource->Errors());
+    }
+
+    private function colour(): CustomAttribute
+    {
+        return new CustomAttribute(id: 1, label: 'Colour', type: CustomAttributeTypes::SELECT_LIST, category: CustomAttributeCategory::USER, regex: null, required: false, possibleValues: 'red,blue', sortOrder: 0);
     }
 
     public function testRemovesValuesOfAdminOnlyAttributes(): void
@@ -478,6 +575,88 @@ class AttributeServiceTest extends TestBase
         $this->assertCount(2, $attributes);
         $this->assertSame('secret', $attributes[0]->Value());
         $this->assertSame('open', $attributes[1]->Value());
+    }
+
+    public function testAResourceAdminSeesAdminAttributesOfItsResource(): void
+    {
+        $this->attributeRepository->_CustomAttributes = [$this->AdminLevelReservationAttribute()];
+        $this->resourceService->_AllResources = [new TestResourceDto(id: 1), new TestResourceDto(id: 2)];
+        $this->ResourceAdminOf(resourceIds: [1]);
+
+        $attributes = $this->attributeService->GetReservationAttributes(
+            userSession: $this->fakeUser,
+            reservationView: new ReservationView(),
+            requestedUserId: 0,
+            requestedResourceIds: [1]
+        );
+
+        $this->assertCount(1, $attributes);
+        $this->assertSame(1, $attributes[0]->Id());
+    }
+
+    public function testAResourceAdminOfAnotherResourceDoesNotSeeThem(): void
+    {
+        $this->attributeRepository->_CustomAttributes = [$this->AdminLevelReservationAttribute()];
+        $this->resourceService->_AllResources = [new TestResourceDto(id: 1), new TestResourceDto(id: 2)];
+        $this->ResourceAdminOf(resourceIds: [2]);
+
+        $this->assertCount(0, $this->attributeService->GetReservationAttributes(
+            userSession: $this->fakeUser,
+            reservationView: new ReservationView(),
+            requestedUserId: 0,
+            requestedResourceIds: [1]
+        ));
+    }
+
+    public function testAScheduleAdminOfTheResourcesScheduleSeesThem(): void
+    {
+        $scheduleAdminGroupId = 7;
+        $user = new User();
+        $user->WithGroups(groups: [new UserGroup(groupId: $scheduleAdminGroupId, groupName: 'schedule admins', roleLevel: RoleLevel::SCHEDULE_ADMIN)]);
+        $userRepository = $this->createMock(IUserRepository::class);
+        $userRepository->method('LoadById')->willReturn($user);
+        $this->attributeService->SetAuthorizationService(authorizationService: new AuthorizationService(userRepository: $userRepository));
+        $this->fakeUser->IsResourceAdmin = false;
+        $this->fakeUser->IsScheduleAdmin = true;
+
+        $this->attributeRepository->_CustomAttributes = [$this->AdminLevelReservationAttribute()];
+        $this->resourceService->_AllResources = [new TestResourceDto(id: 1, scheduleAdminGroupId: $scheduleAdminGroupId)];
+
+        $this->assertCount(1, $this->attributeService->GetReservationAttributes(
+            userSession: $this->fakeUser,
+            reservationView: new ReservationView(),
+            requestedUserId: 0,
+            requestedResourceIds: [1]
+        ));
+    }
+
+    private function AdminLevelReservationAttribute(): CustomAttribute
+    {
+        return CustomAttribute::FromDefinition(
+            definition: new AttributeDefinition(
+                id: 1,
+                label: 'adminOnly',
+                type: AttributeType::SingleLineText,
+                category: AttributeCategory::Reservation,
+                access: new AttributeAccess(viewLevel: AttributeAccessLevel::Admin, editLevel: AttributeAccessLevel::Admin)
+            )
+        );
+    }
+
+    /**
+     * The current user is not an admin for any user, and edits only these resources.
+     *
+     * @param int[] $resourceIds
+     */
+    private function ResourceAdminOf(array $resourceIds): void
+    {
+        $authorizationService = $this->createMock(IAuthorizationService::class);
+        $authorizationService->method('CanReserveFor')->willReturn(true);
+        $authorizationService->method('IsAdminFor')->willReturn(false);
+        $authorizationService->method('CanEditForResource')->willReturnCallback(
+            static fn (UserSession $userSession, IResource $resource): bool => in_array(needle: $resource->GetId(), haystack: $resourceIds)
+        );
+        $this->attributeService->SetAuthorizationService(authorizationService: $authorizationService);
     }
 
     private function StoredReservationOfTheCurrentUser(): void

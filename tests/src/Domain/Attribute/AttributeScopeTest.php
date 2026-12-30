@@ -20,7 +20,7 @@ class AttributeScopeTest extends TestBase
         $scope = new AttributeScope();
 
         $this->assertTrue($scope->isEmpty());
-        $this->assertTrue($scope->appliesTo(subject: AttributeSubject::forReservation(ownerId: null, resourceIds: [], resourceTypeIds: [], scheduleIds: [])));
+        $this->assertTrue($scope->appliesTo(subject: AttributeSubject::forUser(userId: null)));
         $this->assertTrue($scope->appliesTo(subject: AttributeSubject::forReservation(ownerId: null, resourceIds: [], resourceTypeIds: [], scheduleIds: [])));
     }
 
@@ -28,8 +28,8 @@ class AttributeScopeTest extends TestBase
     {
         $scope = new AttributeScope(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [3, 5])]);
 
-        $this->assertTrue($scope->appliesTo(subject: AttributeSubject::forReservation(ownerId: 5, resourceIds: [], resourceTypeIds: [], scheduleIds: [])));
-        $this->assertFalse($scope->appliesTo(subject: AttributeSubject::forReservation(ownerId: 4, resourceIds: [], resourceTypeIds: [], scheduleIds: [])));
+        $this->assertTrue($scope->appliesTo(subject: AttributeSubject::forUser(userId: 5)));
+        $this->assertFalse($scope->appliesTo(subject: AttributeSubject::forUser(userId: 4)));
     }
 
     public function testAReservationMatchesWhenAnyBookedResourceFits(): void
@@ -47,22 +47,22 @@ class AttributeScopeTest extends TestBase
             new ScopeCondition(dimension: ScopeDimension::Schedule, ids: [9]),
         ]);
 
-        $this->assertTrue($scope->appliesTo(subject: AttributeSubject::forReservation(ownerId: null, resourceIds: [4], resourceTypeIds: [1], scheduleIds: [9])));
-        $this->assertFalse($scope->appliesTo(subject: AttributeSubject::forReservation(ownerId: null, resourceIds: [4], resourceTypeIds: [1], scheduleIds: [8])));
+        $this->assertTrue($scope->appliesTo(subject: AttributeSubject::forResource(resourceId: 4, resourceTypeId: 1, scheduleId: 9)));
+        $this->assertFalse($scope->appliesTo(subject: AttributeSubject::forResource(resourceId: 4, resourceTypeId: 1, scheduleId: 8)));
     }
 
     public function testADimensionTheSubjectDoesNotHaveDoesNotHold(): void
     {
         $scope = new AttributeScope(conditions: [new ScopeCondition(dimension: ScopeDimension::Schedule, ids: [9])]);
 
-        $this->assertFalse($scope->appliesTo(subject: AttributeSubject::forReservation(ownerId: 9, resourceIds: [], resourceTypeIds: [], scheduleIds: [])));
+        $this->assertFalse($scope->appliesTo(subject: AttributeSubject::forUser(userId: 9)));
     }
 
     public function testANewEntityDoesNotMatchAConditionOnItsOwnDimension(): void
     {
         $own = new AttributeScope(conditions: [new ScopeCondition(dimension: ScopeDimension::Resource, ids: [7])]);
         $byType = new AttributeScope(conditions: [new ScopeCondition(dimension: ScopeDimension::ResourceType, ids: [2])]);
-        $newResource = AttributeSubject::forReservation(ownerId: null, resourceIds: [], resourceTypeIds: [2], scheduleIds: []);
+        $newResource = AttributeSubject::forResource(resourceId: null, resourceTypeId: 2, scheduleId: null);
 
         $this->assertFalse($own->appliesTo(subject: $newResource));
         $this->assertTrue($byType->appliesTo(subject: $newResource));

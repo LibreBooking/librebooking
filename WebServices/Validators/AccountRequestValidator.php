@@ -70,7 +70,7 @@ class AccountRequestValidator implements IAccountRequestValidator
         $validators[] = new UniqueEmailValidator($this->userRepository, $request->emailAddress, $session->UserId);
         $validators[] = new UniqueUserNameValidator($this->userRepository, $request->userName, $session->UserId);
 
-        return $this->Validate($request, $validators);
+        return $this->Validate(request: $request, additionalValidators: $validators, userId: $session->UserId);
     }
 
 
@@ -96,9 +96,10 @@ class AccountRequestValidator implements IAccountRequestValidator
     /**
      * @param AccountRequestBase $request
      * @param IValidator[] $additionalValidators
+     * @param int|null $userId the user being updated, null for a new one
      * @return array|string[]
      */
-    private function Validate($request, $additionalValidators = [])
+    private function Validate($request, $additionalValidators = [], $userId = null)
     {
         $validators = $additionalValidators;
         $validators[] = new RequestRequiredValueValidator($request->firstName, 'firstName');
@@ -111,7 +112,7 @@ class AccountRequestValidator implements IAccountRequestValidator
         foreach ($request->GetCustomAttributes() as $attribute) {
             $attributes[] = new AttributeValue($attribute->attributeId, $attribute->attributeValue);
         }
-        $validators[] = new AttributeValidator($this->attributeService, CustomAttributeCategory::USER, $attributes);
+        $validators[] = new AttributeValidator(service: $this->attributeService, category: CustomAttributeCategory::USER, attributes: $attributes, entityId: $userId);
 
         $errors = [];
         /** @var IValidator $validator */

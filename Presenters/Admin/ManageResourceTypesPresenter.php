@@ -144,12 +144,11 @@ class ManageResourceTypesPresenter extends ActionPresenter
             $this->page->RegisterValidator(
                 'attributeValidator',
                 new AttributeValidatorInline(
-                    $this->attributeService,
-                    CustomAttributeCategory::RESOURCE_TYPE,
-                    $attributes,
-                    $this->page->GetId(),
-                    true,
-                    true
+                    service: $this->attributeService,
+                    category: CustomAttributeCategory::RESOURCE_TYPE,
+                    attribute: $attributes,
+                    entityId: $this->page->GetId(),
+                    isAdmin: true
                 )
             );
         }

@@ -284,4 +284,5 @@ class ResourceRequestValidatorTest extends TestBase
         $this->assertEquals(1, count($deleteErrors));
         $this->assertEquals(1, count($updateErrors));
     }
+
 }

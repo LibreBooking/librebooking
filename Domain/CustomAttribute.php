@@ -326,41 +326,6 @@ class CustomAttribute
     }
 
     /**
-     * @param $value mixed
-     * @return bool
-     */
-    public function SatisfiesRequired(mixed $value): bool
-    {
-        if (!$this->definition->required) {
-            return true;
-        }
-
-        $trimmed = trim((string) ($value ?? ''));
-        return ($trimmed !== '');
-    }
-
-    /**
-     * @param $value mixed
-     * @return bool
-     */
-    public function SatisfiesConstraint(mixed $value): bool
-    {
-        if ($this->definition->regex !== null) {
-            return preg_match(pattern: $this->definition->regex, subject: (string) ($value ?? '')) > 0;
-        }
-
-        if ($this->definition->options !== []) {
-            if (!$this->definition->required) {
-                return true;
-            }
-
-            return in_array(needle: $value, haystack: $this->definition->options);
-        }
-
-        return true;
-    }
-
-    /**
      * @param string $label
      * @param string|null $regex
      * @param bool $required

@@ -16,6 +16,25 @@ final class AttributeSubject
     {
     }
 
+    public static function forUser(?int $userId): self
+    {
+        return new self(ids: [ScopeDimension::User->value => self::known(ids: [$userId])]);
+    }
+
+    public static function forResource(?int $resourceId, ?int $resourceTypeId, ?int $scheduleId): self
+    {
+        return new self(ids: [
+            ScopeDimension::Resource->value => self::known(ids: [$resourceId]),
+            ScopeDimension::ResourceType->value => self::known(ids: [$resourceTypeId]),
+            ScopeDimension::Schedule->value => self::known(ids: [$scheduleId]),
+        ]);
+    }
+
+    public static function forResourceType(?int $resourceTypeId): self
+    {
+        return new self(ids: [ScopeDimension::ResourceType->value => self::known(ids: [$resourceTypeId])]);
+    }
+
     /**
      * @param int[] $resourceIds the booked resources
      * @param int[] $resourceTypeIds their resource types

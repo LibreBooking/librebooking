@@ -539,6 +539,13 @@ Textbox attributes allow an optional validation expression to be set. This
 value must be a valid regular expression. For example, to require a digit to
 be entered, the validation expression would be ``/\d+/``
 
+Values are checked when they are saved. A select list accepts only its
+options, also when the attribute is optional. A checkbox accepts 1
+(ticked) or 0 or nothing (not ticked). A date accepts the date picker's
+format (``2026-12-15 14:30``) or ISO 8601 (``2026-12-15T14:30:00+01:00``).
+An attribute limited to specific users, resources or resource types is
+not required when a new one is created.
+
 User, Resource, and Resource Type attributes can be limited to a single
 entity, meaning a specific user, resource, or resource type. These attributes
 have an Applies To property. If an attribute is configured to apply to a

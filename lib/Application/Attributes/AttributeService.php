@@ -3,6 +3,9 @@
 require_once(ROOT_DIR . 'lib/Common/Helpers/StopWatch.php');
 
 use LibreBooking\Domain\Attribute\AccessContext;
+use LibreBooking\Domain\Attribute\AttributeCheck;
+use LibreBooking\Domain\Attribute\AttributeDefinition;
+use LibreBooking\Domain\Attribute\AttributeErrorReason;
 use LibreBooking\Domain\Attribute\AttributeSubject;
 
 interface IAttributeService
@@ -16,14 +19,26 @@ interface IAttributeService
     public function GetAttributes($category, $entityIds = []);
 
     /**
+     * Adapter onto Check() for a single entity (none for a new one); $isAdmin
+     * decides edit rights and whether required values may be left empty.
+     *
      * @param $category int|CustomAttributeCategory
      * @param $attributeValues AttributeValue[]|array
      * @param $entityIds int[]
-     * @param bool $ignoreEmpty
      * @param bool $isAdmin
      * @return AttributeServiceValidationResult
      */
-    public function Validate($category, $attributeValues, $entityIds = [], $ignoreEmpty = false, $isAdmin = false);
+    public function Validate($category, $attributeValues, $entityIds = [], $isAdmin = false);
+
+    /**
+     * Checks submitted values against the attributes of a category
+     * (see LibreBooking\Domain\Attribute\AttributeCheck).
+     *
+     * @param int $category
+     * @param array<int, string|null> $submitted values by attribute id
+     * @param list<int> $unchanged ids whose submitted value is the stored one
+     */
+    public function Check(int $category, AttributeSubject $subject, AccessContext $access, array $submitted, array $unchanged = []): AttributeServiceValidationResult;
 
     /**
      * Drops the values of admin only attributes. Use it before saving values
@@ -162,61 +177,57 @@ class AttributeService implements IAttributeService
         return $attributeList;
     }
 
-    public function Validate($category, $attributeValues, $entityIds = [], $ignoreEmpty = false, $isAdmin = false)
+    /**
+     * Adapter onto Check() with the legacy arguments: the subject is the
+     * single entity being edited (none for a new one), and $isAdmin decides
+     * both edit rights and whether required values may be left empty.
+     */
+    public function Validate($category, $attributeValues, $entityIds = [], $isAdmin = false)
     {
-        $isValid = true;
-        $errors = [];
-        $invalidAttributes = [];
-
         $entityIds = is_array($entityIds) ? $entityIds : [$entityIds];
+        $entityId = empty($entityIds) ? null : (int) reset($entityIds);
+
+        $submitted = [];
+        foreach ($attributeValues as $value) {
+            $submitted[(int) $value->AttributeId] = $value->Value;
+        }
+
+        $subject = match ((int) $category) {
+            CustomAttributeCategory::USER => AttributeSubject::forUser(userId: $entityId),
+            CustomAttributeCategory::RESOURCE => AttributeSubject::forResource(resourceId: $entityId, resourceTypeId: null, scheduleId: null),
+            CustomAttributeCategory::RESOURCE_TYPE => AttributeSubject::forResourceType(resourceTypeId: $entityId),
+            default => AttributeSubject::forReservation(ownerId: null, resourceIds: [], resourceTypeIds: [], scheduleIds: []),
+        };
+
+        return $this->Check(
+            category: (int) $category,
+            subject: $subject,
+            access: new AccessContext(isOwner: true, isAdmin: (bool) $isAdmin),
+            submitted: $submitted,
+        );
+    }
+
+    public function Check(int $category, AttributeSubject $subject, AccessContext $access, array $submitted, array $unchanged = []): AttributeServiceValidationResult
+    {
+        $attributes = [];
+        foreach ($this->attributeRepository->GetByCategory($category) as $attribute) {
+            $attributes[(int) $attribute->Id()] = $attribute;
+        }
+
+        $definitions = array_map(callback: static fn (CustomAttribute $attribute): AttributeDefinition => $attribute->Definition(), array: $attributes);
 
         $resources = Resources::GetInstance();
-
-        $values = [];
-        foreach ($attributeValues as $av) {
-            $values[$av->AttributeId] = $av->Value;
+        $errors = [];
+        $invalidAttributes = [];
+        foreach (AttributeCheck::check(definitions: $definitions, subject: $subject, access: $access, submitted: $submitted, unchanged: $unchanged) as $error) {
+            $attribute = $attributes[$error->attributeId];
+            $key = $error->reason === AttributeErrorReason::Required ? 'CustomAttributeRequired' : 'CustomAttributeInvalid';
+            $message = $resources->GetString(key: $key, args: $attribute->Label());
+            $errors[] = $message;
+            $invalidAttributes[] = new InvalidAttribute(attribute: $attribute, error: $message);
         }
 
-        $attributes = $this->attributeRepository->GetByCategory($category);
-        foreach ($attributes as $attribute) {
-            if (!empty($entityIds) &&
-                (($attribute->UniquePerEntity() && count(array_intersect($entityIds, $attribute->EntityIds())) == 0) ||
-                ($attribute->HasSecondaryEntities() && count(array_intersect($entityIds, $attribute->SecondaryEntityIds())) == 0))) {
-                continue;
-            }
-
-            if ($attribute->AdminOnly() && !$isAdmin) {
-                continue;
-            }
-
-            if (!$attribute->Required() && !array_key_exists($attribute->Id(), $values)) {
-                continue;
-            }
-
-            $value = trim($values[$attribute->Id()] ?? '');
-            $label = $attribute->Label();
-
-            // Not empty(): '0' is a value, and must be checked like any other.
-            if ($value === '' && ($ignoreEmpty || $isAdmin)) {
-                continue;
-            }
-
-            if (!$attribute->SatisfiesRequired($value)) {
-                $isValid = false;
-                $error = $resources->GetString('CustomAttributeRequired', $label);
-                $errors[] = $error;
-                $invalidAttributes[] = new InvalidAttribute($attribute, $error);
-            }
-
-            if ($value !== '' && !$attribute->SatisfiesConstraint($value)) {
-                $isValid = false;
-                $error = $resources->GetString('CustomAttributeInvalid', $label);
-                $errors[] = $error;
-                $invalidAttributes[] = new InvalidAttribute($attribute, $error);
-            }
-        }
-
-        return new AttributeServiceValidationResult($isValid, $errors, $invalidAttributes);
+        return new AttributeServiceValidationResult(isValid: $errors === [], errors: $errors, invalidAttributes: $invalidAttributes);
     }
 
     public function RemoveAdminOnlyValues($category, $attributeValues): array
@@ -274,12 +285,14 @@ class AttributeService implements IAttributeService
         $customAttributes = $this->GetByCategory(CustomAttributeCategory::RESERVATION);
         $subject = null;
         $access = [];
-        $accessFor = function (int $userId) use ($userSession, &$access): AccessContext {
-            // The authorization service can be a plugin, whose parameter names
-            // are its own: this call stays positional.
+        $resourceAdmin = null;
+        $accessFor = function (int $userId) use ($userSession, $requestedResourceIds, &$access, &$resourceAdmin): AccessContext {
+            $resourceAdmin ??= $this->IsAdminForOneOf(userSession: $userSession, requestedResourceIds: $requestedResourceIds);
             return $access[$userId] ??= new AccessContext(
                 isOwner: $this->CanReserveFor(userSession: $userSession, requestedUserId: $userId),
-                isAdmin: $this->GetAuthorizationService()->IsAdminFor($userSession, $userId)
+                // The authorization service can be a plugin, whose parameter
+                // names are its own: this call stays positional.
+                isAdmin: $resourceAdmin || $this->GetAuthorizationService()->IsAdminFor($userSession, $userId)
             );
         };
 
@@ -309,6 +322,23 @@ class AttributeService implements IAttributeService
     private function CanReserveFor(UserSession $userSession, $requestedUserId)
     {
         return $userSession->UserId == $requestedUserId || $this->GetAuthorizationService()->CanReserveFor($userSession, $requestedUserId);
+    }
+
+    /**
+     * Whether the user administers one of the requested resources they may book.
+     *
+     * @param int[] $requestedResourceIds
+     */
+    private function IsAdminForOneOf(UserSession $userSession, array $requestedResourceIds): bool
+    {
+        $allowed = $this->GetAllowedResources($userSession);
+        foreach ($requestedResourceIds as $id) {
+            if (isset($allowed[$id]) && $this->GetAuthorizationService()->CanEditForResource($userSession, $allowed[$id])) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

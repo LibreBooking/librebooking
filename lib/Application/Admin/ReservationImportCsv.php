@@ -2,6 +2,8 @@
 
 class ReservationImportCsvRow
 {
+    public int $rowNumber = 0;
+
     public $email;
     public $resourceNames = [];
     public $title;
@@ -153,6 +155,7 @@ class ReservationImportCsv
             $row = new ReservationImportCsvRow($values, $headers, $this->attributes);
 
             if ($row->IsValid()) {
+                $row->rowNumber = $i;
                 $rows[] = $row;
             } else {
                 Log::Error('Skipped import of reservation row %s. Values %s', $i, print_r($values, true));
