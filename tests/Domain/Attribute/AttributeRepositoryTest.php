@@ -53,20 +53,22 @@ class AttributeRepositoryTest extends TestBase
         $attribute->WithSecondaryEntities($secondaryCategory, $secondaryEntityId);
         $attribute->WithIsPrivate($isPrivate);
 
+        $this->db->_ExpectedInsertId = 31;
         $this->repository->Add($attribute);
+        // Admin only wins over private; a reservation attribute ignores entity ids.
         $this->assertTrue($this->db->ContainsCommand(new AddAttributeCommand(
-            $label,
-            $type,
-            $category,
-            $regex,
-            $required,
-            $possibleValues,
-            $sortOrder,
-            $adminOnly,
-            $secondaryCategory,
-            [$secondaryEntityId],
-            $isPrivate
+            label: $label,
+            type: $type,
+            category: $category,
+            regex: $regex,
+            required: $required,
+            possibleValues: null,
+            sortOrder: $sortOrder,
+            viewLevel: 'admin',
+            editLevel: 'admin'
         )));
+        $this->assertTrue($this->db->ContainsCommand(new AddAttributeScopeCommand(attributeId: 31, dimension: 'user', entityId: 828)));
+        $this->assertCount(2, $this->db->_Commands);
     }
 
     public function testLoadsAttributeById()
@@ -91,12 +93,10 @@ class AttributeRepositoryTest extends TestBase
             $required,
             $possibleValues,
             $sortOrder,
-            $entityId,
-            null,
-            $adminOnly,
-            CustomAttributeCategory::USER,
-            '1,2,3',
-            '1!sep!2!sep!3'
+            'user:1!sep!user:2!sep!user:3',
+            '1!sep!2!sep!3',
+            'admin',
+            'admin'
         );
 
         $this->db->SetRows([$row1]);
@@ -119,7 +119,7 @@ class AttributeRepositoryTest extends TestBase
         $row = $this->GetAttributeRow(
             id: $id,
             category: CustomAttributeCategory::RESOURCE,
-            entityId: '12!sep!13'
+            scope: 'resource:12!sep!resource:13'
         );
 
         $this->db->SetRows([$row]);
@@ -151,20 +151,37 @@ class AttributeRepositoryTest extends TestBase
 
         $this->repository->Update($attribute);
 
-        $this->assertTrue($this->db->ContainsCommand(new UpdateAttributeCommand(
-            $id,
-            $label,
-            $type,
-            $category,
-            $regex,
-            $required,
-            $possibleValues,
-            $sortOrder,
-            $adminOnly,
-            $secondaryCategory,
-            [828, 829],
-            $isPrivate
-        )));
+        $this->assertEquals(
+            [
+                new UpdateAttributeCommand(
+                    attributeId: $id,
+                    label: $label,
+                    type: $type,
+                    category: $category,
+                    regex: $regex,
+                    required: $required,
+                    possibleValues: $possibleValues,
+                    sortOrder: $sortOrder,
+                    viewLevel: 'admin',
+                    editLevel: 'admin'
+                ),
+                new DeleteAttributeScopeCommand(attributeId: $id),
+                new AddAttributeScopeCommand(attributeId: $id, dimension: 'user', entityId: 828),
+                new AddAttributeScopeCommand(attributeId: $id, dimension: 'user', entityId: 829),
+            ],
+            $this->db->_Commands
+        );
+    }
+
+    /**
+     * An update without limits clears the stored ones (testUpdatesAttribute writes new ones).
+     */
+    public function testUpdateReplacesTheEntityIds(): void
+    {
+        $unlimited = new CustomAttribute(id: 5, label: 'Badge', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::USER, regex: null, required: false, possibleValues: null, sortOrder: 1);
+        $this->repository->Update(attribute: $unlimited);
+
+        $this->assertEquals([new DeleteAttributeScopeCommand(attributeId: 5)], array_slice(array: $this->db->_Commands, offset: 1));
     }
 
     public function testDeletesAttributeById()
@@ -181,12 +198,12 @@ class AttributeRepositoryTest extends TestBase
         $id = 12098;
         $label = 'label';
         $type = CustomAttributeTypes::SINGLE_LINE_TEXTBOX;
-        $category = CustomAttributeCategory::RESERVATION;
+        $category = CustomAttributeCategory::USER;
         $regex = '/regex/';
         $required = false;
         $possibleValues = 'val1,val2,val3';
         $sortOrder = '4';
-        $entityIds = '12';
+        $scope = 'user:12';
         $entityDescriptions = 'entity desc';
 
         $row1 = $this->GetAttributeRow(
@@ -198,21 +215,21 @@ class AttributeRepositoryTest extends TestBase
             $required,
             $possibleValues,
             $sortOrder,
-            $entityIds,
+            $scope,
             $entityDescriptions
         );
-        $row2 = $this->GetAttributeRow(2);
+        $row2 = $this->GetAttributeRow(id: 2, category: $category);
 
         $this->db->SetRows([$row1, $row2]);
 
-        $attributes = $this->repository->GetByCategory(CustomAttributeCategory::RESERVATION);
+        $attributes = $this->repository->GetByCategory(CustomAttributeCategory::USER);
 
         $expectedFirstAttribute = new CustomAttribute($id, $label, $type, $category, $regex, $required, $possibleValues, 4, [12]);
         $expectedFirstAttribute->WithEntityDescriptions([$entityDescriptions]);
 
         $this->assertEquals(2, count($attributes));
         $this->assertEquals($expectedFirstAttribute, $attributes[0]);
-        $this->assertEquals(new GetAttributesByCategoryCommand(CustomAttributeCategory::RESERVATION), $this->db->_LastCommand);
+        $this->assertEquals(new GetAttributesByCategoryCommand(CustomAttributeCategory::USER), $this->db->_LastCommand);
     }
 
     public function testGetsAttributeEntityValues()
@@ -251,12 +268,10 @@ class AttributeRepositoryTest extends TestBase
         $required = true,
         $possibleValues = null,
         $sortOrder = null,
-        $entityId = null,
-        $entityDescription = null,
-        $adminOnly = false,
-        $secondaryCategory = null,
-        $secondaryEntityIds = null,
-        $secondaryEntityDescriptions = null
+        $scope = null,
+        $scopeDescriptions = null,
+        $viewLevel = 'everyone',
+        $editLevel = 'owner'
     ) {
         return [
             ColumnNames::ATTRIBUTE_ID => $id,
@@ -267,12 +282,10 @@ class AttributeRepositoryTest extends TestBase
             ColumnNames::ATTRIBUTE_REQUIRED => $required,
             ColumnNames::ATTRIBUTE_POSSIBLE_VALUES => $possibleValues,
             ColumnNames::ATTRIBUTE_SORT_ORDER => $sortOrder,
-            ColumnNames::ATTRIBUTE_ENTITY_IDS => $entityId,
-            ColumnNames::ATTRIBUTE_ENTITY_DESCRIPTIONS => $entityDescription,
-            ColumnNames::ATTRIBUTE_ADMIN_ONLY => $adminOnly,
-            ColumnNames::ATTRIBUTE_SECONDARY_CATEGORY => $secondaryCategory,
-            ColumnNames::ATTRIBUTE_SECONDARY_ENTITY_IDS => $secondaryEntityIds,
-            ColumnNames::ATTRIBUTE_SECONDARY_ENTITY_DESCRIPTIONS => $secondaryEntityDescriptions,
+            ColumnNames::ATTRIBUTE_SCOPE => $scope,
+            ColumnNames::ATTRIBUTE_SCOPE_DESCRIPTIONS => $scopeDescriptions,
+            ColumnNames::ATTRIBUTE_VIEW_LEVEL => $viewLevel,
+            ColumnNames::ATTRIBUTE_EDIT_LEVEL => $editLevel,
         ];
     }
 

@@ -27,7 +27,6 @@ class ParameterNames
     public const ANNOUNCEMENT_DISPLAY_PAGE = '@display_page';
 
     public const ATTRIBUTE_ID = '@custom_attribute_id';
-    public const ATTRIBUTE_ADMIN_ONLY = '@admin_only';
     public const ATTRIBUTE_CATEGORY = '@attribute_category';
     public const ATTRIBUTE_LABEL = '@display_label';
     public const ATTRIBUTE_POSSIBLE_VALUES = '@possible_values';
@@ -39,10 +38,10 @@ class ParameterNames
     public const ATTRIBUTE_ENTITY_ID = '@entity_id';
     public const ATTRIBUTE_ENTITY_IDS = '@entity_ids';
     public const ATTRIBUTE_UNIQUE_PER_ENTITY = '@unique_per_entity';
-    public const ATTRIBUTE_SECONDARY_CATEGORY = '@secondary_category';
-    public const ATTRIBUTE_SECONDARY_ENTITY_IDS = '@secondary_entity_ids';
-    public const ATTRIBUTE_IS_PRIVATE = '@is_private';
     public const ATTRIBUTE_DESCRIPTION = '@description';
+    public const ATTRIBUTE_VIEW_LEVEL = '@view_level';
+    public const ATTRIBUTE_EDIT_LEVEL = '@edit_level';
+    public const ATTRIBUTE_SCOPE_DIMENSION = '@scope_dimension';
     public const AUTO_RELEASE_MINUTES = '@auto_release_minutes';
     public const ADDITIONAL_PROPERTIES = '@additional_properties';
 

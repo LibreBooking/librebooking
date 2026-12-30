@@ -25,6 +25,14 @@ class FakeCustomAttribute extends CustomAttribute
     public $_ConstraintValueChecked;
 
     /**
+     * A reservation attribute has no entity ids, and a scope cannot hold
+     * them; the fake keeps its own.
+     *
+     * @var int[]
+     */
+    private array $fakeEntityIds;
+
+    /**
      * @param int $id
      * @param bool $isRequiredOk
      * @param bool $isRegexOk
@@ -45,8 +53,7 @@ class FakeCustomAttribute extends CustomAttribute
             entityIds: [],
             adminOnly: $adminOnly
         );
-        // A reservation attribute has no entity ids; the fake sets them anyway.
-        $this->entityIds = is_array($entityIds) ? $entityIds : [$entityIds];
+        $this->fakeEntityIds = is_array($entityIds) ? $entityIds : [$entityIds];
 
         $this->_IsRequiredSatisfied = $isRequiredOk;
         $this->_IsConstraintSatisfied = $isRegexOk;
@@ -64,9 +71,19 @@ class FakeCustomAttribute extends CustomAttribute
         return $this->_IsConstraintSatisfied;
     }
 
-    public function IsAdminOnly($value)
+    public function EntityIds()
     {
-        $this->adminOnly = $value;
+        return $this->fakeEntityIds;
+    }
+
+    public function UniquePerEntity()
+    {
+        return $this->fakeEntityIds !== [];
+    }
+
+    public function AppliesToEntity($entityId)
+    {
+        return $this->fakeEntityIds === [] || in_array(needle: $entityId, haystack: $this->fakeEntityIds);
     }
 }
 

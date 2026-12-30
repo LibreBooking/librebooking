@@ -11,12 +11,12 @@ class CustomAttributeValueRow
         return $this->rows;
     }
 
-    public function With($attributeId, $value, $attributeLabel = null)
+    public function With($attributeId, $value, $attributeLabel = null, string $editLevel = 'owner')
     {
         $this->rows[] = [ColumnNames::ATTRIBUTE_ID => $attributeId,
             ColumnNames::ATTRIBUTE_VALUE => $value,
             ColumnNames::ATTRIBUTE_LABEL => $attributeLabel,
-            ColumnNames::ATTRIBUTE_ADMIN_ONLY => 0];
+            ColumnNames::ATTRIBUTE_EDIT_LEVEL => $editLevel];
 
         return $this;
     }

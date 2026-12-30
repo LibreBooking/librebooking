@@ -16,3 +16,131 @@ SET @attribute_sql := IF(
 PREPARE stmt FROM @attribute_sql;
 EXECUTE stmt;
 DEALLOCATE PREPARE stmt;
+
+-- Where a custom attribute applies moves into its own table: one row per
+-- condition id, by dimension (user, resource, resource_type, schedule).
+-- It replaces custom_attribute_entities and the secondary columns.
+CREATE TABLE IF NOT EXISTS `custom_attribute_scope` (
+  `custom_attribute_id` mediumint(8) unsigned NOT NULL,
+  `dimension` varchar(20) NOT NULL,
+  `entity_id` mediumint(8) unsigned NOT NULL,
+  PRIMARY KEY (`custom_attribute_id`, `dimension`, `entity_id`),
+  CONSTRAINT `custom_attribute_scope_attribute` FOREIGN KEY (`custom_attribute_id`)
+    REFERENCES `custom_attributes` (`custom_attribute_id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARACTER SET utf8mb4;
+
+-- Entity ids of user, resource and resource type attributes.
+SET @attribute_has_entities := (
+    SELECT COUNT(*)
+    FROM information_schema.TABLES
+    WHERE TABLE_SCHEMA = DATABASE()
+        AND TABLE_NAME = 'custom_attribute_entities'
+);
+SET @attribute_sql := IF(
+    @attribute_has_entities = 1,
+    'INSERT IGNORE INTO `custom_attribute_scope` (`custom_attribute_id`, `dimension`, `entity_id`)
+        SELECT `e`.`custom_attribute_id`,
+            CASE `a`.`attribute_category` WHEN 2 THEN ''user'' WHEN 4 THEN ''resource'' ELSE ''resource_type'' END,
+            `e`.`entity_id`
+        FROM `custom_attribute_entities` `e`
+        INNER JOIN `custom_attributes` `a` ON `a`.`custom_attribute_id` = `e`.`custom_attribute_id`
+        WHERE `a`.`attribute_category` IN (2, 4, 5)',
+    'SELECT 1'
+);
+PREPARE stmt FROM @attribute_sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+SET @attribute_sql := IF(@attribute_has_entities = 1, 'DROP TABLE `custom_attribute_entities`', 'SELECT 1');
+PREPARE stmt FROM @attribute_sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
+-- The secondary scope of reservation attributes, stored as comma-separated
+-- ids. The numbers 1 to 1000 pick each id out of the list. Only ids from 1
+-- to the column maximum 16777215 are kept. Anything else names no entity.
+SET @attribute_has_secondary := (
+    SELECT COUNT(*)
+    FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE()
+        AND TABLE_NAME = 'custom_attributes'
+        AND COLUMN_NAME = 'secondary_entity_ids'
+);
+SET @attribute_sql := IF(
+    @attribute_has_secondary = 1,
+    'INSERT IGNORE INTO `custom_attribute_scope` (`custom_attribute_id`, `dimension`, `entity_id`)
+        SELECT `a`.`custom_attribute_id`,
+            CASE `a`.`secondary_category` WHEN 2 THEN ''user'' WHEN 4 THEN ''resource'' ELSE ''resource_type'' END,
+            CAST(TRIM(SUBSTRING_INDEX(SUBSTRING_INDEX(`a`.`secondary_entity_ids`, '','', `n`.`n`), '','', -1)) AS UNSIGNED)
+        FROM `custom_attributes` `a`
+        INNER JOIN (
+            SELECT `d1`.`d` + 10 * `d2`.`d` + 100 * `d3`.`d` + 1 AS `n`
+            FROM (SELECT 0 AS `d` UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4
+                UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9) `d1`
+            CROSS JOIN (SELECT 0 AS `d` UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4
+                UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9) `d2`
+            CROSS JOIN (SELECT 0 AS `d` UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4
+                UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9) `d3`
+        ) `n` ON `n`.`n` <= 1 + LENGTH(`a`.`secondary_entity_ids`) - LENGTH(REPLACE(`a`.`secondary_entity_ids`, '','', ''''))
+        WHERE `a`.`attribute_category` = 1
+            AND `a`.`secondary_category` IN (2, 4, 5)
+            AND TRIM(SUBSTRING_INDEX(SUBSTRING_INDEX(`a`.`secondary_entity_ids`, '','', `n`.`n`), '','', -1)) REGEXP ''^[1-9][0-9]{0,7}$''
+            AND CAST(TRIM(SUBSTRING_INDEX(SUBSTRING_INDEX(`a`.`secondary_entity_ids`, '','', `n`.`n`), '','', -1)) AS UNSIGNED) <= 16777215',
+    'SELECT 1'
+);
+PREPARE stmt FROM @attribute_sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+SET @attribute_sql := IF(
+    @attribute_has_secondary = 1,
+    'ALTER TABLE `custom_attributes` DROP COLUMN `secondary_category`, DROP COLUMN `secondary_entity_ids`',
+    'SELECT 1'
+);
+PREPARE stmt FROM @attribute_sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+
+-- Who may see and change a value: everyone, the owner, or admins.
+-- Private only ever applied to reservation attributes.
+SET @attribute_has_levels := (
+    SELECT COUNT(*)
+    FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE()
+        AND TABLE_NAME = 'custom_attributes'
+        AND COLUMN_NAME = 'view_level'
+);
+SET @attribute_sql := IF(
+    @attribute_has_levels = 0,
+    'ALTER TABLE `custom_attributes`
+        ADD COLUMN `view_level` varchar(10) NOT NULL DEFAULT ''everyone'',
+        ADD COLUMN `edit_level` varchar(10) NOT NULL DEFAULT ''owner''',
+    'SELECT 1'
+);
+PREPARE stmt FROM @attribute_sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+SET @attribute_has_flags := (
+    SELECT COUNT(*)
+    FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA = DATABASE()
+        AND TABLE_NAME = 'custom_attributes'
+        AND COLUMN_NAME = 'admin_only'
+);
+SET @attribute_sql := IF(
+    @attribute_has_flags = 1,
+    'UPDATE `custom_attributes` SET
+        `view_level` = CASE WHEN `admin_only` = 1 THEN ''admin''
+            WHEN `is_private` = 1 AND `attribute_category` = 1 THEN ''owner'' ELSE ''everyone'' END,
+        `edit_level` = CASE WHEN `admin_only` = 1 THEN ''admin'' ELSE ''owner'' END',
+    'SELECT 1'
+);
+PREPARE stmt FROM @attribute_sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;
+SET @attribute_sql := IF(
+    @attribute_has_flags = 1,
+    'ALTER TABLE `custom_attributes` DROP COLUMN `admin_only`, DROP COLUMN `is_private`',
+    'SELECT 1'
+);
+PREPARE stmt FROM @attribute_sql;
+EXECUTE stmt;
+DEALLOCATE PREPARE stmt;

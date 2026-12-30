@@ -1,5 +1,7 @@
 <?php
 
+use LibreBooking\Domain\Attribute\AttributeAccessLevel;
+
 require_once(ROOT_DIR . 'Domain/User.php');
 require_once(ROOT_DIR . 'Domain/Values/AccountStatus.php');
 require_once(ROOT_DIR . 'Domain/Values/FullName.php');
@@ -780,8 +782,8 @@ class UserRepository implements IUserRepository, IAccountActivationRepository
 
         while ($attributeRow = $attributeReader->GetRow()) {
             $user->WithAttribute(
-                new AttributeValue($attributeRow[ColumnNames::ATTRIBUTE_ID], $attributeRow[ColumnNames::ATTRIBUTE_VALUE]),
-                $attributeRow[ColumnNames::ATTRIBUTE_ADMIN_ONLY]
+                attribute: new AttributeValue(attributeId: $attributeRow[ColumnNames::ATTRIBUTE_ID], value: $attributeRow[ColumnNames::ATTRIBUTE_VALUE]),
+                adminOnly: $attributeRow[ColumnNames::ATTRIBUTE_EDIT_LEVEL] === AttributeAccessLevel::Admin->value
             );
         }
 

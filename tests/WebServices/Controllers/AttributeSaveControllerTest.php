@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use PHPUnit\Framework\Attributes\DataProvider;
+
 require_once(ROOT_DIR . 'WebServices/Requests/CustomAttributes/CustomAttributeRequest.php');
 require_once(ROOT_DIR . 'WebServices/Controllers/AttributeSaveController.php');
 
@@ -168,6 +170,61 @@ class AttributeSaveControllerTest extends TestBase
         $result = $this->controller->Update(1, $request, $this->session);
 
         $this->assertEquals(false, $result->WasSuccessful());
+    }
+
+    public function testRejectsAnUnknownSecondaryCategory(): void
+    {
+        $request = new CustomAttributeRequest();
+        $request->label = 'attributename';
+        $request->type = CustomAttributeTypes::SINGLE_LINE_TEXTBOX;
+        $request->categoryId = CustomAttributeCategory::RESERVATION;
+        $request->secondaryCategoryId = 3;
+        $request->secondaryEntityIds = [1];
+
+        $result = $this->controller->Update(1, $request, $this->session);
+
+        $this->assertFalse($result->WasSuccessful());
+        $this->assertStringStartsWith('secondaryCategoryId is invalid', implode(separator: "\n", array: $result->Errors()));
+        $this->assertNull($this->attributeRepository->_Updated);
+    }
+
+    /**
+     * @return array<string, array{string, array<int|string>|string}>
+     */
+    public static function invalidIdLists(): array
+    {
+        return [
+            'negative scope id' => ['appliesToIds', [-1, 4]],
+            'scope id above the column maximum' => ['appliesToIds', [16777216]],
+            'zero scope id' => ['appliesToIds', [0]],
+            'comma list for the entity ids' => ['appliesToIds', '3,4'],
+            'negative secondary id' => ['secondaryEntityIds', [-1, 4]],
+            'secondary id above the column maximum' => ['secondaryEntityIds', [16777216]],
+            'text instead of an id' => ['secondaryEntityIds', ['abc']],
+        ];
+    }
+
+    /**
+     * @param array<int|string>|string $ids
+     */
+    #[DataProvider('invalidIdLists')]
+    public function testRejectsAnInvalidScopeId(string $property, array|string $ids): void
+    {
+        $request = new CustomAttributeRequest();
+        $request->label = 'attributename';
+        $request->type = CustomAttributeTypes::SINGLE_LINE_TEXTBOX;
+        $request->categoryId = $property === 'appliesToIds' ? CustomAttributeCategory::USER : CustomAttributeCategory::RESERVATION;
+        $request->secondaryCategoryId = CustomAttributeCategory::RESOURCE;
+        $request->$property = $ids;
+
+        $update = $this->controller->Update(1, $request, $this->session);
+        $create = $this->controller->Create($request, $this->session);
+
+        $this->assertFalse($update->WasSuccessful());
+        $this->assertFalse($create->WasSuccessful());
+        $this->assertStringStartsWith($property . ' is invalid', implode(separator: "\n", array: $update->Errors()));
+        $this->assertNull($this->attributeRepository->_Updated);
+        $this->assertNull($this->attributeRepository->_Added);
     }
 
     public function testDeletesAttribute()

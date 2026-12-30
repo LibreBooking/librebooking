@@ -495,7 +495,7 @@ CreateCustomAttribute
 
    {
        "label": "attribute name",
-       "type": 1,
+       "type": 3,
        "categoryId": 1,
        "regex": "validation regex",
        "required": true,
@@ -505,12 +505,9 @@ CreateCustomAttribute
            "only valid for select list"
        ],
        "sortOrder": 100,
-       "appliesToIds": [
-           10
-       ],
        "adminOnly": true,
        "isPrivate": true,
-       "secondaryCategoryId": 1,
+       "secondaryCategoryId": 4,
        "secondaryEntityIds": [
            1,
            2
@@ -566,6 +563,9 @@ UpdateCustomAttribute
   of corresponding entities
 | secondaryCategoryId and secondaryEntityIds only applies to category 1
   and must match the id of the corresponding entities
+| An update replaces the entity limits and the secondary scope of the
+  attribute with what the request sends, and clears them when they are
+  left out
 
 **Route:** ``/Web/Services/index.php/Attributes/:attributeId``
 
@@ -579,7 +579,7 @@ UpdateCustomAttribute
 
    {
        "label": "attribute name",
-       "type": 1,
+       "type": 3,
        "categoryId": 1,
        "regex": "validation regex",
        "required": true,
@@ -589,12 +589,9 @@ UpdateCustomAttribute
            "only valid for select list"
        ],
        "sortOrder": 100,
-       "appliesToIds": [
-           10
-       ],
        "adminOnly": true,
        "isPrivate": true,
-       "secondaryCategoryId": 1,
+       "secondaryCategoryId": 4,
        "secondaryEntityIds": [
            1,
            2

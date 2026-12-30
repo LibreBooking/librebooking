@@ -2,6 +2,9 @@
 
 require_once(ROOT_DIR . 'lib/Common/Helpers/StopWatch.php');
 
+use LibreBooking\Domain\Attribute\AccessContext;
+use LibreBooking\Domain\Attribute\AttributeSubject;
+
 interface IAttributeService
 {
     /**
@@ -269,43 +272,38 @@ class AttributeService implements IAttributeService
 
         $attributes = [];
         $customAttributes = $this->GetByCategory(CustomAttributeCategory::RESERVATION);
+        $subject = null;
+        $access = [];
+        $accessFor = function (int $userId) use ($userSession, &$access): AccessContext {
+            // The authorization service can be a plugin, whose parameter names
+            // are its own: this call stays positional.
+            return $access[$userId] ??= new AccessContext(
+                isOwner: $this->CanReserveFor(userSession: $userSession, requestedUserId: $userId),
+                isAdmin: $this->GetAuthorizationService()->IsAdminFor($userSession, $userId)
+            );
+        };
+
         foreach ($customAttributes as $attribute) {
-            $secondaryCategory = $attribute->SecondaryCategory();
-            if (empty($secondaryCategory) ||
-                    (
-                        $secondaryCategory == CustomAttributeCategory::USER &&
-                            $this->AvailableForUser($userSession, $requestedUserId, $secondaryCategory, $attribute) ||
-                    (($secondaryCategory == CustomAttributeCategory::RESOURCE || $secondaryCategory == CustomAttributeCategory::RESOURCE_TYPE)
-                            && $this->AvailableForResource($userSession, $secondaryCategory, $attribute, $requestedResourceIds))
-                    )
-            ) {
-                if ($this->CanViewAttributeOf(userSession: $userSession, attribute: $attribute, userId: $requestedUserId)) {
-                    $showStoredValue = !$checkStoredOwner
-                        || $this->CanViewAttributeOf(userSession: $userSession, attribute: $attribute, userId: $ownerId);
-                    $attributes[] = new LBAttribute(
-                        attributeDefinition: $attribute,
-                        value: $showStoredValue ? $reservationView->GetAttributeValue(attributeId: $attribute->Id()) : null
-                    );
+            $definition = $attribute->Definition();
+            if (!$definition->scope->isEmpty()) {
+                $subject ??= $this->ReservationSubject(userSession: $userSession, requestedUserId: (int)$requestedUserId, requestedResourceIds: $requestedResourceIds);
+                if (!$definition->scope->appliesTo(subject: $subject)) {
+                    continue;
                 }
             }
+
+            if (!$definition->access->canView(context: $accessFor((int)$requestedUserId))) {
+                continue;
+            }
+
+            $showStoredValue = !$checkStoredOwner || $definition->access->canView(context: $accessFor((int)$ownerId));
+            $attributes[] = new LBAttribute(
+                attributeDefinition: $attribute,
+                value: $showStoredValue ? $reservationView->GetAttributeValue(attributeId: $attribute->Id()) : null
+            );
         }
 
         return $attributes;
-    }
-
-    /**
-     * The private and admin only rules for an attribute of a reservation
-     * that belongs to the given user.
-     *
-     * @param int $userId
-     */
-    private function CanViewAttributeOf(UserSession $userSession, CustomAttribute $attribute, $userId): bool
-    {
-        $viewableForPrivate = !$attribute->IsPrivate()
-            || $this->CanReserveFor(userSession: $userSession, requestedUserId: $userId);
-        $viewableForAdmin = !$attribute->AdminOnly() || $this->GetAuthorizationService()->IsAdminFor($userSession, $userId);
-
-        return $viewableForPrivate && $viewableForAdmin;
     }
 
     private function CanReserveFor(UserSession $userSession, $requestedUserId)
@@ -314,56 +312,25 @@ class AttributeService implements IAttributeService
     }
 
     /**
-     * @param UserSession $userSession
-     * @param int $requestedUserId
-     * @param CustomAttributeCategory|int $secondaryCategory
-     * @param CustomAttribute $attribute
-     * @return bool
-     */
-    private function AvailableForUser(UserSession $userSession, $requestedUserId, $secondaryCategory, $attribute)
-    {
-        return $secondaryCategory == CustomAttributeCategory::USER &&
-            in_array($requestedUserId, $attribute->SecondaryEntityIds()) &&
-            $this->CanReserveFor($userSession, $requestedUserId);
-    }
-
-    /**
-     * @param UserSession $userSession
-     * @param CustomAttributeCategory|int $secondaryCategory
-     * @param CustomAttribute $attribute
+     * The reservation as the scope sees it: the owner when the user may book for them,
+     * and the requested resources the user may book, with their types and schedules.
+     *
      * @param int[] $requestedResourceIds
-     * @return bool
      */
-    private function AvailableForResource($userSession, $secondaryCategory, $attribute, $requestedResourceIds)
+    private function ReservationSubject(UserSession $userSession, int $requestedUserId, array $requestedResourceIds): AttributeSubject
     {
-        if ($secondaryCategory == CustomAttributeCategory::RESOURCE || $secondaryCategory == CustomAttributeCategory::RESOURCE_TYPE) {
-            if ($secondaryCategory == CustomAttributeCategory::RESOURCE) {
-                $applies = array_intersect($attribute->SecondaryEntityIds(), $requestedResourceIds);
-                $allowed = array_intersect($attribute->SecondaryEntityIds(), array_keys($this->GetAllowedResources($userSession)));
+        $allowed = $this->GetAllowedResources($userSession);
+        $resources = array_values(array_filter(
+            array: array_map(callback: static fn ($id) => $allowed[$id] ?? null, array: $requestedResourceIds),
+            callback: static fn ($resource): bool => $resource !== null
+        ));
 
-                Log::Debug('applies %s allowed %s, ids %s requested %s', count($applies), count($allowed), join(',', $attribute->SecondaryEntityIds()), join(',', $requestedResourceIds));
-
-                return count($applies) > 0 && count($allowed) > 0;
-            }
-
-            if ($secondaryCategory == CustomAttributeCategory::RESOURCE_TYPE) {
-                $allowedResources = $this->GetAllowedResources($userSession);
-
-                foreach ($requestedResourceIds as $resourceId) {
-                    if (array_key_exists($resourceId, $allowedResources)) {
-                        $resource = $allowedResources[$resourceId];
-
-                        if (in_array($resource->GetResourceType(), $attribute->SecondaryEntityIds())) {
-                            return true;
-                        }
-                    }
-                }
-
-                return false;
-            }
-        }
-
-        return true;
+        return AttributeSubject::forReservation(
+            ownerId: $requestedUserId > 0 && $this->CanReserveFor(userSession: $userSession, requestedUserId: $requestedUserId) ? $requestedUserId : null,
+            resourceIds: array_map(callback: static fn (ResourceDto $resource): int => (int)$resource->GetId(), array: $resources),
+            resourceTypeIds: array_values(array_filter(array: array_map(callback: static fn (ResourceDto $resource): ?int => $resource->GetResourceTypeId() === null ? null : (int)$resource->GetResourceTypeId(), array: $resources))),
+            scheduleIds: array_map(callback: static fn (ResourceDto $resource): int => (int)$resource->GetScheduleId(), array: $resources)
+        );
     }
 
     private function GetAllowedResources($userSession)

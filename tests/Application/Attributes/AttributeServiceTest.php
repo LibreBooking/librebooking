@@ -4,6 +4,13 @@ declare(strict_types=1);
 
 require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
 
+use LibreBooking\Domain\Attribute\AttributeCategory;
+use LibreBooking\Domain\Attribute\AttributeDefinition;
+use LibreBooking\Domain\Attribute\AttributeScope;
+use LibreBooking\Domain\Attribute\AttributeType;
+use LibreBooking\Domain\Attribute\ScopeCondition;
+use LibreBooking\Domain\Attribute\ScopeDimension;
+
 class AttributeServiceTest extends TestBase
 {
     private const SELECTED_USER_ID = 9292;
@@ -362,6 +369,78 @@ class AttributeServiceTest extends TestBase
         $this->assertEquals($forUser->Id(), $attributes[1]->Id());
         $this->assertEquals($forResource1->Id(), $attributes[2]->Id());
         $this->assertEquals($forResourceType1->Id(), $attributes[3]->Id());
+    }
+
+    public function testANewReservationShowsOnlyUnscopedAttributes(): void
+    {
+        $limited = new FakeCustomAttribute(id: 2);
+        $limited->WithSecondaryEntities(category: CustomAttributeCategory::RESOURCE, entityIds: [10]);
+        $this->attributeRepository->_CustomAttributes = [new FakeCustomAttribute(id: 1), $limited];
+        $this->resourceService->_AllResources = [new TestResourceDto(10)];
+
+        $attributes = $this->attributeService->GetReservationAttributes(
+            userSession: $this->fakeUser,
+            reservationView: new ReservationView(),
+            requestedUserId: 0,
+            requestedResourceIds: []
+        );
+
+        $this->assertCount(1, $attributes);
+        $this->assertSame(1, $attributes[0]->Id());
+    }
+
+    public function testAResourceConditionNeedsARequestedResourceTheUserMayBook(): void
+    {
+        $limited = new FakeCustomAttribute(id: 1);
+        $limited->WithSecondaryEntities(category: CustomAttributeCategory::RESOURCE, entityIds: [1, 2]);
+        $this->attributeRepository->_CustomAttributes = [$limited];
+        // resource 1 is requested but not bookable, resource 2 is bookable but not requested
+        $this->resourceService->_AllResources = [new TestResourceDto(2)];
+
+        $this->assertCount(0, $this->attributeService->GetReservationAttributes(
+            userSession: $this->fakeUser,
+            reservationView: new ReservationView(),
+            requestedUserId: 0,
+            requestedResourceIds: [1]
+        ));
+        $this->assertCount(1, $this->attributeService->GetReservationAttributes(
+            userSession: $this->fakeUser,
+            reservationView: new ReservationView(),
+            requestedUserId: 0,
+            requestedResourceIds: [2]
+        ));
+    }
+
+    public function testAScheduleConditionMatchesTheBookedResourcesSchedule(): void
+    {
+        $this->attributeRepository->_CustomAttributes = [CustomAttribute::FromDefinition(
+            definition: new AttributeDefinition(
+                id: 1,
+                label: 'forSchedule',
+                type: AttributeType::SingleLineText,
+                category: AttributeCategory::Reservation,
+                scope: new AttributeScope(conditions: [new ScopeCondition(dimension: ScopeDimension::Schedule, ids: [9])])
+            )
+        )];
+
+        $this->resourceService->_AllResources = [new TestResourceDto(id: 10, scheduleId: 9)];
+        $this->assertCount(1, $this->attributeService->GetReservationAttributes(
+            userSession: $this->fakeUser,
+            reservationView: new ReservationView(),
+            requestedUserId: 0,
+            requestedResourceIds: [10]
+        ));
+
+        $this->resourceService->_AllResources = [new TestResourceDto(id: 10, scheduleId: 8)];
+        $this->attributeService = new AttributeService($this->attributeRepository);
+        $this->attributeService->SetAuthorizationService($this->authorizationService);
+        $this->attributeService->SetResourceService($this->resourceService);
+        $this->assertCount(0, $this->attributeService->GetReservationAttributes(
+            userSession: $this->fakeUser,
+            reservationView: new ReservationView(),
+            requestedUserId: 0,
+            requestedResourceIds: [10]
+        ));
     }
 
     public function testAStoredValueIsOnlyFilledInWhenTheOwnersRulesShowIt(): void

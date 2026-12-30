@@ -201,6 +201,19 @@ class AttributeSaveController implements IAttributeSaveController
             );
         }
 
+        if (!empty($request->secondaryCategoryId) &&
+                $request->secondaryCategoryId != CustomAttributeCategory::USER &&
+                $request->secondaryCategoryId != CustomAttributeCategory::RESOURCE &&
+                $request->secondaryCategoryId != CustomAttributeCategory::RESOURCE_TYPE
+        ) {
+            $errors[] = sprintf(
+                'secondaryCategoryId is invalid. Allowed values for secondary category: %s (resource), %s (resource type), %s (user)',
+                CustomAttributeCategory::RESOURCE,
+                CustomAttributeCategory::RESOURCE_TYPE,
+                CustomAttributeCategory::USER
+            );
+        }
+
         if ($request->type == CustomAttributeTypes::SELECT_LIST && empty($request->possibleValues)) {
             $errors[] = 'possibleValues is required when the type is a select list';
         }
@@ -213,7 +226,33 @@ class AttributeSaveController implements IAttributeSaveController
             $errors[] = 'appliesToId is not valid when the type is reservation';
         }
 
+        foreach (['appliesToIds' => false, 'secondaryEntityIds' => true] as $property => $allowList) {
+            if (!$this->AreValidIds(ids: $request->$property, allowCommaList: $allowList)) {
+                $errors[] = sprintf('%s is invalid. Each id must be a whole number from 1 to %d', $property, \LibreBooking\Domain\Attribute\ScopeCondition::MAX_ID);
+            }
+        }
+
         return $errors;
+    }
+
+    /**
+     * @param mixed $ids
+     * @param bool $allowCommaList whether a comma-separated string is a list of ids
+     */
+    private function AreValidIds($ids, bool $allowCommaList): bool
+    {
+        if (empty($ids)) {
+            return true;
+        }
+
+        // CustomAttribute::SetEntityIds stores a scalar as one id, so only the secondary scope may be a list text.
+        foreach (is_string($ids) && $allowCommaList ? explode(separator: ',', string: $ids) : (array)$ids as $id) {
+            if (filter_var(value: $id, filter: FILTER_VALIDATE_INT, options: ['options' => ['min_range' => 1, 'max_range' => \LibreBooking\Domain\Attribute\ScopeCondition::MAX_ID]]) === false) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private function GetPossibleValues(CustomAttributeRequest $request): ?string
