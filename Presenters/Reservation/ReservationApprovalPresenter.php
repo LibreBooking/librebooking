@@ -80,9 +80,7 @@ class ReservationViewAdapter extends ReservationView
             $this->Attachments[] = new ReservationAttachmentView($attachment->FileId(), $series->SeriesId(), $attachment->FileName());
         }
 
-        foreach ($series->AttributeValues()->all() as $av) {
-            $this->AddAttribute(new AttributeValue(attributeId: $av->attributeId, value: $av->value));
-        }
+        $this->Attributes = $series->AttributeValues();
 
         $this->Description = $series->Description();
         $this->EndDate = $series->CurrentInstance()->EndDate();

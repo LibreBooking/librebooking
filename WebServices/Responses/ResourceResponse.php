@@ -2,6 +2,8 @@
 
 require_once(ROOT_DIR . 'lib/WebService/namespace.php');
 
+use LibreBooking\Domain\Attribute\AccessContext;
+
 class ResourceResponse extends RestResponse
 {
     public $resourceId;
@@ -39,8 +41,9 @@ class ResourceResponse extends RestResponse
      * @param IRestServer $server
      * @param BookableResource $resource
      * @param IEntityAttributeList $attributes
+     * @param AccessContext $viewer who asks, for the resource (see AttributeViewerAccess::forResource)
      */
-    public function __construct(IRestServer $server, $resource, $attributes)
+    public function __construct(IRestServer $server, $resource, $attributes, AccessContext $viewer)
     {
         $resourceId = $resource->GetId();
         $this->resourceId = $resourceId;
@@ -73,11 +76,11 @@ class ResourceResponse extends RestResponse
         $this->peakCreditsPerSlot = $resource->GetPeakCreditsPerSlot();
         $this->maxConcurrentReservations = $resource->GetMaxConcurrentReservations();
 
-        $attributeValues = $attributes->GetAttributes(entityId: $resourceId, subject: $resource->AttributeSubject());
+        $attributeValues = $attributes->GetAttributes(entityId: $resourceId, viewer: $viewer, subject: $resource->AttributeSubject());
 
         $i = 0;
         foreach ($attributeValues as $av) {
-            $this->customAttributes[] = new CustomAttributeResponse($server, $av->Id(), $av->Label(), $av->Value());
+            $this->customAttributes[] = new CustomAttributeResponse(server: $server, id: $av['definition']->Id(), label: $av['definition']->Label(), value: $av['value']);
             $i++;
         }
 

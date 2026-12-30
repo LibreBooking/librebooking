@@ -121,7 +121,7 @@ class BlackoutSlot implements IReservationSlot
         return $this->periodSpan;
     }
 
-    public function Label(): ?string
+    public function Label(SlotLabelFactory $factory): ?string
     {
         return $this->blackout->Title;
     }

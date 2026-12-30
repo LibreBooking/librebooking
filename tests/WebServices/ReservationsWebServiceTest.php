@@ -159,7 +159,7 @@ class ReservationsWebServiceTest extends TestBase
         $reservation->ResourceId = 5;
         $this->resourceRepository->method('GetUserResourceIdList')->willReturn([5]);
         $reservation->OwnerId = self::OWNER_ID;
-        $attributes = [new LBAttribute(attributeDefinition: new FakeCustomAttribute())];
+        $attributes = [['definition' => new FakeCustomAttribute(), 'value' => null]];
 
         $this->reservationViewRepository->expects($this->once())
                 ->method('GetReservationForEditing')

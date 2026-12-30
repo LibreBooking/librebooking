@@ -156,7 +156,7 @@
                             </div>
                         </div>
                         {foreach from=$AttributeFilters item=attribute}
-                            {control type="AttributeControl" attribute=$attribute searchmode=true class="customAttribute filter-customAttribute{$attribute->Id()}
+                            {control type="AttributeControl" attribute=$attribute.definition value=$attribute.value searchmode=true class="customAttribute filter-customAttribute{$attribute.definition->Id()}
                         {$groupClass}"}
                         {/foreach}
                     </form>
@@ -213,7 +213,7 @@
                         </tr>
                     </thead>
                     <tbody>
-                        {foreach from=$reservations item=reservation}
+                        {foreach from=$reservations item=reservation key=rowKey}
                             {if $reservation->RequiresApproval}
                                 {assign var=rowCss value='table-warning pending'}
                             {/if}
@@ -290,9 +290,9 @@
                                                 <span>{$formattedDate|default:'-'}</span>
                                             </div>
                                         {/foreach}
-                                        {foreach from=$ReservationAttributes|default:array() item=attribute}
+                                        {foreach from=$AttributesByReservation[$rowKey]|default:array() item=attribute}
                                             <div class="col">
-                                                {include file='Admin/InlineAttributeEdit.tpl' id=$reservation->ReferenceNumber attribute=$attribute value=$reservation->Attributes->Get($attribute->Id()) url="{$smarty.server.SCRIPT_NAME}?action={ManageReservationsActions::UpdateAttribute}"}
+                                                {include file='Admin/InlineAttributeEdit.tpl' id=$reservation->ReferenceNumber attribute=$attribute.definition value=$attribute.value url="{$smarty.server.SCRIPT_NAME}?action={ManageReservationsActions::UpdateAttribute}"}
                                             </div>
                                         {/foreach}
                                     </div>

@@ -9,6 +9,8 @@ require_once(ROOT_DIR . 'WebServices/Responses/Account/AccountResponse.php');
 require_once(ROOT_DIR . 'WebServices/Responses/Account/AccountActionResponse.php');
 require_once(ROOT_DIR . 'WebServices/Controllers/AccountController.php');
 
+use LibreBooking\Application\Attribute\AttributeViewerAccess;
+
 class AccountWebService
 {
     /**
@@ -38,7 +40,12 @@ class AccountWebService
         }
 
         $attributes = $this->controller->GetUserAttributes($session);
-        $this->server->WriteResponse(new AccountResponse($this->server, $user, $attributes));
+        $this->server->WriteResponse(new AccountResponse(
+            server: $this->server,
+            user: $user,
+            attributeList: $attributes,
+            viewer: AttributeViewerAccess::forOwner(),
+        ));
     }
 
     /**

@@ -238,7 +238,7 @@ class ReservationListItem
         $dto->IsUpdated = $this->GetIsUpdated();
         $dto->IsOwner = $this->GetIsOwner($currentUserId);
         $dto->IsParticipant = $this->GetIsParticipant($currentUserId);
-        $dto->Label = $this->GetLabel();
+        $dto->Label = $this->GetLabel(viewer: $currentUser);
         $dto->IsPast = $this->BufferedEndDate()->LessThan(Date::Now());
         $format = Resources::GetInstance()->GetDateFormat('period_time');
         $dto->StartTime = $this->StartDate()->ToTimezone($timezone)->Format($format);
@@ -304,9 +304,9 @@ class ReservationListItem
         return $this->item->IsOwner($userId);
     }
 
-    private function GetLabel()
+    private function GetLabel(UserSession $viewer)
     {
-        return $this->item->GetLabel();
+        return $this->item->GetLabel(viewer: $viewer);
     }
 
     private function GetIsParticipant(int $currentUserId)

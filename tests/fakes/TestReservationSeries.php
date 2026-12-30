@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 require_once ROOT_DIR . '/Domain/namespace.php';
 
-use LibreBooking\Domain\Attribute\AttributeValue as TypedAttributeValue;
+use LibreBooking\Domain\Attribute\AttributeValue;
 
 class TestReservationSeries extends ReservationSeries
 {
@@ -85,9 +85,7 @@ class TestReservationSeries extends ReservationSeries
 
     public function WithAttributeValue(AttributeValue $attributeValue): void
     {
-        $this->ChangeAttributeValues(values: $this->AttributeValues()->with(
-            value: new TypedAttributeValue(attributeId: (int) $attributeValue->AttributeId, value: (string) $attributeValue->Value),
-        ));
+        $this->ChangeAttributeValues(values: $this->AttributeValues()->with(value: $attributeValue));
     }
 
     public function WithCreditsRequired($credits)

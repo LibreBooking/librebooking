@@ -3,6 +3,7 @@
 require_once(ROOT_DIR . 'lib/Common/namespace.php');
 require_once(ROOT_DIR . 'Domain/Events/ReservationEvents.php');
 
+use LibreBooking\Domain\Attribute\AttributeValue;
 use LibreBooking\Domain\Attribute\AttributeValues;
 
 class ExistingReservationSeries extends ReservationSeries

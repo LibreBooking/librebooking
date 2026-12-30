@@ -33,7 +33,10 @@ interface IReservationSlot
      */
     public function PeriodSpan();
 
-    public function Label(): ?string;
+    /**
+     * @param SlotLabelFactory $factory formats the label for the viewer it was made for
+     */
+    public function Label(SlotLabelFactory $factory): ?string;
 
     /**
      * @return bool

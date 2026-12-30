@@ -93,7 +93,7 @@ class EmptyReservationSlot implements IReservationSlot
         return 1;
     }
 
-    public function Label(): string
+    public function Label(SlotLabelFactory $factory): string
     {
         return '';
     }

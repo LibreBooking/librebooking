@@ -6,13 +6,12 @@ namespace LibreBooking\Tests\Golden;
 
 use CalendarSubscriptionUrl;
 use CustomAttribute;
-use CustomAttributeCategory;
-use CustomAttributeTypes;
 use Date;
 use DateRange;
 use DisplaySlotFactory;
 use IDailyLayout;
-use LBAttribute;
+use LibreBooking\Domain\Attribute\AttributeCategory;
+use LibreBooking\Domain\Attribute\AttributeType;
 use NonSchedulePeriod;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ResourceType;
@@ -670,21 +669,24 @@ class ScheduleGoldenTest extends GoldenTemplateTestCase
         ];
     }
 
-    private static function attribute(int $id): LBAttribute
+    /**
+     * @return array{definition: CustomAttribute, value: ?string}
+     */
+    private static function attribute(int $id): array
     {
-        return new LBAttribute(
-            attributeDefinition: new CustomAttribute(
+        return [
+            'definition' => new CustomAttribute(
                 id: $id,
                 label: 'Size &amp; color',
-                type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
-                category: CustomAttributeCategory::RESOURCE,
+                type: AttributeType::SingleLineText->value,
+                category: AttributeCategory::Resource->value,
                 regex: '',
                 required: false,
                 possibleValues: '',
                 sortOrder: 1
             ),
-            value: '"><b>'
-        );
+            'value' => '"><b>',
+        ];
     }
 
     private static function schedule(int $id): Schedule

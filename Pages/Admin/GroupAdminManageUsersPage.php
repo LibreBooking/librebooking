@@ -10,7 +10,6 @@ class GroupAdminManageUsersPage extends ManageUsersPage
         parent::__construct();
         $this->_presenter->SetUserRepository(new GroupAdminUserRepository(new GroupRepository(), ServiceLocator::GetServer()->GetUserSession()));
         $groupRepository = new GroupAdminGroupRepository(new UserRepository(), ServiceLocator::GetServer()->GetUserSession());
-        $this->_presenter->SetGroupRepository($groupRepository);
         $this->_presenter->SetGroupViewRepository($groupRepository);
     }
 

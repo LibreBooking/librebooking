@@ -83,9 +83,7 @@ class AttributeFormParserTest extends TestBase
             value: $value,
         );
 
-        $this->assertNotNull($attributeValue);
-        $this->assertSame(self::ATTRIBUTE_ID, $attributeValue->AttributeId);
-        $this->assertSame($expectedValue, $attributeValue->Value);
+        $this->assertSame([(int) self::ATTRIBUTE_ID => $expectedValue], $attributeValue);
     }
 
     public function testReadsPostedValues(): void

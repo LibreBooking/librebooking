@@ -3,6 +3,9 @@
 declare(strict_types=1);
 
 use PHPUnit\Framework\MockObject\MockObject;
+use LibreBooking\Domain\Attribute\AttributeAccess;
+use LibreBooking\Domain\Attribute\AttributeAccessLevel;
+use LibreBooking\Domain\Attribute\AttributeValue;
 
 require_once(ROOT_DIR . 'Presenters/Reservation/ReservationAttributesPrintPresenter.php');
 
@@ -66,7 +69,7 @@ class ReservationAttributesPrintPresenterTest extends TestBase
         $this->page->expects($this->once())
             ->method('SetAttributes')
             ->with($this->callback(
-                fn (array $attributes): bool => count(value: $attributes) === 1 && $attributes[0]->Value() === 'secret value'
+                fn (array $attributes): bool => count(value: $attributes) === 1 && $attributes[0]['value'] === 'secret value'
             ));
 
         $this->presenter->PageLoad(userSession: $this->fakeUser);
@@ -79,7 +82,7 @@ class ReservationAttributesPrintPresenterTest extends TestBase
         $this->reservationRepository->_ReservationView->OwnerId = self::STORED_OWNER_ID;
 
         $privateAttribute = new FakeCustomAttribute(id: self::ATTRIBUTE_ID);
-        $privateAttribute->WithIsPrivate(isPrivate: true);
+        $privateAttribute->ChangeAccess(access: new AttributeAccess(viewLevel: AttributeAccessLevel::Owner, editLevel: AttributeAccessLevel::Owner));
         $this->attributeRepository->method('GetByCategory')->willReturn([$privateAttribute]);
 
         $this->page->expects($this->once())->method('SetAttributes')->with($this->identicalTo([]));

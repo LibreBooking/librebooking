@@ -143,7 +143,7 @@
 
                     {% for attribute in Attributes %}
                         <div class="col-12 col-sm-6">
-                            {{ control('AttributeControl', {attribute: attribute}) }}
+                            {{ control('AttributeControl', {attribute: attribute.definition, value: attribute.value, readonly: attribute.readonly ?? false}) }}
                         </div>
                     {% endfor %}
 

@@ -10,6 +10,10 @@ use LibreBooking\Application\Attribute\ReservationAttributeAccess;
 use LibreBooking\Domain\Attribute\AttributeAccessLevel;
 use LibreBooking\Domain\Attribute\AttributeType;
 use LibreBooking\Domain\Attribute\AttributeValues;
+use LibreBooking\Domain\Attribute\AttributeScope;
+use LibreBooking\Domain\Attribute\ScopeCondition;
+use LibreBooking\Domain\Attribute\ScopeDimension;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 class ReservationUpdatePresenterTest extends TestBase
 {
@@ -48,6 +52,10 @@ class ReservationUpdatePresenterTest extends TestBase
     public function setUp(): void
     {
         parent::setup();
+        // the booker may book for the owner, as the earlier rules make sure
+        $authorization = new FakeAuthorizationService();
+        $authorization->_CanReserveFor = true;
+        $this->fakePluginManager->authorizationPlugin = $authorization;
 
         $this->user = $this->fakeServer->UserSession;
 
@@ -59,7 +67,7 @@ class ReservationUpdatePresenterTest extends TestBase
         $this->page = new FakeReservationUpdatePage();
 
         $this->attributeService = new FakeAttributeService();
-        $this->attributeService->_ByCategory[CustomAttributeCategory::RESERVATION] = [FakeAttributeService::ReservationAttribute(id: 1)];
+        $this->attributeService->_ByCategory[AttributeCategory::Reservation->value] = [FakeAttributeService::ReservationAttribute(id: 1)];
         $this->booker = new FakeUser(110);
         $this->booker->_IsResourceAdmin = false;
         $this->userRepository = new FakeUserRepository();
@@ -197,7 +205,7 @@ class ReservationUpdatePresenterTest extends TestBase
 
     public function testAnUpdateKeepsAValueTheBookerMayNotEdit(): void
     {
-        $this->attributeService->_ByCategory[CustomAttributeCategory::RESERVATION][] = FakeAttributeService::ReservationAttribute(id: 2, editLevel: AttributeAccessLevel::Admin);
+        $this->attributeService->_ByCategory[AttributeCategory::Reservation->value][] = FakeAttributeService::ReservationAttribute(id: 2, editLevel: AttributeAccessLevel::Admin);
         $this->page->attributes = [1 => 'something', 2 => 'changed by the booker'];
 
         $series = $this->UpdateSeriesWith(stored: [2 => 'set by an admin']);
@@ -208,8 +216,8 @@ class ReservationUpdatePresenterTest extends TestBase
     public function testAnUpdateKeepsAValueWhoseAttributeNoLongerApplies(): void
     {
         $limited = FakeAttributeService::ReservationAttribute(id: 3);
-        $limited->WithSecondaryEntities(category: CustomAttributeCategory::RESOURCE, entityIds: [99]);
-        $this->attributeService->_ByCategory[CustomAttributeCategory::RESERVATION][] = $limited;
+        $limited->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Resource, ids: [99])]));
+        $this->attributeService->_ByCategory[AttributeCategory::Reservation->value][] = $limited;
 
         // the series was on resource 99; the update books other resources
         $series = $this->UpdateSeriesWith(stored: [3 => 'for resource 99'], resourceId: 99);
@@ -219,7 +227,7 @@ class ReservationUpdatePresenterTest extends TestBase
 
     public function testAnUpdateClearsAnUntickedCheckbox(): void
     {
-        $this->attributeService->_ByCategory[CustomAttributeCategory::RESERVATION][] = FakeAttributeService::ReservationAttribute(id: 4, type: AttributeType::Checkbox);
+        $this->attributeService->_ByCategory[AttributeCategory::Reservation->value][] = FakeAttributeService::ReservationAttribute(id: 4, type: AttributeType::Checkbox);
         // the hidden field in front of the checkbox submits a blank
         $this->page->attributes[4] = '';
 
@@ -230,7 +238,7 @@ class ReservationUpdatePresenterTest extends TestBase
 
     public function testTheApiUpdateChangesOnlySentAttributes(): void
     {
-        $this->attributeService->_ByCategory[CustomAttributeCategory::RESERVATION][] = FakeAttributeService::ReservationAttribute(id: 5);
+        $this->attributeService->_ByCategory[AttributeCategory::Reservation->value][] = FakeAttributeService::ReservationAttribute(id: 5);
         $this->page->attributes = [1 => 'new'];
 
         $series = $this->UpdateSeriesWith(stored: [1 => 'old', 5 => 'not sent']);

@@ -72,7 +72,7 @@ class ReportingServiceTest extends TestBase
 
         $this->reportingRepository->_CustomReportData = $rows;
 
-        $report = $this->rs->GenerateCustomReport($usage, $selection, $groupBy, $range, $filter, $this->fakeUser->Timezone);
+        $report = $this->rs->GenerateCustomReport($usage, $selection, $groupBy, $range, $filter, $this->fakeUser->Timezone, $this->fakeUser);
 
         $cols = new ReportColumns();
         $cols->Add(ColumnNames::OWNER_FIRST_NAME);
@@ -120,13 +120,13 @@ class ReportingServiceTest extends TestBase
 
         $savedReport = new FakeSavedReport();
         $data = [];
-        $report = new CustomReport($data, new FakeAttributeRepository());
+        $report = new CustomReport($data, new FakeAttributeRepository(), $this->fakeUser);
 
         $this->reportingRepository->_SavedReport = $savedReport;
         $this->reportingRepository->_CustomReportData = $data;
 
         $expectedReport = new GeneratedSavedReport($savedReport, $report);
-        $actualReport = $this->rs->GenerateSavedReport($reportId, $userId, $this->fakeUser->Timezone);
+        $actualReport = $this->rs->GenerateSavedReport($reportId, $userId, $this->fakeUser->Timezone, $this->fakeUser);
 
         $this->assertEquals($expectedReport, $actualReport);
     }
@@ -199,7 +199,7 @@ class ReportingServiceTest extends TestBase
 
         $this->reportingRepository->_CustomReportData = $data;
 
-        $report = $this->rs->GenerateCustomReport(new Report_Usage(Report_Usage::RESOURCES), new Report_ResultSelection(Report_ResultSelection::UTILIZATION), new Report_GroupBy(Report_GroupBy::NONE), Report_Range::AllTime(), new Report_Filter(null, null, null, null, null, null, false, null), $this->fakeUser->Timezone);
+        $report = $this->rs->GenerateCustomReport(new Report_Usage(Report_Usage::RESOURCES), new Report_ResultSelection(Report_ResultSelection::UTILIZATION), new Report_GroupBy(Report_GroupBy::NONE), Report_Range::AllTime(), new Report_Filter(null, null, null, null, null, null, false, null), $this->fakeUser->Timezone, $this->fakeUser);
 
         $data = $report->GetData()->Rows();
 
@@ -265,7 +265,7 @@ class ReportingServiceTest extends TestBase
 
         $this->reportingRepository->_CustomReportData = $data;
 
-        $report = $this->rs->GenerateCustomReport(new Report_Usage(Report_Usage::RESOURCES), new Report_ResultSelection(Report_ResultSelection::UTILIZATION), new Report_GroupBy(Report_GroupBy::NONE), Report_Range::AllTime(), new Report_Filter(null, null, null, null, null, null, false, null), $this->fakeUser->Timezone);
+        $report = $this->rs->GenerateCustomReport(new Report_Usage(Report_Usage::RESOURCES), new Report_ResultSelection(Report_ResultSelection::UTILIZATION), new Report_GroupBy(Report_GroupBy::NONE), Report_Range::AllTime(), new Report_Filter(null, null, null, null, null, null, false, null), $this->fakeUser->Timezone, $this->fakeUser);
 
         $data = $report->GetData()->Rows();
 
@@ -335,7 +335,7 @@ class ReportingServiceTest extends TestBase
 
         $this->reportingRepository->_CustomReportData = $data;
 
-        $report = $this->rs->GenerateCustomReport(new Report_Usage(Report_Usage::RESOURCES), new Report_ResultSelection(Report_ResultSelection::UTILIZATION), new Report_GroupBy(Report_GroupBy::NONE), Report_Range::AllTime(), new Report_Filter(null, null, null, null, null, null, false, null), $this->fakeUser->Timezone);
+        $report = $this->rs->GenerateCustomReport(new Report_Usage(Report_Usage::RESOURCES), new Report_ResultSelection(Report_ResultSelection::UTILIZATION), new Report_GroupBy(Report_GroupBy::NONE), Report_Range::AllTime(), new Report_Filter(null, null, null, null, null, null, false, null), $this->fakeUser->Timezone, $this->fakeUser);
 
         $data = $report->GetData()->Rows();
 

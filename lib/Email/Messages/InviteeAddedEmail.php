@@ -1,11 +1,18 @@
 <?php
 
+use LibreBooking\Domain\Attribute\AccessContext;
+
 require_once(ROOT_DIR . 'lib/Email/Messages/ReservationEmailMessage.php');
 require_once(ROOT_DIR . 'lib/Email/Messages/ReservationDeletedEmail.php');
 require_once(ROOT_DIR . 'Domain/Values/InvitationAction.php');
 
 class InviteeAddedEmail extends ReservationEmailMessage
 {
+    protected function RecipientAccess(): AccessContext
+    {
+        return self::OtherRecipient();
+    }
+
     /**
      * @var User
      */
@@ -91,6 +98,11 @@ class InviteeUpdatedEmail extends InviteeAddedEmail
 
 class InviteeRemovedEmail extends ReservationDeletedEmail
 {
+    protected function RecipientAccess(): AccessContext
+    {
+        return self::OtherRecipient();
+    }
+
     /**
      * @var User
      */

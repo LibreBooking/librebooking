@@ -1,5 +1,8 @@
 <?php
 
+use LibreBooking\Domain\Attribute\AttributeValue;
+use LibreBooking\Domain\Attribute\AttributeValues;
+
 class ReservationView
 {
     public $ReservationId;
@@ -89,10 +92,7 @@ class ReservationView
      */
     public $Accessories = [];
 
-    /**
-     * @var array|AttributeValue[]
-     */
-    public $Attributes = [];
+    public AttributeValues $Attributes;
 
     /**
      * @var array|ReservationAttachmentView[]
@@ -149,28 +149,20 @@ class ReservationView
         $this->CheckinDate = new NullDate();
         $this->CheckoutDate = new NullDate();
         $this->OriginalEndDate = new NullDate();
-        $this->OriginalEndDate = new NullDate();
+        $this->Attributes = AttributeValues::fromList(values: []);
     }
 
-    /**
-     * @param AttributeValue $attribute
-     */
-    public function AddAttribute(AttributeValue $attribute)
+    public function AddAttribute(AttributeValue $attribute): void
     {
-        $this->Attributes[$attribute->AttributeId] = $attribute;
+        $this->Attributes = $this->Attributes->with(value: $attribute);
     }
 
     /**
      * @param $attributeId int
-     * @return mixed
      */
-    public function GetAttributeValue($attributeId)
+    public function GetAttributeValue($attributeId): ?string
     {
-        if (array_key_exists($attributeId, $this->Attributes)) {
-            return $this->Attributes[$attributeId]->Value;
-        }
-
-        return null;
+        return $this->Attributes->value(attributeId: (int) $attributeId);
     }
 
     /**

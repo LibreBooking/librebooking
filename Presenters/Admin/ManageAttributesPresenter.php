@@ -83,15 +83,12 @@ class ManageAttributesPresenter extends ActionPresenter
         $scope = $this->ReadScope(category: $attribute->Definition()->category);
         $access = $this->ReadAccess(current: $attribute->Access());
 
-        // Update() also takes the old entity ids and admin only; the scope and levels are set right after.
         $attribute->Update(
             label: $this->page->GetLabel(),
             regex: $this->page->GetValidationExpression(),
             required: $this->page->GetIsRequired(),
             possibleValues: $this->page->GetPossibleValues(),
-            sortOrder: $this->page->GetSortOrder(),
-            entityIds: [],
-            adminOnly: false
+            sortOrder: $this->page->GetSortOrder()
         );
         $attribute->WithDescription($this->page->GetDescription());
         $attribute->ChangeScope(scope: $scope);
@@ -102,14 +99,10 @@ class ManageAttributesPresenter extends ActionPresenter
 
     public function HandleDataRequest($dataRequest)
     {
-        $categoryId = $this->page->GetRequestedCategory();
+        $category = AttributeCategory::tryFrom((int) $this->page->GetRequestedCategory()) ?? AttributeCategory::Reservation;
 
-        if (empty($categoryId)) {
-            $categoryId = CustomAttributeCategory::RESERVATION;
-        }
-
-        $this->page->SetCategory($categoryId);
-        $this->page->BindAttributes($this->attributeRepository->GetByCategory($categoryId));
+        $this->page->SetCategory($category->value);
+        $this->page->BindAttributes($this->attributeRepository->GetByCategory($category));
     }
 
     protected function LoadValidators($action)

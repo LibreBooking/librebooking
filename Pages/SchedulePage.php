@@ -138,12 +138,12 @@ interface ISchedulePage extends IActionPage
     public function SetResourceTypes($resourceTypes);
 
     /**
-     * @param LBAttribute[] $attributes
+     * @param list<array{definition: CustomAttribute, value: ?string}> $attributes the attributes offered, with the filter values
      */
     public function SetResourceCustomAttributes($attributes);
 
     /**
-     * @param LBAttribute[] $attributes
+     * @param list<array{definition: CustomAttribute, value: ?string}> $attributes the attributes offered, with the filter values
      */
     public function SetResourceTypeCustomAttributes($attributes);
 
@@ -163,12 +163,12 @@ interface ISchedulePage extends IActionPage
     public function GetMaxParticipants();
 
     /**
-     * @return AttributeFormElement[]|array
+     * @return array<int, string> attribute id => filter value
      */
     public function GetResourceAttributes();
 
     /**
-     * @return AttributeFormElement[]|array
+     * @return array<int, string> attribute id => filter value
      */
     public function GetResourceTypeAttributes();
 
@@ -541,12 +541,12 @@ class SchedulePage extends ActionPage implements ISchedulePage
 
     public function GetResourceAttributes()
     {
-        return AttributeFormParser::GetAttributes($this->GetQuerystring('r' . FormKeys::ATTRIBUTE_PREFIX));
+        return iterator_to_array(iterator: AttributeFormParser::GetAttributeValues(posted: $this->GetQuerystring('r' . FormKeys::ATTRIBUTE_PREFIX)));
     }
 
     public function GetResourceTypeAttributes()
     {
-        return AttributeFormParser::GetAttributes($this->GetQuerystring('rt' . FormKeys::ATTRIBUTE_PREFIX));
+        return iterator_to_array(iterator: AttributeFormParser::GetAttributeValues(posted: $this->GetQuerystring('rt' . FormKeys::ATTRIBUTE_PREFIX)));
     }
 
     public function SetFilter($resourceFilter)

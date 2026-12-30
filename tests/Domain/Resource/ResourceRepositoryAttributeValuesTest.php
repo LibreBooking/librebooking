@@ -7,6 +7,7 @@ require_once(ROOT_DIR . 'Domain/Access/namespace.php');
 require_once(ROOT_DIR . 'tests/fakes/namespace.php');
 
 use LibreBooking\Domain\Attribute\AttributeValues;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 /**
  * The attribute value writes of ResourceRepository::Update() and UpdateResourceType(),
@@ -25,7 +26,7 @@ class ResourceRepositoryAttributeValuesTest extends TestBase
 
         (new ResourceRepository())->Update($resource);
 
-        $this->assertEquals($this->Replaced(category: CustomAttributeCategory::RESOURCE, values: [1 => 'unchanged', 2 => 'new', 3 => 'added']), $this->AttributeValueCommands());
+        $this->assertEquals($this->Replaced(category: AttributeCategory::Resource->value, values: [1 => 'unchanged', 2 => 'new', 3 => 'added']), $this->AttributeValueCommands());
     }
 
     public function testLoadedResourceValuesAreNotWrittenAgain(): void
@@ -46,7 +47,7 @@ class ResourceRepositoryAttributeValuesTest extends TestBase
 
         (new ResourceRepository())->UpdateResourceType($type);
 
-        $this->assertEquals($this->Replaced(category: CustomAttributeCategory::RESOURCE_TYPE, values: [1 => 'unchanged', 2 => 'new', 3 => 'added']), $this->AttributeValueCommands());
+        $this->assertEquals($this->Replaced(category: AttributeCategory::ResourceType->value, values: [1 => 'unchanged', 2 => 'new', 3 => 'added']), $this->AttributeValueCommands());
     }
 
     public function testLoadedResourceTypeValuesAreNotWrittenAgain(): void
@@ -84,7 +85,7 @@ class ResourceRepositoryAttributeValuesTest extends TestBase
             new DeleteResourceReservationAttributeValuesCommand(resourceId: self::ID),
             new DeleteResourceReservationsCommand(self::ID),
             new DeleteResourceCommand(self::ID),
-            new DeleteEntityAttributeValuesCommand(entityId: self::ID, category: CustomAttributeCategory::RESOURCE),
+            new DeleteEntityAttributeValuesCommand(entityId: self::ID, category: AttributeCategory::Resource->value),
             new DeleteEntityScopeCommand(dimension: 'resource', entityId: self::ID),
         ], $this->db->_Commands);
     }
@@ -95,7 +96,7 @@ class ResourceRepositoryAttributeValuesTest extends TestBase
 
         $this->assertEquals([
             new DeleteResourceTypeCommand(self::ID),
-            new DeleteEntityAttributeValuesCommand(entityId: self::ID, category: CustomAttributeCategory::RESOURCE_TYPE),
+            new DeleteEntityAttributeValuesCommand(entityId: self::ID, category: AttributeCategory::ResourceType->value),
             new DeleteEntityScopeCommand(dimension: 'resource_type', entityId: self::ID),
         ], $this->db->_Commands);
     }

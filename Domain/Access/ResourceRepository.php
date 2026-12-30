@@ -9,9 +9,10 @@ require_once(ROOT_DIR . 'Domain/Values/ResourceStatus.php');
 require_once(ROOT_DIR . 'Domain/Values/AccountStatus.php');
 require_once(ROOT_DIR . 'Domain/Values/AccountStatus.php');
 
-use LibreBooking\Domain\Attribute\AttributeValue as TypedAttributeValue;
+use LibreBooking\Domain\Attribute\AttributeValue;
 use LibreBooking\Domain\Attribute\AttributeValues;
 use LibreBooking\Domain\Attribute\ScopeDimension;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 class ResourceRepository implements IResourceRepository
 {
@@ -236,12 +237,12 @@ class ResourceRepository implements IResourceRepository
         if ($row = $reader->GetRow()) {
             $resource = BookableResource::Create($row);
 
-            $getAttributes = new GetAttributeValuesCommand($resource->GetId(), CustomAttributeCategory::RESOURCE);
+            $getAttributes = new GetAttributeValuesCommand($resource->GetId(), AttributeCategory::Resource->value);
             $attributeReader = ServiceLocator::GetDatabase()->Query($getAttributes);
 
             $values = [];
             while ($attributeRow = $attributeReader->GetRow()) {
-                $values[] = new TypedAttributeValue(
+                $values[] = new AttributeValue(
                     attributeId: (int) $attributeRow[ColumnNames::ATTRIBUTE_ID],
                     value: (string) $attributeRow[ColumnNames::ATTRIBUTE_VALUE],
                 );
@@ -327,7 +328,7 @@ class ResourceRepository implements IResourceRepository
         $db->Execute($updateResourceCommand);
 
         if ($resource->AttributeValuesChanged()) {
-            AttributeValueWriter::Replace(db: $db, entityId: (int) $resource->GetId(), category: CustomAttributeCategory::RESOURCE, values: $resource->AttributeValues());
+            AttributeValueWriter::Replace(db: $db, entityId: (int) $resource->GetId(), category: AttributeCategory::Resource->value, values: $resource->AttributeValues());
         }
 
         if ($resource->WasAutoAssignToggledOn()) {
@@ -356,7 +357,7 @@ class ResourceRepository implements IResourceRepository
         $db->Execute(new DeleteResourceReservationAttributeValuesCommand(resourceId: (int)$resourceId));
         $db->Execute(new DeleteResourceReservationsCommand($resourceId));
         $db->Execute(new DeleteResourceCommand($resourceId));
-        $db->Execute(new DeleteEntityAttributeValuesCommand(entityId: (int)$resourceId, category: CustomAttributeCategory::RESOURCE));
+        $db->Execute(new DeleteEntityAttributeValuesCommand(entityId: (int)$resourceId, category: AttributeCategory::Resource->value));
         $db->Execute(new DeleteEntityScopeCommand(dimension: ScopeDimension::Resource->value, entityId: (int)$resourceId));
 
         $this->_cache->Remove($resource->GetId());
@@ -661,12 +662,12 @@ class ResourceRepository implements IResourceRepository
                 $row[ColumnNames::RESOURCE_TYPE_DESCRIPTION]
             );
 
-            $getAttributes = new GetAttributeValuesCommand($resourceTypeId, CustomAttributeCategory::RESOURCE_TYPE);
+            $getAttributes = new GetAttributeValuesCommand($resourceTypeId, AttributeCategory::ResourceType->value);
             $attributeReader = ServiceLocator::GetDatabase()->Query($getAttributes);
 
             $values = [];
             while ($attributeRow = $attributeReader->GetRow()) {
-                $values[] = new TypedAttributeValue(
+                $values[] = new AttributeValue(
                     attributeId: (int) $attributeRow[ColumnNames::ATTRIBUTE_ID],
                     value: (string) $attributeRow[ColumnNames::ATTRIBUTE_VALUE],
                 );
@@ -691,7 +692,7 @@ class ResourceRepository implements IResourceRepository
         $db->Execute(new UpdateResourceTypeCommand($type->Id(), $type->Name(), $type->Description()));
 
         if ($type->AttributeValuesChanged()) {
-            AttributeValueWriter::Replace(db: $db, entityId: (int) $type->Id(), category: CustomAttributeCategory::RESOURCE_TYPE, values: $type->AttributeValues());
+            AttributeValueWriter::Replace(db: $db, entityId: (int) $type->Id(), category: AttributeCategory::ResourceType->value, values: $type->AttributeValues());
         }
     }
 
@@ -700,7 +701,7 @@ class ResourceRepository implements IResourceRepository
     {
         $db = ServiceLocator::GetDatabase();
         $db->Execute(new DeleteResourceTypeCommand($id));
-        $db->Execute(new DeleteEntityAttributeValuesCommand(entityId: (int)$id, category: CustomAttributeCategory::RESOURCE_TYPE));
+        $db->Execute(new DeleteEntityAttributeValuesCommand(entityId: (int)$id, category: AttributeCategory::ResourceType->value));
         $db->Execute(new DeleteEntityScopeCommand(dimension: ScopeDimension::ResourceType->value, entityId: (int)$id));
     }
 

@@ -24,7 +24,7 @@ class PersonalCalendarPresenter extends CommonCalendarPresenter
             $resourceService,
             $subscriptionService,
             new NullPrivacyFilter(),
-            new SlotLabelFactory()
+            new SlotLabelFactory(user: ServiceLocator::GetServer()->GetUserSession())
         );
 
         $this->AddAction(CalendarActions::ActionEnableSubscription, 'EnableSubscription');

@@ -8,16 +8,16 @@
     {assign var=attributeOptions value=[]}
     {assign var=attributeDisplay value=$value}
 
-    {if $type == CustomAttributeTypes::CHECKBOX}
+    {if $type == $AttributeType.Checkbox}
         {assign var=attributeFieldType value='checkbox'}
         {capture name=yesText assign=yesText}{translate key=Yes}{/capture}
         {assign var=attributeOptions value=['1' => $yesText]}
         {* Checked shows Yes; any other stored value shows the empty text *}
         {assign var=attributeDisplay value=''}
         {if $value == '1'}{assign var=attributeDisplay value=$yesText}{/if}
-    {elseif $type == CustomAttributeTypes::MULTI_LINE_TEXTBOX}
+    {elseif $type == $AttributeType.MultiLineText}
         {assign var=attributeFieldType value='textarea'}
-    {elseif $type == CustomAttributeTypes::SELECT_LIST}
+    {elseif $type == $AttributeType.Select}
         {assign var=attributeFieldType value='select'}
         {if !$attribute->Required()}
             {$attributeOptions[''] = ''}
@@ -25,7 +25,7 @@
         {foreach from=$attribute->PossibleValueList() item=possibleValue}
             {$attributeOptions[$possibleValue] = $possibleValue}
         {/foreach}
-    {elseif $type == CustomAttributeTypes::DATETIME}
+    {elseif $type == $AttributeType.DateTime}
         {assign var=AltFormat value='short_datetime'}
         {assign var=pickerControlId value="inlinePickerInput{$attributeId}"}
         {if $value != ''}
@@ -34,9 +34,9 @@
     {/if}
 
     <div class="updateCustomAttribute mb-0 d-inline-block">
-        <label class="inline fw-bold">{$attribute->Label()}{include file='Controls/Attributes/Description.tpl'}</label>
+        <label class="inline fw-bold">{$attribute->Label()|escape:'html':'UTF-8':false}{include file='Controls/Attributes/Description.tpl'}</label>
 
-        {if $type == CustomAttributeTypes::DATETIME}
+        {if $type == $AttributeType.DateTime}
             <a class="update changeAttributeDateTime link-primary"
                 title="{translate key='Edit'}" href="#">
                 <span class="bi bi-pencil-square"></span>
@@ -63,7 +63,7 @@
             }
         {/if}
 
-    {if $type == CustomAttributeTypes::DATETIME}
+    {if $type == $AttributeType.DateTime}
         <div class="d-none position-absolute border rounded bg-body shadow p-2 z-3 update" id="inlinePicker{$attributeId}">
 
             <input type="text" id="{$pickerControlId}" class="form-control form-control-sm" autocomplete="off">

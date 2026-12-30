@@ -60,7 +60,7 @@ class RegistrationTest extends TestBase
 
         $this->fakeEncryption = new FakePasswordEncryption();
         $this->attributeService = new FakeAttributeService();
-        $this->attributeService->_ByCategory[CustomAttributeCategory::USER] = [
+        $this->attributeService->_ByCategory[AttributeCategory::User->value] = [
             FakeAttributeService::UserAttribute(id: 1),
             FakeAttributeService::UserAttribute(id: 2, editLevel: AttributeAccessLevel::Admin),
         ];
@@ -230,7 +230,7 @@ class RegistrationTest extends TestBase
     public function testRegistrationAsksAnAttributeOfADefaultGroup(): void
     {
         $this->attributeService->_DefaultGroupIds = [7];
-        $this->attributeService->_ByCategory[CustomAttributeCategory::USER] = [
+        $this->attributeService->_ByCategory[AttributeCategory::User->value] = [
             self::GroupAttribute(id: 3, groupId: 7),
             self::GroupAttribute(id: 4, groupId: 8),
             self::GroupAttribute(id: 5, groupId: 9),

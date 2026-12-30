@@ -77,8 +77,9 @@ class ReservationResponse extends RestResponse
      * @param ReservationView $reservation
      * @param IPrivacyFilter $privacyFilter
      * @param IReservationAuthorization $reservationAuthorization
-     * @param array|CustomAttribute[]|LBAttribute[] $attributes the attributes
-     *        the user may see: every one given is put in the response
+     * @param list<array{definition: CustomAttribute, value: ?string}> $attributes
+     *        the attributes the user may see, with their values: every one
+     *        given is put in the response
      */
     public function __construct(
         IRestServer $server,
@@ -116,10 +117,10 @@ class ReservationResponse extends RestResponse
             $this->description = $reservation->Description;
             foreach ($attributes as $attribute) {
                 $this->customAttributes[] = new CustomAttributeResponse(
-                    $server,
-                    $attribute->Id(),
-                    $attribute->Label(),
-                    $reservation->GetAttributeValue($attribute->Id())
+                    server: $server,
+                    id: $attribute['definition']->Id(),
+                    label: $attribute['definition']->Label(),
+                    value: $attribute['value']
                 );
             }
             if ($reservationAuthorization->CanViewAttachments($reservation, $server->GetSession())) {

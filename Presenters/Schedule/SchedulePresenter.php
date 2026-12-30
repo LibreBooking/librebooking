@@ -93,8 +93,8 @@ class SchedulePresenter extends ActionPresenter implements ISchedulePresenter
         $resourceTypes = $this->_resourceService->GetResourceTypes();
         $this->_builder->BindResourceTypes($this->_page, $resourceTypes);
 
-        $resourceAttributes = $this->_resourceService->GetResourceAttributes();
-        $resourceTypeAttributes = $this->_resourceService->GetResourceTypeAttributes();
+        $resourceAttributes = $this->_resourceService->GetResourceAttributes(viewer: $user);
+        $resourceTypeAttributes = $this->_resourceService->GetResourceTypeAttributes(viewer: $user);
 
         $filter = $this->_builder->GetResourceFilter($activeScheduleId, $this->_page);
         $this->_builder->BindResourceFilter($this->_page, $filter, $resourceAttributes, $resourceTypeAttributes);

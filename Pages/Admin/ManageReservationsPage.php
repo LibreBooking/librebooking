@@ -13,6 +13,13 @@ interface IManageReservationsPage extends IPageable, IActionPage
     public function BindReservations($reservations);
 
     /**
+     * @param array<array-key, array<int, array{definition: CustomAttribute, value: ?string}>> $attributes
+     *        the values each listed row shows the viewer, by the row's key in
+     *        the bound reservations, then attribute id
+     */
+    public function BindAttributesByReservation(array $attributes): void;
+
+    /**
      * @return bool
      */
     public function FilterButtonPressed();
@@ -173,12 +180,12 @@ interface IManageReservationsPage extends IPageable, IActionPage
     public function CanUpdateResourceStatuses(): bool;
 
     /**
-     * @return AttributeFormElement[]
+     * @return array<int, string> attribute id => filter value
      */
     public function GetAttributeFilters();
 
     /**
-     * @param LBAttribute[] $filters
+     * @param list<array{definition: CustomAttribute, value: ?string}> $filters the attributes offered, with the filter values
      */
     public function SetAttributeFilters($filters);
 
@@ -360,6 +367,11 @@ class ManageReservationsPage extends ActionPage implements IManageReservationsPa
     public function BindReservations($reservations)
     {
         $this->Set('reservations', $reservations);
+    }
+
+    public function BindAttributesByReservation(array $attributes): void
+    {
+        $this->Set('AttributesByReservation', $attributes);
     }
 
     public function FilterButtonPressed()
@@ -575,7 +587,7 @@ class ManageReservationsPage extends ActionPage implements IManageReservationsPa
 
     public function GetAttributeFilters()
     {
-        return AttributeFormParser::GetAttributes($this->GetQuerystring(FormKeys::ATTRIBUTE_PREFIX));
+        return iterator_to_array(iterator: AttributeFormParser::GetAttributeValues(posted: $this->GetQuerystring(FormKeys::ATTRIBUTE_PREFIX)));
     }
 
     public function SetAttributeFilters($filters)

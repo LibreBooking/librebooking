@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 require_once(ROOT_DIR . 'lib/Email/Messages/ReservationEmailTemplateContext.php');
 
+use LibreBooking\Domain\Attribute\AccessContext;
+use LibreBooking\Domain\Attribute\AttributeAccess;
+use LibreBooking\Domain\Attribute\AttributeAccessLevel;
 use LibreBooking\Domain\Attribute\AttributeCategory;
 use LibreBooking\Domain\Attribute\AttributeDefinition;
 use LibreBooking\Domain\Attribute\AttributeScope;
@@ -12,6 +15,7 @@ use LibreBooking\Domain\Attribute\AttributeValues;
 use LibreBooking\Domain\Attribute\ScopeCase;
 use LibreBooking\Domain\Attribute\ScopeCondition;
 use LibreBooking\Domain\Attribute\ScopeDimension;
+use LibreBooking\Domain\Attribute\AttributeValue;
 
 class ReservationEmailTemplateContextTest extends TestBase
 {
@@ -48,16 +52,16 @@ class ReservationEmailTemplateContextTest extends TestBase
 
         $context = new ReservationEmailTemplateContext($series, $owner, $attributeRepository);
 
-        $attributes = $context->ReservationAttributes();
+        $attributes = $context->ReservationAttributes(recipient: self::Owner());
 
         $this->assertCount(3, $attributes);
-        $this->assertEquals(1, $attributes[0]->Id());
-        $this->assertEquals('primary match', $attributes[0]->Value());
-        $this->assertEquals(2, $attributes[1]->Id());
-        $this->assertEquals('no secondary entities', $attributes[1]->Value());
-        $this->assertEquals(3, $attributes[2]->Id());
-        $this->assertEquals('additional resource only', $attributes[2]->Value());
-        $this->assertNotContains(4, array_map(static fn (LBAttribute $attribute): int => $attribute->Id(), $attributes));
+        $this->assertEquals(1, $attributes[0]['definition']->Id());
+        $this->assertEquals('primary match', $attributes[0]['value']);
+        $this->assertEquals(2, $attributes[1]['definition']->Id());
+        $this->assertEquals('no secondary entities', $attributes[1]['value']);
+        $this->assertEquals(3, $attributes[2]['definition']->Id());
+        $this->assertEquals('additional resource only', $attributes[2]['value']);
+        $this->assertNotContains(4, array_map(static fn (array $attribute): int => $attribute['definition']->Id(), $attributes));
     }
 
     public function testResourcesReturnsMultiResourcePayloadAndHonorsAdminOnlyFilter(): void
@@ -114,7 +118,7 @@ class ReservationEmailTemplateContextTest extends TestBase
             $groupRepository
         );
 
-        $withoutAdminOnly = $context->Resources(false);
+        $withoutAdminOnly = $context->Resources(recipient: self::Owner());
         $this->assertCount(2, $withoutAdminOnly);
         $this->assertEquals('Primary', $withoutAdminOnly[0]['name']);
         $this->assertEquals('Schedule One', $withoutAdminOnly[0]['scheduleName']);
@@ -123,22 +127,72 @@ class ReservationEmailTemplateContextTest extends TestBase
         $this->assertEquals('owner@example.com', $withoutAdminOnly[0]['contact']);
         $this->assertEquals('uploads/primary.png', $withoutAdminOnly[0]['image']);
         $this->assertCount(1, $withoutAdminOnly[0]['attributes']);
-        $this->assertEquals(11, $withoutAdminOnly[0]['attributes'][0]->Id());
-        $this->assertEquals('primary-visible', $withoutAdminOnly[0]['attributes'][0]->Value());
+        $this->assertEquals(11, $withoutAdminOnly[0]['attributes'][0]['definition']->Id());
+        $this->assertEquals('primary-visible', $withoutAdminOnly[0]['attributes'][0]['value']);
         $this->assertEquals('Secondary', $withoutAdminOnly[1]['name']);
         $this->assertEquals('Schedule Two', $withoutAdminOnly[1]['scheduleName']);
         $this->assertEquals('Resource Admin Group B', $withoutAdminOnly[1]['resourceAdministrator']);
         $this->assertCount(1, $withoutAdminOnly[1]['attributes']);
-        $this->assertEquals(11, $withoutAdminOnly[1]['attributes'][0]->Id());
-        $this->assertEquals('secondary-visible', $withoutAdminOnly[1]['attributes'][0]->Value());
+        $this->assertEquals(11, $withoutAdminOnly[1]['attributes'][0]['definition']->Id());
+        $this->assertEquals('secondary-visible', $withoutAdminOnly[1]['attributes'][0]['value']);
 
-        $withAdminOnly = $context->Resources(true);
+        $withAdminOnly = $context->Resources(recipient: self::Admin());
         $this->assertCount(2, $withAdminOnly[0]['attributes']);
-        $this->assertEquals(12, $withAdminOnly[0]['attributes'][1]->Id());
-        $this->assertEquals('primary-admin', $withAdminOnly[0]['attributes'][1]->Value());
+        $this->assertEquals(12, $withAdminOnly[0]['attributes'][1]['definition']->Id());
+        $this->assertEquals('primary-admin', $withAdminOnly[0]['attributes'][1]['value']);
         $this->assertCount(2, $withAdminOnly[1]['attributes']);
-        $this->assertEquals(12, $withAdminOnly[1]['attributes'][1]->Id());
-        $this->assertEquals('secondary-admin', $withAdminOnly[1]['attributes'][1]->Value());
+        $this->assertEquals(12, $withAdminOnly[1]['attributes'][1]['definition']->Id());
+        $this->assertEquals('secondary-admin', $withAdminOnly[1]['attributes'][1]['value']);
+    }
+
+    public function testAnAdminSeesAResourcesAdminValuesOnlyWhereAdminForThatResource(): void
+    {
+        $owner = new FakeUser(userId: 10);
+        $primaryResource = new FakeBookableResource(resourceId: 100, name: 'Primary');
+        $primaryResource->WithAttributeValues(values: AttributeValues::fromArray(values: [12 => 'primary-admin']));
+        $additionalResource = new FakeBookableResource(resourceId: 200, name: 'Secondary');
+        $additionalResource->WithAttributeValues(values: AttributeValues::fromArray(values: [12 => 'secondary-admin']));
+
+        $series = new TestReservationSeries();
+        $series->WithOwnerId($owner->Id());
+        $series->WithResource($primaryResource);
+        $series->AddResource($additionalResource);
+
+        $attributeRepository = new FakeAttributeRepository();
+        $attributeRepository->_CustomAttributes = [$this->createResourceAttribute(id: 12, entityIds: [100, 200], adminOnly: true)];
+        $groupRepository = $this->createStub(IGroupViewRepository::class);
+        $groupRepository->method('GetGroupsByRole')->willReturn([]);
+
+        $context = new ReservationEmailTemplateContext(
+            reservationSeries: $series,
+            reservationOwner: $owner,
+            attributeRepository: $attributeRepository,
+            scheduleRepository: new FakeScheduleRepository(),
+            groupRepository: $groupRepository,
+        );
+
+        // an admin of the primary resource only
+        $resourceAdmin = new FakeUser(userId: 20);
+        $resourceAdmin->_IsResourceAdmin = false;
+        $resourceAdmin->_ResourceAdminResourceIds = [100];
+        // a group admin of the owner, admin for no resource
+        $groupAdmin = new FakeUser(userId: 30);
+        $groupAdmin->_IsResourceAdmin = false;
+
+        $this->assertSame([['primary-admin'], []], self::ResourceValues(resources: $context->ResourcesForAdmin(admin: $resourceAdmin)));
+        $this->assertSame([[], []], self::ResourceValues(resources: $context->ResourcesForAdmin(admin: $groupAdmin)));
+    }
+
+    /**
+     * @param list<array{attributes: list<array{definition: CustomAttribute, value: ?string}>}> $resources
+     * @return list<list<?string>>
+     */
+    private static function ResourceValues(array $resources): array
+    {
+        return array_map(
+            callback: static fn (array $resource): array => array_column(array: $resource['attributes'], column_key: 'value'),
+            array: $resources,
+        );
     }
 
     public function testReservationAttributesRespectSecondaryCategoryWhenScoped(): void
@@ -174,8 +228,8 @@ class ReservationEmailTemplateContextTest extends TestBase
 
         $context = new ReservationEmailTemplateContext($series, $owner, $attributeRepository);
 
-        $attributes = $context->ReservationAttributes();
-        $attributeIds = array_map(static fn (LBAttribute $attribute): int => $attribute->Id(), $attributes);
+        $attributes = $context->ReservationAttributes(recipient: self::Owner());
+        $attributeIds = array_map(static fn (array $attribute): int => $attribute['definition']->Id(), $attributes);
 
         $this->assertSame([11, 13, 15, 17], $attributeIds);
     }
@@ -204,11 +258,11 @@ class ReservationEmailTemplateContextTest extends TestBase
 
         $attributeRepository = new FakeAttributeRepository();
         $attributeRepository->_CustomAttributes = [
-            $this->createResourceAttribute(21, [100], false, CustomAttributeTypes::SINGLE_LINE_TEXTBOX, 'Blank Value'),
-            $this->createResourceAttribute(22, [100], false, CustomAttributeTypes::CHECKBOX, 'Checkbox True'),
-            $this->createResourceAttribute(23, [100], false, CustomAttributeTypes::CHECKBOX, 'Checkbox False'),
-            $this->createResourceAttribute(24, [100], false, CustomAttributeTypes::DATETIME, 'Date Object'),
-            $this->createResourceAttribute(25, [100], false, CustomAttributeTypes::DATETIME, 'Date String'),
+            $this->createResourceAttribute(21, [100], false, AttributeType::SingleLineText->value, 'Blank Value'),
+            $this->createResourceAttribute(22, [100], false, AttributeType::Checkbox->value, 'Checkbox True'),
+            $this->createResourceAttribute(23, [100], false, AttributeType::Checkbox->value, 'Checkbox False'),
+            $this->createResourceAttribute(24, [100], false, AttributeType::DateTime->value, 'Date Object'),
+            $this->createResourceAttribute(25, [100], false, AttributeType::DateTime->value, 'Date String'),
         ];
 
         $scheduleRepository = new FakeScheduleRepository();
@@ -228,7 +282,7 @@ class ReservationEmailTemplateContextTest extends TestBase
             $groupRepository
         );
 
-        $resources = $context->Resources(false);
+        $resources = $context->Resources(recipient: self::Owner());
 
         $this->assertCount(1, $resources);
         $rowsByLabel = [];
@@ -336,8 +390,70 @@ class ReservationEmailTemplateContextTest extends TestBase
         $other = new FakeUser(10);
         $other->WithGroups([new UserGroup(groupId: 5, groupName: 'others')]);
 
-        $this->assertCount(1, (new ReservationEmailTemplateContext($series, $member, $attributeRepository))->ReservationAttributes());
-        $this->assertSame([], (new ReservationEmailTemplateContext($series, $other, $attributeRepository))->ReservationAttributes());
+        $this->assertCount(1, (new ReservationEmailTemplateContext($series, $member, $attributeRepository))->ReservationAttributes(recipient: self::Owner()));
+        $this->assertSame([], (new ReservationEmailTemplateContext($series, $other, $attributeRepository))->ReservationAttributes(recipient: self::Owner()));
+    }
+
+    public function testReservationAttributesShowEachRecipientWhatTheirRoleMaySee(): void
+    {
+        $owner = new FakeUser(10);
+        $series = new TestReservationSeries();
+        $series->WithOwnerId($owner->Id());
+        $series->WithResource(new FakeBookableResource(100, 'Primary'));
+        $attributeRepository = new FakeAttributeRepository();
+        $attributeRepository->_CustomAttributes = [];
+        foreach (AttributeAccessLevel::cases() as $i => $viewLevel) {
+            $attributeRepository->_CustomAttributes[] = CustomAttribute::FromDefinition(definition: new AttributeDefinition(
+                id: $i + 1,
+                label: $viewLevel->value,
+                type: AttributeType::SingleLineText,
+                category: AttributeCategory::Reservation,
+                access: new AttributeAccess(viewLevel: $viewLevel, editLevel: AttributeAccessLevel::Admin),
+            ));
+            $series->WithAttributeValue(new AttributeValue(attributeId: $i + 1, value: $viewLevel->value));
+        }
+        $context = new ReservationEmailTemplateContext($series, $owner, $attributeRepository);
+        $values = static fn (AccessContext $recipient): array => array_map(
+            callback: static fn (array $attribute): ?string => $attribute['value'],
+            array: $context->ReservationAttributes(recipient: $recipient),
+        );
+
+        $this->assertSame(['everyone'], $values(AccessContext::nobody()));
+        $this->assertSame(['everyone', 'owner'], $values(self::Owner()));
+        $this->assertSame(['everyone', 'owner', 'admin'], $values(self::Admin()));
+    }
+
+    public function testAResourceHasNoOwner(): void
+    {
+        $resource = new FakeBookableResource(100, 'Primary');
+        $resource->WithAttributeValues(values: AttributeValues::fromArray(values: [1 => 'owner level']));
+        $series = new TestReservationSeries();
+        $series->WithOwnerId(10);
+        $series->WithResource($resource);
+        $attributeRepository = new FakeAttributeRepository();
+        $attributeRepository->_CustomAttributes = [CustomAttribute::FromDefinition(definition: new AttributeDefinition(
+            id: 1,
+            label: 'owner level',
+            type: AttributeType::SingleLineText,
+            category: AttributeCategory::Resource,
+            access: new AttributeAccess(viewLevel: AttributeAccessLevel::Owner, editLevel: AttributeAccessLevel::Admin),
+        ))];
+        $groupRepository = $this->createStub(IGroupViewRepository::class);
+        $groupRepository->method('GetGroupsByRole')->willReturn([]);
+        $context = new ReservationEmailTemplateContext($series, new FakeUser(10), $attributeRepository, new FakeScheduleRepository(), $groupRepository);
+
+        $this->assertSame([], $context->Resources(recipient: self::Owner())[0]['attributes'], 'the reservation owner');
+        $this->assertCount(1, $context->Resources(recipient: self::Admin())[0]['attributes'], 'an admin');
+    }
+
+    private static function Owner(): AccessContext
+    {
+        return AccessContext::owner();
+    }
+
+    private static function Admin(): AccessContext
+    {
+        return AccessContext::admin();
     }
 
     private static function TwoCaseAttribute(AttributeCategory $category, ScopeCondition $first, ScopeCondition $second): CustomAttribute
@@ -355,14 +471,14 @@ class ReservationEmailTemplateContextTest extends TestBase
         int $id,
         array $entityIds,
         bool $adminOnly,
-        int $type = CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
+        int $type = AttributeType::SingleLineText->value,
         ?string $label = null
     ): CustomAttribute {
         return new CustomAttribute(
             id: $id,
             label: $label ?? ('resource attribute ' . $id),
             type: $type,
-            category: CustomAttributeCategory::RESOURCE,
+            category: AttributeCategory::Resource->value,
             regex: null,
             required: false,
             possibleValues: null,
@@ -382,21 +498,21 @@ class ReservationEmailTemplateTestAttribute extends FakeCustomAttribute
 
     public function ForResourceIds(array $entityIds): self
     {
-        $this->WithSecondaryEntities(CustomAttributeCategory::RESOURCE, $entityIds);
+        $this->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Resource, ids: $entityIds)]));
 
         return $this;
     }
 
     public function ForResourceTypeIds(array $entityIds): self
     {
-        $this->WithSecondaryEntities(CustomAttributeCategory::RESOURCE_TYPE, $entityIds);
+        $this->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::ResourceType, ids: $entityIds)]));
 
         return $this;
     }
 
     public function ForUserIds(array $entityIds): self
     {
-        $this->WithSecondaryEntities(CustomAttributeCategory::USER, $entityIds);
+        $this->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: $entityIds)]));
 
         return $this;
     }

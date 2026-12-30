@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use LibreBooking\Domain\Attribute\AttributeValues;
+use LibreBooking\Domain\Attribute\AttributeValue;
 
 class ExistingReservationSeriesAttributeValuesTest extends TestBase
 {

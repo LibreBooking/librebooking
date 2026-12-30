@@ -10,7 +10,7 @@
                     <label class="fw-bold" for="attributeOption">{translate key=Attribute}</label>
                     <select class="form-select form-select-sm w-auto mx-2" id="attributeOption">
                         {foreach from=$Attributes item=attribute}
-                            <option value="{$attribute->Id()}">{$attribute->Label()}</option>
+                            <option value="{$attribute->Id()}">{$attribute->Label()|escape:'html':'UTF-8':false}</option>
                         {/foreach}
                     </select>
 

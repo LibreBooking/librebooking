@@ -178,7 +178,7 @@
                         </div>
                         <div class="row mb-3">
                             {foreach from=$AttributeFilters item=attribute}
-                                {control type="AttributeControl" idPrefix="search" attribute=$attribute searchmode=true class="customAttribute filter-customAttribute{$attribute->Id()}
+                                {control type="AttributeControl" idPrefix="search" attribute=$attribute.definition value=$attribute.value searchmode=true class="customAttribute filter-customAttribute{$attribute.definition->Id()}
                             {$groupClass}"}
                             {/foreach}
                         </div>
@@ -590,8 +590,8 @@
                                                                 <div>
                                                                     {foreach from=$resourceAttributes item=attribute}
                                                                         {include file='Admin/InlineAttributeEdit.tpl' url="{$smarty.server.SCRIPT_NAME}?action={ManageResourcesActions::ActionChangeAttribute}"
-                                                                        id=$id attribute=$attribute
-                                                                        value=$resource->GetAttributeValue($attribute->Id())}
+                                                                        id=$id attribute=$attribute.definition
+                                                                        value=$attribute.value}
                                                                     {/foreach}
                                                                 </div>
                                                             </div>
@@ -1801,7 +1801,7 @@
                                     <div class="accordion-body">
                                         {foreach from=$BulkEditAttributes|default:array() item=attribute}
                                             <div class="customAttribute">
-                                                {control type="AttributeControl" attribute=$attribute searchmode=true}
+                                                {control type="AttributeControl" attribute=$attribute.definition value=$attribute.value searchmode=true}
                                             </div>
                                         {/foreach}
                                     </div>

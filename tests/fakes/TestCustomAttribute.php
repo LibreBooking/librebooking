@@ -2,6 +2,9 @@
 
 declare(strict_types=1);
 
+use LibreBooking\Domain\Attribute\AttributeType;
+use LibreBooking\Domain\Attribute\AttributeCategory;
+
 class FakeCustomAttribute extends CustomAttribute
 {
     /**
@@ -24,8 +27,8 @@ class FakeCustomAttribute extends CustomAttribute
         parent::__construct(
             id: $id,
             label: "fakeCustomAttribute$id",
-            type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
-            category: CustomAttributeCategory::RESERVATION,
+            type: AttributeType::SingleLineText->value,
+            category: AttributeCategory::Reservation->value,
             regex: $isRequiredOk && $isRegexOk ? null : '/^$/', // matches no value
             required: false,
             possibleValues: null,
@@ -59,8 +62,8 @@ class TestCustomAttribute extends CustomAttribute
         parent::__construct(
             id: $id,
             label: $label,
-            type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX,
-            category: CustomAttributeCategory::USER,
+            type: AttributeType::SingleLineText->value,
+            category: AttributeCategory::User->value,
             regex: null,
             required: false,
             possibleValues: null,

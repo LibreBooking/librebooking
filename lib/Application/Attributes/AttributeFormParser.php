@@ -2,47 +2,8 @@
 
 use LibreBooking\Domain\Attribute\SubmittedAttributeValues;
 
-class AttributeFormElement
-{
-    /**
-     * @var int
-     */
-    public $Id;
-
-    /**
-     * @var mixed
-     */
-    public $Value;
-
-    public function __construct($id, $value)
-    {
-        $this->Id = $id;
-        $this->Value = $value;
-    }
-}
-
 class AttributeFormParser
 {
-    /**
-     * @static
-     * @param $attributes string|string[]|null The result of $this->GetForm(FormKeys::ATTRIBUTE_PREFIX)
-     * @return array|AttributeFormElement[]
-     */
-    public static function GetAttributes($attributes)
-    {
-        if (is_array($attributes)) {
-            $af = [];
-
-            foreach ($attributes as $id => $value) {
-                $af[] = new AttributeFormElement($id, $value);
-            }
-
-            return $af;
-        }
-
-        return [];
-    }
-
     /**
      * The raw values a form posted, by attribute id. A key that is not an
      * attribute id is dropped. A list, as a checkbox posts, is read as its
@@ -79,12 +40,13 @@ class AttributeFormParser
      * @param mixed $value the submitted value field; a list, as a checkbox
      *                     attribute submits, is read as its first item, and
      *                     an empty list as no value
-     * @return AttributeValue|null null when the name is not the attribute
-     *                             prefix followed by a numeric attribute id,
-     *                             or when the value is neither a string nor
-     *                             missing, such as a nested list
+     * @return array<int, string>|null the value by attribute id; null when
+     *                                  the name is not the attribute prefix
+     *                                  followed by a numeric attribute id, or
+     *                                  when the value is neither a string nor
+     *                                  missing, such as a nested list
      */
-    public static function GetInlineAttributeValue(mixed $name, mixed $value): ?AttributeValue
+    public static function GetInlineAttributeValue(mixed $name, mixed $value): ?array
     {
         if (!is_string($name) || !str_starts_with(haystack: $name, needle: FormKeys::ATTRIBUTE_PREFIX)) {
             return null;
@@ -102,6 +64,6 @@ class AttributeFormParser
             return null;
         }
 
-        return new AttributeValue(attributeId: $id, value: $value);
+        return [(int) $id => trim((string) $value)];
     }
 }

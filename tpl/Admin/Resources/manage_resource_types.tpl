@@ -79,7 +79,7 @@
                                 <td>
                                     {foreach from=$AttributesByType[$id]|default:array() item=attribute}
                                         {include file='Admin/InlineAttributeEdit.tpl' url="{$smarty.server.SCRIPT_NAME}?action={ManageResourceTypesActions::ChangeAttribute}"
-                                        id=$id attribute=$attribute value=$type->GetAttributeValue($attribute->Id())}
+                                        id=$id attribute=$attribute.definition value=$attribute.value}
                                     {/foreach}
                                 </td>
                             {/if}

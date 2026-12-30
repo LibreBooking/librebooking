@@ -67,22 +67,22 @@ interface ISearchAvailabilityPage extends IActionPage, IRepeatOptionsComposite
     public function GetMaxParticipants();
 
     /**
-     * @return AttributeFormElement[]
+     * @return array<int, string> attribute id => filter value
      */
     public function GetResourceAttributeValues();
 
     /**
-     * @return AttributeFormElement[]
+     * @return array<int, string> attribute id => filter value
      */
     public function GetResourceTypeAttributeValues();
 
     /**
-     * @param LBAttribute[] $attributes
+     * @param CustomAttribute[] $attributes
      */
     public function SetResourceAttributes($attributes);
 
     /**
-     * @param LBAttribute[] $attributes
+     * @param CustomAttribute[] $attributes
      */
     public function SetResourceTypeAttributes($attributes);
 
@@ -215,12 +215,12 @@ class SearchAvailabilityPage extends ActionPage implements ISearchAvailabilityPa
 
     public function GetResourceAttributeValues()
     {
-        return AttributeFormParser::GetAttributes($this->GetForm('r' . FormKeys::ATTRIBUTE_PREFIX));
+        return iterator_to_array(iterator: AttributeFormParser::GetAttributeValues(posted: $this->GetForm('r' . FormKeys::ATTRIBUTE_PREFIX)));
     }
 
     public function GetResourceTypeAttributeValues()
     {
-        return AttributeFormParser::GetAttributes($this->GetForm('rt' . FormKeys::ATTRIBUTE_PREFIX));
+        return iterator_to_array(iterator: AttributeFormParser::GetAttributeValues(posted: $this->GetForm('rt' . FormKeys::ATTRIBUTE_PREFIX)));
     }
 
     public function SetResourceAttributes($attributes)

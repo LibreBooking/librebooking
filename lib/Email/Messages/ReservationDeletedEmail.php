@@ -1,11 +1,18 @@
 <?php
 
+use LibreBooking\Application\Attribute\AttributeViewerAccess;
 use LibreBooking\Calendar\IcsMethod;
+use LibreBooking\Domain\Attribute\AccessContext;
 
 require_once(ROOT_DIR . 'lib/Email/Messages/ReservationEmailMessage.php');
 
 class ReservationDeletedEmail extends ReservationEmailMessage
 {
+    protected function RecipientAccess(): AccessContext
+    {
+        return AttributeViewerAccess::forOwner();
+    }
+
     /**
      * @return string
      */

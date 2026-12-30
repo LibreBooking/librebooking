@@ -13,7 +13,7 @@ class ReportEmailMessageTest extends TestBase
             [ColumnNames::ACCESSORY_NAME => 'Projector', ColumnNames::RESOURCE_NAME_ALIAS => 'Room 1'],
             [ColumnNames::ACCESSORY_NAME => 'Say "hi"', ColumnNames::RESOURCE_NAME_ALIAS => 'Room 2'],
         ];
-        $report = new CustomReport(rows: $rows, attributeRepository: new FakeAttributeRepository());
+        $report = new CustomReport(rows: $rows, attributeRepository: new FakeAttributeRepository(), viewer: $this->fakeUser);
         $savedReport = new GeneratedSavedReport(savedReport: new FakeSavedReport(), report: $report);
 
         $message = new ReportEmailMessage(

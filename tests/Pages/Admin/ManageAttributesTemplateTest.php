@@ -10,6 +10,8 @@ require_once(ROOT_DIR . 'Presenters/Admin/ManageAttributesPresenter.php');
  * The whole page needs too much set up to render here, so this renders the
  * edit dialog of the template on its own.
  */
+use LibreBooking\Domain\Attribute\AttributeType;
+
 class ManageAttributesTemplateTest extends TestBase
 {
     private const TEMPLATE = 'tpl/Admin/Attributes/manage_attributes.tpl';
@@ -26,8 +28,8 @@ class ManageAttributesTemplateTest extends TestBase
 
         // A label per type, so that a type added without a label in the dialog is missed
         $types = [];
-        foreach ((new ReflectionClass(objectOrClass: CustomAttributeTypes::class))->getConstants() as $name => $type) {
-            $types[$type] = $name;
+        foreach (AttributeType::cases() as $type) {
+            $types[$type->value] = $type->name;
         }
         $page = new SmartyPage();
         $page->assign(tpl_var: 'Types', value: $types);

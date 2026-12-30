@@ -1,6 +1,8 @@
 <?php
 
+use LibreBooking\Domain\Attribute\AttributeCategory;
 use LibreBooking\Domain\Attribute\AttributeScope;
+use LibreBooking\Domain\Attribute\AttributeValues;
 
 require_once(ROOT_DIR . 'Domain/CustomAttribute.php');
 
@@ -35,18 +37,16 @@ interface IAttributeRepository
 
     /**
      * @abstract
-     * @param int|CustomAttributeCategory $category
      * @return array|CustomAttribute[]
      */
-    public function GetByCategory($category);
+    public function GetByCategory(AttributeCategory $category);
 
     /**
      * @abstract
-     * @param int|CustomAttributeCategory $category
      * @param array|int[] $entityIds if null is passed, get all entity values
-     * @return array|AttributeEntityValue[]
+     * @return array<int, AttributeValues> by entity id
      */
-    public function GetEntityValues($category, $entityIds = null);
+    public function GetEntityValues(AttributeCategory $category, $entityIds = null);
 }
 
 class AttributeRepository implements IAttributeRepository
@@ -84,24 +84,23 @@ class AttributeRepository implements IAttributeRepository
     }
 
     /**
-     * @param int|CustomAttributeCategory $category
      * @return array|CustomAttribute[]
      */
-    public function GetByCategory($category)
+    public function GetByCategory(AttributeCategory $category)
     {
-        if (!$this->cache->Exists($category)) {
-            $reader = ServiceLocator::GetDatabase()->Query(new GetAttributesByCategoryCommand($category));
+        if (!$this->cache->Exists($category->value)) {
+            $reader = ServiceLocator::GetDatabase()->Query(new GetAttributesByCategoryCommand($category->value));
 
             $attributes = [];
             while ($row = $reader->GetRow()) {
                 $attributes[] = CustomAttribute::FromRow($row);
             }
 
-            $this->cache->Add($category, $attributes);
+            $this->cache->Add($category->value, $attributes);
             $reader->Free();
         }
 
-        return $this->cache->Get($category);
+        return $this->cache->Get($category->value);
     }
 
     /**
@@ -163,11 +162,10 @@ class AttributeRepository implements IAttributeRepository
     }
 
     /**
-     * @param int|CustomAttributeCategory $category
      * @param int[]|int $entityIds
-     * @return array|AttributeEntityValue[]
+     * @return array<int, AttributeValues> by entity id
      */
-    public function GetEntityValues($category, $entityIds = null)
+    public function GetEntityValues(AttributeCategory $category, $entityIds = null)
     {
         $values = [];
 
@@ -177,22 +175,17 @@ class AttributeRepository implements IAttributeRepository
 
         if (empty($entityIds)) {
             $reader = ServiceLocator::GetDatabase()
-                                    ->Query(new GetAttributeAllValuesCommand($category));
+                                    ->Query(new GetAttributeAllValuesCommand($category->value));
         } else {
             $reader = ServiceLocator::GetDatabase()
-                                    ->Query(new GetAttributeMultipleValuesCommand($category, $entityIds));
+                                    ->Query(new GetAttributeMultipleValuesCommand($category->value, $entityIds));
         }
-        $attribute = null;
         while ($row = $reader->GetRow()) {
-            $values[] = new AttributeEntityValue(
-                $row[ColumnNames::ATTRIBUTE_ID],
-                $row[ColumnNames::ATTRIBUTE_ENTITY_ID],
-                $row[ColumnNames::ATTRIBUTE_VALUE]
-            );
+            $values[(int) $row[ColumnNames::ATTRIBUTE_ENTITY_ID]][(int) $row[ColumnNames::ATTRIBUTE_ID]] = (string) $row[ColumnNames::ATTRIBUTE_VALUE];
         }
 
         $reader->Free();
-        return $values;
+        return array_map(callback: AttributeValues::fromArray(...), array: $values);
     }
 
     public function DeleteById($attributeId)

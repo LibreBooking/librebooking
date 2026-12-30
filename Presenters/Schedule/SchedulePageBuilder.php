@@ -70,8 +70,8 @@ interface ISchedulePageBuilder
     /**
      * @param ISchedulePage $page
      * @param ScheduleResourceFilter $filter
-     * @param LBAttribute[] $resourceCustomAttributes
-     * @param LBAttribute[] $resourceTypeCustomAttributes
+     * @param CustomAttribute[] $resourceCustomAttributes
+     * @param CustomAttribute[] $resourceTypeCustomAttributes
      */
     public function BindResourceFilter(
         ISchedulePage $page,
@@ -310,12 +310,12 @@ class SchedulePageBuilder implements ISchedulePageBuilder
                 $filter = new ScheduleResourceFilter();
             } else {
                 $filter = new ScheduleResourceFilter(
-                    $scheduleId,
-                    $page->GetResourceTypeId(),
-                    $page->GetMaxParticipants(),
-                    $this->AsAttributeValues($page->GetResourceAttributes()),
-                    $this->AsAttributeValues($page->GetResourceTypeAttributes()),
-                    $page->GetResourceIds()
+                    scheduleId: $scheduleId,
+                    resourceTypeId: $page->GetResourceTypeId(),
+                    minCapacity: $page->GetMaxParticipants(),
+                    resourceAttributes: $page->GetResourceAttributes(),
+                    resourceTypeAttributes: $page->GetResourceTypeAttributes(),
+                    resourceIds: $page->GetResourceIds()
                 );
             }
         } else {
@@ -343,52 +343,24 @@ class SchedulePageBuilder implements ISchedulePageBuilder
         $resourceCustomAttributes,
         $resourceTypeCustomAttributes
     ) {
-        if ($filter->ResourceAttributes != null) {
-            foreach ($filter->ResourceAttributes as $attributeFilter) {
-                $this->SetAttributeValue($attributeFilter, $resourceCustomAttributes);
-            }
-        }
+        $withValues = static fn (array $attributes, array $values): array => array_map(
+            callback: static fn (CustomAttribute $attribute): array => ['definition' => $attribute, 'value' => $values[$attribute->Id()] ?? null],
+            array: $attributes,
+        );
 
-        if ($filter->ResourceTypeAttributes != null) {
-            foreach ($filter->ResourceTypeAttributes as $attributeFilter) {
-                $this->SetAttributeValue($attributeFilter, $resourceTypeCustomAttributes);
-            }
-        }
+        // a value for an attribute the viewer may not filter by does not filter, so it is dropped
+        $offered = static fn (array $attributes, array $values): array => array_intersect_key(
+            $values,
+            array_flip(array_map(callback: static fn (CustomAttribute $attribute): int => (int) $attribute->Id(), array: $attributes)),
+        );
+        $filter->ResourceAttributes = $offered(attributes: $resourceCustomAttributes, values: $filter->ResourceAttributes);
+        $filter->ResourceTypeAttributes = $offered(attributes: $resourceTypeCustomAttributes, values: $filter->ResourceTypeAttributes);
 
-        $page->SetResourceCustomAttributes($resourceCustomAttributes);
-        $page->SetResourceTypeCustomAttributes($resourceTypeCustomAttributes);
+        $page->SetResourceCustomAttributes($withValues(attributes: $resourceCustomAttributes, values: $filter->ResourceAttributes));
+        $page->SetResourceTypeCustomAttributes($withValues(attributes: $resourceTypeCustomAttributes, values: $filter->ResourceTypeAttributes));
 
         ServiceLocator::GetServer()
                       ->SetCookie(new Cookie('resource_filter' . $filter->ScheduleId, json_encode($filter)));
         $page->SetFilter($filter);
-    }
-
-    /**
-     * @param $attributeFormElements AttributeFormElement[]
-     * @return AttributeValue[]
-     */
-    private function AsAttributeValues($attributeFormElements)
-    {
-        $vals = [];
-        foreach ($attributeFormElements as $e) {
-            if (!empty($e->Value) || (is_numeric($e->Value) && $e->Value == 0)) {
-                $vals[] = new AttributeValue($e->Id, $e->Value);
-            }
-        }
-        return $vals;
-    }
-
-    /**
-     * @param AttributeValue $attributeFilter
-     * @param LBAttribute[] $attributes
-     */
-    private function SetAttributeValue($attributeFilter, $attributes)
-    {
-        foreach ($attributes as $attribute) {
-            if ($attributeFilter->AttributeId == $attribute->Id()) {
-                $attribute->SetValue($attributeFilter->Value);
-                break;
-            }
-        }
     }
 }

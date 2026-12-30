@@ -53,7 +53,7 @@ class SavedReportsPresenter extends ActionPresenter
     {
         $reportId = $this->page->GetReportId();
         $userId = $this->user->UserId;
-        $report = $this->service->GenerateSavedReport($reportId, $userId, $this->user->Timezone);
+        $report = $this->service->GenerateSavedReport(reportId: $reportId, userId: $userId, timezone: $this->user->Timezone, viewer: $this->user);
 
         if ($report != null) {
             Log::Debug('Loading saved report for userId: %s, reportId %s', $userId, $reportId);
@@ -73,7 +73,7 @@ class SavedReportsPresenter extends ActionPresenter
     {
         $reportId = $this->page->GetReportId();
         $userId = $this->user->UserId;
-        $report = $this->service->GenerateSavedReport($reportId, $userId, $this->user->Timezone);
+        $report = $this->service->GenerateSavedReport(reportId: $reportId, userId: $userId, timezone: $this->user->Timezone, viewer: $this->user);
 
         if ($report != null) {
             Log::Debug('Loading saved report for userId: %s, reportId %s', $userId, $reportId);

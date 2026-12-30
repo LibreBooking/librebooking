@@ -5,6 +5,7 @@ declare(strict_types=1);
 require_once(ROOT_DIR . 'Pages/Admin/ManageAttributesPage.php');
 
 use LibreBooking\Tests\Application\Attribute\AttributeScopeSummaryTest;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 
 class AttributeListTemplateTest extends TestBase
 {
@@ -28,7 +29,7 @@ class AttributeListTemplateTest extends TestBase
     public function testListShowsTheSummary(): void
     {
         $output = $this->render(attributes: [AttributeScopeSummaryTest::Attribute(
-            category: CustomAttributeCategory::RESERVATION,
+            category: AttributeCategory::Reservation->value,
             scope: '0:resource:1!sep!0:schedule:3!sep!1:group:4',
             descriptions: 'Room A!sep!Main!sep!<b>External</b>',
             viewLevel: 'owner',
@@ -44,13 +45,13 @@ class AttributeListTemplateTest extends TestBase
     {
         $output = $this->render(attributes: [
             AttributeScopeSummaryTest::Attribute(
-                category: CustomAttributeCategory::RESERVATION,
+                category: AttributeCategory::Reservation->value,
                 scope: '0:resource:1!sep!0:resource:7!sep!1:group:4',
                 descriptions: 'Room "A"</script>!sep!!sep!External',
                 viewLevel: 'owner',
                 editLevel: 'admin'
             ),
-            AttributeScopeSummaryTest::Attribute(category: CustomAttributeCategory::RESERVATION, scope: '', descriptions: '', id: 6),
+            AttributeScopeSummaryTest::Attribute(category: AttributeCategory::Reservation->value, scope: '', descriptions: '', id: 6),
         ]);
 
         $this->assertSame(1, preg_match(pattern: '/var attributeList = (.*);$/m', subject: $output, matches: $blob));
@@ -76,7 +77,7 @@ class AttributeListTemplateTest extends TestBase
     private function render(array $attributes): string
     {
         $page = new ManageAttributesPage();
-        $page->SetCategory(CustomAttributeCategory::RESERVATION);
+        $page->SetCategory(AttributeCategory::Reservation->value);
         ob_start();
         try {
             $page->BindAttributes($attributes);

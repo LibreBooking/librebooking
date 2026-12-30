@@ -10,14 +10,14 @@
             {/if}{include file='Controls/Attributes/Description.tpl'}</label>
     {/if}
     {if $readonly}
-        <span class="attributeValue {$class}">{$attribute->Value()|escape:'html':'UTF-8':false}</span>
+        <span class="attributeValue {$class}">{$value|escape:'html':'UTF-8':false}</span>
     {else}
         <select id="{$attributeId}" name="{$attributeName}"
             class="customAttribute form-select form-select-sm {if !$searchmode && $attribute->Required()}has-feedback{/if}"
             {if $attribute->Required() && !$searchmode}required{/if}>
             <option value="">--</option>
-            {foreach from=$attribute->PossibleValueList() item=value}
-                <option value="{$value|escape:'html':'UTF-8':false}" {if $attribute->Value() == $value}selected="selected" {/if}>{$value|escape:'html':'UTF-8':false}</option>
+            {foreach from=$attribute->PossibleValueList() item=option}
+                <option value="{$option|escape:'html':'UTF-8':false}" {if $value == $option}selected="selected" {/if}>{$option|escape:'html':'UTF-8':false}</option>
             {/foreach}
         </select>
     {/if}

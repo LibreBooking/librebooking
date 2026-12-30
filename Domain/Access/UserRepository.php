@@ -1,10 +1,12 @@
 <?php
 
-use LibreBooking\Domain\Attribute\AttributeValue as TypedAttributeValue;
+use LibreBooking\Domain\Attribute\AttributeCategory;
+use LibreBooking\Domain\Attribute\AttributeValue;
 use LibreBooking\Domain\Attribute\AttributeValues;
 use LibreBooking\Domain\Attribute\ScopeDimension;
 
 require_once(ROOT_DIR . 'Domain/User.php');
+require_once(ROOT_DIR . 'Domain/Access/AttributeValueWriter.php');
 require_once(ROOT_DIR . 'Domain/Values/AccountStatus.php');
 require_once(ROOT_DIR . 'Domain/Values/FullName.php');
 require_once(ROOT_DIR . 'Domain/Values/UserPreferences.php');
@@ -82,7 +84,14 @@ class UserFilter
     private $phone;
     private $organization;
     private $position;
-    private $attributes;
+    /**
+     * @var array<int, string> attribute id => filter value
+     */
+    private array $attributeValues;
+    /**
+     * @var iterable<CustomAttribute> the user attributes the viewer may filter by
+     */
+    private iterable $attributeDefinitions;
     /**
      * @var array|ISqlFilter[]
      */
@@ -97,7 +106,8 @@ class UserFilter
         $phone = null,
         $organization = null,
         $position = null,
-        $attributes = null
+        ?array $attributeValues = null,
+        iterable $attributeDefinitions = []
     ) {
         $this->username = $username;
         $this->email = $email;
@@ -106,7 +116,8 @@ class UserFilter
         $this->phone = $phone;
         $this->organization = $organization;
         $this->position = $position;
-        $this->attributes = $attributes;
+        $this->attributeValues = $attributeValues ?? [];
+        $this->attributeDefinitions = $attributeDefinitions;
     }
 
     /**
@@ -145,12 +156,14 @@ class UserFilter
             $filter->_And(new SqlFilterEquals(ColumnNames::POSITION, $this->position));
         }
 
-        if (!empty($this->attributes)) {
-            $attributeFilter = AttributeFilter::Create('`'. TableNames::USERS_ALIAS . '`.`' . ColumnNames::USER_ID . '`', $this->attributes);
-
-            if ($attributeFilter != null) {
-                $filter->_And($attributeFilter);
-            }
+        $attributeFilter = AttributeFilter::Create(
+            entityColumn: '`' . TableNames::USERS_ALIAS . '`.`' . ColumnNames::USER_ID . '`',
+            category: AttributeCategory::User,
+            values: $this->attributeValues,
+            definitions: $this->attributeDefinitions,
+        );
+        if ($attributeFilter !== null) {
+            $filter->_And($attributeFilter);
         }
 
         foreach ($this->_and as $and) {
@@ -447,7 +460,7 @@ class UserRepository implements IUserRepository, IAccountActivationRepository
 
         $user->WithId($id);
 
-        AttributeValueWriter::Replace(db: $db, entityId: (int) $user->Id(), category: CustomAttributeCategory::USER, values: $user->AttributeValues());
+        AttributeValueWriter::Replace(db: $db, entityId: (int) $user->Id(), category: AttributeCategory::User->value, values: $user->AttributeValues());
 
         $addedPreferences = $user->GetAddedEmailPreferences();
         foreach ($addedPreferences as $event) {
@@ -545,7 +558,7 @@ class UserRepository implements IUserRepository, IAccountActivationRepository
         }
 
         if ($user->AttributeValuesChanged()) {
-            AttributeValueWriter::Replace(db: $db, entityId: (int) $user->Id(), category: CustomAttributeCategory::USER, values: $user->AttributeValues());
+            AttributeValueWriter::Replace(db: $db, entityId: (int) $user->Id(), category: AttributeCategory::User->value, values: $user->AttributeValues());
         }
 
         $db->Execute(new DeleteAllUserPreferences($user->Id()));
@@ -623,7 +636,7 @@ class UserRepository implements IUserRepository, IAccountActivationRepository
      */
     private function DeleteAttributeData(Database $db, int $userId): void
     {
-        $db->Execute(new DeleteEntityAttributeValuesCommand(entityId: $userId, category: CustomAttributeCategory::USER));
+        $db->Execute(new DeleteEntityAttributeValuesCommand(entityId: $userId, category: AttributeCategory::User->value));
         $db->Execute(new DeleteEntityScopeCommand(dimension: ScopeDimension::User->value, entityId: $userId));
     }
 
@@ -810,12 +823,12 @@ class UserRepository implements IUserRepository, IAccountActivationRepository
      */
     private function LoadAttributes($userId, $user)
     {
-        $getAttributes = new GetAttributeValuesCommand($userId, CustomAttributeCategory::USER);
+        $getAttributes = new GetAttributeValuesCommand($userId, AttributeCategory::User->value);
         $attributeReader = ServiceLocator::GetDatabase()->Query($getAttributes);
 
         $values = [];
         while ($attributeRow = $attributeReader->GetRow()) {
-            $values[] = new TypedAttributeValue(
+            $values[] = new AttributeValue(
                 attributeId: (int) $attributeRow[ColumnNames::ATTRIBUTE_ID],
                 value: (string) $attributeRow[ColumnNames::ATTRIBUTE_VALUE],
             );
@@ -1097,6 +1110,11 @@ class UserItemView
     public function GetAttributeValue($attributeId)
     {
         return $this->Attributes->Get($attributeId);
+    }
+
+    public function AttributeValues(): AttributeValues
+    {
+        return AttributeValues::fromArray(values: $this->Attributes->All());
     }
 }
 

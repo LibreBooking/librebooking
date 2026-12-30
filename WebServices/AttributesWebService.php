@@ -4,6 +4,8 @@ require_once(ROOT_DIR . 'lib/WebService/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
 require_once(ROOT_DIR . 'WebServices/Responses/CustomAttributes/CustomAttributesResponse.php');
 
+use LibreBooking\Domain\Attribute\AttributeCategory;
+
 class AttributesWebService
 {
     /**
@@ -36,7 +38,8 @@ class AttributesWebService
      */
     public function GetAttributes(int $categoryId)
     {
-        $attributes = $this->attributeService->GetByCategory($categoryId);
+        $category = AttributeCategory::tryFrom($categoryId);
+        $attributes = $category === null ? [] : $this->attributeService->GetByCategory($category);
 
         $this->server->WriteResponse(new CustomAttributesResponse($this->server, $attributes));
     }

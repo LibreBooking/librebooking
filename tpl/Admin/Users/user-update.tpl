@@ -80,7 +80,7 @@
 
         {foreach from=$Attributes item=attribute}
             <div class="col-sm-12 col-md-6">
-                {control type="AttributeControl" attribute=$attribute value={$User->GetAttributeValue($attribute->Id())} }
+                {control type="AttributeControl" attribute=$attribute.definition value=$attribute.value}
             </div>
         {/foreach}
     </div>

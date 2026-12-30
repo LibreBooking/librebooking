@@ -10,6 +10,8 @@ use LibreBooking\Domain\Attribute\AttributeScope;
 use LibreBooking\Domain\Attribute\ScopeCase;
 use LibreBooking\Domain\Attribute\ScopeCondition;
 use LibreBooking\Domain\Attribute\ScopeDimension;
+use LibreBooking\Domain\Attribute\AttributeType;
+use LibreBooking\Domain\Attribute\AttributeCategory;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 class CustomAttributeTest extends TestBase
@@ -30,8 +32,8 @@ class CustomAttributeTest extends TestBase
         );
 
         $this->assertSame(7, $attribute->Id());
-        $this->assertSame(CustomAttributeTypes::SELECT_LIST, $attribute->Type());
-        $this->assertSame(CustomAttributeCategory::RESOURCE, $attribute->Category());
+        $this->assertSame(AttributeType::Select->value, $attribute->Type());
+        $this->assertSame(AttributeCategory::Resource->value, $attribute->Category());
         $this->assertTrue($attribute->Required());
         $this->assertSame('red,green', $attribute->PossibleValues());
         $this->assertSame(['red', 'green'], $attribute->PossibleValueList());
@@ -60,16 +62,16 @@ class CustomAttributeTest extends TestBase
         $this->assertSame(3, $attribute->Id());
         $this->assertSame('Badge', $attribute->Label());
         $this->assertSame('Shown on the badge', $attribute->Description());
-        $this->assertSame([5], $attribute->EntityIds());
-        $this->assertSame(1, $attribute->AdminOnly());
+        $this->assertEquals($definition->scope, $attribute->Scope());
+        $this->assertEquals($definition->access, $attribute->Access());
     }
 
     public function testUpdateCanRemoveAllOptions(): void
     {
         $attribute = CustomAttribute::Create(
             label: 'Colour',
-            type: CustomAttributeTypes::SELECT_LIST,
-            category: CustomAttributeCategory::USER,
+            type: AttributeType::Select->value,
+            category: AttributeCategory::User->value,
             regex: null,
             required: false,
             possibleValues: 'red,green',
@@ -81,9 +83,7 @@ class CustomAttributeTest extends TestBase
             regex: null,
             required: false,
             possibleValues: '',
-            sortOrder: 1,
-            entityIds: [],
-            adminOnly: false
+            sortOrder: 1
         );
 
         $this->assertSame([], $attribute->PossibleValueList());
@@ -92,104 +92,12 @@ class CustomAttributeTest extends TestBase
 
     public function testMapsEntityIdsAndAdminOnlyOntoScopeAndLevels(): void
     {
-        $attribute = CustomAttribute::Create(label: 'Badge', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::USER, regex: null, required: false, possibleValues: null, sortOrder: 1, entityIds: [4, 2], adminOnly: true);
+        $attribute = CustomAttribute::Create(label: 'Badge', type: AttributeType::SingleLineText->value, category: AttributeCategory::User->value, regex: null, required: false, possibleValues: null, sortOrder: 1, entityIds: [4, 2], adminOnly: true);
 
         $definition = $attribute->Definition();
         $this->assertSame([2, 4], $definition->scope->singleCase()?->condition(dimension: \LibreBooking\Domain\Attribute\ScopeDimension::User)?->ids);
         $this->assertSame(\LibreBooking\Domain\Attribute\AttributeAccessLevel::Admin, $definition->access->viewLevel);
         $this->assertSame(\LibreBooking\Domain\Attribute\AttributeAccessLevel::Admin, $definition->access->editLevel);
-        $this->assertSame([2, 4], $attribute->EntityIds());
-        $this->assertSame(1, $attribute->AdminOnly());
-    }
-
-    public function testMapsTheSecondaryScopeAndPrivateOntoScopeAndLevels(): void
-    {
-        $attribute = CustomAttribute::Create(label: 'Room setup', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESERVATION, regex: null, required: false, possibleValues: null, sortOrder: 1);
-        $attribute->WithSecondaryEntities(category: CustomAttributeCategory::RESOURCE_TYPE, entityIds: [3]);
-        $attribute->WithIsPrivate(isPrivate: true);
-
-        $this->assertSame(CustomAttributeCategory::RESOURCE_TYPE, $attribute->SecondaryCategory());
-        $this->assertSame([3], $attribute->SecondaryEntityIds());
-        $this->assertTrue($attribute->IsPrivate());
-        $this->assertSame(\LibreBooking\Domain\Attribute\AttributeAccessLevel::Owner, $attribute->Definition()->access->viewLevel);
-
-        $attribute->WithSecondaryEntities(category: null, entityIds: null);
-        $attribute->WithIsPrivate(isPrivate: false);
-
-        $this->assertFalse($attribute->HasSecondaryEntities());
-        $this->assertTrue($attribute->Definition()->scope->isEmpty());
-        $this->assertFalse($attribute->IsPrivate());
-    }
-
-    public function testAdminOnlyWinsOverPrivate(): void
-    {
-        $attribute = CustomAttribute::Create(label: 'Cost centre', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESERVATION, regex: null, required: false, possibleValues: null, sortOrder: 1, entityIds: [], adminOnly: true);
-        $attribute->WithIsPrivate(isPrivate: true);
-
-        $this->assertSame(1, $attribute->AdminOnly());
-        $this->assertFalse($attribute->IsPrivate());
-    }
-
-    public function testMakingAPrivateAttributePrivateKeepsItsEditLevel(): void
-    {
-        $attribute = CustomAttribute::Create(label: 'Cost centre', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESERVATION, regex: null, required: false, possibleValues: null, sortOrder: 1);
-        $access = new AttributeAccess(viewLevel: AttributeAccessLevel::Owner, editLevel: AttributeAccessLevel::Admin);
-        $attribute->ChangeAccess(access: $access);
-
-        $attribute->WithIsPrivate(isPrivate: true);
-
-        $this->assertEquals($access, $attribute->Access());
-    }
-
-    public function testMakingAnAttributePrivateKeepsAStricterEditLevel(): void
-    {
-        $attribute = CustomAttribute::Create(label: 'Cost centre', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESERVATION, regex: null, required: false, possibleValues: null, sortOrder: 1);
-        $attribute->ChangeAccess(access: new AttributeAccess(viewLevel: AttributeAccessLevel::Everyone, editLevel: AttributeAccessLevel::Admin));
-
-        $attribute->WithIsPrivate(isPrivate: true);
-
-        $this->assertEquals(new AttributeAccess(viewLevel: AttributeAccessLevel::Owner, editLevel: AttributeAccessLevel::Admin), $attribute->Access());
-    }
-
-    public function testMakingAnAttributePublicKeepsItsEditLevel(): void
-    {
-        $attribute = CustomAttribute::Create(label: 'Cost centre', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESERVATION, regex: null, required: false, possibleValues: null, sortOrder: 1);
-        $attribute->ChangeAccess(access: new AttributeAccess(viewLevel: AttributeAccessLevel::Owner, editLevel: AttributeAccessLevel::Admin));
-
-        $attribute->WithIsPrivate(isPrivate: false);
-
-        $this->assertEquals(new AttributeAccess(viewLevel: AttributeAccessLevel::Everyone, editLevel: AttributeAccessLevel::Admin), $attribute->Access());
-    }
-
-    public function testIgnoresAnUnknownSecondaryCategory(): void
-    {
-        $attribute = CustomAttribute::Create(label: 'Room setup', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESERVATION, regex: null, required: false, possibleValues: null, sortOrder: 1);
-
-        $attribute->WithSecondaryEntities(category: 3, entityIds: [1]);
-
-        $this->assertFalse($attribute->HasSecondaryEntities());
-        $this->assertTrue($attribute->Definition()->scope->isEmpty());
-    }
-
-    public function testIgnoresTheEmptyEntryOfATrailingCommaInASecondaryEntityList(): void
-    {
-        $attribute = CustomAttribute::Create(label: 'Room setup', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESERVATION, regex: null, required: false, possibleValues: null, sortOrder: 1);
-
-        $attribute->WithSecondaryEntities(category: CustomAttributeCategory::RESOURCE, entityIds: '3,4,');
-        $this->assertSame([3, 4], $attribute->SecondaryEntityIds());
-
-        $attribute->WithSecondaryEntities(category: CustomAttributeCategory::RESOURCE, entityIds: ',');
-        $this->assertTrue($attribute->Definition()->scope->isEmpty());
-    }
-
-    public function testOnlyReservationAttributesCanBePrivate(): void
-    {
-        $attribute = CustomAttribute::Create(label: 'Badge', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::USER, regex: null, required: false, possibleValues: null, sortOrder: 1);
-
-        $attribute->WithIsPrivate(isPrivate: true);
-
-        $this->assertFalse($attribute->IsPrivate());
-        $this->assertSame(\LibreBooking\Domain\Attribute\AttributeAccessLevel::Everyone, $attribute->Definition()->access->viewLevel);
     }
 
     /**
@@ -217,7 +125,7 @@ class CustomAttributeTest extends TestBase
 
     public function testChangeScopeRejectsADimensionTheCategoryDoesNotHave(): void
     {
-        $attribute = CustomAttribute::Create(label: 'Badge', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::USER, regex: null, required: false, possibleValues: null, sortOrder: 1);
+        $attribute = CustomAttribute::Create(label: 'Badge', type: AttributeType::SingleLineText->value, category: AttributeCategory::User->value, regex: null, required: false, possibleValues: null, sortOrder: 1);
 
         $this->expectException(InvalidArgumentException::class);
 
@@ -226,7 +134,7 @@ class CustomAttributeTest extends TestBase
 
     public function testChangeScopeCannotTakeMoreCasesThanTheColumnNumbers(): void
     {
-        $attribute = CustomAttribute::Create(label: 'Badge', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::USER, regex: null, required: false, possibleValues: null, sortOrder: 1);
+        $attribute = CustomAttribute::Create(label: 'Badge', type: AttributeType::SingleLineText->value, category: AttributeCategory::User->value, regex: null, required: false, possibleValues: null, sortOrder: 1);
         $case = new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [1])]);
 
         $this->expectException(InvalidArgumentException::class);
@@ -236,7 +144,7 @@ class CustomAttributeTest extends TestBase
 
     public function testChangeScopeAndAccessReplaceThem(): void
     {
-        $attribute = CustomAttribute::Create(label: 'Room setup', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESERVATION, regex: null, required: false, possibleValues: null, sortOrder: 1);
+        $attribute = CustomAttribute::Create(label: 'Room setup', type: AttributeType::SingleLineText->value, category: AttributeCategory::Reservation->value, regex: null, required: false, possibleValues: null, sortOrder: 1);
         $scope = $this->twoCases();
         $access = new AttributeAccess(viewLevel: AttributeAccessLevel::Owner, editLevel: AttributeAccessLevel::Admin);
 
@@ -247,41 +155,9 @@ class CustomAttributeTest extends TestBase
         $this->assertSame($access, $attribute->Access());
     }
 
-    public function testLegacyGettersReadASingleCase(): void
-    {
-        $reservation = CustomAttribute::Create(label: 'Room setup', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESERVATION, regex: null, required: false, possibleValues: null, sortOrder: 1);
-        $reservation->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Resource, ids: [4])]));
-        $this->assertSame(CustomAttributeCategory::RESOURCE, $reservation->SecondaryCategory());
-        $this->assertSame([4], $reservation->SecondaryEntityIds());
-
-        $reservation->ChangeScope(scope: $this->twoCases());
-        $this->assertFalse($reservation->HasSecondaryEntities());
-        $this->assertNull($reservation->SecondaryCategory());
-        $this->assertSame([], $reservation->SecondaryEntityIds());
-        $this->assertSame([], $reservation->SecondaryEntityDescriptions());
-
-        // One case with two conditions has no secondary pair either.
-        $reservation->ChangeScope(scope: AttributeScope::single(conditions: [
-            new ScopeCondition(dimension: ScopeDimension::User, ids: [3]),
-            new ScopeCondition(dimension: ScopeDimension::Resource, ids: [4]),
-        ]));
-        $this->assertNull($reservation->SecondaryCategory());
-        $this->assertSame([], $reservation->SecondaryEntityIds());
-
-        $user = CustomAttribute::Create(label: 'Badge', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::USER, regex: null, required: false, possibleValues: null, sortOrder: 1, entityIds: [3]);
-        $this->assertSame([3], $user->EntityIds());
-        $user->ChangeScope(scope: new AttributeScope(cases: [
-            new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [3])]),
-            new ScopeCase(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [4])]),
-        ]));
-        $this->assertFalse($user->UniquePerEntity());
-        $this->assertSame([], $user->EntityIds());
-        $this->assertSame([], $user->EntityDescriptions());
-    }
-
     public function testAnAttributeIsLimitedToEntitiesWhenEveryCaseNamesThem(): void
     {
-        $user = CustomAttribute::Create(label: 'Badge', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::USER, regex: null, required: false, possibleValues: null, sortOrder: 1);
+        $user = CustomAttribute::Create(label: 'Badge', type: AttributeType::SingleLineText->value, category: AttributeCategory::User->value, regex: null, required: false, possibleValues: null, sortOrder: 1);
         $this->assertFalse($user->LimitedToEntities(), 'no limit');
         $user->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::User, ids: [3])]));
         $this->assertTrue($user->LimitedToEntities(), 'single users');
@@ -293,27 +169,11 @@ class CustomAttributeTest extends TestBase
         ]));
         $this->assertFalse($user->LimitedToEntities(), 'single users or a group');
 
-        $reservation = CustomAttribute::Create(label: 'Room setup', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESERVATION, regex: null, required: false, possibleValues: null, sortOrder: 1);
+        $reservation = CustomAttribute::Create(label: 'Room setup', type: AttributeType::SingleLineText->value, category: AttributeCategory::Reservation->value, regex: null, required: false, possibleValues: null, sortOrder: 1);
         $reservation->ChangeScope(scope: $this->twoCases());
         $this->assertTrue($reservation->LimitedToEntities(), 'a user, or a resource');
         $reservation->ChangeScope(scope: AttributeScope::single(conditions: [new ScopeCondition(dimension: ScopeDimension::Schedule, ids: [1])]));
         $this->assertFalse($reservation->LimitedToEntities(), 'a schedule');
-    }
-
-    public function testLegacySettersReplaceTheScopeWithOneCase(): void
-    {
-        $attribute = CustomAttribute::Create(label: 'Room setup', type: CustomAttributeTypes::SINGLE_LINE_TEXTBOX, category: CustomAttributeCategory::RESERVATION, regex: null, required: false, possibleValues: null, sortOrder: 1);
-        $attribute->ChangeScope(scope: $this->twoCases());
-
-        $attribute->WithSecondaryEntities(category: CustomAttributeCategory::USER, entityIds: [5]);
-
-        $this->assertCount(1, $attribute->Scope()->cases);
-        $this->assertSame([5], $attribute->Scope()->singleCase()?->condition(dimension: ScopeDimension::User)?->ids);
-
-        $attribute->ChangeScope(scope: $this->twoCases());
-        $attribute->WithSecondaryEntities(category: null, entityIds: null);
-
-        $this->assertTrue($attribute->Scope()->isEmpty());
     }
 
     private function twoCases(): AttributeScope

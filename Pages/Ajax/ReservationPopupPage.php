@@ -69,7 +69,7 @@ interface IReservationPopupPage
     public function SetHideUser($hideUserInfo);
 
     /**
-     * @param LBAttribute[] $attributes
+     * @param list<array{definition: CustomAttribute, value: ?string}> $attributes
      */
     public function BindAttributes($attributes);
 
@@ -181,8 +181,7 @@ class ReservationPopupPage extends Page implements IReservationPopupPage
             $this,
             new ReservationViewRepository(),
             new ReservationAuthorization(PluginManager::Instance()->LoadAuthorization()),
-            new AttributeService(new AttributeRepository()),
-            new UserRepository()
+            new AttributeService(new AttributeRepository())
         );
     }
 
@@ -336,23 +335,16 @@ class ReservationPopupPresenter
      */
     private $attributeService;
 
-    /**
-     * @var IUserRepository
-     */
-    private $_userRepository;
-
     public function __construct(
         IReservationPopupPage $page,
         IReservationViewRepository $reservationRepository,
         IReservationAuthorization $reservationAuthorization,
-        IAttributeService $attributeService,
-        IUserRepository $userRepository
+        IAttributeService $attributeService
     ) {
         $this->_page = $page;
         $this->_reservationRepository = $reservationRepository;
         $this->_reservationAuthorization = $reservationAuthorization;
         $this->attributeService = $attributeService;
-        $this->_userRepository = $userRepository;
     }
 
     public function PageLoad()
@@ -400,23 +392,9 @@ class ReservationPopupPresenter
 
         $this->_page->SetDates($startDate, $endDate);
 
-        $user = $this->_userRepository->LoadById(ServiceLocator::GetServer()->GetUserSession()->UserId);
-        $owner = $this->_userRepository->LoadById($reservation->OwnerId);
-
         $this->UserResourcePermissions(ServiceLocator::GetServer()->GetUserSession()->UserId);
         $this->_page->SetCurrentUserParticipating($this->IsCurrentUserParticipating(ServiceLocator::GetServer()->GetUserSession()->UserId));
         $this->_page->SetCurrentUserInvited($this->IsCurrentUserInvited(ServiceLocator::GetServer()->GetUserSession()->UserId));
-
-        $canViewAdminAttributes = $user->IsAdminFor($owner);
-
-        if (!$canViewAdminAttributes) {
-            foreach ($reservation->Resources as $resource) {
-                if ($user->IsResourceAdminFor($resource)) {
-                    $canViewAdminAttributes = true;
-                    break;
-                }
-            }
-        }
 
         $attributeValues = $this->attributeService->GetReservationAttributes($userSession, $reservation);
 

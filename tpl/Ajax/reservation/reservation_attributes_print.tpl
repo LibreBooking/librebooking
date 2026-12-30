@@ -1,14 +1,15 @@
 {ldelim}
 {if $Attributes|default:array()|count > 0}
     {foreach from=$Attributes item=attribute name=attributes}
-        {assign var='attributeValue' value=$attribute->Value()|default:''}
-        {if $attribute->Type() eq $CustomAttributeTypeDateTime && $attribute->Value() neq null}
-            {capture assign='attributeValue'}{formatdate date=$attribute->Value() key=general_datetime}{/capture}
+        {assign var='definition' value=$attribute.definition}
+        {assign var='attributeValue' value=$attribute.value|default:''}
+        {if $definition->Type() eq $CustomAttributeTypeDateTime && $attribute.value neq null}
+            {capture assign='attributeValue'}{formatdate date=$attribute.value key=general_datetime}{/capture}
         {/if}
-        {$attribute->Id()|cat:''|json_encode} :
-        [ {$attribute->Type()|json_encode} ,
-        {$attribute->Label()|default:''|json_encode} ,
-        {$attributeValue|json_encode} ] {if $smarty.foreach.attributes.last}{else},{/if}
+        {$definition->Id()|cat:''|json_encode:15} :
+        [ {$definition->Type()|json_encode:15} ,
+        {$definition->Label()|default:''|json_encode:15} ,
+        {$attributeValue|json_encode:15} ] {if $smarty.foreach.attributes.last}{else},{/if}
     {/foreach}
 {/if}
 {rdelim}

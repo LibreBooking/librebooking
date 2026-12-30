@@ -2,6 +2,9 @@
 
 require_once(ROOT_DIR . 'lib/WebService/namespace.php');
 
+use LibreBooking\Domain\Attribute\AccessContext;
+use LibreBooking\Domain\Attribute\AttributeSubject;
+
 class UserItemResponse extends RestResponse
 {
     public $id;
@@ -25,9 +28,11 @@ class UserItemResponse extends RestResponse
     /**
      * @param IRestServer $server
      * @param UserItemView $user
-     * @param array|string[] $attributeLabels
+     * @param CustomAttribute[] $attributes the user attributes; those that do
+     *                                      not apply to the user or that the viewer may not see are left out
+     * @param AccessContext $viewer who asks, for this user (see AttributeViewerAccess::forUser)
      */
-    public function __construct(IRestServer $server, UserItemView $user, $attributeLabels)
+    public function __construct(IRestServer $server, UserItemView $user, array $attributes, AccessContext $viewer)
     {
         $userId = $user->Id;
         $this->id = $userId;
@@ -46,10 +51,19 @@ class UserItemResponse extends RestResponse
         $this->currentCredits = $user->CurrentCreditCount;
         $this->reservationColor = $user->ReservationColor;
 
-        if (!empty($attributeLabels)) {
-            foreach ($attributeLabels as $id => $label) {
-                $this->customAttributes[] = new CustomAttributeResponse($server, $id, $label, $user->GetAttributeValue($id));
-            }
+        $visible = CustomAttribute::VisibleValues(
+            attributes: $attributes,
+            subject: AttributeSubject::forUser(userId: (int) $userId, groupIds: array_map(callback: intval(...), array: $user->GroupIds)),
+            viewer: $viewer,
+            values: $user->AttributeValues(),
+        );
+        foreach ($visible as $attribute) {
+            $this->customAttributes[] = new CustomAttributeResponse(
+                server: $server,
+                id: $attribute['definition']->Id(),
+                label: $attribute['definition']->Label(),
+                value: $attribute['value'],
+            );
         }
 
         $this->AddService($server, WebServices::GetUser, [WebServiceParams::UserId => $userId]);

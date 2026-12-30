@@ -3,7 +3,14 @@
 declare(strict_types=1);
 
 use LibreBooking\Calendar\IcsMethod;
+use LibreBooking\Domain\Attribute\AttributeAccess;
+use LibreBooking\Domain\Attribute\AttributeAccessLevel;
+use LibreBooking\Domain\Attribute\AttributeCategory;
+use LibreBooking\Domain\Attribute\AttributeDefinition;
+use LibreBooking\Domain\Attribute\AttributeType;
 use PHPUnit\Framework\Attributes\DataProvider;
+use LibreBooking\Domain\Attribute\AttributeValue;
+use LibreBooking\Domain\Attribute\AttributeValues;
 
 require_once(ROOT_DIR . 'lib/Email/Messages/ReservationEmailMessage.php');
 require_once(ROOT_DIR . 'lib/Email/Messages/ReservationCreatedEmail.php');
@@ -69,6 +76,30 @@ class ReservationEmailMessageTest extends TestBase
         $series->WithCurrentInstance(currentInstance: $instance);
 
         return $series;
+    }
+
+    public function testTheIcsSummaryKnowsTheOwnersGroupsAndTheResourceType(): void
+    {
+        // an {attN} label applies the attribute's scope, which may name a group or a resource type
+        $owner = new FakeUser(userId: 1, email: 'owner@example.com');
+        $owner->WithGroups([new UserGroup(groupId: 7, groupName: 'seven')]);
+        $resource = new FakeBookableResource(resourceId: 4);
+        $resource->SetResourceTypeId(3);
+        $instance = new TestReservation();
+        $series = $this->OwnerSeries(instance: $instance);
+        $series->WithResource(resource: $resource);
+        $message = new ReservationCreatedEmail(
+            reservationOwner: $owner,
+            reservationSeries: $series,
+            language: null,
+            attributeRepository: new FakeAttributeRepository(),
+            userRepository: new FakeUserRepository(),
+        );
+
+        $view = (fn (): ReservationItemView => $this->IcsReservationView(currentInstance: $instance, attributeValues: []))->call(newThis: $message);
+
+        $this->assertSame([7], $view->OwnerGroupIds());
+        $this->assertSame(3, (int) $view->ResourceTypeId);
     }
 
     public function testIcsAttachmentListsOnlyTheOwnerAsAttendeeEvenWhenParticipantsExist()
@@ -384,7 +415,7 @@ class ReservationEmailMessageTest extends TestBase
         $series->WithBookedBy($bookedBy);
 
         $admin = new UserDto(10, 'Admin', 'User', 'admin@example.com', null, 'en_us');
-        $message = new ReservationCreatedEmailAdmin($admin, $this->Owner(), $series, $series->Resource(), new FakeAttributeRepository());
+        $message = new ReservationCreatedEmailAdmin($admin, $this->Owner(), $series, $series->Resource(), new FakeAttributeRepository(), new FakeUser(10));
         $body = $message->Body();
 
         $this->assertStringContainsString('&lt;img src=x onerror=alert(1)&gt; Smith &amp; Sons', $body);
@@ -408,7 +439,7 @@ class ReservationEmailMessageTest extends TestBase
         $series = $this->Series(new TestReservation(), self::TITLE, self::DESCRIPTION);
 
         $admin = new UserDto(10, 'Admin', 'User', 'admin@example.com', null, 'en_us');
-        $message = new ReservationCreatedEmailAdmin($admin, $this->Owner(), $series, $series->Resource(), new FakeAttributeRepository());
+        $message = new ReservationCreatedEmailAdmin($admin, $this->Owner(), $series, $series->Resource(), new FakeAttributeRepository(), new FakeUser(10));
 
         $this->AssertTitleAndDescriptionEscaped($message->Body());
     }
@@ -458,6 +489,122 @@ class ReservationEmailMessageTest extends TestBase
         );
         $this->assertSame($ownerSubject, $message->Subject());
         $this->assertNotSame($adminSubject, $message->Subject());
+    }
+
+    /**
+     * @param 'owner'|'address'|'user' $recipient
+     */
+    #[DataProvider('emailTypes')]
+    public function testEachMailShowsTheValuesItsRecipientMaySee(string $class, string $recipient): void
+    {
+        $owner = new FakeUser(userId: 1, email: 'owner@example.com');
+        [$series, $attributeRepository] = $this->SeriesWithAValuePerViewLevel();
+        $userRepository = new FakeUserRepository();
+        $message = match ($recipient) {
+            'owner' => new $class(
+                reservationOwner: $owner,
+                reservationSeries: $series,
+                language: null,
+                attributeRepository: $attributeRepository,
+                userRepository: $userRepository,
+            ),
+            // the guest and share mails name the address differently
+            'address' => new $class($owner, 'someone@example.com', $series, $attributeRepository, $userRepository),
+            'user' => new $class(
+                reservationOwner: $owner,
+                invitee: new FakeUser(userId: 5, email: 'invitee@example.com'),
+                reservationSeries: $series,
+                attributeRepository: $attributeRepository,
+                userRepository: $userRepository,
+            ),
+        };
+
+        $this->assertSame($recipient === 'owner' ? ['everyone', 'owner'] : ['everyone'], self::AttributeValuesIn(message: $message));
+    }
+
+    public function testTheAdminMailShowsAdminValues(): void
+    {
+        [$series, $attributeRepository] = $this->SeriesWithAValuePerViewLevel();
+        $message = new ReservationCreatedEmailAdmin(
+            adminDto: new UserDto(userId: 10, firstName: 'Admin', lastName: 'User', emailAddress: 'admin@example.com'),
+            reservationOwner: $this->Owner(),
+            reservationSeries: $series,
+            primaryResource: $series->Resource(),
+            attributeRepository: $attributeRepository,
+            adminUser: new FakeUser(userId: 10, email: 'admin@example.com'),
+        );
+
+        $this->assertSame(['everyone', 'owner', 'admin'], self::AttributeValuesIn(message: $message));
+    }
+
+    public function testTheAdminMailShowsAResourcesAdminValuesOnlyToItsAdmins(): void
+    {
+        $series = $this->Series(instance: new TestReservation());
+        $resource = $series->Resource();
+        $resource->WithAttributeValues(values: AttributeValues::fromArray(values: [1 => 'resource admin value']));
+        $attributeRepository = new FakeAttributeRepository();
+        $attributeRepository->_CustomAttributes = [CustomAttribute::FromDefinition(definition: new AttributeDefinition(
+            id: 1,
+            label: 'admin',
+            type: AttributeType::SingleLineText,
+            category: AttributeCategory::Resource,
+            access: new AttributeAccess(viewLevel: AttributeAccessLevel::Admin, editLevel: AttributeAccessLevel::Admin),
+        ))];
+        $resourceAdmin = new FakeUser(userId: 10, email: 'admin@example.com');
+        $groupAdmin = new FakeUser(userId: 11, email: 'group-admin@example.com');
+        $groupAdmin->_IsResourceAdmin = false;
+
+        $values = [];
+        foreach ([$resourceAdmin, $groupAdmin] as $admin) {
+            $message = new ReservationCreatedEmailAdmin(
+                adminDto: new UserDto(userId: $admin->Id(), firstName: 'Admin', lastName: 'User', emailAddress: $admin->EmailAddress()),
+                reservationOwner: $this->Owner(),
+                reservationSeries: $series,
+                primaryResource: $resource,
+                attributeRepository: $attributeRepository,
+                adminUser: $admin,
+            );
+            $message->Body();
+            $resources = (fn () => $this->email->getTemplateVars('Resources'))->call($message);
+            $values[] = array_column(array: $resources[0]['attributes'], column_key: 'value');
+        }
+
+        $this->assertSame([['resource admin value'], []], $values);
+    }
+
+    /**
+     * @return array{TestReservationSeries, FakeAttributeRepository}
+     */
+    private function SeriesWithAValuePerViewLevel(): array
+    {
+        $series = $this->Series(instance: new TestReservation());
+        $attributeRepository = new FakeAttributeRepository();
+        $attributeRepository->_CustomAttributes = [];
+        foreach (AttributeAccessLevel::cases() as $i => $viewLevel) {
+            $attributeRepository->_CustomAttributes[] = CustomAttribute::FromDefinition(definition: new AttributeDefinition(
+                id: $i + 1,
+                label: $viewLevel->value,
+                type: AttributeType::SingleLineText,
+                category: AttributeCategory::Reservation,
+                access: new AttributeAccess(viewLevel: $viewLevel, editLevel: AttributeAccessLevel::Admin),
+            ));
+            $series->WithAttributeValue(new AttributeValue(attributeId: $i + 1, value: $viewLevel->value));
+        }
+
+        return [$series, $attributeRepository];
+    }
+
+    /**
+     * The reservation attribute values the message's templates get.
+     *
+     * @return array<string|null>
+     */
+    private static function AttributeValuesIn(EmailMessage $message): array
+    {
+        $message->Body();
+        $attributes = (fn () => $this->email->getTemplateVars('Attributes'))->call($message);
+
+        return array_map(callback: static fn (array $attribute): ?string => $attribute['value'], array: $attributes);
     }
 
     private function Owner(): FakeUser

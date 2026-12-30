@@ -5,6 +5,7 @@ require_once(ROOT_DIR . 'Presenters/Admin/ManageAttributesPresenter.php');
 require_once(ROOT_DIR . 'lib/Application/Attributes/namespace.php');
 
 use LibreBooking\Application\Attribute\AttributeScopeSummary;
+use LibreBooking\Domain\Attribute\AttributeType;
 
 interface IManageAttributesPage extends IActionPage
 {
@@ -16,12 +17,12 @@ interface IManageAttributesPage extends IActionPage
 
     /**
      * @abstract
-     * return int|CustomAttributeTypes
+     * return int
      */
     public function GetType();
 
     /**
-     * return int|CustomAttributeCategory
+     * return int
      */
     public function GetCategory();
 
@@ -41,7 +42,7 @@ interface IManageAttributesPage extends IActionPage
     public function GetPossibleValues();
 
     /**
-     * return int|CustomAttributeCategory
+     * return int
      */
     public function GetRequestedCategory();
 
@@ -53,7 +54,7 @@ interface IManageAttributesPage extends IActionPage
     public function BindAttributes($attributes);
 
     /**
-     * @param $categoryId int|CustomAttributeCategory
+     * @param $categoryId int
      */
     public function SetCategory($categoryId);
 
@@ -95,11 +96,11 @@ class ManageAttributesPage extends ActionPage implements IManageAttributesPage
     public function PageLoad()
     {
         $typeLookup = [
-            CustomAttributeTypes::SINGLE_LINE_TEXTBOX => 'SingleLineTextbox',
-            CustomAttributeTypes::MULTI_LINE_TEXTBOX => 'MultiLineTextbox',
-            CustomAttributeTypes::CHECKBOX => 'Checkbox',
-            CustomAttributeTypes::SELECT_LIST => 'SelectList',
-            CustomAttributeTypes::DATETIME => 'DateTime',
+            AttributeType::SingleLineText->value => 'SingleLineTextbox',
+            AttributeType::MultiLineText->value => 'MultiLineTextbox',
+            AttributeType::Checkbox->value => 'Checkbox',
+            AttributeType::Select->value => 'SelectList',
+            AttributeType::DateTime->value => 'DateTime',
         ];
 
         $this->Set('Types', $typeLookup);
