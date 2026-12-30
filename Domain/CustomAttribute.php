@@ -106,6 +106,11 @@ class CustomAttribute
     protected $isPrivate = false;
 
     /**
+     * @var string|null
+     */
+    protected $description = null;
+
+    /**
      * @return int|null
      */
     public function Id()
@@ -267,6 +272,14 @@ class CustomAttribute
     }
 
     /**
+     * @return string|null
+     */
+    public function Description()
+    {
+        return $this->description;
+    }
+
+    /**
      * @param $entityId
      * @return bool
      */
@@ -397,6 +410,10 @@ class CustomAttribute
 
         if (isset($row[ColumnNames::ATTRIBUTE_IS_PRIVATE])) {
             $attribute->WithIsPrivate($row[ColumnNames::ATTRIBUTE_IS_PRIVATE]);
+        }
+
+        if (isset($row[ColumnNames::ATTRIBUTE_DESCRIPTION])) {
+            $attribute->WithDescription($row[ColumnNames::ATTRIBUTE_DESCRIPTION]);
         }
 
         return $attribute;
@@ -535,6 +552,15 @@ class CustomAttribute
     public function WithIsPrivate($isPrivate)
     {
         $this->isPrivate = BooleanConverter::ConvertValue($isPrivate);
+    }
+
+    /**
+     * @param string|null $description
+     */
+    public function WithDescription($description)
+    {
+        $description = trim((string)$description);
+        $this->description = $description === '' ? null : $description;
     }
 
     /**

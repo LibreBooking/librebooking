@@ -432,3 +432,8 @@ function setDialogVisible(target, visible = true, options) {
   );
   return next;
 }
+
+// Delegated, so it also covers attribute descriptions in content loaded later
+document.addEventListener('DOMContentLoaded', function () {
+  new bootstrap.Tooltip(document.body, { selector: '.attributeDescriptionHelp' });
+});

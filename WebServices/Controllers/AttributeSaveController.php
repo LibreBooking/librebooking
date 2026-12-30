@@ -134,6 +134,8 @@ class AttributeSaveController implements IAttributeSaveController
 
         $attribute->WithSecondaryEntities($request->secondaryCategoryId, $request->secondaryEntityIds);
         $attribute->WithIsPrivate($request->isPrivate);
+        // The API has no description field, so an update keeps the stored one.
+        $attribute->WithDescription($this->repository->LoadById($attributeId)?->Description());
 
         $this->repository->Update($attribute);
 

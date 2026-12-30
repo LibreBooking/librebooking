@@ -82,6 +82,11 @@ interface IManageAttributesPage extends IActionPage
      * @return bool
      */
     public function GetIsPrivate();
+
+    /**
+     * @return string|null
+     */
+    public function GetDescription();
 }
 
 class ManageAttributesPage extends ActionPage implements IManageAttributesPage
@@ -211,6 +216,11 @@ class ManageAttributesPage extends ActionPage implements IManageAttributesPage
     {
         $isPrivate = $this->GetForm(FormKeys::ATTRIBUTE_IS_PRIVATE);
         return !empty($isPrivate);
+    }
+
+    public function GetDescription()
+    {
+        return $this->GetForm(FormKeys::ATTRIBUTE_DESCRIPTION);
     }
 
     public function ProcessDataRequest($dataRequest)

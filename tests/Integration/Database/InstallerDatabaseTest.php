@@ -672,7 +672,8 @@ class InstallerDatabaseTest extends DatabaseTestCase
             [['credit_cost' => '12.50', 'credit_currency' => 'EUR', 'credit_count' => '1']],
             $this->rows(sql: "SELECT * FROM $table")
         );
-        $this->assertSame((float)self::PAYMENT_REPAIR_UPGRADE, $this->newestRecordedVersion());
+        $this->assertSame(SchemaVersion::REQUIRED, $this->newestRecordedVersion());
+        $this->assertTrue($this->versionWasRecorded(version: self::PAYMENT_REPAIR_UPGRADE));
     }
 
     /**
@@ -699,7 +700,8 @@ class InstallerDatabaseTest extends DatabaseTestCase
             ],
             $this->rows(sql: "SELECT * FROM $table ORDER BY `credit_count`")
         );
-        $this->assertSame((float)self::PAYMENT_REPAIR_UPGRADE, $this->newestRecordedVersion());
+        $this->assertSame(SchemaVersion::REQUIRED, $this->newestRecordedVersion());
+        $this->assertTrue($this->versionWasRecorded(version: self::PAYMENT_REPAIR_UPGRADE));
     }
 
     /**
@@ -745,6 +747,11 @@ class InstallerDatabaseTest extends DatabaseTestCase
         );
         $this->execute(
             sql: "INSERT INTO $database.`dbversion` (`version_number`) VALUES (" . self::UPGRADE_BEFORE_THE_PAYMENT_REPAIR . ')'
+        );
+        // The 4.3 upgrade also gives custom attributes a description column.
+        $this->execute(
+            sql: "CREATE TABLE $database.`custom_attributes` (`custom_attribute_id` MEDIUMINT(8) UNSIGNED NOT NULL AUTO_INCREMENT,"
+                . ' PRIMARY KEY (`custom_attribute_id`))'
         );
         $table = $database . '.`payment_configuration`';
         $this->execute(sql: "CREATE TABLE $table (" . implode(separator: ', ', array: $columns) . ')');
@@ -819,6 +826,13 @@ class InstallerDatabaseTest extends DatabaseTestCase
     private function newestRecordedVersion(): float
     {
         return (float)$this->scalar(sql: 'SELECT MAX(`version_number`) FROM `' . $this->installDbName . '`.`dbversion`');
+    }
+
+    private function versionWasRecorded(string $version): bool
+    {
+        return (int)$this->scalar(
+            sql: 'SELECT COUNT(*) FROM `' . $this->installDbName . '`.`dbversion` WHERE `version_number` = ' . (float)$version
+        ) > 0;
     }
 
     /**

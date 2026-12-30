@@ -7,7 +7,7 @@
         <label class="customAttribute {if $readonly}readonly{elseif $searchmode}search{else}standard{/if} fw-bold"
             for="{$attributeId}">{$attribute->Label()}{if $attribute->Required() && !$searchmode}
                 <i class="bi bi-asterisk text-danger align-top text-small"></i>
-            {/if}</label>
+            {/if}{include file='Controls/Attributes/Description.tpl'}</label>
     {/if}
     {if $readonly}
         <span class="attributeValue {$class}">{$attribute->Value()|escape:'html':'UTF-8':false|nl2br}</span>
