@@ -1,5 +1,10 @@
 <?php
 
+use LibreBooking\Domain\Attribute\AttributeCategory;
+use LibreBooking\Domain\Attribute\AttributeDefinition;
+use LibreBooking\Domain\Attribute\AttributeDefinitionMapper;
+use LibreBooking\Domain\Attribute\AttributeType;
+
 class CustomAttributeTypes
 {
     public const SINGLE_LINE_TEXTBOX = 1;
@@ -21,34 +26,9 @@ class CustomAttributeCategory
 class CustomAttribute
 {
     /**
-     * @var int|null null until the attribute is saved
+     * Label, type, category, constraints, sort order and description.
      */
-    protected $id;
-
-    /**
-     * @var string
-     */
-    protected $label;
-
-    /**
-     * @var CustomAttributeTypes|int
-     */
-    protected $type;
-
-    /**
-     * @var CustomAttributeCategory|int
-     */
-    protected $category;
-
-    /**
-     * @var string|null
-     */
-    protected $regex;
-
-    /**
-     * @var bool
-     */
-    protected $required;
+    protected AttributeDefinition $definition;
 
     /**
      * @var int[]
@@ -76,16 +56,6 @@ class CustomAttribute
     protected $adminOnly = false;
 
     /**
-     * @var string|null
-     */
-    protected $possibleValues;
-
-    /**
-     * @var int
-     */
-    protected $sortOrder;
-
-    /**
      * @var int|null CustomAttributeCategory value, null when there is no secondary entity
      */
     protected $secondaryCategory;
@@ -105,60 +75,63 @@ class CustomAttribute
      */
     protected $isPrivate = false;
 
-    /**
-     * @var string|null
-     */
-    protected $description = null;
-
-    /**
-     * @return int|null
-     */
-    public function Id()
+    public function Id(): ?int
     {
-        return $this->id;
+        return $this->definition->id;
+    }
+
+    public function Label(): string
+    {
+        return $this->definition->label;
+    }
+
+    public function PossibleValues(): ?string
+    {
+        return AttributeDefinitionMapper::optionsColumn(options: $this->definition->options);
     }
 
     /**
-     * @return string
+     * @return list<string>
      */
-    public function Label()
+    public function PossibleValueList(): array
     {
-        return $this->label;
+        return $this->definition->options;
+    }
+
+    public function Regex(): ?string
+    {
+        return $this->definition->regex;
+    }
+
+    public function Required(): bool
+    {
+        return $this->definition->required;
     }
 
     /**
-     * @return string|null
+     * @return int a CustomAttributeCategory value
      */
-    public function PossibleValues()
+    public function Category(): int
     {
-        return $this->possibleValues;
+        return $this->definition->category->value;
     }
 
     /**
-     * @return array|string[]
+     * @return int a CustomAttributeTypes value
      */
-    public function PossibleValueList()
+    public function Type(): int
     {
-        if (is_null($this->possibleValues)) {
-            return [];
-        }
-        return explode(',', $this->possibleValues);
+        return $this->definition->type->value;
     }
 
-    /**
-     * @return string|null
-     */
-    public function Regex()
+    public function SortOrder(): int
     {
-        return $this->regex;
+        return $this->definition->sortOrder;
     }
 
-    /**
-     * @return bool
-     */
-    public function Required()
+    public function Description(): ?string
     {
-        return $this->required;
+        return $this->definition->description;
     }
 
     /**
@@ -201,22 +174,6 @@ class CustomAttribute
         return empty($this->entityDescriptions) ? [] : $this->entityDescriptions;
     }
 
-    /**
-     * @return CustomAttributeCategory|int
-     */
-    public function Category()
-    {
-        return $this->category;
-    }
-
-    /**
-     * @return CustomAttributeTypes|int
-     */
-    public function Type()
-    {
-        return $this->type;
-    }
-
     public function HasSecondaryEntities()
     {
         return !empty($this->secondaryCategory) && !empty($this->secondaryEntityIds);
@@ -247,14 +204,6 @@ class CustomAttribute
     }
 
     /**
-     * @return int
-     */
-    public function SortOrder()
-    {
-        return $this->sortOrder;
-    }
-
-    /**
      * Returns 1 when the attribute is admin-only, otherwise 0. Kept as an int
      * because the API exposes it as a number.
      */
@@ -272,14 +221,6 @@ class CustomAttribute
     }
 
     /**
-     * @return string|null
-     */
-    public function Description()
-    {
-        return $this->description;
-    }
-
-    /**
      * @param $entityId
      * @return bool
      */
@@ -292,17 +233,18 @@ class CustomAttribute
     }
 
     /**
-     * @param int|null $id
+     * Accepts database values (numeric strings, 0/1) as well as typed ones.
+     *
+     * @param int|numeric-string|null $id
      * @param string $label
-     * @param CustomAttributeTypes|int $type
-     * @param CustomAttributeCategory|int $category
+     * @param int|numeric-string $type a CustomAttributeTypes value
+     * @param int|numeric-string $category a CustomAttributeCategory value
      * @param string|null $regex
-     * @param bool $required
+     * @param bool|int|string $required
      * @param string|null $possibleValues
-     * @param int $sortOrder
-     * @param int[] $entityIds
-     * @param bool $adminOnly
-     * @return CustomAttribute
+     * @param int|numeric-string $sortOrder
+     * @param int[]|int|null $entityIds a list, a single id, or null/empty for none; ignored for reservation attributes
+     * @param bool|int|string $adminOnly
      */
     public function __construct(
         $id,
@@ -316,18 +258,21 @@ class CustomAttribute
         $entityIds = [],
         $adminOnly = false
     ) {
-        $this->id = $id;
-        $this->label = $label;
-        $this->type = $type;
-        $this->category = $category;
-        $this->SetRegex($regex);
-        $this->required = $required;
-        if ($category != CustomAttributeCategory::RESERVATION) {
-            $this->entityIds = is_array($entityIds) ? $entityIds : ($entityIds);
+        $this->definition = new AttributeDefinition(
+            id: $id === null ? null : (int)$id,
+            label: (string)$label,
+            type: AttributeType::from((int)$type),
+            category: AttributeCategory::from((int)$category),
+            required: BooleanConverter::ConvertValue($required),
+            regex: AttributeDefinitionMapper::pattern(regex: $regex),
+            options: AttributeDefinitionMapper::options(text: $possibleValues),
+            sortOrder: (int)$sortOrder,
+        );
+        if ($this->definition->category !== AttributeCategory::Reservation) {
+            // null or an empty value means "no entities", as before
+            $this->entityIds = is_array($entityIds) ? $entityIds : (empty($entityIds) ? [] : [$entityIds]);
         }
         $this->adminOnly = $adminOnly;
-        $this->SetSortOrder($sortOrder);
-        $this->SetPossibleValues($possibleValues);
     }
 
     /**
@@ -369,6 +314,29 @@ class CustomAttribute
     }
 
     /**
+     * @param int[] $entityIds
+     * @param bool|int|string $adminOnly
+     */
+    public static function FromDefinition(AttributeDefinition $definition, array $entityIds = [], mixed $adminOnly = false): CustomAttribute
+    {
+        $attribute = new CustomAttribute(
+            id: $definition->id,
+            label: $definition->label,
+            type: $definition->type->value,
+            category: $definition->category->value,
+            regex: $definition->regex,
+            required: $definition->required,
+            possibleValues: null,
+            sortOrder: $definition->sortOrder,
+            entityIds: $entityIds,
+            adminOnly: $adminOnly
+        );
+        $attribute->definition = $definition;
+
+        return $attribute;
+    }
+
+    /**
      * @static
      * @param $row array
      * @return CustomAttribute
@@ -385,17 +353,10 @@ class CustomAttribute
             $descriptions = explode('!sep!', $row[ColumnNames::ATTRIBUTE_ENTITY_DESCRIPTIONS]);
         }
 
-        $attribute = new CustomAttribute(
-            $row[ColumnNames::ATTRIBUTE_ID],
-            $row[ColumnNames::ATTRIBUTE_LABEL],
-            $row[ColumnNames::ATTRIBUTE_TYPE],
-            $row[ColumnNames::ATTRIBUTE_CATEGORY],
-            $row[ColumnNames::ATTRIBUTE_CONSTRAINT],
-            $row[ColumnNames::ATTRIBUTE_REQUIRED],
-            $row[ColumnNames::ATTRIBUTE_POSSIBLE_VALUES],
-            $row[ColumnNames::ATTRIBUTE_SORT_ORDER],
-            $entityIds,
-            $row[ColumnNames::ATTRIBUTE_ADMIN_ONLY]
+        $attribute = self::FromDefinition(
+            definition: AttributeDefinitionMapper::fromRow(row: $row),
+            entityIds: $entityIds,
+            adminOnly: $row[ColumnNames::ATTRIBUTE_ADMIN_ONLY]
         );
 
         $attribute->WithEntityDescriptions($descriptions);
@@ -412,10 +373,6 @@ class CustomAttribute
             $attribute->WithIsPrivate($row[ColumnNames::ATTRIBUTE_IS_PRIVATE]);
         }
 
-        if (isset($row[ColumnNames::ATTRIBUTE_DESCRIPTION])) {
-            $attribute->WithDescription($row[ColumnNames::ATTRIBUTE_DESCRIPTION]);
-        }
-
         return $attribute;
     }
 
@@ -425,7 +382,7 @@ class CustomAttribute
      */
     public function SatisfiesRequired(mixed $value): bool
     {
-        if (!$this->required) {
+        if (!$this->definition->required) {
             return true;
         }
 
@@ -439,17 +396,16 @@ class CustomAttribute
      */
     public function SatisfiesConstraint(mixed $value): bool
     {
-        if (!empty($this->regex)) {
-            return preg_match($this->regex, (string) ($value ?? '')) > 0;
+        if ($this->definition->regex !== null) {
+            return preg_match(pattern: $this->definition->regex, subject: (string) ($value ?? '')) > 0;
         }
 
-        if (!empty($this->possibleValues)) {
-            if (!$this->required) {
+        if ($this->definition->options !== []) {
+            if (!$this->definition->required) {
                 return true;
             }
 
-            $list = $this->PossibleValueList();
-            return in_array($value, $list);
+            return in_array(needle: $value, haystack: $this->definition->options);
         }
 
         return true;
@@ -466,11 +422,20 @@ class CustomAttribute
      */
     public function Update($label, $regex, $required, $possibleValues, $sortOrder, $entityIds, $adminOnly)
     {
-        $this->label = $label;
-        $this->SetRegex($regex);
-        $this->required = $required;
+        $current = $this->definition;
+        $this->definition = new AttributeDefinition(
+            id: $current->id,
+            label: (string)$label,
+            type: $current->type,
+            category: $current->category,
+            required: BooleanConverter::ConvertValue($required),
+            regex: AttributeDefinitionMapper::pattern(regex: $regex),
+            options: AttributeDefinitionMapper::options(text: $possibleValues),
+            sortOrder: (int)$sortOrder,
+            description: $current->description,
+        );
 
-        if ($this->category != CustomAttributeCategory::RESERVATION) {
+        if ($current->category !== AttributeCategory::Reservation) {
             $entityIds = is_array($entityIds) ? $entityIds : [$entityIds];
             $removed = array_diff($this->entityIds, $entityIds);
             $added = array_diff($entityIds, $this->entityIds);
@@ -484,26 +449,6 @@ class CustomAttribute
         }
 
         $this->adminOnly = $adminOnly;
-        $this->SetPossibleValues($possibleValues);
-        $this->SetSortOrder($sortOrder);
-    }
-
-    /**
-     * @param string|null $possibleValues
-     */
-    private function SetPossibleValues($possibleValues)
-    {
-        if (!empty($possibleValues)) {
-            $this->possibleValues = preg_replace('/\s*,\s*/', ',', trim($possibleValues));
-        }
-    }
-
-    /**
-     * @param int $sortOrder
-     */
-    private function SetSortOrder($sortOrder)
-    {
-        $this->sortOrder = intval($sortOrder);
     }
 
     /**
@@ -521,7 +466,7 @@ class CustomAttribute
      */
     public function WithSecondaryEntities($category, $entityIds, $entityDescriptions = null)
     {
-        if ($this->category != CustomAttributeCategory::RESERVATION) {
+        if ($this->definition->category !== AttributeCategory::Reservation) {
             return;
         }
 
@@ -559,25 +504,17 @@ class CustomAttribute
      */
     public function WithDescription($description)
     {
-        $description = trim((string)$description);
-        $this->description = $description === '' ? null : $description;
-    }
-
-    /**
-     * @param string|null $regex
-     */
-    private function SetRegex($regex)
-    {
-        $this->regex = $regex;
-        if (empty($this->regex)) {
-            return;
-        }
-
-        if (!BookedStringHelper::StartsWith($this->regex, '/')) {
-            $this->regex = '/' . $this->regex;
-        }
-        if (!BookedStringHelper::EndsWith($this->regex, '/')) {
-            $this->regex = $this->regex . '/';
-        }
+        $current = $this->definition;
+        $this->definition = new AttributeDefinition(
+            id: $current->id,
+            label: $current->label,
+            type: $current->type,
+            category: $current->category,
+            required: $current->required,
+            regex: $current->regex,
+            options: $current->options,
+            sortOrder: $current->sortOrder,
+            description: AttributeDefinitionMapper::description(text: $description === null ? null : (string)$description),
+        );
     }
 }

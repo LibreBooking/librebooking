@@ -150,6 +150,31 @@ class ManageAttributesPresenterTest extends TestBase
 
         $this->presenter->DeleteAttribute();
     }
+
+    public function testUpdateKeepsTypeAndCategory(): void
+    {
+        $this->page->_attributeId = 12;
+        $this->page->_label = 'Colour';
+        $this->page->_type = CustomAttributeTypes::CHECKBOX;
+        $this->page->_category = CustomAttributeCategory::USER;
+        $this->page->_sortOrder = 1;
+        $this->page->_entityIds = [];
+        $attribute = CustomAttribute::Create(
+            label: 'Colour',
+            type: CustomAttributeTypes::SELECT_LIST,
+            category: CustomAttributeCategory::RESOURCE,
+            regex: null,
+            required: false,
+            possibleValues: 'red,green',
+            sortOrder: 1
+        );
+        $this->attributeRepository->method('LoadById')->willReturn($attribute);
+
+        $this->presenter->UpdateAttribute();
+
+        $this->assertSame(CustomAttributeTypes::SELECT_LIST, $attribute->Type());
+        $this->assertSame(CustomAttributeCategory::RESOURCE, $attribute->Category());
+    }
 }
 
 class FakeAttributePage extends FakeActionPageBase implements IManageAttributesPage

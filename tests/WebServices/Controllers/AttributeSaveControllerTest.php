@@ -114,6 +114,39 @@ class AttributeSaveControllerTest extends TestBase
         $this->assertEquals($expected, $this->attributeRepository->_Updated);
     }
 
+    public function testUpdateAcceptsOptionsAsAnArray(): void
+    {
+        $request = new CustomAttributeRequest();
+        $request->label = 'attributename';
+        $request->type = CustomAttributeTypes::SELECT_LIST;
+        $request->categoryId = CustomAttributeCategory::USER;
+        $request->possibleValues = ['a', 'b'];
+
+        $result = $this->controller->Update(1, $request, $this->session);
+
+        $this->assertTrue($result->WasSuccessful());
+        $this->assertSame('a,b', $this->attributeRepository->_Updated->PossibleValues());
+    }
+
+    /**
+     * Create and update read "required" the same way, also when it comes as a string.
+     */
+    public function testCreateAndUpdateReadRequiredFalseAsAStringTheSameWay(): void
+    {
+        $request = new CustomAttributeRequest();
+        $request->label = 'attributename';
+        $request->type = CustomAttributeTypes::SINGLE_LINE_TEXTBOX;
+        $request->categoryId = CustomAttributeCategory::USER;
+        // The API copies the JSON without checking types, so a client can send a string
+        $request->required = 'false'; // @phpstan-ignore assign.propertyType
+
+        $this->controller->Create(request: $request, session: $this->session);
+        $this->controller->Update(attributeId: 1, request: $request, session: $this->session);
+
+        $this->assertFalse($this->attributeRepository->_Added->Required());
+        $this->assertFalse($this->attributeRepository->_Updated->Required());
+    }
+
     public function testUpdateKeepsTheStoredDescription(): void
     {
         $this->attributeRepository->_CustomAttribute->WithDescription('stored description');

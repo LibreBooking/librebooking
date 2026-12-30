@@ -65,15 +65,72 @@ class CustomAttributeTest extends TestBase
         $this->assertTrue($customAttributeNotRequired->SatisfiesConstraint('something'));
     }
 
-    public function testTrimsOffPossibleValueWhiteSpace()
+    public function testReturnsTypedValuesFromADatabaseRow(): void
     {
-        $attribute = CustomAttribute::Create('', 1, 1, null, false, '  1, abc    ,1abc3   ', 1);
+        $attribute = new CustomAttribute(
+            id: '7',
+            label: 'Colour',
+            type: '3',
+            category: '4',
+            regex: null,
+            required: '1',
+            possibleValues: 'red, green',
+            sortOrder: '2',
+            entityIds: [],
+            adminOnly: '0'
+        );
 
-        $list = $attribute->PossibleValueList();
+        $this->assertSame(7, $attribute->Id());
+        $this->assertSame(CustomAttributeTypes::SELECT_LIST, $attribute->Type());
+        $this->assertSame(CustomAttributeCategory::RESOURCE, $attribute->Category());
+        $this->assertTrue($attribute->Required());
+        $this->assertSame('red,green', $attribute->PossibleValues());
+        $this->assertSame(['red', 'green'], $attribute->PossibleValueList());
+        $this->assertSame(2, $attribute->SortOrder());
+    }
 
-        $this->assertTrue(in_array('1', $list));
-        $this->assertTrue(in_array('abc', $list));
-        $this->assertTrue(in_array('1abc3', $list));
-        $this->assertEquals(1, $attribute->SortOrder());
+    public function testBuildsFromADefinition(): void
+    {
+        $definition = new \LibreBooking\Domain\Attribute\AttributeDefinition(
+            id: 3,
+            label: 'Badge',
+            type: \LibreBooking\Domain\Attribute\AttributeType::SingleLineText,
+            category: \LibreBooking\Domain\Attribute\AttributeCategory::User,
+            description: 'Shown on the badge',
+        );
+
+        $attribute = CustomAttribute::FromDefinition(definition: $definition, entityIds: [5], adminOnly: true);
+
+        $this->assertSame(3, $attribute->Id());
+        $this->assertSame('Badge', $attribute->Label());
+        $this->assertSame('Shown on the badge', $attribute->Description());
+        $this->assertSame([5], $attribute->EntityIds());
+        $this->assertSame(1, $attribute->AdminOnly());
+    }
+
+    public function testUpdateCanRemoveAllOptions(): void
+    {
+        $attribute = CustomAttribute::Create(
+            label: 'Colour',
+            type: CustomAttributeTypes::SELECT_LIST,
+            category: CustomAttributeCategory::USER,
+            regex: null,
+            required: false,
+            possibleValues: 'red,green',
+            sortOrder: 1
+        );
+
+        $attribute->Update(
+            label: 'Colour',
+            regex: null,
+            required: false,
+            possibleValues: '',
+            sortOrder: 1,
+            entityIds: [],
+            adminOnly: false
+        );
+
+        $this->assertSame([], $attribute->PossibleValueList());
+        $this->assertNull($attribute->PossibleValues());
     }
 }
