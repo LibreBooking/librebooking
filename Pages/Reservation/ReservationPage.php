@@ -171,9 +171,10 @@ abstract class ReservationPage extends Page implements IReservationPage
     protected bool $canViewReservation = true;
 
     /**
-     * @var IPermissionServiceFactory
+     * Subclasses may set it before calling this constructor, as
+     * ReadOnlyReservationPage does; otherwise the constructor sets it.
      */
-    protected $permissionServiceFactory;
+    protected ?IPermissionServiceFactory $permissionServiceFactory = null;
 
     public function __construct($title = null)
     {
