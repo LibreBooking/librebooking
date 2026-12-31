@@ -181,7 +181,7 @@ Cache directory: `var/cache/phpstan/`
 
 ### Testing
 
-**PHPUnit** (version 11.5+):
+**PHPUnit** (version 12.5+):
 
 ```bash
 # Run all tests (excludes integration tests)
