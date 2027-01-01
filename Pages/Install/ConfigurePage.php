@@ -55,6 +55,12 @@ class ConfigurePage extends Page implements IConfgurePage
         $this->presenter = new ConfigurePresenter($this, new InstallSecurityGuard());
     }
 
+    protected function AdminChecks(): array
+    {
+        // A pending upgrade is run here; do not tell the administrator to come here.
+        return [];
+    }
+
     public function PageLoad()
     {
         $this->Set('SuggestedInstallPassword', BookedStringHelper::Random());

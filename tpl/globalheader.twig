@@ -130,6 +130,23 @@
         </div>
     {% endif %}
 
+    {% set adminWarnings = [] %}
+    {% for check in AdminChecks|default([]) %}
+        {% set adminWarnings = adminWarnings|merge(check.warnings()) %}
+    {% endfor %}
+    {% if adminWarnings is not empty %}
+        <div id="admin-warnings" class="alert alert-warning text-center m-2" role="alert">
+            {% for warning in adminWarnings %}
+                <div>
+                    {{ translate(warning.messageKey) }}
+                    {% if warning.linkPath %}
+                        <a href="{{ Path }}{{ warning.linkPath }}" class="alert-link fw-bold">{{ translate(warning.linkKey) }}</a>
+                    {% endif %}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
     {% if IsImpersonating is not empty %}
         <div class="alert alert-warning text-center m-2" role="alert" id="impersonation-banner">
             {# raw: Page escapes the name of the user, and the translation may contain HTML #}

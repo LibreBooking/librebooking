@@ -54,6 +54,15 @@ class ConfigurePageTest extends TestBase
         ];
     }
 
+    public function testRunsNoAdministratorChecks(): void
+    {
+        // The installer is where a pending upgrade is run, and the checks would
+        // read a schema that may be changing.
+        $adminChecks = new ReflectionMethod(objectOrMethod: ConfigurePage::class, method: 'AdminChecks');
+
+        $this->assertSame([], $adminChecks->invoke($this->createPageWithoutConstructor()));
+    }
+
     private function createPageWithoutConstructor(): ConfigurePage
     {
         $reflection = new ReflectionClass(ConfigurePage::class);
