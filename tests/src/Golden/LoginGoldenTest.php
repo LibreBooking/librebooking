@@ -130,7 +130,7 @@ class LoginGoldenTest extends GoldenTemplateTestCase
         $this->assertEnginesMatch(templateName: 'login', vars: $vars);
 
         $html = $this->twigRenderer()->render(templateName: 'login.twig', vars: $vars);
-        $this->assertStringContainsString('id="captchaDiv"', $html);
+        $this->assertStringContainsString('<altcha-widget id="altcha"', $html);
         $this->assertSame(!$isCorrect, str_contains(haystack: $html, needle: 'class="error-list"'));
     }
 

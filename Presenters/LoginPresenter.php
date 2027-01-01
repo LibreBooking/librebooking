@@ -265,7 +265,9 @@ class LoginPresenter
 
     protected function LoadValidators()
     {
-        if (Configuration::Instance()->GetKey(ConfigKeys::AUTHENTICATION_CAPTCHA_ON_LOGIN, new BooleanConverter())) {
+        // Credentials known to the plugin (SSO) sign in without the form, so there is no captcha to check
+        if (Configuration::Instance()->GetKey(ConfigKeys::AUTHENTICATION_CAPTCHA_ON_LOGIN, new BooleanConverter())
+            && !$this->authentication->AreCredentialsKnown()) {
             $this->_page->RegisterValidator('captcha', new CaptchaValidator($this->_page->GetCaptcha(), $this->captchaService));
         }
     }

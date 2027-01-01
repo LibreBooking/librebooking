@@ -148,23 +148,33 @@ class RegisterPresenterTest extends TestBase
         $this->assertEquals($expectedHomepage, $this->page->_Homepage);
     }
 
-    public function testSetsCaptchaUrl()
+    public function testChecksTheCaptchaWhenItIsEnabledForRegistration(): void
     {
-        $url = 'http://blah/blah/blah';
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::REGISTRATION_CAPTCHA_ENABLED, value: true);
+        $this->LoadPageValues();
+        $this->page->_Action = RegisterActions::Register;
 
-        $this->captcha->expects($this->once())
-            ->method('GetImageUrl')
-            ->willReturn($url);
+        $this->presenter->ProcessAction();
 
-        $this->ExpectAttributeServiceCalled();
+        $this->assertArrayHasKey('captcha', $this->page->_Validators);
+    }
 
-        $this->presenter->PageLoad();
+    public function testDoesNotCheckTheCaptchaWhenOnlyTheLoginHasOne(): void
+    {
+        // The registration form shows no captcha then, so none can be posted.
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::REGISTRATION_CAPTCHA_ENABLED, value: false);
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::AUTHENTICATION_CAPTCHA_ON_LOGIN, value: true);
+        $this->LoadPageValues();
+        $this->page->_Action = RegisterActions::Register;
 
-        $this->assertEquals($url, $this->page->_CaptchaUrl);
+        $this->presenter->ProcessAction();
+
+        $this->assertArrayNotHasKey('captcha', $this->page->_Validators);
     }
 
     public function testPresenterRegistersIfAllFieldsAreValid()
     {
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::REGISTRATION_CAPTCHA_ENABLED, value: true);
         $this->LoadPageValues();
 
         $additionalFields = [

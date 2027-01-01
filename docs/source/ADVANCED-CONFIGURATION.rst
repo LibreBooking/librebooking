@@ -815,7 +815,8 @@ Authentication Providers
   Hide the standard login form when external authentication is used.
 
 **authentication.captcha.on.login**
-  Enable CAPTCHA on login forms.
+  Enable CAPTCHA on login forms. The ALTCHA captcha needs HTTPS; see the
+  captcha notes under ``registration.captcha.enabled``.
 
 **authentication.required.email.domains**
   Comma-separated list of required email domains for login.
