@@ -61,7 +61,8 @@
                             </div>
                         {/if}
 
-                        {if $EnableCaptcha}
+                        {* The captcha guards signing in with username and password, so it is shown only with those fields. *}
+                        {if $EnableCaptcha && $ShowUsernamePrompt && $ShowPasswordPrompt}
                             <div class="mb-2">
                                 {control type="CaptchaControl" inputGroup=true}
                             </div>

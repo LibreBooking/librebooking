@@ -120,6 +120,27 @@ class LoginPresenterTest extends TestBase
         $this->assertEquals($this->page->_Password, $this->auth->_LastPassword);
     }
 
+    public function testAsksForCaptchaWhenUserEntersCredentials(): void
+    {
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::AUTHENTICATION_CAPTCHA_ON_LOGIN, value: 'true');
+
+        $loginPage = $this->page;
+        new LoginPresenter(page: $loginPage, authentication: $this->auth, captchaService: $this->captchaService);
+
+        $this->assertArrayHasKey('captcha', $this->page->_Validators);
+    }
+
+    public function testDoesNotAskForCaptchaWhenCredentialsAreKnown(): void
+    {
+        $this->fakeConfig->SetKey(configDef: ConfigKeys::AUTHENTICATION_CAPTCHA_ON_LOGIN, value: 'true');
+        $this->auth->_AreCredentialsKnown = true;
+
+        $loginPage = $this->page;
+        new LoginPresenter(page: $loginPage, authentication: $this->auth, captchaService: $this->captchaService);
+
+        $this->assertArrayNotHasKey('captcha', $this->page->_Validators);
+    }
+
     public function testSuccessfulValidateCallsLogin()
     {
         $this->auth->_ValidateResult = true;

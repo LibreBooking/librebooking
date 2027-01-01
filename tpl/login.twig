@@ -62,7 +62,8 @@
                             </div>
                         {% endif %}
 
-                        {% if EnableCaptcha %}
+                        {# The captcha guards signing in with username and password, so it is shown only with those fields. #}
+                        {% if EnableCaptcha and ShowUsernamePrompt and ShowPasswordPrompt %}
                             <div class="mb-2">
                                 {{ control('CaptchaControl', {inputGroup: true}) }}
                             </div>
