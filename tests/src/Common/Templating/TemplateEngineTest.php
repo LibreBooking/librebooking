@@ -16,7 +16,7 @@ class TemplateEngineTest extends \TestBase
 
     public function testSmartyIsTheDefaultOfTheSetting(): void
     {
-        $this->assertSame(TemplateEngine::SMARTY->value, \ConfigKeys::TEMPLATE_ENGINE['default']);
+        $this->assertSame(TemplateEngine::SMARTY, TemplateEngine::tryFrom(\ConfigKeys::TEMPLATE_ENGINE['default']));
     }
 
     #[DataProvider('engineProvider')]

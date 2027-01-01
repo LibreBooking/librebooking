@@ -546,6 +546,15 @@ class CalendarExportPresenterTest extends TestBase
         $this->assertStringNotContainsString('X-WR-CALNAME:', $calendar);
     }
 
+    public function testFeedsArePublishedUnlessAMethodIsGiven()
+    {
+        $this->fakeConfig->_ScriptUrl = 'https://example.com/Web';
+
+        $calendar = (new CalendarExportDisplay())->Render([]);
+
+        $this->assertStringContainsString("\r\nMETHOD:PUBLISH\r\n", $calendar);
+    }
+
     public function testExtraIcalLinesPreservesPropertyParametersAndNestedComponents()
     {
         $user = new FakeUserSession();
