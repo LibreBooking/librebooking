@@ -7,7 +7,7 @@ require_once(ROOT_DIR . 'Pages/Admin/ManageResourcesPage.php');
 
 class ManageResourcesPresenterTest extends TestBase
 {
-    private IManageResourcesPage&\PHPUnit\Framework\MockObject\MockObject $page;
+    private IManageResourcesPage&\PHPUnit\Framework\MockObject\Stub $page;
 
     private IResourceRepository&\PHPUnit\Framework\MockObject\MockObject $resourceRepository;
 
@@ -17,31 +17,38 @@ class ManageResourcesPresenterTest extends TestBase
     {
         parent::setup();
 
-        $this->page = $this->createMock(IManageResourcesPage::class);
+        $this->page = $this->createStub(IManageResourcesPage::class);
         $this->resourceRepository = $this->createMock(IResourceRepository::class);
 
-        $scheduleRepository = $this->createMock(IScheduleRepository::class);
-        $scheduleRepository->method('GetAll')->willReturn([]);
-        $groupRepository = $this->createMock(IGroupViewRepository::class);
-        $groupRepository->method('GetGroupsByRole')->willReturn([]);
-        $attributeService = $this->createMock(IAttributeService::class);
-        $attributeService->method('GetByCategory')->willReturn([]);
-
-        $this->page->method('GetPageNumber')->willReturn(3);
-        $this->page->method('GetPageSize')->willReturn(20);
-        $this->page->method('GetFilterValues')->willReturn(new ResourceFilterValues());
         $this->resourceRepository->method('GetResourceTypes')->willReturn([]);
         $this->resourceRepository->method('GetStatusReasons')->willReturn([]);
         $this->resourceRepository->method('GetResourceGroups')->willReturn(new ResourceGroupTree());
 
-        $this->presenter = new ManageResourcesPresenter(
-            $this->page,
-            $this->resourceRepository,
-            $scheduleRepository,
-            $this->createStub(IImageFactory::class),
-            $groupRepository,
-            $attributeService,
-            $this->createStub(IReservationViewRepository::class)
+        $this->presenter = $this->CreatePresenter($this->page);
+    }
+
+    private function CreatePresenter(
+        IManageResourcesPage&\PHPUnit\Framework\MockObject\Stub $page,
+    ): ManageResourcesPresenter {
+        $scheduleRepository = $this->createStub(IScheduleRepository::class);
+        $scheduleRepository->method('GetAll')->willReturn([]);
+        $groupRepository = $this->createStub(IGroupViewRepository::class);
+        $groupRepository->method('GetGroupsByRole')->willReturn([]);
+        $attributeService = $this->createStub(IAttributeService::class);
+        $attributeService->method('GetByCategory')->willReturn([]);
+
+        $page->method('GetPageNumber')->willReturn(3);
+        $page->method('GetPageSize')->willReturn(20);
+        $page->method('GetFilterValues')->willReturn(new ResourceFilterValues());
+
+        return new ManageResourcesPresenter(
+            page: $page,
+            resourceRepository: $this->resourceRepository,
+            scheduleRepository: $scheduleRepository,
+            imageFactory: $this->createStub(IImageFactory::class),
+            groupRepository: $groupRepository,
+            attributeService: $attributeService,
+            reservationViewRepository: $this->createStub(IReservationViewRepository::class),
         );
     }
 
@@ -55,9 +62,10 @@ class ManageResourcesPresenterTest extends TestBase
     public function testExportResourcesLoadsAllResources(): void
     {
         $this->ExpectGetListPaging(expectedPageNumber: null, expectedPageSize: null);
-        $this->page->expects($this->once())->method('ShowExportCsv');
+        $page = $this->createMock(IManageResourcesPage::class);
+        $page->expects($this->once())->method('ShowExportCsv');
 
-        $this->presenter->ExportResources();
+        $this->CreatePresenter($page)->ExportResources();
     }
 
     private function ExpectGetListPaging(?int $expectedPageNumber, ?int $expectedPageSize): void
@@ -215,22 +223,23 @@ class ManageResourcesPresenterTest extends TestBase
     #[\PHPUnit\Framework\Attributes\DataProvider('missingAttributeNameProvider')]
     public function testAttributeChangeWithoutAttributeNameFailsValidation(mixed $attributeName): void
     {
-        $this->page->method('GetAction')->willReturn(ManageResourcesActions::ActionChangeAttribute);
-        $this->page->method('GetResourceId')->willReturn(7);
-        $this->page->method('GetName')->willReturn($attributeName);
-        $this->page->method('GetValue')->willReturn('value');
+        $page = $this->createMock(IManageResourcesPage::class);
+        $page->method('GetAction')->willReturn(ManageResourcesActions::ActionChangeAttribute);
+        $page->method('GetResourceId')->willReturn(7);
+        $page->method('GetName')->willReturn($attributeName);
+        $page->method('GetValue')->willReturn('value');
 
         $validator = null;
-        $this->page->expects($this->once())
+        $page->expects($this->once())
             ->method('RegisterValidator')
             ->willReturnCallback(function ($validatorId, $registered) use (&$validator) {
                 $validator = $registered;
             });
-        $this->page->method('IsValid')->willReturn(false);
+        $page->method('IsValid')->willReturn(false);
 
         $this->resourceRepository->expects($this->never())->method('Update');
 
-        $this->presenter->ProcessAction();
+        $this->CreatePresenter($page)->ProcessAction();
 
         $this->assertInstanceOf(AttributeValidatorInline::class, $validator);
         $validator->Validate();

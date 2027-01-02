@@ -16,10 +16,7 @@ class ManageResourceGroupsPresenterTest extends TestBase
      */
     private $page;
 
-    /**
-     * @var IResourceRepository|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $resourceRepository;
+    private IResourceRepository&\PHPUnit\Framework\MockObject\Stub $resourceRepository;
 
 
     public function setUp(): void
@@ -27,9 +24,17 @@ class ManageResourceGroupsPresenterTest extends TestBase
         parent::setup();
 
         $this->page = $this->createMock('IManageResourceGroupsPage');
-        $this->resourceRepository = $this->createMock('IResourceRepository');
+        $this->resourceRepository = $this->createStub('IResourceRepository');
 
-        $this->presenter = new ManageResourceGroupsPresenter($this->page, $this->resourceRepository);
+        $this->presenter = $this->CreatePresenter();
+    }
+
+    private function CreatePresenter(?IResourceRepository $resourceRepository = null): ManageResourceGroupsPresenter
+    {
+        return new ManageResourceGroupsPresenter(
+            page: $this->page,
+            resourceRepository: $resourceRepository ?? $this->resourceRepository,
+        );
     }
 
     public function testBindsResourcesAndGroupsOnLoad()
@@ -37,13 +42,14 @@ class ManageResourceGroupsPresenterTest extends TestBase
         $groupTree = new ResourceGroupTree();
         $resources = [];
 
-        $this->resourceRepository
+        $resourceRepository = $this->createMock('IResourceRepository');
+        $resourceRepository
                 ->expects($this->once())
         ->method('GetResourceGroups')
         ->with($this->anything(), $this->anything(), $this->isTrue())
         ->willReturn($groupTree);
 
-        $this->resourceRepository
+        $resourceRepository
                 ->expects($this->once())
         ->method('GetResourceList')
         ->willReturn($resources);
@@ -58,7 +64,7 @@ class ManageResourceGroupsPresenterTest extends TestBase
         ->method('BindResources')
         ->with($this->equalTo($resources));
 
-        $this->presenter->PageLoad();
+        $this->CreatePresenter(resourceRepository: $resourceRepository)->PageLoad();
     }
 
     public function testAddsResourceToGroup()
@@ -76,12 +82,13 @@ class ManageResourceGroupsPresenterTest extends TestBase
         ->method('GetGroupId')
         ->willReturn($groupId);
 
-        $this->resourceRepository
+        $resourceRepository = $this->createMock('IResourceRepository');
+        $resourceRepository
                 ->expects($this->once())
         ->method('AddResourceToGroup')
         ->with($this->equalTo($resourceId), $this->equalTo($groupId));
 
-        $this->presenter->AddResource();
+        $this->CreatePresenter(resourceRepository: $resourceRepository)->AddResource();
     }
 
     public function testRemovesResourceFromGroup()
@@ -99,12 +106,13 @@ class ManageResourceGroupsPresenterTest extends TestBase
         ->method('GetGroupId')
         ->willReturn($groupId);
 
-        $this->resourceRepository
+        $resourceRepository = $this->createMock('IResourceRepository');
+        $resourceRepository
                 ->expects($this->once())
         ->method('RemoveResourceFromGroup')
         ->with($this->equalTo($resourceId), $this->equalTo($groupId));
 
-        $this->presenter->RemoveResource();
+        $this->CreatePresenter(resourceRepository: $resourceRepository)->RemoveResource();
     }
 
     public function testMovesGroupNode()
@@ -137,18 +145,19 @@ class ManageResourceGroupsPresenterTest extends TestBase
         ->method('GetPreviousNodeId')
         ->willReturn($previousNodeId);
 
-        $this->resourceRepository
+        $resourceRepository = $this->createMock('IResourceRepository');
+        $resourceRepository
                 ->expects($this->once())
         ->method('LoadResourceGroup')
         ->with($this->equalTo($nodeId))
         ->willReturn($group);
 
-        $this->resourceRepository
+        $resourceRepository
                 ->expects($this->once())
         ->method('UpdateResourceGroup')
         ->with($group);
 
-        $this->presenter->MoveNode();
+        $this->CreatePresenter(resourceRepository: $resourceRepository)->MoveNode();
     }
 
     public function testReportsAFailedActionToThePage()
@@ -170,7 +179,8 @@ class ManageResourceGroupsPresenterTest extends TestBase
     {
         $this->givenTheActionIsRequested(ManageResourceGroupsActions::AddResource);
 
-        $this->resourceRepository
+        $resourceRepository = $this->createMock('IResourceRepository');
+        $resourceRepository
             ->expects($this->once())
             ->method('AddResourceToGroup');
 
@@ -178,7 +188,7 @@ class ManageResourceGroupsPresenterTest extends TestBase
             ->expects($this->never())
             ->method('SetActionFailed');
 
-        $this->presenter->ProcessAction();
+        $this->CreatePresenter(resourceRepository: $resourceRepository)->ProcessAction();
     }
 
     private function givenTheActionIsRequested(string $action): void

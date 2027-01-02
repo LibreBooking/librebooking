@@ -11,30 +11,35 @@ class ManageResourceTypesPresenterTest extends TestBase
      */
     private $presenter;
 
-    /**
-     * @var IManageResourceTypesPage|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $page;
+    private IManageResourceTypesPage&\PHPUnit\Framework\MockObject\Stub $page;
 
     /**
      * @var IResourceRepository|PHPUnit\Framework\MockObject\MockObject
      */
     private $resourceRepository;
 
-    /**
-     * @var IAttributeService|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $attributeService;
+    private IAttributeService&\PHPUnit\Framework\MockObject\Stub $attributeService;
 
     public function setUp(): void
     {
         parent::setup();
 
-        $this->page = $this->createMock('IManageResourceTypesPage');
+        $this->page = $this->createStub('IManageResourceTypesPage');
         $this->resourceRepository = $this->createMock('IResourceRepository');
-        $this->attributeService = $this->createMock('IAttributeService');
+        $this->attributeService = $this->createStub('IAttributeService');
 
-        $this->presenter = new ManageResourceTypesPresenter($this->page, $this->resourceRepository, $this->attributeService);
+        $this->presenter = $this->CreatePresenter();
+    }
+
+    private function CreatePresenter(
+        ?IManageResourceTypesPage $page = null,
+        ?IAttributeService $attributeService = null,
+    ): ManageResourceTypesPresenter {
+        return new ManageResourceTypesPresenter(
+            page: $page ?? $this->page,
+            resourceRepository: $this->resourceRepository,
+            attributeService: $attributeService ?? $this->attributeService,
+        );
     }
 
     public function testBindsResourceTypes()
@@ -48,34 +53,37 @@ class ManageResourceTypesPresenterTest extends TestBase
         ->method('GetResourceTypes')
         ->willReturn($types);
 
-        $this->attributeService
+        $attributeService = $this->createMock('IAttributeService');
+        $attributeService
                 ->expects($this->once())
         ->method('GetByCategory')
         ->with($this->equalTo(CustomAttributeCategory::RESOURCE_TYPE))
         ->willReturn($attributes);
 
-        $this->page
+        $page = $this->createMock('IManageResourceTypesPage');
+        $page
                 ->expects($this->once())
         ->method('BindResourceTypes')
         ->with($this->equalTo($types));
 
-        $this->page
+        $page
                 ->expects($this->once())
         ->method('BindAttributeList')
         ->with($this->equalTo($attributes));
 
-        $this->presenter->PageLoad();
+        $this->CreatePresenter(page: $page, attributeService: $attributeService)->PageLoad();
     }
 
     public function testAddsNewResourceType()
     {
         $name = 'name';
         $description = 'description';
-        $this->page->expects($this->once())
+        $page = $this->createMock('IManageResourceTypesPage');
+        $page->expects($this->once())
         ->method('GetResourceTypeName')
         ->willReturn($name);
 
-        $this->page->expects($this->once())
+        $page->expects($this->once())
         ->method('GetDescription')
         ->willReturn($description);
 
@@ -86,7 +94,7 @@ class ManageResourceTypesPresenterTest extends TestBase
         ->method('AddResourceType')
         ->with($this->equalTo($type));
 
-        $this->presenter->Add();
+        $this->CreatePresenter(page: $page)->Add();
     }
 
     public function testUpdatesResourceType()
@@ -97,17 +105,18 @@ class ManageResourceTypesPresenterTest extends TestBase
 
         $resourceType = new ResourceType($id, $name, $description);
 
-        $this->page
+        $page = $this->createMock('IManageResourceTypesPage');
+        $page
                 ->expects($this->once())
         ->method('GetId')
         ->willReturn($id);
 
-        $this->page
+        $page
                 ->expects($this->once())
         ->method('GetResourceTypeName')
         ->willReturn($id);
 
-        $this->page
+        $page
                 ->expects($this->once())
         ->method('GetDescription')
         ->willReturn($id);
@@ -123,14 +132,15 @@ class ManageResourceTypesPresenterTest extends TestBase
         ->method('UpdateResourceType')
         ->with($this->equalTo($resourceType));
 
-        $this->presenter->Update();
+        $this->CreatePresenter(page: $page)->Update();
     }
 
     public function testDeletesResourceType()
     {
         $id = 9919;
 
-        $this->page
+        $page = $this->createMock('IManageResourceTypesPage');
+        $page
                 ->expects($this->once())
         ->method('GetId')
         ->willReturn($id);
@@ -140,7 +150,7 @@ class ManageResourceTypesPresenterTest extends TestBase
                 ->method('RemoveResourceType')
                 ->with($this->equalTo($id));
 
-        $this->presenter->Delete();
+        $this->CreatePresenter(page: $page)->Delete();
     }
 
     public function testChangesAttribute(): void
@@ -196,23 +206,24 @@ class ManageResourceTypesPresenterTest extends TestBase
     #[\PHPUnit\Framework\Attributes\DataProvider('missingAttributeNameProvider')]
     public function testAttributeChangeWithoutAttributeNameFailsValidation(mixed $attributeName): void
     {
-        $this->page->method('GetAction')->willReturn(ManageResourceTypesActions::ChangeAttribute);
-        $this->page->method('GetId')->willReturn(9919);
-        $this->page->method('GetName')->willReturn($attributeName);
-        $this->page->method('GetValue')->willReturn('value');
+        $page = $this->createMock('IManageResourceTypesPage');
+        $page->method('GetAction')->willReturn(ManageResourceTypesActions::ChangeAttribute);
+        $page->method('GetId')->willReturn(9919);
+        $page->method('GetName')->willReturn($attributeName);
+        $page->method('GetValue')->willReturn('value');
 
         $validator = null;
-        $this->page->expects($this->once())
+        $page->expects($this->once())
             ->method('RegisterValidator')
             ->willReturnCallback(function ($validatorId, $registered) use (&$validator) {
                 $validator = $registered;
             });
-        $this->page->method('IsValid')->willReturn(false);
+        $page->method('IsValid')->willReturn(false);
 
         $this->resourceRepository->expects($this->never())
             ->method('UpdateResourceType');
 
-        $this->presenter->ProcessAction();
+        $this->CreatePresenter(page: $page)->ProcessAction();
 
         $this->assertInstanceOf(AttributeValidatorInline::class, $validator);
         $validator->Validate();

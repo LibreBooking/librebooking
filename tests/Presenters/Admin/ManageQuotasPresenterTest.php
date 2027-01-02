@@ -16,20 +16,11 @@ class ManageQuotasPresenterTest extends TestBase
      */
     private $presenter;
 
-    /**
-     * @var IResourceRepository|PHPUnit\Framework\MockObject\MockObject
-     */
-    public $resourceRepository;
+    public IResourceRepository&\PHPUnit\Framework\MockObject\Stub $resourceRepository;
 
-    /**
-     * @var IGroupViewRepository|PHPUnit\Framework\MockObject\MockObject
-     */
-    public $groupRepository;
+    public IGroupViewRepository&\PHPUnit\Framework\MockObject\Stub $groupRepository;
 
-    /**
-     * @var IScheduleRepository|PHPUnit\Framework\MockObject\MockObject
-     */
-    public $scheduleRepository;
+    public IScheduleRepository&\PHPUnit\Framework\MockObject\Stub $scheduleRepository;
 
     /**
      * @var QuotaRepository|PHPUnit\Framework\MockObject\MockObject
@@ -41,23 +32,31 @@ class ManageQuotasPresenterTest extends TestBase
         parent::setup();
 
         $this->page = $this->createMock('IManageQuotasPage');
-        $this->resourceRepository = $this->createMock('IResourceRepository');
-        $this->groupRepository = $this->createMock('IGroupViewRepository');
-        $this->scheduleRepository = $this->createMock('IScheduleRepository');
+        $this->resourceRepository = $this->createStub('IResourceRepository');
+        $this->groupRepository = $this->createStub('IGroupViewRepository');
+        $this->scheduleRepository = $this->createStub('IScheduleRepository');
         $this->quotaRepository = $this->createMock('QuotaRepository');
 
-        $this->presenter = new ManageQuotasPresenter(
-            $this->page,
-            $this->resourceRepository,
-            $this->groupRepository,
-            $this->scheduleRepository,
-            $this->quotaRepository
-        );
+        $this->presenter = $this->CreatePresenter();
     }
 
     public function teardown(): void
     {
         parent::teardown();
+    }
+
+    private function CreatePresenter(
+        ?IResourceRepository $resourceRepository = null,
+        ?IGroupViewRepository $groupRepository = null,
+        ?IScheduleRepository $scheduleRepository = null,
+    ): ManageQuotasPresenter {
+        return new ManageQuotasPresenter(
+            page: $this->page,
+            resourceRepository: $resourceRepository ?? $this->resourceRepository,
+            groupRepository: $groupRepository ?? $this->groupRepository,
+            scheduleRepository: $scheduleRepository ?? $this->scheduleRepository,
+            quotaRepository: $this->quotaRepository,
+        );
     }
 
     public function testWhenInitializing()
@@ -70,25 +69,28 @@ class ManageQuotasPresenterTest extends TestBase
 
         $quotaList = [];
 
-        $this->resourceRepository->expects($this->once())
-                                 ->method('GetResourceList')
-                                 ->willReturn($bookableResources);
+        $resourceRepository = $this->createMock('IResourceRepository');
+        $resourceRepository->expects($this->once())
+                           ->method('GetResourceList')
+                           ->willReturn($bookableResources);
 
         $this->page->expects($this->once())
                    ->method('BindResources')
                    ->with($this->equalTo($bookableResources));
 
-        $this->groupRepository->expects($this->once())
-                              ->method('GetList')
-                              ->willReturn($groupResult);
+        $groupRepository = $this->createMock('IGroupViewRepository');
+        $groupRepository->expects($this->once())
+                        ->method('GetList')
+                        ->willReturn($groupResult);
 
         $this->page->expects($this->once())
                    ->method('BindGroups')
                    ->with($this->equalTo($groups));
 
-        $this->scheduleRepository->expects($this->once())
-                                 ->method('GetAll')
-                                 ->willReturn($schedules);
+        $scheduleRepository = $this->createMock('IScheduleRepository');
+        $scheduleRepository->expects($this->once())
+                           ->method('GetAll')
+                           ->willReturn($schedules);
 
         $this->page->expects($this->once())
                    ->method('BindSchedules')
@@ -98,7 +100,12 @@ class ManageQuotasPresenterTest extends TestBase
                               ->method('GetAll')
                               ->willReturn($quotaList);
 
-        $this->presenter->PageLoad();
+        $presenter = $this->CreatePresenter(
+            resourceRepository: $resourceRepository,
+            groupRepository: $groupRepository,
+            scheduleRepository: $scheduleRepository,
+        );
+        $presenter->PageLoad();
     }
 
     public function testWhenAdding()
