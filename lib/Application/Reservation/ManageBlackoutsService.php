@@ -97,6 +97,16 @@ class ManageBlackoutsService implements IManageBlackoutsService
 
     public function Add(DateRange $blackoutDate, $resourceIds, $title, IReservationConflictResolution $reservationConflictResolution, IRepeatOptions $repeatOptions)
     {
+        $bookAround = $reservationConflictResolution instanceof ReservationConflictBookAround
+            && $repeatOptions->RepeatType() === RepeatType::None;
+        if ($bookAround) {
+            // Keep the actual instants through the repeated hour when clocks go back.
+            $blackoutDate = $this->UtcRange(
+                start: $blackoutDate->GetBegin()->Timestamp(),
+                end: $blackoutDate->GetEnd()->Timestamp()
+            );
+        }
+
         if (!$blackoutDate->GetEnd()->GreaterThan($blackoutDate->GetBegin())) {
             return new BlackoutDateTimeValidationResult();
         }
@@ -118,7 +128,9 @@ class ManageBlackoutsService implements IManageBlackoutsService
 
         $conflictingReservations = [];
         if (empty($conflictingBlackouts)) {
-            $conflictingReservations = $this->GetConflictingReservations($blackoutSeries, $reservationConflictResolution);
+            $conflictingReservations = $bookAround
+                ? $this->BookAroundNewBlackout($blackoutSeries)
+                : $this->GetConflictingReservations($blackoutSeries, $reservationConflictResolution);
         }
 
         $blackoutValidationResult = new BlackoutValidationResult($conflictingBlackouts, $conflictingReservations);
@@ -128,6 +140,65 @@ class ManageBlackoutsService implements IManageBlackoutsService
         }
 
         return $blackoutValidationResult;
+    }
+
+    /** @return ReservationItemView[] */
+    private function BookAroundNewBlackout(BlackoutSeries $series): array
+    {
+        $blackout = $series->CurrentBlackout();
+        $start = $blackout->StartDate()->Timestamp();
+        $end = $blackout->EndDate()->Timestamp();
+        $reservations = $this->reservationViewRepository->GetReservations(
+            startDate: $blackout->StartDate(),
+            endDate: $blackout->EndDate(),
+            resourceIds: $series->ResourceIds()
+        );
+        $conflicts = array_filter(
+            array: $reservations,
+            callback: static fn (ReservationItemView $reservation): bool =>
+                $series->ContainsResource($reservation->ResourceId)
+                && $start < $reservation->EndDate->Timestamp()
+                && $reservation->StartDate->Timestamp() < $end
+        );
+        if ($conflicts === []) {
+            return [];
+        }
+        usort(
+            array: $conflicts,
+            callback: static fn (ReservationItemView $a, ReservationItemView $b): int =>
+                $a->StartDate->Timestamp() <=> $b->StartDate->Timestamp()
+        );
+
+        // Subtract the bookings once. Each gap is already clear on all selected resources.
+        $gaps = [];
+        $nextStart = $start;
+        foreach ($conflicts as $conflict) {
+            $bookingStart = $conflict->StartDate->Timestamp();
+            if ($nextStart < $bookingStart) {
+                $gaps[] = $this->UtcRange(start: $nextStart, end: $bookingStart);
+            }
+            $nextStart = max($nextStart, $conflict->EndDate->Timestamp());
+        }
+        if ($nextStart < $end) {
+            $gaps[] = $this->UtcRange(start: $nextStart, end: $end);
+        }
+        if ($gaps === []) {
+            return $conflicts;
+        }
+
+        $blackout->SetDate(array_shift($gaps));
+        foreach ($gaps as $gap) {
+            $series->AddBlackout(new Blackout($gap));
+        }
+        return [];
+    }
+
+    private function UtcRange(int $start, int $end): DateRange
+    {
+        return new DateRange(
+            begin: Date::FromDatabase(gmdate(format: Date::SHORT_FORMAT, timestamp: $start)),
+            end: Date::FromDatabase(gmdate(format: Date::SHORT_FORMAT, timestamp: $end))
+        );
     }
 
     /**
