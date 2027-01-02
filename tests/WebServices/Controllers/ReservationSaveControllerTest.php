@@ -8,25 +8,11 @@ require_once(ROOT_DIR . 'WebServices/Controllers/ReservationSaveController.php')
 
 class ReservationSaveControllerTest extends TestBase
 {
-    /**
-     * @var ReservationSaveController
-     */
-    private $controller;
-
-    private IReservationPresenterFactory&\PHPUnit\Framework\MockObject\MockObject $presenterFactory;
-
-    public function setUp(): void
-    {
-        parent::setup();
-
-        $this->presenterFactory = $this->createMock('IReservationPresenterFactory');
-        $this->controller = new ReservationSaveController($this->presenterFactory);
-    }
-
     public function testUsesPresenterToCreateReservation()
     {
         $series = new TestReservationSeries();
         $presenter = $this->createMock('IReservationSavePresenter');
+        $presenterFactory = $this->createMock(IReservationPresenterFactory::class);
 
         $request = new ReservationRequest();
         $request->resourceId = 1;
@@ -35,7 +21,7 @@ class ReservationSaveControllerTest extends TestBase
         $session = new FakeWebServiceUserSession(123);
         $facade = new ReservationRequestResponseFacade($request, $session);
 
-        $this->presenterFactory->expects($this->once())
+        $presenterFactory->expects($this->once())
                                ->method('Create')
                                ->with($this->equalTo($facade), $this->equalTo($session))
                                ->willReturn($presenter);
@@ -48,7 +34,8 @@ class ReservationSaveControllerTest extends TestBase
                   ->method('HandleReservation')
                   ->with($this->equalTo($series));
 
-        $result = $this->controller->Create($request, $session);
+        $controller = new ReservationSaveController($presenterFactory);
+        $result = $controller->Create(request: $request, session: $session);
 
         $expectedResult = new ReservationControllerResult($facade->ReferenceNumber(), $facade->Errors(), $facade->RequiresApproval());
         $this->assertEquals($expectedResult, $result);
@@ -58,6 +45,7 @@ class ReservationSaveControllerTest extends TestBase
     {
         $series = new TestReservationSeries();
         $presenter = $this->createMock('IReservationSavePresenter');
+        $presenterFactory = $this->createMock(IReservationPresenterFactory::class);
         $referenceNumber = '123';
         $updateScope = SeriesUpdateScope::FullSeries;
 
@@ -68,7 +56,7 @@ class ReservationSaveControllerTest extends TestBase
         $session = new FakeWebServiceUserSession(123);
         $facade = new ReservationUpdateRequestResponseFacade($request, $session, $referenceNumber, $updateScope);
 
-        $this->presenterFactory->expects($this->once())
+        $presenterFactory->expects($this->once())
                                ->method('Update')
                                ->with($this->equalTo($facade), $this->equalTo($session))
                                ->willReturn($presenter);
@@ -81,7 +69,13 @@ class ReservationSaveControllerTest extends TestBase
                   ->with($this->equalTo($series));
 
 
-        $result = $this->controller->Update($request, $session, $referenceNumber, $updateScope);
+        $controller = new ReservationSaveController($presenterFactory);
+        $result = $controller->Update(
+            request: $request,
+            session: $session,
+            referenceNumber: $referenceNumber,
+            updateScope: $updateScope
+        );
 
         $expectedResult = new ReservationControllerResult($facade->ReferenceNumber(), $facade->Errors(), $facade->RequiresApproval());
         $this->assertEquals($expectedResult, $result);
@@ -90,12 +84,13 @@ class ReservationSaveControllerTest extends TestBase
     public function testApprovesExistingReservation()
     {
         $presenter = $this->createMock('IReservationApprovalPresenter');
+        $presenterFactory = $this->createMock(IReservationPresenterFactory::class);
         $referenceNumber = '123';
         $session = new FakeWebServiceUserSession(123);
 
         $facade = new ReservationApprovalRequestResponseFacade($referenceNumber);
 
-        $this->presenterFactory->expects($this->once())
+        $presenterFactory->expects($this->once())
                                ->method('Approve')
                                ->with($this->equalTo($facade), $this->equalTo($session))
                                ->willReturn($presenter);
@@ -103,7 +98,8 @@ class ReservationSaveControllerTest extends TestBase
         $presenter->expects($this->once())
                   ->method('PageLoad');
 
-        $result = $this->controller->Approve($session, $referenceNumber);
+        $controller = new ReservationSaveController($presenterFactory);
+        $result = $controller->Approve(session: $session, referenceNumber: $referenceNumber);
 
         $expectedResult = new ReservationControllerResult($facade->GetReferenceNumber(), $facade->Errors());
         $this->assertEquals($expectedResult, $result);
@@ -118,10 +114,11 @@ class ReservationSaveControllerTest extends TestBase
         $facade = new ReservationDeleteRequestResponseFacade($referenceNumber, $updateScope);
 
         $presenter = $this->createMock('IReservationDeletePresenter');
+        $presenterFactory = $this->createMock(IReservationPresenterFactory::class);
 
         $reservation = new TestReservation();
 
-        $this->presenterFactory->expects($this->once())
+        $presenterFactory->expects($this->once())
                                ->method('Delete')
                                ->with($this->equalTo($facade), $this->equalTo($session))
                                ->willReturn($presenter);
@@ -134,7 +131,12 @@ class ReservationSaveControllerTest extends TestBase
                   ->method('HandleReservation')
                   ->with($this->equalTo($reservation));
 
-        $result = $this->controller->Delete($session, $referenceNumber, $updateScope);
+        $controller = new ReservationSaveController($presenterFactory);
+        $result = $controller->Delete(
+            session: $session,
+            referenceNumber: $referenceNumber,
+            updateScope: $updateScope
+        );
 
         $expectedResult = new ReservationControllerResult($facade->ReferenceNumber(), $facade->Errors());
         $this->assertEquals($expectedResult, $result);
@@ -301,9 +303,11 @@ class ReservationSaveControllerTest extends TestBase
         $request->endDateTime = '2030-04-05T02:00:00+0000';
         $request->recurrenceRule = new RecurrenceRequestResponse(RepeatType::Daily, $interval, null, [], '2030-05-01T00:00:00+0000');
 
-        $this->presenterFactory->expects($this->never())->method('Create');
+        $presenterFactory = $this->createMock(IReservationPresenterFactory::class);
+        $presenterFactory->expects($this->never())->method('Create');
 
-        $result = $this->controller->Create($request, new FakeWebServiceUserSession(123));
+        $controller = new ReservationSaveController($presenterFactory);
+        $result = $controller->Create(request: $request, session: new FakeWebServiceUserSession(123));
 
         $this->assertFalse($result->WasSuccessful());
         $this->assertContains('Missing or invalid repeatInterval', $result->Errors());

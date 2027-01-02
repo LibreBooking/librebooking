@@ -10,23 +10,33 @@ class UserRequestValidatorTest extends TestBase
     private const int USER_ID = 7;
     private const int OTHER_USER_ID = 8;
 
-    private IAttributeService&\PHPUnit\Framework\MockObject\MockObject $attributeService;
+    private IAttributeService&\PHPUnit\Framework\MockObject\Stub $attributeService;
 
     /**
      * @var UserRequestValidator
      */
     private $validator;
 
-    private IUserViewRepository&\PHPUnit\Framework\MockObject\MockObject $userRepository;
+    private IUserViewRepository&\PHPUnit\Framework\MockObject\Stub $userRepository;
 
     public function setUp(): void
     {
         parent::setup();
 
-        $this->attributeService = $this->createMock('IAttributeService');
-        $this->userRepository = $this->createMock('IUserViewRepository');
+        $this->attributeService = $this->createStub('IAttributeService');
+        $this->userRepository = $this->createStub('IUserViewRepository');
 
-        $this->validator = new UserRequestValidator($this->attributeService, $this->userRepository);
+        $this->validator = $this->createValidator();
+    }
+
+    private function createValidator(
+        ?IAttributeService $attributeService = null,
+        ?IUserViewRepository $userRepository = null
+    ): UserRequestValidator {
+        return new UserRequestValidator(
+            attributeService: $attributeService ?? $this->attributeService,
+            userRepository: $userRepository ?? $this->userRepository
+        );
     }
 
     public function testWhenCreateRequestIsJunk()
@@ -37,7 +47,7 @@ class UserRequestValidatorTest extends TestBase
 
     public function testCreateRequiredFields()
     {
-        $this->expectsAttributeValidator();
+        $this->stubSuccessfulAttributeValidation();
         $request = CreateUserRequest::Example();
         $request->firstName = null;
         $request->lastName = '';
@@ -52,7 +62,7 @@ class UserRequestValidatorTest extends TestBase
 
     public function testCreateValidatesEmailFormat()
     {
-        $this->expectsAttributeValidator();
+        $this->stubSuccessfulAttributeValidation();
         $request = CreateUserRequest::Example();
         $request->emailAddress = 'aaaaaa.com';
         $errors = $this->validator->ValidateCreateRequest($request);
@@ -61,10 +71,11 @@ class UserRequestValidatorTest extends TestBase
 
     public function testCreateValidatesExistingEmailAndUsername()
     {
-        $this->expectsAttributeValidator();
+        $this->stubSuccessfulAttributeValidation();
         $request = CreateUserRequest::Example();
 
-        $this->userRepository->expects($this->exactly(2))
+        $userRepository = $this->createMock(IUserViewRepository::class);
+        $userRepository->expects($this->exactly(2))
                 ->method('UserExists')
                 ->willReturnMap(
                     [
@@ -73,7 +84,7 @@ class UserRequestValidatorTest extends TestBase
                     ]
                 );
 
-        $errors = $this->validator->ValidateCreateRequest($request);
+        $errors = $this->createValidator(userRepository: $userRepository)->ValidateCreateRequest($request);
         $this->assertTrue(count($errors) == 2);
     }
 
@@ -81,7 +92,8 @@ class UserRequestValidatorTest extends TestBase
     {
         $request = CreateUserRequest::Example();
         $result = new AttributeServiceValidationResult(false, ['error']);
-        $this->attributeService->expects($this->once())
+        $attributeService = $this->createMock(IAttributeService::class);
+        $attributeService->expects($this->once())
                 ->method('Validate')
                 ->with(
                     $this->equalTo(CustomAttributeCategory::USER),
@@ -89,7 +101,7 @@ class UserRequestValidatorTest extends TestBase
                 )
                 ->willReturn($result);
 
-        $errors = $this->validator->ValidateCreateRequest($request);
+        $errors = $this->createValidator(attributeService: $attributeService)->ValidateCreateRequest($request);
         $this->assertTrue(count($errors) == 1);
     }
 
@@ -101,7 +113,7 @@ class UserRequestValidatorTest extends TestBase
 
     public function testUpdateRequiredFields()
     {
-        $this->expectsAttributeValidator();
+        $this->stubSuccessfulAttributeValidation();
         $request = UpdateUserRequest::Example();
         $request->firstName = null;
         $request->lastName = '';
@@ -114,7 +126,7 @@ class UserRequestValidatorTest extends TestBase
 
     public function testUpdateValidatesEmailFormat()
     {
-        $this->expectsAttributeValidator();
+        $this->stubSuccessfulAttributeValidation();
         $request = UpdateUserRequest::Example();
         $request->emailAddress = 'aaaaaa.com';
         $errors = $this->validator->ValidateUpdateRequest(1, $request);
@@ -123,10 +135,11 @@ class UserRequestValidatorTest extends TestBase
 
     public function testUpdateValidatesExistingEmail()
     {
-        $this->expectsAttributeValidator();
+        $this->stubSuccessfulAttributeValidation();
         $request = UpdateUserRequest::Example();
 
-        $this->userRepository->expects($this->exactly(2))
+        $userRepository = $this->createMock(IUserViewRepository::class);
+        $userRepository->expects($this->exactly(2))
                 ->method('UserExists')
                 ->willReturnMap(
                     [
@@ -135,16 +148,18 @@ class UserRequestValidatorTest extends TestBase
                     ]
                 );
 
-        $errors = $this->validator->ValidateUpdateRequest(1, $request);
+        $validator = $this->createValidator(userRepository: $userRepository);
+        $errors = $validator->ValidateUpdateRequest(userId: 1, updateRequest: $request);
         $this->assertTrue(count($errors) == 1);
     }
 
     public function testUpdateValidatesExistingUsername()
     {
-        $this->expectsAttributeValidator();
+        $this->stubSuccessfulAttributeValidation();
         $request = UpdateUserRequest::Example();
 
-        $this->userRepository->expects($this->exactly(2))
+        $userRepository = $this->createMock(IUserViewRepository::class);
+        $userRepository->expects($this->exactly(2))
                 ->method('UserExists')
                 ->willReturnMap(
                     [
@@ -153,7 +168,8 @@ class UserRequestValidatorTest extends TestBase
                     ]
                 );
 
-        $errors = $this->validator->ValidateUpdateRequest(1, $request);
+        $validator = $this->createValidator(userRepository: $userRepository);
+        $errors = $validator->ValidateUpdateRequest(userId: 1, updateRequest: $request);
         $this->assertTrue(count($errors) == 1);
     }
 
@@ -161,7 +177,8 @@ class UserRequestValidatorTest extends TestBase
     {
         $request = UpdateUserRequest::Example();
         $result = new AttributeServiceValidationResult(false, ['error']);
-        $this->attributeService->expects($this->once())
+        $attributeService = $this->createMock(IAttributeService::class);
+        $attributeService->expects($this->once())
                 ->method('Validate')
                 ->with(
                     $this->equalTo(CustomAttributeCategory::USER),
@@ -169,7 +186,8 @@ class UserRequestValidatorTest extends TestBase
                 )
                 ->willReturn($result);
 
-        $errors = $this->validator->ValidateUpdateRequest(1, $request);
+        $validator = $this->createValidator(attributeService: $attributeService);
+        $errors = $validator->ValidateUpdateRequest(userId: 1, updateRequest: $request);
         $this->assertTrue(count($errors) == 1);
     }
 
@@ -294,11 +312,9 @@ class UserRequestValidatorTest extends TestBase
         return $validator->ValidateUpdateRequest(userId: $userId, updateRequest: $request);
     }
 
-    private function expectsAttributeValidator()
+    private function stubSuccessfulAttributeValidation(): void
     {
-        $this->attributeService->expects($this->any())
-                ->method('Validate')
-                ->with($this->anything(), $this->anything())
+        $this->attributeService->method('Validate')
                 ->willReturn(new AttributeServiceValidationResult(isValid: true, errors: []));
     }
 }

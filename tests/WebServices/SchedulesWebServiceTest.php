@@ -18,7 +18,7 @@ class SchedulesWebServiceTest extends TestBase
      */
     private $server;
 
-    private IScheduleRepository&\PHPUnit\Framework\MockObject\MockObject $scheduleRepository;
+    private IScheduleRepository&\PHPUnit\Framework\MockObject\Stub $scheduleRepository;
 
     private IPrivacyFilter&\PHPUnit\Framework\MockObject\Stub $privacyFilter;
 
@@ -27,21 +27,31 @@ class SchedulesWebServiceTest extends TestBase
         parent::setup();
 
         $this->server = new FakeRestServer();
-        $this->scheduleRepository = $this->createMock('IScheduleRepository');
+        $this->scheduleRepository = $this->createStub('IScheduleRepository');
         $this->privacyFilter = $this->createStub('IPrivacyFilter');
 
-        $this->service = new SchedulesWebService($this->server, $this->scheduleRepository, $this->privacyFilter);
+        $this->service = $this->createService();
+    }
+
+    private function createService(?IScheduleRepository $scheduleRepository = null): SchedulesWebService
+    {
+        return new SchedulesWebService(
+            server: $this->server,
+            scheduleRepository: $scheduleRepository ?? $this->scheduleRepository,
+            privacyFilter: $this->privacyFilter
+        );
     }
 
     public function testGetsAllSchedules()
     {
         $schedules = [new FakeSchedule()];
 
-        $this->scheduleRepository->expects($this->once())
+        $scheduleRepository = $this->createMock(IScheduleRepository::class);
+        $scheduleRepository->expects($this->once())
                 ->method('GetAll')
                 ->willReturn($schedules);
 
-        $this->service->GetSchedules();
+        $this->createService(scheduleRepository: $scheduleRepository)->GetSchedules();
 
         $expectedResponse = new SchedulesResponse($this->server, $schedules);
         $this->assertEquals($expectedResponse, $this->server->_LastResponse);
@@ -52,19 +62,18 @@ class SchedulesWebServiceTest extends TestBase
         $scheduleId = 89181;
 
         $schedule = new FakeSchedule($scheduleId);
-        $layout = $this->createMock('IScheduleLayout');
+        $layout = $this->createStub('IScheduleLayout');
 
-        $layout->expects($this->any())
-                ->method('GetLayout')
-                ->with($this->anything())
+        $layout->method('GetLayout')
                 ->willReturn([]);
 
-        $this->scheduleRepository->expects($this->once())
+        $scheduleRepository = $this->createMock(IScheduleRepository::class);
+        $scheduleRepository->expects($this->once())
                 ->method('LoadById')
                 ->with($this->equalTo($scheduleId))
                 ->willReturn($schedule);
 
-        $this->scheduleRepository->expects($this->once())
+        $scheduleRepository->expects($this->once())
                 ->method('GetLayout')
                 ->with(
                     $this->equalTo($scheduleId),
@@ -72,7 +81,7 @@ class SchedulesWebServiceTest extends TestBase
                 )
                 ->willReturn($layout);
 
-        $this->service->GetSchedule($scheduleId);
+        $this->createService(scheduleRepository: $scheduleRepository)->GetSchedule($scheduleId);
 
         $expectedResponse = new ScheduleResponse($this->server, $schedule, $layout);
         $this->assertEquals($expectedResponse, $this->server->_LastResponse);
@@ -81,12 +90,13 @@ class SchedulesWebServiceTest extends TestBase
     public function testWhenScheduleNotFound()
     {
         $scheduleId = 89181;
-        $this->scheduleRepository->expects($this->once())
+        $scheduleRepository = $this->createMock(IScheduleRepository::class);
+        $scheduleRepository->expects($this->once())
                 ->method('LoadById')
                 ->with($this->equalTo($scheduleId))
                 ->willReturn(null);
 
-        $this->service->GetSchedule($scheduleId);
+        $this->createService(scheduleRepository: $scheduleRepository)->GetSchedule($scheduleId);
 
         $this->assertEquals(RestResponse::NotFound(), $this->server->_LastResponse);
     }
