@@ -444,7 +444,7 @@ class ScheduleGoldenTest extends GoldenTemplateTestCase
     /**
      * The first day has no slots.
      */
-    #[DataProvider('viewTemplates')]
+    #[DataProvider('allViews')]
     public function testViewSkipsDayWithoutPeriods(string $template): void
     {
         $periods = [self::period(begin: '11:00', end: '12:00')];
@@ -462,7 +462,7 @@ class ScheduleGoldenTest extends GoldenTemplateTestCase
         $this->assertStringContainsString('rd=2026-03-07', $output);
     }
 
-    #[DataProvider('viewTemplates')]
+    #[DataProvider('allViews')]
     public function testViewWithoutAnyPeriods(string $template): void
     {
         $vars = self::styleVariables(template: $template) + $this->scheduleVariables(periods: []);
@@ -472,6 +472,19 @@ class ScheduleGoldenTest extends GoldenTemplateTestCase
             'class="resdate',
             $this->twigRenderer()->render(templateName: $template . '.twig', vars: $vars)
         );
+    }
+
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function allViews(): array
+    {
+        return [
+            'tall' => [self::TALL],
+            'wide' => [self::WIDE],
+            'condensed' => [self::CONDENSED],
+            'mobile' => [self::MOBILE],
+        ];
     }
 
     #[DataProvider('viewTemplates')]
