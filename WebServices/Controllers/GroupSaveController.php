@@ -370,12 +370,10 @@ abstract class GroupControllerPageFacade implements IManageGroupsPage
 
     public function Export($groups, $users, $permissionsWrite, $permissionsRead)
     {
-        // TODO: Implement Export() method.
     }
 
     public function GetImportFile(): ?UploadedFile
     {
-        // TODO: Implement GetImportFile() method.
         return null;
     }
 
@@ -424,7 +422,6 @@ class CreateGroupFacade extends GroupControllerPageFacade
      */
     public function BindSchedules($schedules)
     {
-        // TODO: Implement BindSchedules() method.
     }
 
     /**
@@ -432,7 +429,6 @@ class CreateGroupFacade extends GroupControllerPageFacade
      */
     public function GetGroupAdminIds()
     {
-        // TODO: Implement GetGroupAdminIds() method.
         return [];
     }
 
@@ -441,7 +437,6 @@ class CreateGroupFacade extends GroupControllerPageFacade
      */
     public function GetResourceAdminIds()
     {
-        // TODO: Implement GetResourceAdminIds() method.
         return [];
     }
 
@@ -450,7 +445,6 @@ class CreateGroupFacade extends GroupControllerPageFacade
      */
     public function GetScheduleAdminIds()
     {
-        // TODO: Implement GetScheduleAdminIds() method.
         return [];
     }
 }
@@ -482,7 +476,6 @@ class UpdateGroupRolesFacade extends GroupControllerPageFacade
      */
     public function BindSchedules($schedules)
     {
-        // TODO: Implement BindSchedules() method.
     }
 
     /**
@@ -490,7 +483,6 @@ class UpdateGroupRolesFacade extends GroupControllerPageFacade
      */
     public function GetGroupAdminIds()
     {
-        // TODO: Implement GetGroupAdminIds() method.
         return [];
     }
 
@@ -499,7 +491,6 @@ class UpdateGroupRolesFacade extends GroupControllerPageFacade
      */
     public function GetResourceAdminIds()
     {
-        // TODO: Implement GetResourceAdminIds() method.
         return [];
     }
 
@@ -508,7 +499,6 @@ class UpdateGroupRolesFacade extends GroupControllerPageFacade
      */
     public function GetScheduleAdminIds()
     {
-        // TODO: Implement GetScheduleAdminIds() method.
         return [];
     }
 }
@@ -557,7 +547,6 @@ class UpdateGroupPermissionsFacade extends GroupControllerPageFacade
      */
     public function BindSchedules($schedules)
     {
-        // TODO: Implement BindSchedules() method.
     }
 
     /**
@@ -565,7 +554,6 @@ class UpdateGroupPermissionsFacade extends GroupControllerPageFacade
      */
     public function GetGroupAdminIds()
     {
-        // TODO: Implement GetGroupAdminIds() method.
         return [];
     }
 
@@ -574,7 +562,6 @@ class UpdateGroupPermissionsFacade extends GroupControllerPageFacade
      */
     public function GetResourceAdminIds()
     {
-        // TODO: Implement GetResourceAdminIds() method.
         return [];
     }
 
@@ -583,7 +570,6 @@ class UpdateGroupPermissionsFacade extends GroupControllerPageFacade
      */
     public function GetScheduleAdminIds()
     {
-        // TODO: Implement GetScheduleAdminIds() method.
         return [];
     }
 }
@@ -615,7 +601,6 @@ class UpdateGroupUsersFacade extends GroupControllerPageFacade
      */
     public function BindSchedules($schedules)
     {
-        // TODO: Implement BindSchedules() method.
     }
 
     /**
@@ -623,7 +608,6 @@ class UpdateGroupUsersFacade extends GroupControllerPageFacade
      */
     public function GetGroupAdminIds()
     {
-        // TODO: Implement GetGroupAdminIds() method.
         return [];
     }
 
@@ -632,7 +616,6 @@ class UpdateGroupUsersFacade extends GroupControllerPageFacade
      */
     public function GetResourceAdminIds()
     {
-        // TODO: Implement GetResourceAdminIds() method.
         return [];
     }
 
@@ -641,7 +624,6 @@ class UpdateGroupUsersFacade extends GroupControllerPageFacade
      */
     public function GetScheduleAdminIds()
     {
-        // TODO: Implement GetScheduleAdminIds() method.
         return [];
     }
 }

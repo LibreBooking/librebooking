@@ -157,7 +157,6 @@ class FakeReservationMovePage implements IReservationMovePage
      */
     public function SetSaveSuccessfulMessage($succeeded)
     {
-        // TODO: Implement SetSaveSuccessfulMessage() method.
     }
 
     /**
@@ -165,7 +164,6 @@ class FakeReservationMovePage implements IReservationMovePage
      */
     public function SetErrors($errors)
     {
-        // TODO: Implement SetErrors() method.
     }
 
     /**
@@ -173,7 +171,6 @@ class FakeReservationMovePage implements IReservationMovePage
      */
     public function SetWarnings($warnings)
     {
-        // TODO: Implement SetWarnings() method.
     }
 
     /**
@@ -213,7 +210,6 @@ class FakeReservationMovePage implements IReservationMovePage
      */
     public function SetRetryMessages($messages)
     {
-        // TODO: Implement SetRetryMessages() method.
     }
 
     /**
@@ -221,7 +217,6 @@ class FakeReservationMovePage implements IReservationMovePage
      */
     public function SetCanBeRetried($canBeRetried)
     {
-        // TODO: Implement SetCanBeRetried() method.
     }
 
     /**
@@ -229,7 +224,6 @@ class FakeReservationMovePage implements IReservationMovePage
      */
     public function SetRetryParameters($retryParameters)
     {
-        // TODO: Implement SetRetryParameters() method.
     }
 
     /**
@@ -245,6 +239,5 @@ class FakeReservationMovePage implements IReservationMovePage
      */
     public function SetCanJoinWaitList($canJoinWaitlist)
     {
-        // TODO: Implement SetCanJoinWaitList() method.
     }
 }

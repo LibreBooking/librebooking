@@ -20,9 +20,6 @@ class ShibbolethOptions
      */
     protected $_options;
 
-    /**
-     * Constructor.
-     */
     public function __construct()
     {
         // load the plugin configuration from file.

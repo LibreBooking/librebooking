@@ -188,7 +188,6 @@ class FakeReservationRepository implements IReservationRepository
      */
     public function Update(ExistingReservationSeries $reservationSeries)
     {
-        // TODO: Implement Update() method.
     }
 
     /**
@@ -251,6 +250,5 @@ class FakeReservationRepository implements IReservationRepository
      */
     public function DeleteReservationColorRule(ReservationColorRule $rule)
     {
-        // TODO: Implement DeleteReservationColorRule() method.
     }
 }

@@ -244,7 +244,6 @@ class ScheduleWebServiceView implements ISchedulePage
 
     public function SetPreviousNextDates($previousDate, $nextDate)
     {
-        // TODO: Implement SetPreviousNextDates() method.
     }
 
     public function GetSelectedDate()
@@ -282,7 +281,6 @@ class ScheduleWebServiceView implements ISchedulePage
      */
     public function GetLayoutDate()
     {
-        // TODO: Implement GetLayoutDate() method.
         return '';
     }
 

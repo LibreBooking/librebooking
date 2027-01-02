@@ -110,7 +110,6 @@ class ManageReservationColorsPage extends ActionPage implements IManageReservati
 
     public function ProcessDataRequest($dataRequest)
     {
-        // TODO: Implement ProcessDataRequest() method.
     }
 
     public function ProcessPageLoad()

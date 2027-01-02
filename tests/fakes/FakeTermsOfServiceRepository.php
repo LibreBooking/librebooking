@@ -28,6 +28,5 @@ class FakeTermsOfServiceRepository implements ITermsOfServiceRepository
 
     public function Delete()
     {
-        // TODO: Implement Delete() method.
     }
 }

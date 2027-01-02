@@ -88,7 +88,6 @@ class FakeAttributeRepository implements IAttributeRepository
      */
     public function DeleteById($attributeId)
     {
-        // TODO: Implement DeleteById() method.
     }
 
     /**

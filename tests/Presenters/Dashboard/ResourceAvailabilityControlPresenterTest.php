@@ -212,6 +212,5 @@ class FakeResourceAvailabilityControl implements IResourceAvailabilityControl
      */
     public function SetSchedules($schedules)
     {
-        // TODO: Implement SetSchedules() method.
     }
 }

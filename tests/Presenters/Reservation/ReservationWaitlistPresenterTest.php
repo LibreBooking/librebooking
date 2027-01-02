@@ -75,9 +75,6 @@ class FakeReservationWaitlistPage implements IReservationWaitlistPage
      */
     public $_ResourceId;
 
-    /**
-     * FakeReservationWaitlistPage constructor.
-     */
     public function __construct()
     {
         $this->_UserId = 123;
@@ -93,7 +90,6 @@ class FakeReservationWaitlistPage implements IReservationWaitlistPage
      */
     public function SetSaveSuccessfulMessage($succeeded)
     {
-        // TODO: Implement SetSaveSuccessfulMessage() method.
     }
 
     /**
@@ -101,7 +97,6 @@ class FakeReservationWaitlistPage implements IReservationWaitlistPage
      */
     public function SetErrors($errors)
     {
-        // TODO: Implement SetErrors() method.
     }
 
     /**
@@ -109,7 +104,6 @@ class FakeReservationWaitlistPage implements IReservationWaitlistPage
      */
     public function SetWarnings($warnings)
     {
-        // TODO: Implement SetWarnings() method.
     }
 
     /**
@@ -117,7 +111,6 @@ class FakeReservationWaitlistPage implements IReservationWaitlistPage
      */
     public function SetRetryMessages($messages)
     {
-        // TODO: Implement SetRetryMessages() method.
     }
 
     /**
@@ -125,7 +118,6 @@ class FakeReservationWaitlistPage implements IReservationWaitlistPage
      */
     public function SetCanBeRetried($canBeRetried)
     {
-        // TODO: Implement SetCanBeRetried() method.
     }
 
     /**
@@ -133,7 +125,6 @@ class FakeReservationWaitlistPage implements IReservationWaitlistPage
      */
     public function SetRetryParameters($retryParameters)
     {
-        // TODO: Implement SetRetryParameters() method.
     }
 
     /**
@@ -149,7 +140,6 @@ class FakeReservationWaitlistPage implements IReservationWaitlistPage
      */
     public function SetCanJoinWaitList($canJoinWaitlist)
     {
-        // TODO: Implement SetCanJoinWaitList() method.
     }
 
     /**

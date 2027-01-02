@@ -173,7 +173,6 @@ class FakeScheduleRepository implements IScheduleRepository
      */
     public function Update(Schedule $schedule)
     {
-        // TODO: Implement Update() method.
     }
 
     /**
@@ -181,7 +180,6 @@ class FakeScheduleRepository implements IScheduleRepository
      */
     public function Delete(Schedule $schedule)
     {
-        // TODO: Implement Delete() method.
     }
 
     /**
@@ -223,7 +221,6 @@ class FakeScheduleRepository implements IScheduleRepository
      */
     public function UpdatePeakTimes($scheduleId, IScheduleLayout $layout)
     {
-        // TODO: Implement UpdatePeakTimes() method.
     }
 
     public function GetCustomLayoutPeriods(Date $date, $scheduleId)
@@ -258,7 +255,6 @@ class FakeScheduleRepository implements IScheduleRepository
      */
     public function AddCustomLayoutPeriod($scheduleId, Date $start, Date $end)
     {
-        // TODO: Implement AddCustomLayoutPeriod() method.
     }
 
     /**
@@ -267,7 +263,6 @@ class FakeScheduleRepository implements IScheduleRepository
      */
     public function DeleteCustomLayoutPeriod($scheduleId, Date $start)
     {
-        // TODO: Implement DeleteCustomLayoutPeriod() method.
     }
 
     public function GetPublicScheduleIds()

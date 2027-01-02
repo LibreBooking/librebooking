@@ -86,6 +86,5 @@ class FakeFileSystem implements \Booked\IFileSystem
 
     public function FlushSmartyCache()
     {
-        // TODO: Implement FlushSmartyCache() method.
     }
 }

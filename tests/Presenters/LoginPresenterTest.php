@@ -660,12 +660,10 @@ class FakeLoginPage extends FakePageBase implements ILoginPage
 
     public function SetRegistrationUrl($url)
     {
-        // TODO: Implement SetRegistrationUrl() method.
     }
 
     public function SetPasswordResetUrl($url)
     {
-        // TODO: Implement SetPasswordResetUrl() method.
     }
 
     public function GetCaptcha()

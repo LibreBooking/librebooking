@@ -274,7 +274,6 @@ class FakeEmbeddedCalendarPage extends FakePageBase implements IEmbeddedCalendar
 
     public function DisplayError()
     {
-        // TODO: Implement DisplayError() method.
     }
 
     public function GetScheduleId()
@@ -311,6 +310,5 @@ class FakeEmbeddedCalendarPage extends FakePageBase implements IEmbeddedCalendar
      */
     public function BindTitleFormatter(EmbeddedCalendarTitleFormatter $formatter)
     {
-        // TODO: Implement BindTitleFormatter() method.
     }
 }

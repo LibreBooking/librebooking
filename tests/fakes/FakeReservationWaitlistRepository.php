@@ -50,6 +50,5 @@ class FakeReservationWaitlistRepository implements IReservationWaitlistRepositor
      */
     public function Delete(ReservationWaitlistRequest $request)
     {
-        // TODO: Implement Delete() method.
     }
 }

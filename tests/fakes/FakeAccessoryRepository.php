@@ -45,7 +45,6 @@ class FakeAccessoryRepository implements IAccessoryRepository
      */
     public function Update(Accessory $accessory)
     {
-        // TODO: Implement Update() method.
     }
 
     /**
@@ -54,6 +53,5 @@ class FakeAccessoryRepository implements IAccessoryRepository
      */
     public function Delete($accessoryId)
     {
-        // TODO: Implement Delete() method.
     }
 }

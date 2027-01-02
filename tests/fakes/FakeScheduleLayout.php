@@ -78,7 +78,6 @@ class FakeScheduleLayout implements IScheduleLayout
      */
     public function GetPeriod(Date $date): ?SchedulePeriod
     {
-        // TODO: Implement GetPeriod() method.
         return null;
     }
 

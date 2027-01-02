@@ -752,7 +752,6 @@ class TestResourceDisplayPage extends FakePageBase implements IResourceDisplayPa
 
     public function TakingAction()
     {
-        // TODO: Implement TakingAction() method.
     }
 
     public function GetAction()
@@ -762,12 +761,10 @@ class TestResourceDisplayPage extends FakePageBase implements IResourceDisplayPa
 
     public function RequestingData()
     {
-        // TODO: Implement RequestingData() method.
     }
 
     public function GetDataRequest()
     {
-        // TODO: Implement GetDataRequest() method.
     }
 
     public function GetResourceId(): ?int
@@ -782,12 +779,10 @@ class TestResourceDisplayPage extends FakePageBase implements IResourceDisplayPa
 
     public function DisplayResourceList()
     {
-        // TODO: Implement DisplayResourceList() method.
     }
 
     public function DisplayResourceAvailability()
     {
-        // TODO: Implement DisplayResourceAvailability() method.
     }
 
     public function GetEmail()
@@ -853,7 +848,6 @@ class TestResourceDisplayPage extends FakePageBase implements IResourceDisplayPa
 
     public function DisplayResourceShell()
     {
-        // TODO: Implement DisplayResourceShell() method.
     }
 
     public function GetTimezone()
@@ -890,7 +884,6 @@ class TestResourceDisplayPage extends FakePageBase implements IResourceDisplayPa
 
     public function BindSchedule(Schedule $schedule)
     {
-        // TODO: Implement BindSchedule() method.
     }
 
     public function BindAttributes($attributes)
@@ -923,7 +916,6 @@ class TestResourceDisplayPage extends FakePageBase implements IResourceDisplayPa
 
     public function DisplayInstructions()
     {
-        // TODO: Implement DisplayInstructions() method.
     }
 
     public function GetStartDate()

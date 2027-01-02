@@ -290,62 +290,50 @@ class FakeICalImportPage implements IICalImportPage
 
     public function TakingAction()
     {
-        // TODO: Implement TakingAction() method.
     }
 
     public function GetAction()
     {
-        // TODO: Implement GetAction() method.
     }
 
     public function RequestingData()
     {
-        // TODO: Implement RequestingData() method.
     }
 
     public function GetDataRequest()
     {
-        // TODO: Implement GetDataRequest() method.
     }
 
     public function PageLoad()
     {
-        // TODO: Implement PageLoad() method.
     }
 
     public function Redirect($url)
     {
-        // TODO: Implement Redirect() method.
     }
 
     public function RedirectToError($errorMessageId = ErrorMessages::UNKNOWN_ERROR, $lastPage = '')
     {
-        // TODO: Implement RedirectToError() method.
     }
 
     public function IsPostBack()
     {
-        // TODO: Implement IsPostBack() method.
     }
 
     public function IsValid()
     {
-        // TODO: Implement IsValid() method.
     }
 
     public function GetLastPage($defaultPage = '')
     {
-        // TODO: Implement GetLastPage() method.
     }
 
     public function RegisterValidator($validatorId, $validator)
     {
-        // TODO: Implement RegisterValidator() method.
     }
 
     public function EnforceCSRFCheck()
     {
-        // TODO: Implement EnforceCSRFCheck() method.
     }
 
     /**
@@ -354,16 +342,13 @@ class FakeICalImportPage implements IICalImportPage
      */
     public function SetNumberImported($numberImported, $numberSkipped)
     {
-        // TODO: Implement SetNumberImported() method.
     }
 
     public function GetSortField()
     {
-        // TODO: Implement GetSortField() method.
     }
 
     public function GetSortDirection()
     {
-        // TODO: Implement GetSortDirection() method.
     }
 }

@@ -33,7 +33,6 @@ class FakeAuthentication implements IAuthentication
      */
     public function Logout(UserSession $user)
     {
-        // TODO: Implement Logout() method.
     }
 
     /**
@@ -50,7 +49,6 @@ class FakeAuthentication implements IAuthentication
      */
     public function HandleLoginFailure(IAuthenticationPage $loginPage)
     {
-        // TODO: Implement HandleLoginFailure() method.
     }
 
     /**
