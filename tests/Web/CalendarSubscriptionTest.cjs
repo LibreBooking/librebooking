@@ -5,6 +5,7 @@ const test = require('node:test');
 const vm = require('node:vm');
 
 const script = fs.readFileSync(path.join(__dirname, '../../Web/scripts/calendar.js'), 'utf8');
+const dateHelperScript = fs.readFileSync(path.join(__dirname, '../../Web/scripts/date-helper.js'), 'utf8');
 
 /** Clicks a link of the subscription and returns the URLs that are requested. */
 function click(link, filter) {
@@ -31,7 +32,7 @@ function click(link, filter) {
     },
     ajaxGet: (url) => requests.push(url),
   };
-  const Calendar = vm.runInNewContext(`${script}\nCalendar`, context);
+  const Calendar = vm.runInNewContext(`${dateHelperScript}\n${script}\nCalendar`, context);
   new Calendar({
     eventsData: filter,
     getSubscriptionUrl: 'my-calendar.php?dr=subscription',
