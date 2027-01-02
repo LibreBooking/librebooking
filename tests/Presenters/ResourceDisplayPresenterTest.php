@@ -464,7 +464,7 @@ class ResourceDisplayPresenterTest extends TestBase
                 return (new PreReservationFactory())->CreatePreAddService($session);
             });
         $this->fakePluginManager->preResPlugin = $factory;
-        $notifications = $this->createMock(IPostReservationFactory::class);
+        $notifications = $this->createStub(IPostReservationFactory::class);
         $notifications->method('CreatePostAddService')->willReturn(new NullReservationNotificationService());
         $this->fakePluginManager->postResPlugin = $notifications;
     }

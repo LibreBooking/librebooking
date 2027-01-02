@@ -10,19 +10,15 @@ class GuestReservationPresenterTest extends TestBase
      * @var FakeGuestReservationPage
      */
     private $page;
-    /**
-     * @var GuestReservationPresenter
-     */
-    private $presenter;
 
-    private IReservationInitializerFactory&\PHPUnit\Framework\MockObject\MockObject $factory;
+    private IReservationInitializerFactory&\PHPUnit\Framework\MockObject\Stub $factory;
 
     private INewReservationPreconditionService&\PHPUnit\Framework\MockObject\Stub $preconditionService;
     /**
      * @var FakeRegistration
      */
     private $registration;
-    private IReservationInitializer&\PHPUnit\Framework\MockObject\MockObject $initializer;
+    private IReservationInitializer&\PHPUnit\Framework\MockObject\Stub $initializer;
     /**
      * @var FakeWebAuthentication
      */
@@ -32,24 +28,27 @@ class GuestReservationPresenterTest extends TestBase
     {
         $this->page = new FakeGuestReservationPage();
         $this->registration = new FakeRegistration();
-        $this->factory = $this->createMock('IReservationInitializerFactory');
+        $this->factory = $this->createStub('IReservationInitializerFactory');
         $this->preconditionService = $this->createStub('INewReservationPreconditionService');
-        $this->initializer = $this->createMock('IReservationInitializer');
+        $this->initializer = $this->createStub(IReservationInitializer::class);
         $this->authentication = new FakeWebAuthentication();
 
-        $this->factory->expects($this->any())
+        $this->factory
             ->method('GetNewInitializer')
-            ->with($this->anything())
             ->willReturn($this->initializer);
 
-        $this->presenter = new GuestReservationPresenter(
-            $this->page,
-            $this->registration,
-            $this->authentication,
-            $this->factory,
-            $this->preconditionService
-        );
         parent::setup();
+    }
+
+    private function CreatePresenter(?IReservationInitializerFactory $factory = null): GuestReservationPresenter
+    {
+        return new GuestReservationPresenter(
+            page: $this->page,
+            registration: $this->registration,
+            authentication: $this->authentication,
+            initializationFactory: $factory ?? $this->factory,
+            preconditionService: $this->preconditionService,
+        );
     }
 
     public function testRegistersAGuestAccount()
@@ -58,10 +57,15 @@ class GuestReservationPresenterTest extends TestBase
         $this->page->_Email = 'email@address.com';
         $this->page->_CreatingAccount = true;
 
-        $this->initializer->expects($this->once())
+        $initializer = $this->createMock(IReservationInitializer::class);
+        $initializer->expects($this->once())
             ->method('Initialize');
+        $factory = $this->createStub(IReservationInitializerFactory::class);
+        $factory
+            ->method('GetNewInitializer')
+            ->willReturn($initializer);
 
-        $this->presenter->PageLoad();
+        $this->CreatePresenter(factory: $factory)->PageLoad();
 
         $this->assertEquals($this->page->_Email, $this->registration->_Email);
         $this->assertTrue($this->registration->_RegisterCalled);

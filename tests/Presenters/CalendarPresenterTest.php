@@ -7,25 +7,20 @@ require_once(ROOT_DIR . 'Presenters/Calendar/CalendarPresenter.php');
 
 class CalendarPresenterTest extends TestBase
 {
-    private ICommonCalendarPage&\PHPUnit\Framework\MockObject\MockObject $page;
+    private ICommonCalendarPage&\PHPUnit\Framework\MockObject\Stub $page;
 
-    /**
-     * @var CalendarPresenter
-     */
-    private $presenter;
+    private IReservationViewRepository&\PHPUnit\Framework\MockObject\Stub $repository;
 
-    private IReservationViewRepository&\PHPUnit\Framework\MockObject\MockObject $repository;
-
-    private IScheduleRepository&\PHPUnit\Framework\MockObject\MockObject $scheduleRepository;
+    private IScheduleRepository&\PHPUnit\Framework\MockObject\Stub $scheduleRepository;
 
     /**
      * @var FakeUserRepository
      */
     private $userRepository;
 
-    private IResourceService&\PHPUnit\Framework\MockObject\MockObject $resourceService;
+    private IResourceService&\PHPUnit\Framework\MockObject\Stub $resourceService;
 
-    private ICalendarSubscriptionService&\PHPUnit\Framework\MockObject\MockObject $subscriptionService;
+    private ICalendarSubscriptionService&\PHPUnit\Framework\MockObject\Stub $subscriptionService;
 
     /**
      * @var FakePrivacyFilter
@@ -36,23 +31,33 @@ class CalendarPresenterTest extends TestBase
     {
         parent::setup();
 
-        $this->page = $this->createMock('ICommonCalendarPage');
-        $this->repository = $this->createMock('IReservationViewRepository');
-        $this->scheduleRepository = $this->createMock('IScheduleRepository');
+        $this->page = $this->createStub(ICommonCalendarPage::class);
+        $this->repository = $this->createStub(IReservationViewRepository::class);
+        $this->scheduleRepository = $this->createStub(IScheduleRepository::class);
         $this->userRepository = new FakeUserRepository();
-        $this->resourceService = $this->createMock('IResourceService');
-        $this->subscriptionService = $this->createMock('ICalendarSubscriptionService');
+        $this->resourceService = $this->createStub(IResourceService::class);
+        $this->subscriptionService = $this->createStub(ICalendarSubscriptionService::class);
         $this->privacyFilter = new FakePrivacyFilter();
+    }
 
-        $this->presenter = new CalendarPresenter(
-            $this->page,
-            $this->repository,
-            $this->scheduleRepository,
-            $this->userRepository,
-            $this->resourceService,
-            $this->subscriptionService,
-            $this->privacyFilter,
-            new SlotLabelFactory()
+    private function CreatePresenter(
+        ?ICommonCalendarPage $page = null,
+        ?IReservationViewRepository $repository = null,
+        ?IScheduleRepository $scheduleRepository = null,
+        ?IResourceService $resourceService = null,
+        ?ICalendarSubscriptionService $subscriptionService = null,
+        string $reservationPage = Pages::RESERVATION,
+    ): CalendarPresenter {
+        return new CalendarPresenter(
+            page: $page ?? $this->page,
+            reservationRepository: $repository ?? $this->repository,
+            scheduleRepository: $scheduleRepository ?? $this->scheduleRepository,
+            userRepository: $this->userRepository,
+            resourceService: $resourceService ?? $this->resourceService,
+            subscriptionService: $subscriptionService ?? $this->subscriptionService,
+            privacyFilter: $this->privacyFilter,
+            factory: new SlotLabelFactory(),
+            reservationPage: $reservationPage,
         );
     }
 
@@ -86,53 +91,64 @@ class CalendarPresenterTest extends TestBase
         /** @var Schedule[] $schedules */
         $schedules = [new Schedule(1, null, false, 2, null), new Schedule($defaultScheduleId, null, true, 3, null),];
 
-        $this->scheduleRepository
+        $page = $this->createMock(ICommonCalendarPage::class);
+        $scheduleRepository = $this->createMock(IScheduleRepository::class);
+        $resourceService = $this->createMock(IResourceService::class);
+        $subscriptionService = $this->createMock(ICalendarSubscriptionService::class);
+
+        $scheduleRepository
             ->expects($this->atLeastOnce())
             ->method('GetAll')
             ->willReturn($schedules);
 
-        $this->resourceService
+        $resourceService
             ->expects($this->atLeastOnce())
             ->method('GetAllResources')
             ->with($this->equalTo($showInaccessible), $this->equalTo($this->fakeUser))
             ->willReturn($resources);
 
-        $this->resourceService
+        $resourceService
             ->expects($this->atLeastOnce())
             ->method('GetResourceGroups')
             ->with($this->isNull(), $this->equalTo($this->fakeUser))
             ->willReturn(new ResourceGroupTree());
 
-        $this->page
+        $page
             ->expects($this->atLeastOnce())
             ->method('GetScheduleId')
             ->willReturn($defaultScheduleId);
 
-        $this->page
+        $page
             ->expects($this->atLeastOnce())
             ->method('GetResourceId')
             ->willReturn(null);
 
 
-        $this->page
+        $page
             ->expects($this->atLeastOnce())
             ->method('GetCalendarType')
             ->willReturn($calendarType);
 
-        $this->page
+        $page
             ->expects($this->atLeastOnce())
             ->method('SetFirstDay')
             ->with($this->equalTo($schedules[1]->GetWeekdayStart()));
 
         $details = new CalendarSubscriptionDetails(true);
-        $this->subscriptionService->expects($this->once())->method('ForSchedule')->with($this->equalTo($defaultScheduleId))->willReturn($details);
+        $subscriptionService->expects($this->once())->method('ForSchedule')->with($this->equalTo($defaultScheduleId))->willReturn($details);
 
-        $this->page->expects($this->atLeastOnce())->method('BindSubscription')->with($this->equalTo($details));
+        $page->expects($this->atLeastOnce())->method('BindSubscription')->with($this->equalTo($details));
 
         $calendarFilters = new CalendarFilters($schedules, $resources, $defaultScheduleId, null, new ResourceGroupTree());
-        $this->page->expects($this->atLeastOnce())->method('BindFilters')->with($this->equalTo($calendarFilters));
+        $page->expects($this->atLeastOnce())->method('BindFilters')->with($this->equalTo($calendarFilters));
 
-        $this->presenter->PageLoad($this->fakeUser);
+        $presenter = $this->CreatePresenter(
+            page: $page,
+            scheduleRepository: $scheduleRepository,
+            resourceService: $resourceService,
+            subscriptionService: $subscriptionService,
+        );
+        $presenter->PageLoad($this->fakeUser);
     }
 
     public function testSkipsReservationsForUnknownResources()
@@ -190,36 +206,47 @@ class CalendarPresenterTest extends TestBase
         $layout = new FakeScheduleLayout();
         $layout->_Layout[] = [new SchedulePeriod(Date::Now(), Date::Now()->AddHours(1))];
 
-        $this->page
+        $page = $this->createMock(ICommonCalendarPage::class);
+        $repository = $this->createMock(IReservationViewRepository::class);
+        $scheduleRepository = $this->createMock(IScheduleRepository::class);
+        $resourceService = $this->createMock(IResourceService::class);
+
+        $page
             ->expects($this->atLeastOnce())
             ->method('GetResourceId')
             ->willReturn($resourceId);
-        $this->page
+        $page
             ->expects($this->atLeastOnce())
             ->method('GetScheduleId')
             ->willReturn($scheduleId);
-        $this->resourceService
+        $resourceService
             ->expects($this->atLeastOnce())
             ->method('GetAllResources')
             ->willReturn($resources);
-        $this->resourceService
+        $resourceService
             ->expects($this->atLeastOnce())
             ->method('GetResource')
             ->willReturn(new FakeBookableResource(1));
-        $this->repository
+        $repository
             ->expects($this->atLeastOnce())
             ->method('GetReservations')
             ->willReturn($reservations);
-        $this->repository
+        $repository
             ->expects($this->atLeastOnce())
             ->method('GetBlackoutsWithin')
             ->willReturn($blackouts);
-        $this->scheduleRepository
+        $scheduleRepository
             ->expects($this->atLeastOnce())
             ->method('GetLayout')
             ->willReturn($layout);
 
-        $this->presenter->ProcessDataRequest('events');
+        $presenter = $this->CreatePresenter(
+            page: $page,
+            repository: $repository,
+            scheduleRepository: $scheduleRepository,
+            resourceService: $resourceService,
+        );
+        $presenter->ProcessDataRequest('events');
     }
 
     public function testSelectedGroupLoadsGroupResourcesButSavesGroupFilter(): void
@@ -253,7 +280,8 @@ class CalendarPresenterTest extends TestBase
             ->method('GetLayout')
             ->willReturn(new FakeScheduleLayout());
 
-        $this->repository
+        $repository = $this->createMock(IReservationViewRepository::class);
+        $repository
             ->expects($this->once())
             ->method('GetReservations')
             ->with(
@@ -265,11 +293,11 @@ class CalendarPresenterTest extends TestBase
                 $groupResourceIds,
             )
             ->willReturn([]);
-        $this->repository
+        $repository
             ->method('GetBlackoutsWithin')
             ->willReturn([]);
 
-        $this->presenter->ProcessDataRequest('events');
+        $this->CreatePresenter(repository: $repository)->ProcessDataRequest('events');
 
         $savedFilter = $this->userRepository->_UpdatedUser->GetPreference(UserPreferences::CALENDAR_FILTER);
         $this->assertSame('|2|7', $savedFilter);
@@ -294,62 +322,63 @@ class CalendarPresenterTest extends TestBase
 
         $resource = new FakeBookableResource($resourceId, 'Room A');
 
-        $guestPresenter = new CalendarPresenter(
-            $this->page,
-            $this->repository,
-            $this->scheduleRepository,
-            $this->userRepository,
-            $this->resourceService,
-            $this->subscriptionService,
-            $this->privacyFilter,
-            new SlotLabelFactory(),
+        $page = $this->createMock(ICommonCalendarPage::class);
+        $repository = $this->createMock(IReservationViewRepository::class);
+        $scheduleRepository = $this->createMock(IScheduleRepository::class);
+        $resourceService = $this->createMock(IResourceService::class);
+
+        $guestPresenter = $this->CreatePresenter(
+            page: $page,
+            repository: $repository,
+            scheduleRepository: $scheduleRepository,
+            resourceService: $resourceService,
             reservationPage: Pages::VIEW_RESERVATION,
         );
 
-        $this->page
+        $page
             ->expects($this->atLeastOnce())
             ->method('GetResourceId')
             ->willReturn($resourceId);
-        $this->page
+        $page
             ->expects($this->atLeastOnce())
             ->method('GetScheduleId')
             ->willReturn(null);
-        $this->page
+        $page
             ->expects($this->atLeastOnce())
             ->method('GetGroupId')
             ->willReturn(null);
-        $this->page
+        $page
             ->expects($this->atLeastOnce())
             ->method('GetUserId')
             ->willReturn(null);
-        $this->page
+        $page
             ->expects($this->atLeastOnce())
             ->method('GetParticipantId')
             ->willReturn(null);
 
-        $this->resourceService
+        $resourceService
             ->expects($this->atLeastOnce())
             ->method('GetAllResources')
             ->willReturn([$resource]);
-        $this->resourceService
+        $resourceService
             ->expects($this->atLeastOnce())
             ->method('GetResource')
             ->willReturn($resource);
-        $this->repository
+        $repository
             ->expects($this->atLeastOnce())
             ->method('GetReservations')
             ->willReturn([$res]);
-        $this->repository
+        $repository
             ->expects($this->atLeastOnce())
             ->method('GetBlackoutsWithin')
             ->willReturn([]);
-        $this->scheduleRepository
+        $scheduleRepository
             ->expects($this->atLeastOnce())
             ->method('GetLayout')
             ->willReturn(new FakeScheduleLayout());
 
         $boundEvents = null;
-        $this->page
+        $page
             ->expects($this->once())
             ->method('BindEvents')
             ->willReturnCallback(function ($events) use (&$boundEvents) {

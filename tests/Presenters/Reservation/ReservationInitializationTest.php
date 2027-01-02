@@ -10,30 +10,13 @@ require_once(ROOT_DIR . 'lib/Application/Reservation/NewReservationInitializer.p
 
 class ReservationInitializationTest extends TestBase
 {
-    /**
-     * @var IReservationComponentBinder|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $userBinder;
+    private IReservationComponentBinder&\PHPUnit\Framework\MockObject\Stub $userBinder;
 
-    /**
-     * @var IReservationComponentBinder|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $dateBinder;
+    private IReservationComponentBinder&\PHPUnit\Framework\MockObject\Stub $dateBinder;
 
-    /**
-     * @var IReservationComponentBinder|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $resourceBinder;
+    private IReservationComponentBinder&\PHPUnit\Framework\MockObject\Stub $resourceBinder;
 
-    /**
-     * @var INewReservationPage|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $page;
-
-    /**
-     * @var NewReservationInitializer
-     */
-    private $initializer;
+    private INewReservationPage&\PHPUnit\Framework\MockObject\Stub $page;
 
     /**
      * @var FakeScheduleRepository
@@ -48,23 +31,30 @@ class ReservationInitializationTest extends TestBase
     {
         parent::setup();
 
-        $this->userBinder = $this->createMock('IReservationComponentBinder');
-        $this->dateBinder = $this->createMock('IReservationComponentBinder');
-        $this->resourceBinder = $this->createMock('IReservationComponentBinder');
-        $this->page = $this->createMock('INewReservationPage');
+        $this->userBinder = $this->createStub(IReservationComponentBinder::class);
+        $this->dateBinder = $this->createStub(IReservationComponentBinder::class);
+        $this->resourceBinder = $this->createStub(IReservationComponentBinder::class);
+        $this->page = $this->createStub(INewReservationPage::class);
         $this->scheduleRepository = new FakeScheduleRepository();
         $this->resourceRepository = $this->createStub('IResourceRepository');
         $this->termsRepository = $this->createStub('ITermsOfServiceRepository');
+    }
 
-        $this->initializer = new NewReservationInitializer(
-            $this->page,
-            $this->userBinder,
-            $this->dateBinder,
-            $this->resourceBinder,
-            $this->fakeUser,
-            $this->scheduleRepository,
-            $this->resourceRepository,
-            $this->termsRepository
+    private function CreateInitializer(
+        ?INewReservationPage $page = null,
+        ?IReservationComponentBinder $userBinder = null,
+        ?IReservationComponentBinder $dateBinder = null,
+        ?IReservationComponentBinder $resourceBinder = null,
+    ): NewReservationInitializer {
+        return new NewReservationInitializer(
+            page: $page ?? $this->page,
+            userBinder: $userBinder ?? $this->userBinder,
+            dateBinder: $dateBinder ?? $this->dateBinder,
+            resourceBinder: $resourceBinder ?? $this->resourceBinder,
+            userSession: $this->fakeUser,
+            scheduleRepository: $this->scheduleRepository,
+            resourceRepository: $this->resourceRepository,
+            termsOfServiceRepository: $this->termsRepository,
         );
     }
 
@@ -77,27 +67,38 @@ class ReservationInitializationTest extends TestBase
     {
         $scheduleId = 1;
 
-        $this->page->expects($this->once())
+        $page = $this->createMock(INewReservationPage::class);
+        $userBinder = $this->createMock(IReservationComponentBinder::class);
+        $dateBinder = $this->createMock(IReservationComponentBinder::class);
+        $resourceBinder = $this->createMock(IReservationComponentBinder::class);
+        $initializer = $this->CreateInitializer(
+            page: $page,
+            userBinder: $userBinder,
+            dateBinder: $dateBinder,
+            resourceBinder: $resourceBinder,
+        );
+
+        $page->expects($this->once())
             ->method('GetRequestedScheduleId')
             ->willReturn($scheduleId);
 
-        $this->page->expects($this->once())
+        $page->expects($this->once())
             ->method('SetScheduleId')
             ->with($this->equalTo($scheduleId));
 
-        $this->userBinder->expects($this->once())
+        $userBinder->expects($this->once())
             ->method('Bind')
-            ->with($this->equalTo($this->initializer));
+            ->with($this->equalTo($initializer));
 
-        $this->dateBinder->expects($this->once())
+        $dateBinder->expects($this->once())
             ->method('Bind')
-            ->with($this->equalTo($this->initializer));
+            ->with($this->equalTo($initializer));
 
-        $this->resourceBinder->expects($this->once())
+        $resourceBinder->expects($this->once())
             ->method('Bind')
-            ->with($this->equalTo($this->initializer));
+            ->with($this->equalTo($initializer));
 
-        $this->initializer->Initialize();
+        $initializer->Initialize();
     }
 
     public function testBindsToClosestPeriod()
@@ -161,29 +162,31 @@ class ReservationInitializationTest extends TestBase
     {
         $id = $this->scheduleRepository->_DefaultScheduleId;
 
-        $this->page->expects($this->once())
+        $page = $this->createMock(INewReservationPage::class);
+        $page->expects($this->once())
             ->method('GetRequestedScheduleId')
             ->willReturn(null);
 
-        $this->page->expects($this->once())
+        $page->expects($this->once())
             ->method('SetScheduleId')
             ->with($this->equalTo($id));
 
-        $this->initializer->Initialize();
+        $this->CreateInitializer(page: $page)->Initialize();
     }
 
     public function testBindsDefaultReminders()
     {
-        $this->page->expects($this->once())
+        $page = $this->createMock(INewReservationPage::class);
+        $page->expects($this->once())
             ->method('SetStartReminder')
             ->with($this->equalTo('10'), $this->equalTo('minutes'));
 
-        $this->page->expects($this->once())
+        $page->expects($this->once())
             ->method('SetEndReminder')
             ->with($this->equalTo('2'), $this->equalTo('days'));
 
         $this->fakeConfig->SetKey(ConfigKeys::RESERVATION_REMINDER_DEFAULT_START, '10 minutes');
         $this->fakeConfig->SetKey(ConfigKeys::RESERVATION_REMINDER_DEFAULT_END, '2 days');
-        $this->initializer->Initialize();
+        $this->CreateInitializer(page: $page)->Initialize();
     }
 }

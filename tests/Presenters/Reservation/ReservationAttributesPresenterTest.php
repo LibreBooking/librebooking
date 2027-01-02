@@ -40,11 +40,11 @@ class ReservationAttributesPresenterTest extends TestBase
      */
     private $presenter;
 
-    private IAttributeRepository&\PHPUnit\Framework\MockObject\MockObject $attributeRepository;
+    private IAttributeRepository&\PHPUnit\Framework\MockObject\Stub $attributeRepository;
 
     private FakeReservationVisibility $reservationVisibility;
 
-    private IReservationAuthorization&\PHPUnit\Framework\MockObject\MockObject $reservationAuthorization;
+    private IReservationAuthorization&\PHPUnit\Framework\MockObject\Stub $reservationAuthorization;
 
     public function setUp(): void
     {
@@ -53,14 +53,14 @@ class ReservationAttributesPresenterTest extends TestBase
         $this->fakeConfig->SetKey(ConfigKeys::PRIVACY_VIEW_RESERVATIONS, true);
         $this->page = new FakeReservationAttributesPage();
 
-        $this->attributeRepository = $this->createMock('IAttributeRepository');
+        $this->attributeRepository = $this->createStub(IAttributeRepository::class);
         $this->attributeService = new AttributeService($this->attributeRepository);
         $this->authorizationService = new FakeAuthorizationService();
         $this->attributeService->SetAuthorizationService($this->authorizationService);
         $this->privacyFilter = new FakePrivacyFilter();
         $this->reservationRepository = new FakeReservationViewRepository();
         $this->reservationVisibility = new FakeReservationVisibility();
-        $this->reservationAuthorization = $this->createMock(IReservationAuthorization::class);
+        $this->reservationAuthorization = $this->createStub(IReservationAuthorization::class);
 
         $this->presenter = new ReservationAttributesPresenter(
             page: $this->page,
@@ -73,6 +73,22 @@ class ReservationAttributesPresenterTest extends TestBase
         );
 
         $this->privacyFilter->_CanViewDetails = true;
+    }
+
+    private function CreatePresenter(IAttributeRepository $attributeRepository): ReservationAttributesPresenter
+    {
+        $attributeService = new AttributeService($attributeRepository);
+        $attributeService->SetAuthorizationService($this->authorizationService);
+
+        return new ReservationAttributesPresenter(
+            page: $this->page,
+            attributeService: $attributeService,
+            authorizationService: $this->authorizationService,
+            privacyFilter: $this->privacyFilter,
+            reservationViewRepository: $this->reservationRepository,
+            reservationVisibility: $this->reservationVisibility,
+            reservationAuthorization: $this->reservationAuthorization,
+        );
     }
 
     /**
@@ -151,14 +167,15 @@ class ReservationAttributesPresenterTest extends TestBase
 
         $this->authorizationService->_CanReserveFor = true;
 
-        $this->attributeRepository->expects($this->once())
+        $attributeRepository = $this->createMock(IAttributeRepository::class);
+        $attributeRepository->expects($this->once())
                                ->method('GetByCategory')
                                ->with($this->equalTo(CustomAttributeCategory::RESERVATION))
                                ->willReturn($attributes);
 
         $this->page->_RequestedUserId = $requestedUserId;
 
-        $this->presenter->PageLoad($this->fakeUser);
+        $this->CreatePresenter(attributeRepository: $attributeRepository)->PageLoad($this->fakeUser);
 
         $this->assertCount(2, $this->page->_Attributes);
         $this->assertEquals($attributeWithoutSecondaryEntity->Id(), $this->page->_Attributes[0]->Id());
@@ -180,14 +197,15 @@ class ReservationAttributesPresenterTest extends TestBase
 
         $this->authorizationService->_CanReserveFor = false;
 
-        $this->attributeRepository->expects($this->once())
+        $attributeRepository = $this->createMock(IAttributeRepository::class);
+        $attributeRepository->expects($this->once())
                                ->method('GetByCategory')
                                ->with($this->equalTo(CustomAttributeCategory::RESERVATION))
                                ->willReturn($attributes);
 
         $this->page->_RequestedUserId = $requestedUserId;
 
-        $this->presenter->PageLoad($this->fakeUser);
+        $this->CreatePresenter(attributeRepository: $attributeRepository)->PageLoad($this->fakeUser);
 
         $this->assertCount(1, $this->page->_Attributes);
         $this->assertEquals($attributeWithoutSecondaryEntity->Id(), $this->page->_Attributes[0]->Id());
@@ -202,7 +220,8 @@ class ReservationAttributesPresenterTest extends TestBase
             new FakeCustomAttribute(2),
         ];
 
-        $this->attributeRepository->expects($this->once())
+        $attributeRepository = $this->createMock(IAttributeRepository::class);
+        $attributeRepository->expects($this->once())
                                        ->method('GetByCategory')
                                        ->with($this->equalTo(CustomAttributeCategory::RESERVATION))
                                        ->willReturn($attributes);
@@ -212,7 +231,7 @@ class ReservationAttributesPresenterTest extends TestBase
 
         $this->page->_RequestedReferenceNumber = $requestedRefNum;
 
-        $this->presenter->PageLoad($this->fakeUser);
+        $this->CreatePresenter(attributeRepository: $attributeRepository)->PageLoad($this->fakeUser);
 
         $this->assertCount(2, $this->page->_Attributes);
         $this->assertEquals(1, $this->page->_Attributes[0]->Id());
@@ -239,9 +258,10 @@ class ReservationAttributesPresenterTest extends TestBase
         // the privacy settings alone would show the values
         $this->privacyFilter->_CanViewDetails = true;
         $this->reservationVisibility->_CanView = false;
-        $this->attributeRepository->expects($this->never())->method('GetByCategory');
+        $attributeRepository = $this->createMock(IAttributeRepository::class);
+        $attributeRepository->expects($this->never())->method('GetByCategory');
 
-        $this->presenter->PageLoad(userSession: $this->fakeUser);
+        $this->CreatePresenter(attributeRepository: $attributeRepository)->PageLoad(userSession: $this->fakeUser);
 
         $this->assertSame($this->reservationRepository->_ReservationView, $this->reservationVisibility->_LastReservation);
         $this->assertSame($this->fakeUser, $this->reservationVisibility->_LastUser);
@@ -314,12 +334,13 @@ class ReservationAttributesPresenterTest extends TestBase
             new FakeCustomAttribute(2),
         ];
 
-        $this->attributeRepository->expects($this->once())
+        $attributeRepository = $this->createMock(IAttributeRepository::class);
+        $attributeRepository->expects($this->once())
                                        ->method('GetByCategory')
                                        ->with($this->equalTo(CustomAttributeCategory::RESERVATION))
                                        ->willReturn($attributes);
 
-        $this->presenter->PageLoad($this->fakeUser);
+        $this->CreatePresenter(attributeRepository: $attributeRepository)->PageLoad($this->fakeUser);
 
         $this->assertCount(1, $this->page->_Attributes);
     }
@@ -338,12 +359,13 @@ class ReservationAttributesPresenterTest extends TestBase
             new FakeCustomAttribute(2),
         ];
 
-        $this->attributeRepository->expects($this->once())
+        $attributeRepository = $this->createMock(IAttributeRepository::class);
+        $attributeRepository->expects($this->once())
                                        ->method('GetByCategory')
                                        ->with($this->equalTo(CustomAttributeCategory::RESERVATION))
                                        ->willReturn($attributes);
 
-        $this->presenter->PageLoad($this->fakeUser);
+        $this->CreatePresenter(attributeRepository: $attributeRepository)->PageLoad($this->fakeUser);
 
         $this->assertCount(2, $this->page->_Attributes);
     }

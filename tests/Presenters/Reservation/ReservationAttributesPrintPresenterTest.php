@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 
 require_once(ROOT_DIR . 'Presenters/Reservation/ReservationAttributesPrintPresenter.php');
 
@@ -14,7 +15,7 @@ class ReservationAttributesPrintPresenterTest extends TestBase
 
     private IReservationAttributesPrintPage&MockObject $page;
 
-    private IAttributeRepository&MockObject $attributeRepository;
+    private IAttributeRepository&Stub $attributeRepository;
 
     private FakePrivacyFilter $privacyFilter;
 
@@ -34,17 +35,25 @@ class ReservationAttributesPrintPresenterTest extends TestBase
         $this->page->method('GetRequestedReferenceNumber')->willReturn(self::REFERENCE_NUMBER);
         $this->page->method('GetRequestedResourceIds')->willReturn([]);
 
-        $this->attributeRepository = $this->createMock(IAttributeRepository::class);
-        $authorizationService = new FakeAuthorizationService();
-        $attributeService = new AttributeService(attributeRepository: $this->attributeRepository);
-        $attributeService->SetAuthorizationService(authorizationService: $authorizationService);
+        $this->attributeRepository = $this->createStub(IAttributeRepository::class);
 
         $this->privacyFilter = new FakePrivacyFilter();
         $this->privacyFilter->_CanViewDetails = true;
         $this->reservationRepository = new FakeReservationViewRepository();
         $this->reservationVisibility = new FakeReservationVisibility();
 
-        $this->presenter = new ReservationAttributesPrintPresenter(
+        $this->presenter = $this->createPresenter();
+    }
+
+    private function createPresenter(?IAttributeRepository $attributeRepository = null): ReservationAttributesPrintPresenter
+    {
+        $authorizationService = new FakeAuthorizationService();
+        $attributeService = new AttributeService(
+            attributeRepository: $attributeRepository ?? $this->attributeRepository
+        );
+        $attributeService->SetAuthorizationService(authorizationService: $authorizationService);
+
+        return new ReservationAttributesPrintPresenter(
             page: $this->page,
             attributeService: $attributeService,
             authorizationService: $authorizationService,
@@ -93,11 +102,12 @@ class ReservationAttributesPrintPresenterTest extends TestBase
     {
         // the privacy settings alone would show the values
         $this->reservationVisibility->_CanView = false;
-        $this->attributeRepository->expects($this->never())->method('GetByCategory');
+        $attributeRepository = $this->createMock(IAttributeRepository::class);
+        $attributeRepository->expects($this->never())->method('GetByCategory');
 
         $this->page->expects($this->once())->method('SetAttributes')->with($this->identicalTo([]));
 
-        $this->presenter->PageLoad(userSession: $this->fakeUser);
+        $this->createPresenter(attributeRepository: $attributeRepository)->PageLoad(userSession: $this->fakeUser);
 
         $this->assertSame($this->reservationRepository->_ReservationView, $this->reservationVisibility->_LastReservation);
         $this->assertSame($this->fakeUser, $this->reservationVisibility->_LastUser);

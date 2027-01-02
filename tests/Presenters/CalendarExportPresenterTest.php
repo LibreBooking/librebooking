@@ -16,25 +16,16 @@ class CalendarExportPresenterTest extends TestBase
     private const ATTRIBUTE_ID = 1;
     private const REMINDER_MINUTES = 15;
 
-    /**
-     * @var IReservationViewRepository|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $repo;
+    private IReservationViewRepository&\PHPUnit\Framework\MockObject\Stub $repo;
 
-    /**
-     * @var ICalendarExportPage|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $page;
+    private ICalendarExportPage&\PHPUnit\Framework\MockObject\Stub $page;
 
     /**
      * @var CalendarExportPresenter
      */
     private $presenter;
 
-    /**
-     * @var ICalendarExportValidator|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $validator;
+    private ICalendarExportValidator&\PHPUnit\Framework\MockObject\Stub $validator;
 
     /**
      * @var FakePrivacyFilter
@@ -47,16 +38,24 @@ class CalendarExportPresenterTest extends TestBase
     {
         parent::setup();
 
-        $this->repo = $this->createMock('IReservationViewRepository');
-        $this->page = $this->createMock('ICalendarExportPage');
-        $this->validator = $this->createMock('ICalendarExportValidator');
+        $this->repo = $this->createStub(IReservationViewRepository::class);
+        $this->page = $this->createStub(ICalendarExportPage::class);
+        $this->validator = $this->createStub(ICalendarExportValidator::class);
         $this->privacyFilter = new FakePrivacyFilter();
         $this->reservationVisibility = new FakeReservationVisibility();
 
-        $this->presenter = new CalendarExportPresenter(
-            page: $this->page,
-            reservationViewRepository: $this->repo,
-            validator: $this->validator,
+        $this->presenter = $this->CreatePresenter();
+    }
+
+    private function CreatePresenter(
+        ?ICalendarExportPage $page = null,
+        ?IReservationViewRepository $repo = null,
+        ?ICalendarExportValidator $validator = null,
+    ): CalendarExportPresenter {
+        return new CalendarExportPresenter(
+            page: $page ?? $this->page,
+            reservationViewRepository: $repo ?? $this->repo,
+            validator: $validator ?? $this->validator,
             privacyFilter: $this->privacyFilter,
             reservationVisibility: $this->reservationVisibility,
         );
@@ -64,12 +63,13 @@ class CalendarExportPresenterTest extends TestBase
 
     public function testAnUnknownReferenceNumberGivesACalendarWithoutAnEvent(): void
     {
+        $page = $this->createMock(ICalendarExportPage::class);
         $this->validator->method('IsValid')->willReturn(true);
-        $this->page->method('GetReferenceNumber')->willReturn('unknown');
+        $page->method('GetReferenceNumber')->willReturn('unknown');
         $this->repo->method('GetReservationForEditing')->willReturn(NullReservationView::Instance());
-        $this->page->expects($this->once())->method('SetReservations')->with($this->identicalTo([]));
+        $page->expects($this->once())->method('SetReservations')->with($this->identicalTo([]));
 
-        $this->presenter->PageLoad(currentUser: $this->fakeUser);
+        $this->CreatePresenter(page: $page)->PageLoad(currentUser: $this->fakeUser);
 
         $this->assertNull($this->reservationVisibility->_LastReservation);
     }
@@ -212,24 +212,28 @@ class CalendarExportPresenterTest extends TestBase
         // a reservation that was found has its reference number
         $reservationResult->ReferenceNumber = $referenceNumber;
 
-        $this->validator->expects($this->atLeastOnce())
+        $validator = $this->createMock(ICalendarExportValidator::class);
+        $page = $this->createMock(ICalendarExportPage::class);
+        $repo = $this->createMock(IReservationViewRepository::class);
+
+        $validator->expects($this->atLeastOnce())
                 ->method('IsValid')
                 ->willReturn(true);
 
-        $this->page->expects($this->once())
+        $page->expects($this->once())
                 ->method('GetReferenceNumber')
                 ->willReturn($referenceNumber);
 
-        $this->repo->expects($this->once())
+        $repo->expects($this->once())
                 ->method('GetReservationForEditing')
                 ->with($this->equalTo($referenceNumber))
                 ->willReturn($reservationResult);
 
-        $this->page->expects($this->once())
+        $page->expects($this->once())
                 ->method('SetReservations')
                 ->with($this->arrayHasKey(0));
 
-        $this->presenter->PageLoad($this->fakeUser);
+        $this->CreatePresenter(page: $page, repo: $repo, validator: $validator)->PageLoad($this->fakeUser);
     }
 
     public function testCannotSeeReservationDetailsIfConfiguredOff()
@@ -239,24 +243,28 @@ class CalendarExportPresenterTest extends TestBase
         // a reservation that was found has its reference number
         $reservationResult->ReferenceNumber = $referenceNumber;
 
-        $this->validator->expects($this->atLeastOnce())
+        $validator = $this->createMock(ICalendarExportValidator::class);
+        $page = $this->createMock(ICalendarExportPage::class);
+        $repo = $this->createMock(IReservationViewRepository::class);
+
+        $validator->expects($this->atLeastOnce())
                 ->method('IsValid')
                 ->willReturn(true);
 
-        $this->page->expects($this->once())
+        $page->expects($this->once())
                 ->method('GetReferenceNumber')
                 ->willReturn($referenceNumber);
 
-        $this->repo->expects($this->once())
+        $repo->expects($this->once())
                 ->method('GetReservationForEditing')
                 ->with($this->equalTo($referenceNumber))
                 ->willReturn($reservationResult);
 
-        $this->page->expects($this->once())
+        $page->expects($this->once())
                 ->method('SetReservations')
                 ->with($this->arrayHasKey(0));
 
-        $this->presenter->PageLoad($this->fakeUser);
+        $this->CreatePresenter(page: $page, repo: $repo, validator: $validator)->PageLoad($this->fakeUser);
     }
 
     public function testOrganizerIsTheReservationOwnerWithSentByAsTheConfiguredDefaultAddress()

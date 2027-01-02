@@ -37,7 +37,7 @@ class InstallPresenterTest extends TestBase
         $page->expects($this->never())->method('SetUpgradeResults');
         $page->expects($this->once())->method('SetShowPasswordPrompt')->with(true);
 
-        $guard = $this->createMock(InstallSecurityGuard::class);
+        $guard = $this->createStub(InstallSecurityGuard::class);
         $guard->method('IsAuthenticated')->willReturn(false);
 
         $this->loadPage(new InstallPresenter($page, $guard));

@@ -7,10 +7,7 @@ require_once(ROOT_DIR . 'Presenters/CalendarSubscriptionPresenter.php');
 
 class CalendarSubscriptionPresenterTest extends TestBase
 {
-    /**
-     * @var IReservationViewRepository|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $repo;
+    private IReservationViewRepository&\PHPUnit\Framework\MockObject\Stub $repo;
 
     /**
      * @var FakeCalendarSubscriptionPage
@@ -22,15 +19,9 @@ class CalendarSubscriptionPresenterTest extends TestBase
      */
     private $presenter;
 
-    /**
-     * @var ICalendarExportValidator|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $validator;
+    private ICalendarExportValidator&\PHPUnit\Framework\MockObject\Stub $validator;
 
-    /**
-     * @var ICalendarSubscriptionService|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $service;
+    private ICalendarSubscriptionService&\PHPUnit\Framework\MockObject\Stub $service;
 
     /**
      * @var FakePrivacyFilter
@@ -41,22 +32,30 @@ class CalendarSubscriptionPresenterTest extends TestBase
     {
         parent::setup();
 
-        $this->repo = $this->createMock('IReservationViewRepository');
+        $this->repo = $this->createStub(IReservationViewRepository::class);
         $this->page = new FakeCalendarSubscriptionPage();//$this->createMock('ICalendarSubscriptionPage');
-        $this->validator = $this->createMock('ICalendarExportValidator');
-        $this->service = $this->createMock('ICalendarSubscriptionService');
+        $this->validator = $this->createStub(ICalendarExportValidator::class);
+        $this->service = $this->createStub(ICalendarSubscriptionService::class);
         $this->privacyFilter = new FakePrivacyFilter();
 
         $this->validator
                 ->method('IsValid')
                 ->willReturn(true);
 
-        $this->presenter = new CalendarSubscriptionPresenter(
-            $this->page,
-            $this->repo,
-            $this->validator,
-            $this->service,
-            $this->privacyFilter
+        $this->presenter = $this->CreatePresenter();
+    }
+
+    private function CreatePresenter(
+        ?IReservationViewRepository $repo = null,
+        ?ICalendarSubscriptionService $service = null,
+        ?ICalendarExportValidator $validator = null,
+    ): CalendarSubscriptionPresenter {
+        return new CalendarSubscriptionPresenter(
+            page: $this->page,
+            reservationViewRepository: $repo ?? $this->repo,
+            validator: $validator ?? $this->validator,
+            subscriptionService: $service ?? $this->service,
+            privacyFilter: $this->privacyFilter,
         );
     }
 
@@ -73,22 +72,25 @@ class CalendarSubscriptionPresenterTest extends TestBase
 
         $this->page->ScheduleId = $publicId;
 
-        $this->service->expects($this->once())
+        $service = $this->createMock(ICalendarSubscriptionService::class);
+        $repo = $this->createMock(IReservationViewRepository::class);
+
+        $service->expects($this->once())
                 ->method('GetSchedule')
                 ->with($this->equalTo($publicId))
                 ->willReturn($schedule);
 
-        $this->service->expects($this->once())
+        $service->expects($this->once())
                 ->method('ResolveCalendarName')
                 ->with($this->equalTo($publicId), $this->isNull(), $this->isNull(), $this->isNull())
                 ->willReturn('Engineering Schedule');
 
-        $this->repo->expects($this->once())
+        $repo->expects($this->once())
                 ->method('GetReservations')
                 ->with($this->equalTo($weekAgo), $this->equalTo($nextYear), $this->isNull(), ReservationUserLevel::OWNER, $scheduleId, $this->isNull())
                 ->willReturn($reservationResult);
 
-        $this->presenter->PageLoad();
+        $this->CreatePresenter(repo: $repo, service: $service)->PageLoad();
 
         $this->assertCount(1, $this->page->Reservations);
         $this->assertEquals('Engineering Schedule', $this->page->CalendarName);
@@ -107,22 +109,25 @@ class CalendarSubscriptionPresenterTest extends TestBase
 
         $this->page->ResourceId = $publicId;
 
-        $this->service->expects($this->once())
+        $service = $this->createMock(ICalendarSubscriptionService::class);
+        $repo = $this->createMock(IReservationViewRepository::class);
+
+        $service->expects($this->once())
                 ->method('GetResource')
                 ->with($this->equalTo($publicId))
                 ->willReturn($resource);
 
-        $this->service->expects($this->once())
+        $service->expects($this->once())
                 ->method('ResolveCalendarName')
                 ->with($this->isNull(), $this->equalTo($publicId), $this->isNull(), $this->isNull())
                 ->willReturn('Meeting Room 3');
 
-        $this->repo->expects($this->once())
+        $repo->expects($this->once())
                 ->method('GetReservations')
                 ->with($this->equalTo($weekAgo), $this->equalTo($nextYear), $this->isNull(), ReservationUserLevel::OWNER, $this->isNull(), $resourceId)
                 ->willReturn($reservationResult);
 
-        $this->presenter->PageLoad();
+        $this->CreatePresenter(repo: $repo, service: $service)->PageLoad();
 
         $this->assertCount(1, $this->page->Reservations);
         $this->assertEquals('Meeting Room 3', $this->page->CalendarName);
@@ -141,22 +146,25 @@ class CalendarSubscriptionPresenterTest extends TestBase
 
         $this->page->UserId = $publicId;
 
-        $this->service->expects($this->once())
+        $service = $this->createMock(ICalendarSubscriptionService::class);
+        $repo = $this->createMock(IReservationViewRepository::class);
+
+        $service->expects($this->once())
                 ->method('GetUser')
                 ->with($this->equalTo($publicId))
                 ->willReturn($user);
 
-        $this->service->expects($this->once())
+        $service->expects($this->once())
                 ->method('ResolveCalendarName')
                 ->with($this->isNull(), $this->isNull(), $this->isNull(), $this->equalTo($publicId))
                 ->willReturn(Resources::GetInstance()->GetString('MyCalendar'));
 
-        $this->repo->expects($this->once())
+        $repo->expects($this->once())
                 ->method('GetReservations')
                 ->with($this->equalTo($weekAgo), $this->equalTo($nextYear), $this->equalTo($userId), ReservationUserLevel::ALL, $this->isNull(), $this->isNull())
                 ->willReturn($reservationResult);
 
-        $this->presenter->PageLoad();
+        $this->CreatePresenter(repo: $repo, service: $service)->PageLoad();
 
         $this->assertCount(1, $this->page->Reservations);
         $this->assertEquals(Resources::GetInstance()->GetString('MyCalendar'), $this->page->CalendarName);
@@ -170,12 +178,13 @@ class CalendarSubscriptionPresenterTest extends TestBase
         $this->service->method('GetUser')->willReturn(new NullUser());
         $this->service->method('GetSchedule')->willReturn(new FakeSchedule(999));
 
-        $this->repo->expects($this->once())
+        $repo = $this->createMock(IReservationViewRepository::class);
+        $repo->expects($this->once())
                 ->method('GetReservations')
                 ->with($this->anything(), $this->anything(), $this->isNull(), ReservationUserLevel::ALL, 999, $this->isNull())
                 ->willReturn([]);
 
-        $this->presenter->PageLoad();
+        $this->CreatePresenter(repo: $repo)->PageLoad();
     }
 
     public function testGetsUserReservationsFilteredByResourceCombinesCalendarNameWithResourceName()
@@ -193,28 +202,31 @@ class CalendarSubscriptionPresenterTest extends TestBase
         $this->page->UserId = $userPublicId;
         $this->page->ResourceId = $resourcePublicId;
 
-        $this->service->expects($this->once())
+        $service = $this->createMock(ICalendarSubscriptionService::class);
+        $repo = $this->createMock(IReservationViewRepository::class);
+
+        $service->expects($this->once())
                 ->method('GetUser')
                 ->with($this->equalTo($userPublicId))
                 ->willReturn($user);
 
-        $this->service->expects($this->once())
+        $service->expects($this->once())
                 ->method('GetResource')
                 ->with($this->equalTo($resourcePublicId))
                 ->willReturn($resource);
 
         $combinedName = sprintf('%s - %s', Resources::GetInstance()->GetString('MyCalendar'), 'Meeting Room 3');
 
-        $this->service->expects($this->once())
+        $service->expects($this->once())
                 ->method('ResolveCalendarName')
                 ->with($this->isNull(), $this->equalTo($resourcePublicId), $this->isNull(), $this->equalTo($userPublicId))
                 ->willReturn($combinedName);
 
-        $this->repo->expects($this->once())
+        $repo->expects($this->once())
                 ->method('GetReservations')
                 ->willReturn($reservationResult);
 
-        $this->presenter->PageLoad();
+        $this->CreatePresenter(repo: $repo, service: $service)->PageLoad();
 
         $this->assertEquals($combinedName, $this->page->CalendarName);
     }
@@ -234,17 +246,20 @@ class CalendarSubscriptionPresenterTest extends TestBase
 
         $this->page->ResourceGroupId = $publicId;
 
-        $this->service->expects($this->once())
+        $service = $this->createMock(ICalendarSubscriptionService::class);
+        $repo = $this->createMock(IReservationViewRepository::class);
+
+        $service->expects($this->once())
                 ->method('GetResourcesInGroup')
                 ->with($this->equalTo($publicId))
                 ->willReturn($resourceIds);
 
-        $this->repo->expects($this->once())
+        $repo->expects($this->once())
                 ->method('GetReservations')
                 ->with($this->equalTo($weekAgo), $this->equalTo($nextYear), $this->isNull(), ReservationUserLevel::OWNER, $this->isNull(), $this->isNull())
                 ->willReturn($reservationResult);
 
-        $this->presenter->PageLoad();
+        $this->CreatePresenter(repo: $repo, service: $service)->PageLoad();
 
         $this->assertCount(1, $this->page->Reservations);
     }
@@ -274,21 +289,24 @@ class CalendarSubscriptionPresenterTest extends TestBase
 
         $this->page->ResourceGroupId = $publicId;
 
-        $this->service->expects($this->once())
+        $service = $this->createMock(ICalendarSubscriptionService::class);
+        $repo = $this->createMock(IReservationViewRepository::class);
+
+        $service->expects($this->once())
                 ->method('GetResourcesInGroup')
                 ->with($this->equalTo($publicId))
                 ->willReturn($resourceIds);
 
-        $this->service->expects($this->once())
+        $service->expects($this->once())
                 ->method('ResolveCalendarName')
                 ->with($this->isNull(), $this->isNull(), $this->equalTo($publicId), $this->isNull())
                 ->willReturn('Engineering Rooms');
 
-        $this->repo->expects($this->once())
+        $repo->expects($this->once())
                 ->method('GetReservations')
                 ->willReturn($reservationResult);
 
-        $this->presenter->PageLoad();
+        $this->CreatePresenter(repo: $repo, service: $service)->PageLoad();
 
         $this->assertEquals('Engineering Rooms', $this->page->CalendarName);
     }
@@ -305,26 +323,29 @@ class CalendarSubscriptionPresenterTest extends TestBase
         $this->page->ScheduleId = $publicScheduleId;
         $this->page->ResourceGroupId = $publicGroupId;
 
-        $this->service->expects($this->once())
+        $service = $this->createMock(ICalendarSubscriptionService::class);
+        $repo = $this->createMock(IReservationViewRepository::class);
+
+        $service->expects($this->once())
                 ->method('GetSchedule')
                 ->with($this->equalTo($publicScheduleId))
                 ->willReturn($schedule);
 
-        $this->service->expects($this->once())
+        $service->expects($this->once())
                 ->method('GetResourcesInGroup')
                 ->with($this->equalTo($publicGroupId))
                 ->willReturn([1]);
 
-        $this->service->expects($this->once())
+        $service->expects($this->once())
                 ->method('ResolveCalendarName')
                 ->with($this->equalTo($publicScheduleId), $this->isNull(), $this->equalTo($publicGroupId), $this->isNull())
                 ->willReturn('Engineering Schedule');
 
-        $this->repo->expects($this->once())
+        $repo->expects($this->once())
                 ->method('GetReservations')
                 ->willReturn($reservationResult);
 
-        $this->presenter->PageLoad();
+        $this->CreatePresenter(repo: $repo, service: $service)->PageLoad();
 
         $this->assertEquals('Engineering Schedule', $this->page->CalendarName);
     }
@@ -336,18 +357,14 @@ class CalendarSubscriptionPresenterTest extends TestBase
                 ->method('IsValid')
                 ->willReturn(false);
 
-        $this->repo->expects($this->never())->method('GetReservations');
-        $this->service->expects($this->never())->method('GetSchedule');
-        $this->service->expects($this->never())->method('GetResource');
-        $this->service->expects($this->never())->method('GetUser');
+        $repo = $this->createMock(IReservationViewRepository::class);
+        $service = $this->createMock(ICalendarSubscriptionService::class);
+        $repo->expects($this->never())->method('GetReservations');
+        $service->expects($this->never())->method('GetSchedule');
+        $service->expects($this->never())->method('GetResource');
+        $service->expects($this->never())->method('GetUser');
 
-        $presenter = new CalendarSubscriptionPresenter(
-            $this->page,
-            $this->repo,
-            $validator,
-            $this->service,
-            $this->privacyFilter
-        );
+        $presenter = $this->CreatePresenter(repo: $repo, service: $service, validator: $validator);
 
         $this->assertFalse($presenter->PageLoad());
         $this->assertNull($this->page->Reservations);

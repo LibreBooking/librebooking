@@ -24,9 +24,9 @@ class RegisterPresenterTest extends TestBase
      */
     private $fakeReg;
 
-    private ICaptchaService&\PHPUnit\Framework\MockObject\MockObject $captcha;
+    private ICaptchaService&\PHPUnit\Framework\MockObject\Stub $captcha;
 
-    private IAttributeService&\PHPUnit\Framework\MockObject\MockObject $attributeService;
+    private IAttributeService&\PHPUnit\Framework\MockObject\Stub $attributeService;
 
     // Intentionally concrete fake in setUp(), not a PHPUnit mock.
     private ITermsOfServiceRepository $termsOfServiceRepository;
@@ -48,17 +48,24 @@ class RegisterPresenterTest extends TestBase
 
         $this->page = new FakeRegistrationPage();
         $this->fakeReg = new FakeRegistration();
-        $this->captcha = $this->createMock('ICaptchaService');
-        $this->attributeService = $this->createMock('IAttributeService');
+        $this->captcha = $this->createStub(ICaptchaService::class);
+        $this->attributeService = $this->createStub(IAttributeService::class);
         $this->attributeService->method('RemoveAdminOnlyValues')->willReturnArgument(1);
         $this->termsOfServiceRepository = new FakeTermsOfServiceRepository();
 
-        $this->presenter = new RegistrationPresenter(
-            $this->page,
-            $this->fakeReg,
-            $this->captcha,
-            $this->attributeService,
-            $this->termsOfServiceRepository
+        $this->presenter = $this->CreatePresenter();
+    }
+
+    private function CreatePresenter(
+        ?ICaptchaService $captcha = null,
+        ?IAttributeService $attributeService = null,
+    ): RegistrationPresenter {
+        return new RegistrationPresenter(
+            page: $this->page,
+            registration: $this->fakeReg,
+            captchaService: $captcha ?? $this->captcha,
+            attributeService: $attributeService ?? $this->attributeService,
+            termsOfServiceRepository: $this->termsOfServiceRepository,
         );
     }
 
@@ -152,13 +159,14 @@ class RegisterPresenterTest extends TestBase
     {
         $url = 'http://blah/blah/blah';
 
-        $this->captcha->expects($this->once())
+        $captcha = $this->createMock(ICaptchaService::class);
+        $captcha->expects($this->once())
             ->method('GetImageUrl')
             ->willReturn($url);
 
         $this->ExpectAttributeServiceCalled();
 
-        $this->presenter->PageLoad();
+        $this->CreatePresenter(captcha: $captcha)->PageLoad();
 
         $this->assertEquals($url, $this->page->_CaptchaUrl);
     }
@@ -271,20 +279,13 @@ class RegisterPresenterTest extends TestBase
     {
         $this->LoadPageValues();
         $allowed = new AttributeValue(5, 'allowed');
-        $this->attributeService = $this->createMock('IAttributeService');
-        $this->attributeService->expects($this->atLeastOnce())
+        $attributeService = $this->createMock(IAttributeService::class);
+        $attributeService->expects($this->atLeastOnce())
             ->method('RemoveAdminOnlyValues')
             ->with($this->equalTo(CustomAttributeCategory::USER), $this->equalTo([new AttributeValue(1, 2)]))
             ->willReturn([$allowed]);
-        $this->presenter = new RegistrationPresenter(
-            $this->page,
-            $this->fakeReg,
-            $this->captcha,
-            $this->attributeService,
-            $this->termsOfServiceRepository
-        );
 
-        $this->presenter->Register();
+        $this->CreatePresenter(attributeService: $attributeService)->Register();
 
         $this->assertSame([$allowed], $this->fakeReg->_AttributeValues);
     }
@@ -292,10 +293,14 @@ class RegisterPresenterTest extends TestBase
     private function ExpectAttributeServiceCalled($attributes = [])
     {
         $list = new FakeAttributeList($attributes);
-        $this->attributeService->expects($this->once())
+        $attributeService = $this->createMock(IAttributeService::class);
+        $attributeService->method('RemoveAdminOnlyValues')->willReturnArgument(1);
+        $attributeService->expects($this->once())
             ->method('GetAttributes')
             ->with($this->equalTo(CustomAttributeCategory::USER))
             ->willReturn($list);
+        $this->attributeService = $attributeService;
+        $this->presenter = $this->CreatePresenter();
     }
 
     private function LoadPageValues()

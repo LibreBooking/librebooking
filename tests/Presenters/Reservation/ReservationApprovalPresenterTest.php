@@ -12,20 +12,14 @@ class ReservationApprovalPresenterTest extends TestBase
      */
     private $page;
 
-    /**
-     * @var IUpdateReservationPersistenceService|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $persistence;
+    private IUpdateReservationPersistenceService&\PHPUnit\Framework\MockObject\Stub $persistence;
 
     /**
      * @var IReservationHandler|PHPUnit\Framework\MockObject\MockObject
      */
     private $handler;
 
-    /**
-     * @var IReservationAuthorization|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $auth;
+    private IReservationAuthorization&\PHPUnit\Framework\MockObject\Stub $auth;
 
     /**
      * @var ReservationApprovalPresenter
@@ -37,11 +31,24 @@ class ReservationApprovalPresenterTest extends TestBase
         parent::setup();
 
         $this->page = $this->createMock('IReservationApprovalPage');
-        $this->persistence = $this->createMock('IUpdateReservationPersistenceService');
+        $this->persistence = $this->createStub(IUpdateReservationPersistenceService::class);
         $this->handler = $this->createMock('IReservationHandler');
-        $this->auth = $this->createMock('IReservationAuthorization');
+        $this->auth = $this->createStub(IReservationAuthorization::class);
 
-        $this->presenter = new ReservationApprovalPresenter($this->page, $this->persistence, $this->handler, $this->auth, $this->fakeUser);
+        $this->presenter = $this->CreatePresenter();
+    }
+
+    private function CreatePresenter(
+        ?IUpdateReservationPersistenceService $persistence = null,
+        ?IReservationAuthorization $auth = null,
+    ): ReservationApprovalPresenter {
+        return new ReservationApprovalPresenter(
+            page: $this->page,
+            persistenceService: $persistence ?? $this->persistence,
+            handler: $this->handler,
+            authorizationService: $auth ?? $this->auth,
+            userSession: $this->fakeUser,
+        );
     }
 
     public function testLoadAndApprovesReservationSendingNotifications()
@@ -55,7 +62,8 @@ class ReservationApprovalPresenterTest extends TestBase
             ->method('GetReferenceNumber')
             ->willReturn($referenceNumber);
 
-        $this->persistence->expects($this->once())
+        $persistence = $this->createMock(IUpdateReservationPersistenceService::class);
+        $persistence->expects($this->once())
             ->method('LoadByReferenceNumber')
             ->with($this->equalTo($referenceNumber))
             ->willReturn($reservation);
@@ -65,12 +73,13 @@ class ReservationApprovalPresenterTest extends TestBase
             ->with($this->equalTo($reservation), $this->equalTo($this->page))
             ->willReturn(true);
 
-        $this->auth->expects($this->once())
+        $auth = $this->createMock(IReservationAuthorization::class);
+        $auth->expects($this->once())
                     ->method('CanApprove')
                     ->with($this->equalTo(new ReservationViewAdapter($reservation)), $this->equalTo($this->fakeUser))
                     ->willReturn(true);
 
-        $this->presenter->PageLoad();
+        $this->CreatePresenter(persistence: $persistence, auth: $auth)->PageLoad();
 
         $this->assertTrue(in_array(new SeriesApprovedEvent($reservation), $reservation->GetEvents()));
     }
