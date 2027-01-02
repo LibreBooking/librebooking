@@ -7,7 +7,7 @@ require_once(ROOT_DIR . 'lib/Application/Reservation/namespace.php');
 
 class ResourceCrossDayRuleTest extends TestBase
 {
-    private IScheduleRepository&\PHPUnit\Framework\MockObject\MockObject $scheduleRepository;
+    private IScheduleRepository&\PHPUnit\Framework\MockObject\Stub $scheduleRepository;
 
     /**
      * @var Schedule
@@ -17,7 +17,7 @@ class ResourceCrossDayRuleTest extends TestBase
     public function setUp(): void
     {
         parent::setup();
-        $this->scheduleRepository = $this->createMock('IScheduleRepository');
+        $this->scheduleRepository = $this->createStub('IScheduleRepository');
         $this->schedule = new FakeSchedule();
         $this->schedule->SetTimezone('America/Chicago');
     }
@@ -39,12 +39,13 @@ class ResourceCrossDayRuleTest extends TestBase
 
         $reservation->WithResource($resource);
 
-        $this->scheduleRepository->expects($this->once())
+        $scheduleRepository = $this->createMock(IScheduleRepository::class);
+        $scheduleRepository->expects($this->once())
         ->method('LoadById')
         ->with($this->equalTo($reservation->ScheduleId()))
         ->willReturn($this->schedule);
 
-        $rule = new ResourceCrossDayRule($this->scheduleRepository);
+        $rule = new ResourceCrossDayRule($scheduleRepository);
         $result = $rule->Validate($reservation, null);
 
         $this->assertTrue($result->IsValid());
@@ -88,12 +89,13 @@ class ResourceCrossDayRuleTest extends TestBase
         $reservation->WithResource($resource);
         $reservation->AddResource($resource2);
 
-        $this->scheduleRepository->expects($this->once())
+        $scheduleRepository = $this->createMock(IScheduleRepository::class);
+        $scheduleRepository->expects($this->once())
         ->method('LoadById')
         ->with($this->equalTo($reservation->ScheduleId()))
         ->willReturn($this->schedule);
 
-        $rule = new ResourceCrossDayRule($this->scheduleRepository);
+        $rule = new ResourceCrossDayRule($scheduleRepository);
         $result = $rule->Validate($reservation, null);
 
         $this->assertFalse($result->IsValid());

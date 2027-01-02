@@ -7,15 +7,9 @@ require_once(ROOT_DIR . 'lib/Application/Reservation/Validation/namespace.php');
 
 class AccessoryAvailabilityRuleTest extends TestBase
 {
-    /**
-     * @var IReservationViewRepository|PHPUnit\Framework\MockObject\MockObject
-     */
-    public $reservationRepository;
+    public IReservationViewRepository&\PHPUnit\Framework\MockObject\Stub $reservationRepository;
 
-    /**
-     * @var IAccessoryRepository|PHPUnit\Framework\MockObject\MockObject
-     */
-    public $accessoryRepository;
+    public IAccessoryRepository&\PHPUnit\Framework\MockObject\Stub $accessoryRepository;
 
     /**
      * @var AccessoryAvailabilityRule
@@ -26,10 +20,10 @@ class AccessoryAvailabilityRuleTest extends TestBase
     {
         parent::setup();
 
-        $this->reservationRepository = $this->createMock('IReservationViewRepository');
-        $this->accessoryRepository = $this->createMock('IAccessoryRepository');
+        $this->reservationRepository = $this->createStub('IReservationViewRepository');
+        $this->accessoryRepository = $this->createStub('IAccessoryRepository');
 
-        $this->rule = new AccessoryAvailabilityRule($this->reservationRepository, $this->accessoryRepository, 'UTC');
+        $this->rule = $this->createRule();
     }
 
     public function teardown(): void
@@ -37,18 +31,35 @@ class AccessoryAvailabilityRuleTest extends TestBase
         parent::teardown();
     }
 
+    private function createRule(
+        ?IReservationViewRepository $reservationRepository = null,
+        ?IAccessoryRepository $accessoryRepository = null
+    ): AccessoryAvailabilityRule {
+        return new AccessoryAvailabilityRule(
+            reservationRepository: $reservationRepository ?? $this->reservationRepository,
+            accessoryRepository: $accessoryRepository ?? $this->accessoryRepository,
+            timezone: 'UTC'
+        );
+    }
+
     public function testRuleIsInvalidIfBookedAccessoryDoesNotExist(): void
     {
         $reservation = new TestReservationSeries();
         $reservation->WithAccessory(new ReservationAccessory(999, 1));
 
-        $this->accessoryRepository->expects($this->once())
+        $accessoryRepository = $this->createMock(IAccessoryRepository::class);
+        $accessoryRepository->expects($this->once())
             ->method('LoadById')
             ->with($this->equalTo(999))
             ->willReturn(null);
-        $this->reservationRepository->expects($this->never())->method('GetAccessoriesWithin');
+        $reservationRepository = $this->createMock(IReservationViewRepository::class);
+        $reservationRepository->expects($this->never())->method('GetAccessoriesWithin');
 
-        $result = $this->rule->Validate($reservation, null);
+        $rule = $this->createRule(
+            reservationRepository: $reservationRepository,
+            accessoryRepository: $accessoryRepository
+        );
+        $result = $rule->Validate(reservationSeries: $reservation, retryParameters: null);
 
         $this->assertFalse($result->IsValid());
         $this->assertSame('AccessoryNotFoundErrorMessage', $result->ErrorMessage());
@@ -91,7 +102,8 @@ class AccessoryAvailabilityRuleTest extends TestBase
             quantityReserved: 3
         );
 
-        $this->accessoryRepository->expects($this->exactly(2))
+        $accessoryRepository = $this->createMock(IAccessoryRepository::class);
+        $accessoryRepository->expects($this->exactly(2))
             ->method('LoadById')
             ->willReturnMap([
                 [$accessory1->AccessoryId, new Accessory($accessory1->AccessoryId, 'name1', $quantityAvailable)],
@@ -101,7 +113,8 @@ class AccessoryAvailabilityRuleTest extends TestBase
         /** @var DateRange[] $queriedRanges */
         $queriedRanges = [];
 
-        $this->reservationRepository->expects($this->exactly(2))
+        $reservationRepository = $this->createMock(IReservationViewRepository::class);
+        $reservationRepository->expects($this->exactly(2))
             ->method('GetAccessoriesWithin')
             ->willReturnCallback(
                 // The rule builds its own DateRange, which a return map would never match.
@@ -114,7 +127,11 @@ class AccessoryAvailabilityRuleTest extends TestBase
                 }
             );
 
-        $result = $this->rule->Validate($reservation, null);
+        $rule = $this->createRule(
+            reservationRepository: $reservationRepository,
+            accessoryRepository: $accessoryRepository
+        );
+        $result = $rule->Validate(reservationSeries: $reservation, retryParameters: null);
 
         $this->assertTrue($result->IsValid());
         $this->assertCount(2, $queriedRanges);
@@ -157,17 +174,23 @@ class AccessoryAvailabilityRuleTest extends TestBase
             quantityReserved: 1
         );
 
-        $this->accessoryRepository->expects($this->once())
+        $accessoryRepository = $this->createMock(IAccessoryRepository::class);
+        $accessoryRepository->expects($this->once())
             ->method('LoadById')
             ->with($accessory1->AccessoryId)
             ->willReturn(new Accessory($accessory1->AccessoryId, 'name1', $quantityAvailable));
 
-        $this->reservationRepository->expects($this->once())
+        $reservationRepository = $this->createMock(IReservationViewRepository::class);
+        $reservationRepository->expects($this->once())
             ->method('GetAccessoriesWithin')
             ->with($this->equalTo($dr1))
             ->willReturn([$lowerQuantity1, $lowerQuantity2, $notOnReservation]);
 
-        $result = $this->rule->Validate($reservation, null);
+        $rule = $this->createRule(
+            reservationRepository: $reservationRepository,
+            accessoryRepository: $accessoryRepository
+        );
+        $result = $rule->Validate(reservationSeries: $reservation, retryParameters: null);
 
         $this->assertFalse($result->IsValid());
         $this->assertFalse(is_null($result->ErrorMessage()));
@@ -183,17 +206,23 @@ class AccessoryAvailabilityRuleTest extends TestBase
         $reservation->WithDuration($dr1);
         $reservation->WithAccessory($accessory1);
 
-        $this->accessoryRepository->expects($this->once())
+        $accessoryRepository = $this->createMock(IAccessoryRepository::class);
+        $accessoryRepository->expects($this->once())
             ->method('LoadById')
             ->with($accessory1->AccessoryId)
             ->willReturn(new Accessory($accessory1->AccessoryId, 'name1', $quantityAvailable));
 
-        $this->reservationRepository->expects($this->once())
+        $reservationRepository = $this->createMock(IReservationViewRepository::class);
+        $reservationRepository->expects($this->once())
             ->method('GetAccessoriesWithin')
             ->with($this->anything())
             ->willReturn([]);
 
-        $result = $this->rule->Validate($reservation, null);
+        $rule = $this->createRule(
+            reservationRepository: $reservationRepository,
+            accessoryRepository: $accessoryRepository
+        );
+        $result = $rule->Validate(reservationSeries: $reservation, retryParameters: null);
 
         $this->assertFalse($result->IsValid());
         $this->assertFalse(is_null($result->ErrorMessage()));
@@ -212,12 +241,14 @@ class AccessoryAvailabilityRuleTest extends TestBase
         $dr1 = new DateRange($startDate, $endDate);
         $reservation->WithDuration($dr1);
 
-        $this->accessoryRepository->expects($this->once())
+        $accessoryRepository = $this->createMock(IAccessoryRepository::class);
+        $accessoryRepository->expects($this->once())
             ->method('LoadById')
             ->with($accessory1->AccessoryId)
             ->willReturn(new Accessory($accessory1->AccessoryId, 'name1', $quantityAvailable));
 
-        $result = $this->rule->Validate($reservation, null);
+        $rule = $this->createRule(accessoryRepository: $accessoryRepository);
+        $result = $rule->Validate(reservationSeries: $reservation, retryParameters: null);
 
         $this->assertTrue($result->IsValid());
     }
@@ -259,16 +290,22 @@ class AccessoryAvailabilityRuleTest extends TestBase
             quantityReserved: 1
         );
 
-        $this->accessoryRepository->expects($this->once())
+        $accessoryRepository = $this->createMock(IAccessoryRepository::class);
+        $accessoryRepository->expects($this->once())
             ->method('LoadById')
             ->with($accessory1->AccessoryId)
             ->willReturn(new Accessory($accessory1->AccessoryId, 'name1', $quantityAvailable));
 
-        $this->reservationRepository->expects($this->atLeast(1))
+        $reservationRepository = $this->createMock(IReservationViewRepository::class);
+        $reservationRepository->expects($this->atLeast(1))
             ->method('GetAccessoriesWithin')
             ->willReturn([$accessoryReservation, $a1, $a2]);
 
-        $result = $this->rule->Validate($reservation, null);
+        $rule = $this->createRule(
+            reservationRepository: $reservationRepository,
+            accessoryRepository: $accessoryRepository
+        );
+        $result = $rule->Validate(reservationSeries: $reservation, retryParameters: null);
 
         $this->assertFalse($result->IsValid());
     }
@@ -315,16 +352,16 @@ class AccessoryAvailabilityRuleTest extends TestBase
             quantityReserved: 1
         );
 
-        $this->accessoryRepository->expects($this->any())
-            ->method('LoadById')
+        $accessoryRepository = $this->createMock(IAccessoryRepository::class);
+        $accessoryRepository->method('LoadById')
             ->with($accessory->AccessoryId)
             ->willReturn(new Accessory($accessory->AccessoryId, 'name1', $quantityAvailable));
 
-        $this->reservationRepository->expects($this->any())
-            ->method('GetAccessoriesWithin')
+        $this->reservationRepository->method('GetAccessoriesWithin')
             ->willReturn([$ar1, $ar2, $ar3, $ar4]);
 
-        $result = $this->rule->Validate($reservation, null);
+        $rule = $this->createRule(accessoryRepository: $accessoryRepository);
+        $result = $rule->Validate(reservationSeries: $reservation, retryParameters: null);
 
         $this->assertTrue($result->IsValid());
     }
@@ -366,16 +403,22 @@ class AccessoryAvailabilityRuleTest extends TestBase
             quantityReserved: 1
         );
 
-        $this->accessoryRepository->expects($this->once())
+        $accessoryRepository = $this->createMock(IAccessoryRepository::class);
+        $accessoryRepository->expects($this->once())
             ->method('LoadById')
             ->with($accessory1->AccessoryId)
             ->willReturn(new Accessory(id: $accessory1->AccessoryId, name: 'name1', quantityAvailable: $quantityAvailable));
 
-        $this->reservationRepository->expects($this->atLeast(1))
+        $reservationRepository = $this->createMock(IReservationViewRepository::class);
+        $reservationRepository->expects($this->atLeast(1))
             ->method('GetAccessoriesWithin')
             ->willReturn([$accessoryReservation, $a1, $a2]);
 
-        $result = $this->rule->Validate($reservation, null);
+        $rule = $this->createRule(
+            reservationRepository: $reservationRepository,
+            accessoryRepository: $accessoryRepository
+        );
+        $result = $rule->Validate(reservationSeries: $reservation, retryParameters: null);
 
         $this->assertTrue($result->IsValid());
     }

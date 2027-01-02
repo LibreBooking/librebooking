@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 class AnonymousResourceExcludedRuleTest extends TestBase
 {
-    private IReservationValidationRule&\PHPUnit\Framework\MockObject\MockObject $baseRule;
-
     private TestReservationSeries $reservationSeries;
 
     private FakeBookableResource $resource;
@@ -14,8 +12,6 @@ class AnonymousResourceExcludedRuleTest extends TestBase
     {
         parent::setup();
 
-        $this->baseRule = $this->createMock(IReservationValidationRule::class);
-
         $this->resource = new FakeBookableResource(1);
         $this->reservationSeries = new TestReservationSeries();
         $this->reservationSeries->WithResource($this->resource);
@@ -23,12 +19,13 @@ class AnonymousResourceExcludedRuleTest extends TestBase
 
     public function testLoggedInUserIsCheckedByBaseRule(): void
     {
-        $this->baseRule->expects($this->once())
+        $baseRule = $this->createMock(IReservationValidationRule::class);
+        $baseRule->expects($this->once())
             ->method('Validate')
             ->with($this->identicalTo($this->reservationSeries), $this->isNull())
             ->willReturn(new ReservationRuleResult(false, 'not yours'));
 
-        $rule = new AnonymousResourceExcludedRule($this->baseRule, $this->fakeUser);
+        $rule = new AnonymousResourceExcludedRule(baseRule: $baseRule, session: $this->fakeUser);
         $result = $rule->Validate($this->reservationSeries, null);
 
         $this->assertFalse($result->IsValid());
@@ -37,11 +34,12 @@ class AnonymousResourceExcludedRuleTest extends TestBase
 
     public function testLoggedInUserPassesWhenBaseRulePasses(): void
     {
-        $this->baseRule->expects($this->once())
+        $baseRule = $this->createMock(IReservationValidationRule::class);
+        $baseRule->expects($this->once())
             ->method('Validate')
             ->willReturn(new ReservationRuleResult(true));
 
-        $rule = new AnonymousResourceExcludedRule($this->baseRule, $this->fakeUser);
+        $rule = new AnonymousResourceExcludedRule(baseRule: $baseRule, session: $this->fakeUser);
 
         $this->assertTrue($rule->Validate($this->reservationSeries, null)->IsValid());
     }
@@ -68,18 +66,20 @@ class AnonymousResourceExcludedRuleTest extends TestBase
     public function testAnonymousUserPassesForDisplayEnabledResource(): void
     {
         $this->resource->EnableDisplay();
-        $this->baseRule->expects($this->never())->method('Validate');
+        $baseRule = $this->createMock(IReservationValidationRule::class);
+        $baseRule->expects($this->never())->method('Validate');
 
-        $rule = new AnonymousResourceExcludedRule($this->baseRule, new NullUserSession());
+        $rule = new AnonymousResourceExcludedRule(baseRule: $baseRule, session: new NullUserSession());
 
         $this->assertTrue($rule->Validate($this->reservationSeries, null)->IsValid());
     }
 
     public function testAnonymousUserFailsWhenNoResourceIsDisplayEnabled(): void
     {
-        $this->baseRule->expects($this->never())->method('Validate');
+        $baseRule = $this->createMock(IReservationValidationRule::class);
+        $baseRule->expects($this->never())->method('Validate');
 
-        $rule = new AnonymousResourceExcludedRule($this->baseRule, new NullUserSession());
+        $rule = new AnonymousResourceExcludedRule(baseRule: $baseRule, session: new NullUserSession());
         $result = $rule->Validate($this->reservationSeries, null);
 
         $this->assertFalse($result->IsValid());

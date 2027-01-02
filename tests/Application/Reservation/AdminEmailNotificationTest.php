@@ -45,7 +45,7 @@ class AdminEmailNotificationTest extends TestBase
         $appAdmins = [$admin3, $admin4, $admin1];
         $groupAdmins = [$admin5, $admin6, $admin2];
 
-        $attributeRepo = $this->createMock('IAttributeRepository');
+        $attributeRepo = $this->createStub('IAttributeRepository');
         $attributeRepo->method('GetByCategory')->willReturn([]);
         $userRepo = $this->createMock('IUserRepository');
         $userRepo->expects($this->once())

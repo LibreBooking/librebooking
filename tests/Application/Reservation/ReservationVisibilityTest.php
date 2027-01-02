@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 
 require_once(ROOT_DIR . 'lib/Application/Reservation/namespace.php');
 
@@ -14,9 +15,9 @@ class ReservationVisibilityTest extends TestBase
     private const ADDITIONAL_RESOURCE_ID = 7;
     private const UNRELATED_RESOURCE_ID = 1;
 
-    private IReservationAuthorization&MockObject $reservationAuthorization;
+    private IReservationAuthorization&Stub $reservationAuthorization;
 
-    private IResourceRepository&MockObject $resourceRepository;
+    private IResourceRepository&Stub $resourceRepository;
 
     private ReservationVisibility $visibility;
 
@@ -28,13 +29,10 @@ class ReservationVisibilityTest extends TestBase
     {
         parent::setUp();
 
-        $this->reservationAuthorization = $this->createMock(IReservationAuthorization::class);
-        $this->resourceRepository = $this->createMock(IResourceRepository::class);
+        $this->reservationAuthorization = $this->createStub(IReservationAuthorization::class);
+        $this->resourceRepository = $this->createStub(IResourceRepository::class);
 
-        $this->visibility = new ReservationVisibility(
-            reservationAuthorization: $this->reservationAuthorization,
-            resourceRepository: $this->resourceRepository,
-        );
+        $this->visibility = $this->CreateVisibility();
 
         $this->viewer = new FakeUserSession(isAdmin: false, timezone: 'UTC', userId: self::VIEWER_ID);
 
@@ -47,73 +45,80 @@ class ReservationVisibilityTest extends TestBase
 
     public function testUserWithoutPermissionOnAnyResourceCannotView(): void
     {
-        $this->PermittedResources(resourceIds: [self::UNRELATED_RESOURCE_ID]);
+        $resourceRepository = $this->PermittedResources(resourceIds: [self::UNRELATED_RESOURCE_ID]);
 
-        $this->assertFalse($this->CanView());
+        $this->assertFalse($this->CanView(resourceRepository: $resourceRepository));
     }
 
     public function testUserWithPermissionOnThePrimaryResourceCanView(): void
     {
-        $this->PermittedResources(resourceIds: [self::RESOURCE_ID]);
+        $resourceRepository = $this->PermittedResources(resourceIds: [self::RESOURCE_ID]);
 
-        $this->assertTrue($this->CanView());
+        $this->assertTrue($this->CanView(resourceRepository: $resourceRepository));
     }
 
     public function testUserWithPermissionOnAnAdditionalResourceCanView(): void
     {
-        $this->PermittedResources(resourceIds: [self::ADDITIONAL_RESOURCE_ID]);
+        $resourceRepository = $this->PermittedResources(resourceIds: [self::ADDITIONAL_RESOURCE_ID]);
 
-        $this->assertTrue($this->CanView());
+        $this->assertTrue($this->CanView(resourceRepository: $resourceRepository));
     }
 
     public function testOwnerCanViewWithoutResourcePermission(): void
     {
         $this->reservation->OwnerId = self::VIEWER_ID;
-        $this->PermittedResources(resourceIds: []);
+        $resourceRepository = $this->PermittedResources(resourceIds: []);
 
-        $this->assertTrue($this->CanView());
+        $this->assertTrue($this->CanView(resourceRepository: $resourceRepository));
     }
 
     public function testParticipantCanViewWithoutResourcePermission(): void
     {
         $this->reservation->Participants = [$this->ReservationUser(levelId: ReservationUserLevel::PARTICIPANT)];
-        $this->PermittedResources(resourceIds: []);
+        $resourceRepository = $this->PermittedResources(resourceIds: []);
 
-        $this->assertTrue($this->CanView());
+        $this->assertTrue($this->CanView(resourceRepository: $resourceRepository));
     }
 
     public function testInviteeCanViewWithoutResourcePermission(): void
     {
         $this->reservation->Invitees = [$this->ReservationUser(levelId: ReservationUserLevel::INVITEE)];
-        $this->PermittedResources(resourceIds: []);
+        $resourceRepository = $this->PermittedResources(resourceIds: []);
 
-        $this->assertTrue($this->CanView());
+        $this->assertTrue($this->CanView(resourceRepository: $resourceRepository));
     }
 
     public function testApplicationAdminCanViewWithoutLookingUpPermissions(): void
     {
         $this->viewer->IsAdmin = true;
-        $this->resourceRepository->expects($this->never())->method('GetUserResourceIdList');
+        $resourceRepository = $this->createMock(IResourceRepository::class);
+        $resourceRepository->expects($this->never())->method('GetUserResourceIdList');
 
-        $this->assertTrue($this->CanView());
+        $this->assertTrue($this->CanView(resourceRepository: $resourceRepository));
     }
 
     public function testAdminOfTheOwnerOrOfAResourceCanViewWithoutResourcePermission(): void
     {
         // group admins and resource admins can edit the reservation
-        $this->reservationAuthorization->method('CanViewDetails')
+        $reservationAuthorization = $this->createMock(IReservationAuthorization::class);
+        $reservationAuthorization->method('CanViewDetails')
             ->with($this->identicalTo($this->reservation), $this->identicalTo($this->viewer))
             ->willReturn(true);
-        $this->PermittedResources(resourceIds: []);
+        $resourceRepository = $this->PermittedResources(resourceIds: []);
 
-        $this->assertTrue($this->CanView());
+        $this->assertTrue($this->CanView(
+            resourceRepository: $resourceRepository,
+            reservationAuthorization: $reservationAuthorization
+        ));
     }
 
     public function testVisitorWhoIsNotSignedInCannotView(): void
     {
-        $this->resourceRepository->expects($this->never())->method('GetUserResourceIdList');
+        $resourceRepository = $this->createMock(IResourceRepository::class);
+        $resourceRepository->expects($this->never())->method('GetUserResourceIdList');
 
-        $canView = $this->visibility->CanView(reservation: $this->reservation, user: new NullUserSession());
+        $visibility = $this->CreateVisibility(resourceRepository: $resourceRepository);
+        $canView = $visibility->CanView(reservation: $this->reservation, user: new NullUserSession());
 
         $this->assertFalse($canView);
     }
@@ -130,25 +135,47 @@ class ReservationVisibilityTest extends TestBase
 
     public function testReservationThatWasNotFoundCannotBeViewed(): void
     {
-        $this->PermittedResources(resourceIds: [self::RESOURCE_ID]);
+        $resourceRepository = $this->PermittedResources(resourceIds: [self::RESOURCE_ID]);
 
-        $this->assertFalse($this->visibility->CanView(reservation: new ReservationView(), user: $this->viewer));
+        $visibility = $this->CreateVisibility(resourceRepository: $resourceRepository);
+
+        $this->assertFalse($visibility->CanView(reservation: new ReservationView(), user: $this->viewer));
     }
 
-    private function CanView(): bool
-    {
-        return $this->visibility->CanView(reservation: $this->reservation, user: $this->viewer);
+    private function CreateVisibility(
+        ?IResourceRepository $resourceRepository = null,
+        ?IReservationAuthorization $reservationAuthorization = null
+    ): ReservationVisibility {
+        return new ReservationVisibility(
+            reservationAuthorization: $reservationAuthorization ?? $this->reservationAuthorization,
+            resourceRepository: $resourceRepository ?? $this->resourceRepository,
+        );
+    }
+
+    private function CanView(
+        ?IResourceRepository $resourceRepository = null,
+        ?IReservationAuthorization $reservationAuthorization = null
+    ): bool {
+        $visibility = $this->CreateVisibility(
+            resourceRepository: $resourceRepository,
+            reservationAuthorization: $reservationAuthorization
+        );
+
+        return $visibility->CanView(reservation: $this->reservation, user: $this->viewer);
     }
 
     /**
      * @param int[] $resourceIds
      */
-    private function PermittedResources(array $resourceIds): void
+    private function PermittedResources(array $resourceIds): IResourceRepository&MockObject
     {
+        $resourceRepository = $this->createMock(IResourceRepository::class);
         // looked up for the user being checked, not for the ambient session
-        $this->resourceRepository->method('GetUserResourceIdList')
+        $resourceRepository->method('GetUserResourceIdList')
             ->with($this->identicalTo($this->viewer))
             ->willReturn($resourceIds);
+
+        return $resourceRepository;
     }
 
     private function ReservationUser(int $levelId): ReservationUserView

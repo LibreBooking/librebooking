@@ -9,20 +9,9 @@ class AdminExcludedRuleTest extends TestBase
      */
     private $rule;
 
-    /**
-     * @var IReservationValidationRule|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $baseRule;
+    private IReservationValidationRule&\PHPUnit\Framework\MockObject\Stub $baseRule;
 
-    /**
-     * @var IUserRepository|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $userRepository;
-
-    /**
-     * @var User|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $user;
+    private IUserRepository&\PHPUnit\Framework\MockObject\Stub $userRepository;
 
     /**
      * @var TestReservationSeries
@@ -36,11 +25,10 @@ class AdminExcludedRuleTest extends TestBase
     {
         parent::setup();
 
-        $this->userRepository = $this->createMock('IUserRepository');
-        $this->baseRule = $this->createMock('IReservationValidationRule');
-        $this->user =  $this->createMock('User');
+        $this->userRepository = $this->createStub('IUserRepository');
+        $this->baseRule = $this->createStub('IReservationValidationRule');
 
-        $this->rule = new AdminExcludedRule($this->baseRule, $this->fakeUser, $this->userRepository);
+        $this->rule = $this->createRule();
 
         $this->reservationSeries = new TestReservationSeries();
         $this->resource1 = new FakeBookableResource(1);
@@ -48,6 +36,17 @@ class AdminExcludedRuleTest extends TestBase
 
         $this->reservationSeries->WithResource($this->resource1);
         $this->reservationSeries->AddResource($this->resource2);
+    }
+
+    private function createRule(
+        ?IReservationValidationRule $baseRule = null,
+        ?IUserRepository $userRepository = null
+    ): AdminExcludedRule {
+        return new AdminExcludedRule(
+            baseRule: $baseRule ?? $this->baseRule,
+            userSession: $this->fakeUser,
+            userRepository: $userRepository ?? $this->userRepository
+        );
     }
 
     public function testIfUserIsApplicationAdmin_ReturnTrue()
@@ -64,16 +63,19 @@ class AdminExcludedRuleTest extends TestBase
         $this->fakeUser->IsAdmin = false;
         $this->fakeUser->IsScheduleAdmin = true;
 
-        $this->userRepository->expects($this->once())
+        $user = $this->createMock(User::class);
+        $userRepository = $this->createMock(IUserRepository::class);
+        $userRepository->expects($this->once())
                     ->method('LoadById')
                     ->with($this->equalTo($this->fakeUser->UserId))
-                    ->willReturn($this->user);
+                    ->willReturn($user);
 
-        $this->user->expects($this->exactly(2))
+        $user->expects($this->exactly(2))
                     ->method('IsResourceAdminFor')
                     ->willReturn(true);
 
-        $result = $this->rule->Validate($this->reservationSeries, null);
+        $rule = $this->createRule(userRepository: $userRepository);
+        $result = $rule->Validate(reservationSeries: $this->reservationSeries, retryParameters: null);
 
         $this->assertTrue($result->IsValid());
     }
@@ -83,23 +85,27 @@ class AdminExcludedRuleTest extends TestBase
         $expectedResult = new ReservationValidationResult(false, ['some error']);
         $this->fakeUser->IsAdmin = false;
 
-        $this->userRepository->expects($this->once())
+        $user = $this->createMock(User::class);
+        $userRepository = $this->createMock(IUserRepository::class);
+        $userRepository->expects($this->once())
                     ->method('LoadById')
                     ->with($this->equalTo($this->fakeUser->UserId))
-                    ->willReturn($this->user);
+                    ->willReturn($user);
 
-        $this->user->expects($this->exactly(2))
+        $user->expects($this->exactly(2))
                     ->method('IsResourceAdminFor')
                     ->willReturnCallback(function ($resource) {
                         return $this->equalTo($this->resource1)->evaluate($resource, '', true);
                     });
 
-        $this->baseRule->expects($this->once())
+        $baseRule = $this->createMock(IReservationValidationRule::class);
+        $baseRule->expects($this->once())
                     ->method('Validate')
                     ->with($this->equalTo($this->reservationSeries))
                     ->willReturn($expectedResult);
 
-        $result = $this->rule->Validate($this->reservationSeries, null);
+        $rule = $this->createRule(baseRule: $baseRule, userRepository: $userRepository);
+        $result = $rule->Validate(reservationSeries: $this->reservationSeries, retryParameters: null);
 
         $this->assertEquals($expectedResult, $result);
     }
@@ -112,7 +118,8 @@ class AdminExcludedRuleTest extends TestBase
         $adminUser =  $this->createMock('User');
         $reservationUser =  $this->createStub('User');
 
-        $this->userRepository->expects($this->exactly(2))
+        $userRepository = $this->createMock(IUserRepository::class);
+        $userRepository->expects($this->exactly(2))
                             ->method('LoadById')
                             ->willReturnMap([
                                 [$this->fakeUser->UserId, $adminUser],
@@ -124,7 +131,8 @@ class AdminExcludedRuleTest extends TestBase
                     ->with($this->equalTo($reservationUser))
                     ->willReturn(true);
 
-        $result = $this->rule->Validate($this->reservationSeries, null);
+        $rule = $this->createRule(userRepository: $userRepository);
+        $result = $rule->Validate(reservationSeries: $this->reservationSeries, retryParameters: null);
 
         $this->assertTrue($result->IsValid());
     }

@@ -7,15 +7,12 @@ require_once(ROOT_DIR . 'lib/Application/Reservation/namespace.php');
 
 class ReservationStartTimeRuleTest extends TestBase
 {
-    private IScheduleRepository&\PHPUnit\Framework\MockObject\MockObject $scheduleRepository;
-
-    private IScheduleLayout&\PHPUnit\Framework\MockObject\MockObject $layout;
+    private IScheduleRepository&\PHPUnit\Framework\MockObject\Stub $scheduleRepository;
 
     public function setUp(): void
     {
         parent::setup();
-        $this->scheduleRepository = $this->createMock('IScheduleRepository');
-        $this->layout = $this->createMock('IScheduleLayout');
+        $this->scheduleRepository = $this->createStub('IScheduleRepository');
 
         $this->fakeConfig->SetKey(ConfigKeys::RESERVATION_START_TIME_CONSTRAINT, ReservationStartTimeConstraint::FUTURE);
     }
@@ -101,19 +98,21 @@ class ReservationStartTimeRuleTest extends TestBase
         $reservation->WithScheduleId($scheduleId);
         $reservation->WithCurrentInstance(new TestReservation('1', new DateRange($start, $end)));
 
-        $this->scheduleRepository->expects($this->once())
+        $layout = $this->createMock(IScheduleLayout::class);
+        $scheduleRepository = $this->createMock(IScheduleRepository::class);
+        $scheduleRepository->expects($this->once())
             ->method('GetLayout')
             ->with($this->equalTo($scheduleId), $this->equalTo(new ScheduleLayoutFactory('UTC')))
-            ->willReturn($this->layout);
+            ->willReturn($layout);
 
         $period = new SchedulePeriod($periodStart, $periodEnd);
-        $this->layout->expects($this->once())
+        $layout->expects($this->once())
                 ->method('GetPeriod')
                 ->with($this->equalTo($end))
                 ->willReturn($period);
 
 
-        $rule = new ReservationStartTimeRule($this->scheduleRepository);
+        $rule = new ReservationStartTimeRule($scheduleRepository);
         $result = $rule->Validate($reservation, null);
 
         $this->assertTrue($result->IsValid());
@@ -137,19 +136,21 @@ class ReservationStartTimeRuleTest extends TestBase
         $reservation->WithScheduleId($scheduleId);
         $reservation->WithCurrentInstance(new TestReservation('1', new DateRange($start, $end)));
 
-        $this->scheduleRepository->expects($this->once())
+        $layout = $this->createMock(IScheduleLayout::class);
+        $scheduleRepository = $this->createMock(IScheduleRepository::class);
+        $scheduleRepository->expects($this->once())
             ->method('GetLayout')
             ->with($this->equalTo($scheduleId), $this->equalTo(new ScheduleLayoutFactory('UTC')))
-            ->willReturn($this->layout);
+            ->willReturn($layout);
 
         $period = new SchedulePeriod($periodStart, $periodEnd);
-        $this->layout->expects($this->once())
+        $layout->expects($this->once())
                 ->method('GetPeriod')
                 ->with($this->equalTo($end))
                 ->willReturn($period);
 
 
-        $rule = new ReservationStartTimeRule($this->scheduleRepository);
+        $rule = new ReservationStartTimeRule($scheduleRepository);
         $result = $rule->Validate($reservation, null);
 
         $this->assertFalse($result->IsValid());

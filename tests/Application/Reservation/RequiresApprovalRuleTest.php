@@ -4,15 +4,7 @@ declare(strict_types=1);
 
 class RequiresApprovalRuleTest extends TestBase
 {
-    /**
-     * @var IUserRepository|PHPUnit\Framework\MockObject\MockObject
-     */
-    public $userRepository;
-
-    /**
-     * @var IAuthorizationService|PHPUnit\Framework\MockObject\MockObject
-     */
-    public $authorizationService;
+    public IAuthorizationService&\PHPUnit\Framework\MockObject\Stub $authorizationService;
 
     /**
      * @var RequiresApprovalRule
@@ -23,7 +15,7 @@ class RequiresApprovalRuleTest extends TestBase
     {
         parent::setup();
 
-        $this->authorizationService = $this->createMock('IAuthorizationService');
+        $this->authorizationService = $this->createStub('IAuthorizationService');
 
         $this->rule = new RequiresApprovalRule($this->authorizationService);
     }
@@ -36,12 +28,14 @@ class RequiresApprovalRuleTest extends TestBase
         $series->WithResource($resource);
         $series->WithBookedBy($this->fakeUser);
 
-        $this->authorizationService->expects($this->once())
+        $authorizationService = $this->createMock(IAuthorizationService::class);
+        $authorizationService->expects($this->once())
                             ->method('CanApproveForResource')
                             ->with($this->equalTo($this->fakeUser), $this->equalTo($resource))
                             ->willReturn(false);
 
-        $this->rule->Validate($series, null);
+        $rule = new RequiresApprovalRule($authorizationService);
+        $rule->Validate(reservationSeries: $series, retryParameters: null);
 
         $this->assertTrue($series->RequiresApproval());
     }
@@ -67,12 +61,14 @@ class RequiresApprovalRuleTest extends TestBase
         $series->WithResource($resource);
         $series->WithBookedBy($this->fakeUser);
 
-        $this->authorizationService->expects($this->once())
+        $authorizationService = $this->createMock(IAuthorizationService::class);
+        $authorizationService->expects($this->once())
                                     ->method('CanApproveForResource')
                                     ->with($this->equalTo($this->fakeUser), $this->equalTo($resource))
                                     ->willReturn(true);
 
-        $this->rule->Validate($series, null);
+        $rule = new RequiresApprovalRule($authorizationService);
+        $rule->Validate(reservationSeries: $series, retryParameters: null);
 
         $this->assertFalse($series->RequiresApproval());
     }

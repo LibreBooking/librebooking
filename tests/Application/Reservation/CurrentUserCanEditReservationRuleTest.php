@@ -33,7 +33,7 @@ class CurrentUserCanEditReservationRuleTest extends TestBase
         $this->fakeUser->IsResourceAdmin = false;
         $this->fakeUser->IsScheduleAdmin = false;
 
-        $authorizationService = $this->createMock('IAuthorizationService');
+        $authorizationService = $this->createStub('IAuthorizationService');
         $authorizationService->method('CanReserveFor')
                              ->willReturnCallback(fn (UserSession $session, $userId) => $userId == $session->UserId || in_array($userId, $this->reserveForIds));
         $authorizationService->method('CanEditForResource')

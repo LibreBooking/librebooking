@@ -9,19 +9,9 @@ require_once(ROOT_DIR . 'lib/Application/Reservation/Validation/namespace.php');
 class CustomAttributeValidationRuleTest extends TestBase
 {
     /**
-     * @var IAttributeService|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $attributeService;
-
-    /**
      * @var IUserRepository|PHPUnit\Framework\MockObject\MockObject
      */
     private $userRepository;
-
-    /**
-     * @var CustomAttributeValidationRule
-     */
-    private $rule;
 
     /**
      * @var TestReservationSeries
@@ -42,7 +32,6 @@ class CustomAttributeValidationRuleTest extends TestBase
     {
         parent::setup();
 
-        $this->attributeService = $this->createMock('IAttributeService');
         $this->userRepository = $this->createMock('IUserRepository');
 
         $this->reservation = new TestReservationSeries();
@@ -60,8 +49,6 @@ class CustomAttributeValidationRuleTest extends TestBase
                                  [$this->reservation->UserId(), $this->user],
                                  [$this->reservation->BookedBy()->UserId, $this->bookedBy]
                              ]);
-
-        $this->rule = new CustomAttributeValidationRule($this->attributeService, $this->userRepository);
     }
 
     public function teardown(): void
@@ -77,7 +64,8 @@ class CustomAttributeValidationRuleTest extends TestBase
             new InvalidAttribute(new FakeCustomAttribute(), 'error1'),
             new InvalidAttribute(new FakeCustomAttribute(), 'error2')]);
 
-        $this->attributeService->expects($this->once())
+        $attributeService = $this->createMock(IAttributeService::class);
+        $attributeService->expects($this->once())
                 ->method('Validate')
                 ->with($this->equalTo(CustomAttributeCategory::RESERVATION), $this->equalTo($this->reservation->AttributeValues()), $this->equalTo([]), $this->isFalse(), $this->isFalse())
                 ->willReturn($validationResult);
@@ -85,7 +73,11 @@ class CustomAttributeValidationRuleTest extends TestBase
         $userAttribute = new FakeCustomAttribute();
         $userAttribute->WithSecondaryEntities(CustomAttributeCategory::USER, [123]);
 
-        $result = $this->rule->Validate($this->reservation, null);
+        $rule = new CustomAttributeValidationRule(
+            attributeService: $attributeService,
+            userRepository: $this->userRepository
+        );
+        $result = $rule->Validate(reservationSeries: $this->reservation, retryParameters: null);
 
         $this->assertEquals(false, $result->IsValid());
         $this->assertStringContainsString('error1', $result->ErrorMessage());
@@ -97,12 +89,17 @@ class CustomAttributeValidationRuleTest extends TestBase
     {
         $validationResult = new AttributeServiceValidationResult(true, []);
 
-        $this->attributeService->expects($this->once())
+        $attributeService = $this->createMock(IAttributeService::class);
+        $attributeService->expects($this->once())
                 ->method('Validate')
                 ->with($this->equalTo(CustomAttributeCategory::RESERVATION), $this->equalTo($this->reservation->AttributeValues()), $this->equalTo([]), $this->isFalse(), $this->isFalse())
                 ->willReturn($validationResult);
 
-        $result = $this->rule->Validate($this->reservation, null);
+        $rule = new CustomAttributeValidationRule(
+            attributeService: $attributeService,
+            userRepository: $this->userRepository
+        );
+        $result = $rule->Validate(reservationSeries: $this->reservation, retryParameters: null);
 
         $this->assertEquals(true, $result->IsValid());
     }
@@ -112,12 +109,17 @@ class CustomAttributeValidationRuleTest extends TestBase
         $this->bookedBy->_IsAdminForUser = true;
         $validationResult = new AttributeServiceValidationResult(true, []);
 
-        $this->attributeService->expects($this->once())
+        $attributeService = $this->createMock(IAttributeService::class);
+        $attributeService->expects($this->once())
                 ->method('Validate')
                 ->with($this->equalTo(CustomAttributeCategory::RESERVATION), $this->equalTo($this->reservation->AttributeValues()), $this->equalTo([]), $this->isFalse(), $this->isTrue())
                 ->willReturn($validationResult);
 
-        $result = $this->rule->Validate($this->reservation, null);
+        $rule = new CustomAttributeValidationRule(
+            attributeService: $attributeService,
+            userRepository: $this->userRepository
+        );
+        $result = $rule->Validate(reservationSeries: $this->reservation, retryParameters: null);
 
         $this->assertEquals(true, $result->IsValid());
     }
