@@ -8,7 +8,7 @@ use CSRFToken;
 use FakeUser;
 use IRoleService;
 use LibreBooking\Application\Authentication\UserSessionBuilder;
-use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use TestBase;
 use UserGroup;
 use UserSession;
@@ -18,7 +18,7 @@ require_once(ROOT_DIR . 'lib/Server/namespace.php');
 
 class UserSessionBuilderTest extends TestBase
 {
-    private IRoleService&MockObject $roleService;
+    private IRoleService&Stub $roleService;
 
     private UserSessionBuilder $builder;
 
@@ -28,7 +28,7 @@ class UserSessionBuilderTest extends TestBase
     {
         parent::setUp();
 
-        $this->roleService = $this->createMock(IRoleService::class);
+        $this->roleService = $this->createStub(IRoleService::class);
         $this->builder = new UserSessionBuilder(roleService: $this->roleService);
 
         $this->user = new FakeUser(userId: 191, email: 'my@email.com');
@@ -46,12 +46,14 @@ class UserSessionBuilderTest extends TestBase
 
     public function testBuildsSessionFromUserData(): void
     {
-        $this->roleService->method('IsApplicationAdministrator')->with($this->user)->willReturn(true);
-        $this->roleService->method('IsGroupAdministrator')->with($this->user)->willReturn(false);
-        $this->roleService->method('IsResourceAdministrator')->with($this->user)->willReturn(true);
-        $this->roleService->method('IsScheduleAdministrator')->with($this->user)->willReturn(false);
+        $roleService = $this->createMock(IRoleService::class);
+        $roleService->method('IsApplicationAdministrator')->with($this->user)->willReturn(true);
+        $roleService->method('IsGroupAdministrator')->with($this->user)->willReturn(false);
+        $roleService->method('IsResourceAdministrator')->with($this->user)->willReturn(true);
+        $roleService->method('IsScheduleAdministrator')->with($this->user)->willReturn(false);
+        $builder = new UserSessionBuilder(roleService: $roleService);
 
-        $session = $this->builder->buildUserSession(user: $this->user, loginTime: '2026-10-01 12:00:00');
+        $session = $builder->buildUserSession(user: $this->user, loginTime: '2026-10-01 12:00:00');
 
         $expected = new UserSession(191);
         $expected->Email = 'my@email.com';

@@ -59,7 +59,7 @@ class ScriptUrlSuggestionTest extends TestBase
 
     private function createServer(string $currentUrl, bool $isHttps, string $port): Server
     {
-        $server = $this->createMock(Server::class);
+        $server = $this->createStub(Server::class);
         $server->method('GetUrl')->willReturn($currentUrl);
         $server->method('GetIsHttps')->willReturn($isHttps);
         $server->method('GetHeader')->willReturnMap([
