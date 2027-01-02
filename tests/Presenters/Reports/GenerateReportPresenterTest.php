@@ -27,9 +27,9 @@ class GenerateReportPresenterTest extends TestBase
 
         $this->page = new FakeGenerateReportPage();
         $this->reportingService = $this->createMock('IReportingService');
-        $resourceRepository = $this->createMock('IResourceRepository');
-        $scheduleRepository = $this->createMock('IScheduleRepository');
-        $groupRepository = $this->createMock('IGroupViewRepository');
+        $resourceRepository = $this->createStub(IResourceRepository::class);
+        $scheduleRepository = $this->createStub(IScheduleRepository::class);
+        $groupRepository = $this->createStub(IGroupViewRepository::class);
 
         $this->presenter = new GenerateReportPresenter(
             page: $this->page,

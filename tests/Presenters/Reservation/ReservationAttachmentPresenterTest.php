@@ -16,37 +16,36 @@ class ReservationAttachmentPresenterTest extends TestBase
      */
     private $page;
 
-    /**
-     * @var IReservationRepository|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $reservationRepository;
+    private IReservationRepository&\PHPUnit\Framework\MockObject\Stub $reservationRepository;
 
     /**
      * @var FakePermissionService
      */
     private $fakePermissionService;
 
-    /**
-     * @var IReservationAuthorization|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $reservationAuthorization;
+    private IReservationAuthorization&\PHPUnit\Framework\MockObject\Stub $reservationAuthorization;
 
     public function setUp(): void
     {
         $this->fakePermissionService = new FakePermissionService([true]);
-        $this->reservationRepository = $this->createMock('IReservationRepository');
+        $this->reservationRepository = $this->createStub(IReservationRepository::class);
         $this->page = $this->createMock('IReservationAttachmentPage');
 
-        $this->reservationAuthorization = $this->createMock('IReservationAuthorization');
+        $this->reservationAuthorization = $this->createStub(IReservationAuthorization::class);
 
-        $this->presenter = new ReservationAttachmentPresenter(
-            $this->page,
-            $this->reservationRepository,
-            $this->fakePermissionService,
-            $this->reservationAuthorization
-        );
+        $this->presenter = $this->CreatePresenter();
 
         parent::setup();
+    }
+
+    private function CreatePresenter(?IReservationRepository $reservationRepository = null): ReservationAttachmentPresenter
+    {
+        return new ReservationAttachmentPresenter(
+            page: $this->page,
+            reservationRepository: $reservationRepository ?? $this->reservationRepository,
+            permissionService: $this->fakePermissionService,
+            reservationAuthorization: $this->reservationAuthorization,
+        );
     }
 
     public function testLoadsAttachmentIfUserHasPermissionToPrimaryResource()
@@ -73,12 +72,13 @@ class ReservationAttachmentPresenterTest extends TestBase
                 ->method('GetReferenceNumber')
                 ->willReturn($referenceNumber);
 
-        $this->reservationRepository->expects($this->once())
+        $reservationRepository = $this->createMock(IReservationRepository::class);
+        $reservationRepository->expects($this->once())
                 ->method('LoadReservationAttachment')
                 ->with($this->equalTo($fileId))
                 ->willReturn($reservationAttachment);
 
-        $this->reservationRepository->expects($this->once())
+        $reservationRepository->expects($this->once())
                 ->method('LoadByReferenceNumber')
                 ->with($this->equalTo($referenceNumber))
                 ->willReturn($reservationSeries);
@@ -87,7 +87,7 @@ class ReservationAttachmentPresenterTest extends TestBase
                 ->method('BindAttachment')
                 ->with($this->equalTo($reservationAttachment));
 
-        $this->presenter->PageLoad($this->fakeUser);
+        $this->CreatePresenter(reservationRepository: $reservationRepository)->PageLoad($this->fakeUser);
 
         $this->assertEquals(1, count($this->fakePermissionService->Resources));
         $this->assertEquals(new ReservationResource($resourceId), $this->fakePermissionService->Resources[0]);
@@ -118,12 +118,13 @@ class ReservationAttachmentPresenterTest extends TestBase
                 ->method('GetReferenceNumber')
                 ->willReturn($referenceNumber);
 
-        $this->reservationRepository->expects($this->once())
+        $reservationRepository = $this->createMock(IReservationRepository::class);
+        $reservationRepository->expects($this->once())
                 ->method('LoadReservationAttachment')
                 ->with($this->equalTo($fileId))
                 ->willReturn($reservationAttachment);
 
-        $this->reservationRepository->expects($this->once())
+        $reservationRepository->expects($this->once())
                 ->method('LoadByReferenceNumber')
                 ->with($this->equalTo($referenceNumber))
                 ->willReturn($reservationSeries);
@@ -131,7 +132,7 @@ class ReservationAttachmentPresenterTest extends TestBase
         $this->page->expects($this->once())
                 ->method('ShowError');
 
-        $this->presenter->PageLoad($this->fakeUser);
+        $this->CreatePresenter(reservationRepository: $reservationRepository)->PageLoad($this->fakeUser);
 
         $this->assertEquals(1, count($this->fakePermissionService->Resources));
         $this->assertEquals(new ReservationResource($resourceId), $this->fakePermissionService->Resources[0]);
@@ -153,12 +154,13 @@ class ReservationAttachmentPresenterTest extends TestBase
                 ->method('GetReferenceNumber')
                 ->willReturn($referenceNumber);
 
-        $this->reservationRepository->expects($this->once())
+        $reservationRepository = $this->createMock(IReservationRepository::class);
+        $reservationRepository->expects($this->once())
                 ->method('LoadReservationAttachment')
                 ->with($this->equalTo($fileId))
                 ->willReturn($reservationAttachment);
 
-        $this->reservationRepository->expects($this->once())
+        $reservationRepository->expects($this->once())
                 ->method('LoadByReferenceNumber')
                 ->with($this->equalTo($referenceNumber))
                 ->willReturn(null);
@@ -166,7 +168,7 @@ class ReservationAttachmentPresenterTest extends TestBase
         $this->page->expects($this->once())
                 ->method('ShowError');
 
-        $this->presenter->PageLoad($this->fakeUser);
+        $this->CreatePresenter(reservationRepository: $reservationRepository)->PageLoad($this->fakeUser);
     }
 
     public function testShowsErrorIfFileNotFound()
@@ -182,7 +184,8 @@ class ReservationAttachmentPresenterTest extends TestBase
                 ->method('GetReferenceNumber')
                 ->willReturn($referenceNumber);
 
-        $this->reservationRepository->expects($this->once())
+        $reservationRepository = $this->createMock(IReservationRepository::class);
+        $reservationRepository->expects($this->once())
                 ->method('LoadReservationAttachment')
                 ->with($this->equalTo($fileId))
                 ->willReturn(null);
@@ -190,7 +193,7 @@ class ReservationAttachmentPresenterTest extends TestBase
         $this->page->expects($this->once())
                 ->method('ShowError');
 
-        $this->presenter->PageLoad($this->fakeUser);
+        $this->CreatePresenter(reservationRepository: $reservationRepository)->PageLoad($this->fakeUser);
     }
 
     public function testShowsErrorFileDoesNotBelongToReservation()
@@ -217,12 +220,13 @@ class ReservationAttachmentPresenterTest extends TestBase
                 ->method('GetReferenceNumber')
                 ->willReturn($referenceNumber);
 
-        $this->reservationRepository->expects($this->once())
+        $reservationRepository = $this->createMock(IReservationRepository::class);
+        $reservationRepository->expects($this->once())
                 ->method('LoadReservationAttachment')
                 ->with($this->equalTo($fileId))
                 ->willReturn($reservationAttachment);
 
-        $this->reservationRepository->expects($this->once())
+        $reservationRepository->expects($this->once())
                 ->method('LoadByReferenceNumber')
                 ->with($this->equalTo($referenceNumber))
                 ->willReturn($reservationSeries);
@@ -230,7 +234,7 @@ class ReservationAttachmentPresenterTest extends TestBase
         $this->page->expects($this->once())
                 ->method('ShowError');
 
-        $this->presenter->PageLoad($this->fakeUser);
+        $this->CreatePresenter(reservationRepository: $reservationRepository)->PageLoad($this->fakeUser);
     }
 
     public function testShowsErrorIfUserCanBookResourceButIsNotRelatedToReservation()

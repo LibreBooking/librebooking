@@ -20,14 +20,14 @@ class ReservationMovePresenterTest extends TestBase
 
     private IUpdateReservationPersistenceService&\PHPUnit\Framework\MockObject\MockObject $persistenceService;
 
-    private IReservationHandler&\PHPUnit\Framework\MockObject\MockObject $handler;
+    private IReservationHandler&\PHPUnit\Framework\MockObject\Stub $handler;
 
     /**
      * @var ReservationMovePresenter
      */
     private $presenter;
 
-    private IResourceRepository&\PHPUnit\Framework\MockObject\MockObject $resourceRepository;
+    private IResourceRepository&\PHPUnit\Framework\MockObject\Stub $resourceRepository;
 
     public function setUp(): void
     {
@@ -36,17 +36,24 @@ class ReservationMovePresenterTest extends TestBase
         $this->user = $this->fakeServer->UserSession;
 
         $this->persistenceService = $this->createMock('IUpdateReservationPersistenceService');
-        $this->handler = $this->createMock('IReservationHandler');
-        $this->resourceRepository = $this->createMock('IResourceRepository');
+        $this->handler = $this->createStub(IReservationHandler::class);
+        $this->resourceRepository = $this->createStub(IResourceRepository::class);
 
         $this->page = new FakeReservationMovePage();
 
-        $this->presenter = new ReservationMovePresenter(
-            $this->page,
-            $this->persistenceService,
-            $this->handler,
-            $this->resourceRepository,
-            $this->fakeUser
+        $this->presenter = $this->CreatePresenter();
+    }
+
+    private function CreatePresenter(
+        ?IReservationHandler $handler = null,
+        ?IResourceRepository $resourceRepository = null,
+    ): ReservationMovePresenter {
+        return new ReservationMovePresenter(
+            page: $this->page,
+            persistenceService: $this->persistenceService,
+            handler: $handler ?? $this->handler,
+            resourceRepository: $resourceRepository ?? $this->resourceRepository,
+            userSession: $this->fakeUser,
         );
     }
 
@@ -72,11 +79,12 @@ class ReservationMovePresenterTest extends TestBase
                                  ->with($this->equalTo($this->page->_ReferenceNumber))
                                  ->willReturn($expectedSeries);
 
-        $this->handler->expects($this->once())
+        $handler = $this->createMock(IReservationHandler::class);
+        $handler->expects($this->once())
                       ->method('Handle')
                       ->with($this->equalTo($expectedSeries), $this->equalTo($this->page));
 
-        $this->presenter->PageLoad();
+        $this->CreatePresenter(handler: $handler)->PageLoad();
 
         $this->assertEquals($newDuration, $expectedSeries->CurrentInstance()->Duration());
     }
@@ -99,12 +107,13 @@ class ReservationMovePresenterTest extends TestBase
                                  ->with($this->equalTo($this->page->_ReferenceNumber))
                                  ->willReturn($expectedSeries);
 
-        $this->resourceRepository->expects($this->once())
+        $resourceRepository = $this->createMock(IResourceRepository::class);
+        $resourceRepository->expects($this->once())
                     ->method('LoadById')
                     ->with($this->equalTo($this->page->_ResourceId))
                     ->willReturn($newResource);
 
-        $this->presenter->PageLoad();
+        $this->CreatePresenter(resourceRepository: $resourceRepository)->PageLoad();
 
         $this->assertEquals($newResource, $expectedSeries->Resource());
         $this->assertEquals(1, count($expectedSeries->AllResources()));

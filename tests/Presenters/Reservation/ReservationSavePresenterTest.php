@@ -18,14 +18,9 @@ class ReservationSavePresenterTest extends TestBase
      */
     private $page;
 
-    /**
-     * @var ReservationSavePresenter
-     */
-    private $presenter;
+    private IReservationHandler&\PHPUnit\Framework\MockObject\Stub $handler;
 
-    private IReservationHandler&\PHPUnit\Framework\MockObject\MockObject $handler;
-
-    private IResourceRepository&\PHPUnit\Framework\MockObject\MockObject $resourceRepository;
+    private IResourceRepository&\PHPUnit\Framework\MockObject\Stub $resourceRepository;
 
     /**
      * @var FakeScheduleRepository
@@ -40,16 +35,21 @@ class ReservationSavePresenterTest extends TestBase
 
         $this->page = new FakeReservationSavePage();
 
-        $this->handler = $this->createMock('IReservationHandler');
-        $this->resourceRepository = $this->createMock('IResourceRepository');
+        $this->handler = $this->createStub(IReservationHandler::class);
+        $this->resourceRepository = $this->createStub(IResourceRepository::class);
         $this->scheduleRepository = new FakeScheduleRepository();
+    }
 
-        $this->presenter = new ReservationSavePresenter(
-            $this->page,
-            $this->handler,
-            $this->resourceRepository,
-            $this->scheduleRepository,
-            $this->fakeUser
+    private function CreatePresenter(
+        ?IReservationHandler $handler = null,
+        ?IResourceRepository $resourceRepository = null,
+    ): ReservationSavePresenter {
+        return new ReservationSavePresenter(
+            page: $this->page,
+            handler: $handler ?? $this->handler,
+            resourceRepository: $resourceRepository ?? $this->resourceRepository,
+            scheduleRepository: $this->scheduleRepository,
+            userSession: $this->fakeUser,
         );
     }
 
@@ -107,7 +107,8 @@ class ReservationSavePresenterTest extends TestBase
         $startReminder = new ReservationReminder($this->page->GetStartReminderValue(), $this->page->GetStartReminderInterval());
         $endReminder = new ReservationReminder($this->page->GetEndReminderValue(), $this->page->GetEndReminderInterval());
 
-        $this->resourceRepository->expects($this->exactly(3))
+        $resourceRepository = $this->createMock(IResourceRepository::class);
+        $resourceRepository->expects($this->exactly(3))
                                  ->method('LoadById')
                                  ->willReturnMap(
                                      [
@@ -124,7 +125,7 @@ class ReservationSavePresenterTest extends TestBase
 
         $duration = DateRange::Create($startDate . ' ' . $startTime, $endDate . ' ' . $endTime, $timezone);
 
-        $actualReservation = $this->presenter->BuildReservation();
+        $actualReservation = $this->CreatePresenter(resourceRepository: $resourceRepository)->BuildReservation();
 
         $this->assertEquals($userId, $actualReservation->UserId());
         $this->assertEquals($resourceId, $actualReservation->ResourceId());
@@ -158,12 +159,13 @@ class ReservationSavePresenterTest extends TestBase
         $instance = new Reservation($series, NullDateRange::Instance());
         $series->WithCurrentInstance($instance);
 
-        $this->handler->expects($this->once())
+        $handler = $this->createMock(IReservationHandler::class);
+        $handler->expects($this->once())
                       ->method('Handle')
                       ->with($this->equalTo($series), $this->isInstanceOf('FakeReservationSavePage'))
                       ->willReturn(true);
 
-        $this->presenter->HandleReservation($series);
+        $this->CreatePresenter(handler: $handler)->HandleReservation($series);
 
         $this->assertEquals($instance->ReferenceNumber(), $this->page->referenceNumber);
         $this->assertEquals($series->RequiresApproval(), $this->page->requiresApproval);
@@ -176,9 +178,10 @@ class ReservationSavePresenterTest extends TestBase
         $file->IsError = true;
         $this->page->attachment = $file;
 
-        $this->handler->expects($this->never())->method('Handle');
+        $handler = $this->createMock(IReservationHandler::class);
+        $handler->expects($this->never())->method('Handle');
 
-        $this->presenter->HandleReservation(new TestReservationSeries());
+        $this->CreatePresenter(handler: $handler)->HandleReservation(new TestReservationSeries());
 
         $this->assertFalse($this->page->saveSuccessful);
         $this->assertCount(1, $this->page->errors);

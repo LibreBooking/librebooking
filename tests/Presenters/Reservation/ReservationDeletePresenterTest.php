@@ -13,16 +13,11 @@ class ReservationDeletePresenterTest extends TestBase
      */
     private $user;
 
-    private IReservationDeletePage&\PHPUnit\Framework\MockObject\MockObject $page;
+    private IReservationDeletePage&\PHPUnit\Framework\MockObject\Stub $page;
 
-    private IDeleteReservationPersistenceService&\PHPUnit\Framework\MockObject\MockObject $persistenceService;
+    private IDeleteReservationPersistenceService&\PHPUnit\Framework\MockObject\Stub $persistenceService;
 
-    private IReservationHandler&\PHPUnit\Framework\MockObject\MockObject $handler;
-
-    /**
-     * @var ReservationDeletePresenter
-     */
-    private $presenter;
+    private IReservationHandler&\PHPUnit\Framework\MockObject\Stub $handler;
 
     public function setUp(): void
     {
@@ -30,16 +25,22 @@ class ReservationDeletePresenterTest extends TestBase
 
         $this->user = $this->fakeServer->UserSession;
 
-        $this->persistenceService = $this->createMock('IDeleteReservationPersistenceService');
-        $this->handler = $this->createMock('IReservationHandler');
+        $this->persistenceService = $this->createStub(IDeleteReservationPersistenceService::class);
+        $this->handler = $this->createStub(IReservationHandler::class);
 
-        $this->page = $this->createMock('IReservationDeletePage');
+        $this->page = $this->createStub(IReservationDeletePage::class);
+    }
 
-        $this->presenter = new ReservationDeletePresenter(
-            $this->page,
-            $this->persistenceService,
-            $this->handler,
-            $this->user
+    private function CreatePresenter(
+        ?IReservationDeletePage $page = null,
+        ?IDeleteReservationPersistenceService $persistenceService = null,
+        ?IReservationHandler $handler = null,
+    ): ReservationDeletePresenter {
+        return new ReservationDeletePresenter(
+            page: $page ?? $this->page,
+            persistenceService: $persistenceService ?? $this->persistenceService,
+            handler: $handler ?? $this->handler,
+            userSession: $this->user,
         );
     }
 
@@ -55,20 +56,22 @@ class ReservationDeletePresenterTest extends TestBase
         $reason = 'reason';
 
         $expectedSeries = $this->createMock('ExistingReservationSeries');
+        $page = $this->createMock(IReservationDeletePage::class);
+        $persistenceService = $this->createMock(IDeleteReservationPersistenceService::class);
 
-        $this->page->expects($this->once())
+        $page->expects($this->once())
             ->method('GetReferenceNumber')
             ->willReturn($referenceNumber);
 
-        $this->page->expects($this->once())
+        $page->expects($this->once())
             ->method('GetSeriesUpdateScope')
             ->willReturn($seriesUpdateScope);
 
-        $this->page->expects($this->once())
+        $page->expects($this->once())
             ->method('GetReason')
             ->willReturn($reason);
 
-        $this->persistenceService->expects($this->once())
+        $persistenceService->expects($this->once())
             ->method('LoadByReferenceNumber')
             ->with($this->equalTo($referenceNumber))
             ->willReturn($expectedSeries);
@@ -81,7 +84,8 @@ class ReservationDeletePresenterTest extends TestBase
             ->method('ApplyChangesTo')
             ->with($this->equalTo($seriesUpdateScope));
 
-        $existingSeries = $this->presenter->BuildReservation();
+        $presenter = $this->CreatePresenter(page: $page, persistenceService: $persistenceService);
+        $existingSeries = $presenter->BuildReservation();
     }
 
     public function testHandlingReservationCreationDelegatesToServicesForValidationAndPersistenceAndNotification()
@@ -91,12 +95,13 @@ class ReservationDeletePresenterTest extends TestBase
         $instance = new Reservation($series, NullDateRange::Instance());
         $series->WithCurrentInstance($instance);
 
-        $this->handler->expects($this->once())
+        $handler = $this->createMock(IReservationHandler::class);
+        $handler->expects($this->once())
             ->method('Handle')
             ->with($this->equalTo($series), $this->equalTo($this->page))
             ->willReturn(true);
 
 
-        $this->presenter->HandleReservation($series);
+        $this->CreatePresenter(handler: $handler)->HandleReservation($series);
     }
 }

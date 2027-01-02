@@ -50,7 +50,7 @@ class DashboardPresenterTest extends TestBase
     private function initializedItems(): array
     {
         $added = [];
-        $page = $this->createMock(IDashboardPage::class);
+        $page = $this->createStub(IDashboardPage::class);
         $page->method('AddItem')->willReturnCallback(
             function (DashboardItem $item) use (&$added): void {
                 $added[] = $item::class;
