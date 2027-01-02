@@ -246,6 +246,40 @@ var dateHelper = (function () {
     pad,
     formatDate,
     parseYMDDate,
+
+    /**
+     * Time format options of FullCalendar for a time format of the language files.
+     * The language files have the formats of FullCalendar 3, such as h:mmt, where
+     * t is a or p. The other formats are those of PHP, such as g:i A.
+     *
+     * @param {string} format
+     * @returns {object}
+     */
+    fullCalendarTimeFormat: function (format) {
+      switch (format) {
+        case 'H:i':
+        case 'HH:mm':
+          return { hour: '2-digit', minute: '2-digit', hour12: false };
+        case 'G:i':
+        case 'G.i':
+        case 'H:mm':
+        case 'H:mmt':
+          return { hour: 'numeric', minute: '2-digit', hour12: false };
+        case 'h:mmt':
+          return { hour: 'numeric', minute: '2-digit', hour12: true, meridiem: 'narrow' };
+        case 'h:i':
+          return { hour: '2-digit', minute: '2-digit', hour12: true, meridiem: false };
+        case 'h:i A':
+        case 'h:i a':
+          return { hour: '2-digit', minute: '2-digit', hour12: true, meridiem: 'short' };
+        case 'g:i A':
+        case 'g:i a':
+          return { hour: 'numeric', minute: '2-digit', hour12: true, meridiem: 'short' };
+        default:
+          return { hour: '2-digit', minute: '2-digit', hour12: false };
+      }
+    },
+
     MoreThanOneDayBetweenBeginAndEnd: function (beginDateElement, beginTimeElement, endDateElement, endTimeElement) {
       var begin = this.GetDate(beginDateElement, beginTimeElement);
       var end = this.GetDate(endDateElement, endTimeElement);

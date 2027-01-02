@@ -6,6 +6,7 @@ const vm = require('node:vm');
 
 const root = path.join(__dirname, '../..');
 const script = fs.readFileSync(path.join(root, 'Web/scripts/calendar.js'), 'utf8');
+const dateHelperScript = fs.readFileSync(path.join(root, 'Web/scripts/date-helper.js'), 'utf8');
 
 const formats = {
   'h:mmt': { hour: 'numeric', minute: '2-digit', hour12: true, meridiem: 'narrow' },
@@ -31,7 +32,7 @@ function fullCalendarOptions(timeFormat) {
     document: { getElementById: () => ({}), documentElement: { lang: 'en' } },
     FullCalendar: { Calendar: FullCalendarStub },
   };
-  const Calendar = vm.runInNewContext(`${script}\nCalendar`, context);
+  const Calendar = vm.runInNewContext(`${dateHelperScript}\n${script}\nCalendar`, context);
   new Calendar({ timeFormat, eventsData: {} }).init();
 
   // Copied, because objects of another context are never strictly equal

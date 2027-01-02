@@ -933,6 +933,7 @@
                         list: "{{translate key=List}|escape:'javascript'}"
                     },
                     defaultDate: '{Date::Now()->ToTimezone({$Timezone})->Format("Y-m-d")}',
+                    timeFormat: '{$TimeFormat|escape:'javascript'}',
                     eventsUrl: '{$smarty.server.SCRIPT_NAME}'
                 }
             };
