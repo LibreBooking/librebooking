@@ -38,7 +38,7 @@ class SmartyPageTest extends TestBase
         $page = new SmartyPage();
         $this->fakeResources->CurrentLanguage = 'en_US';
         $this->fakeUser->CSRFToken = 'test-token';
-        $attribute = $this->createMock(CustomAttribute::class);
+        $attribute = $this->createStub(CustomAttribute::class);
         $attribute->method('Type')->willReturn(CustomAttributeTypes::CHECKBOX);
         $page->assign('attribute', $attribute);
         $page->registerPlugin('modifier', 'wrap_output', static fn ($value): string => '[' . $value . ']');
@@ -78,7 +78,7 @@ class SmartyPageTest extends TestBase
     {
         $page = new SmartyPage();
         $template = $page->createTemplate('string:');
-        $attribute = $this->createMock(CustomAttribute::class);
+        $attribute = $this->createStub(CustomAttribute::class);
         $attribute->method('Type')->willReturn(CustomAttributeTypes::SINGLE_LINE_TEXTBOX);
         $this->expectOutputString('');
 

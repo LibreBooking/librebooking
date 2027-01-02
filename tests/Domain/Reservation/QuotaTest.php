@@ -16,7 +16,7 @@ class QuotaTest extends TestBase
      */
     public $schedule;
 
-    public IReservationViewRepository&\PHPUnit\Framework\MockObject\MockObject $reservationViewRepository;
+    public IReservationViewRepository&\PHPUnit\Framework\MockObject\Stub $reservationViewRepository;
 
     /**
      * @var FakeUser
@@ -25,7 +25,7 @@ class QuotaTest extends TestBase
 
     public function setUp(): void
     {
-        $this->reservationViewRepository = $this->createMock('IReservationViewRepository');
+        $this->reservationViewRepository = $this->createStub('IReservationViewRepository');
 
         $this->tz = 'America/Chicago';
         $this->schedule = new Schedule(1, null, null, null, null, $this->tz);
@@ -937,8 +937,7 @@ class QuotaTest extends TestBase
 
         $res1 = new ReservationItemView('', Date::Parse('2019-09-02 05:00', 'UTC'), Date::Parse('2019-09-04 05:00', 'UTC'), '', $series->ResourceId(), 98712);
 
-        $this->reservationViewRepository->expects($this->any())
-                                        ->method('GetReservations')
+        $this->reservationViewRepository->method('GetReservations')
                                         ->willReturn([$res1]);
 
         $exceeds = $quota->ExceedsQuota($series, $this->user, $this->schedule, $this->reservationViewRepository);
@@ -952,8 +951,7 @@ class QuotaTest extends TestBase
         $reservationDate = DateRange::Create('2019-08-27 12:00', '2019-08-29 12:00', 'America/Chicago');
         $series = ReservationSeries::Create(1, new FakeBookableResource(1), '', '', $reservationDate, new RepeatNone(), $this->fakeUser);
 
-        $this->reservationViewRepository->expects($this->any())
-                                        ->method('GetReservations')
+        $this->reservationViewRepository->method('GetReservations')
                                         ->willReturn([]);
 
         $exceeds = $quota->ExceedsQuota($series, $this->user, $this->schedule, $this->reservationViewRepository);
@@ -968,8 +966,7 @@ class QuotaTest extends TestBase
         $reservationDate = DateRange::Create('2019-08-28 12:00', '2019-08-28 13:00', 'America/Chicago');
         $series = ReservationSeries::Create(1, new FakeBookableResource(1), '', '', $reservationDate, new RepeatNone(), $this->fakeUser);
 
-        $this->reservationViewRepository->expects($this->any())
-                                        ->method('GetReservations')
+        $this->reservationViewRepository->method('GetReservations')
                                         ->willReturn([$overnightReservation]);
 
         $exceeds = $quota->ExceedsQuota($series, $this->user, $this->schedule, $this->reservationViewRepository);
@@ -1009,22 +1006,26 @@ class QuotaTest extends TestBase
 
     private function ShouldSearchBy($startSearch, $endSearch, $series, $reservations)
     {
-        $this->reservationViewRepository->expects($this->once())
-                                        ->method('GetReservations')
-                                        ->with(
-                                            $this->equalTo($startSearch),
-                                            $this->equalTo($endSearch),
-                                            $this->equalTo($series->UserId()),
-                                            $this->equalTo(ReservationUserLevel::OWNER)
-                                        )
-                                        ->willReturn($reservations);
+        $reservationViewRepository = $this->createMock(IReservationViewRepository::class);
+        $reservationViewRepository->expects($this->once())
+                                  ->method('GetReservations')
+                                  ->with(
+                                      $this->equalTo($startSearch),
+                                      $this->equalTo($endSearch),
+                                      $this->equalTo($series->UserId()),
+                                      $this->equalTo(ReservationUserLevel::OWNER)
+                                  )
+                                  ->willReturn($reservations);
+        $this->reservationViewRepository = $reservationViewRepository;
     }
 
     private function SearchReturns($reservations)
     {
-        $this->reservationViewRepository->expects($this->once())
-                                        ->method('GetReservations')
-                                        ->with($this->anything(), $this->anything(), $this->anything(), $this->anything())
-                                        ->willReturn($reservations);
+        $reservationViewRepository = $this->createMock(IReservationViewRepository::class);
+        $reservationViewRepository->expects($this->once())
+                                  ->method('GetReservations')
+                                  ->with($this->anything(), $this->anything(), $this->anything(), $this->anything())
+                                  ->willReturn($reservations);
+        $this->reservationViewRepository = $reservationViewRepository;
     }
 }
