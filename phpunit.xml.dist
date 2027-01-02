@@ -17,10 +17,12 @@
   failOnNotice="true"
   failOnDeprecation="true"
   failOnPhpunitDeprecation="true"
+  failOnPhpunitNotice="true"
   displayDetailsOnTestsThatTriggerWarnings="true"
   displayDetailsOnTestsThatTriggerNotices="true"
   displayDetailsOnTestsThatTriggerDeprecations="true"
   displayDetailsOnPhpunitDeprecations="true"
+  displayDetailsOnPhpunitNotices="true"
 >
   <!-- organizing tests: https://phpunit.readthedocs.io/en/latest/organizing-tests.html -->
   <testsuites>
