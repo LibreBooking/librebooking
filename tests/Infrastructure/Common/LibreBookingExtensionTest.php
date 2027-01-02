@@ -8,7 +8,7 @@ require_once(__DIR__ . '/../../../Domain/namespace.php');
 use LibreBooking\Common\Templating\TemplateRenderer;
 use LibreBooking\Common\Text\LinkifyText;
 use PHPUnit\Framework\Attributes\DataProvider;
-use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use PHPUnit\Framework\TestCase;
 use Twig\Environment;
 use Twig\Loader\ArrayLoader;
@@ -25,7 +25,7 @@ class LibreBookingExtensionTest extends TestCase
      */
     private const SMARTY_SUBMIT_ATTRIBUTES = ['submit="1" ', 'submit="true" '];
 
-    private Resources&MockObject $resources;
+    private Resources&Stub $resources;
 
     /**
      * @var array<string, mixed>
@@ -41,7 +41,7 @@ class LibreBookingExtensionTest extends TestCase
     {
         parent::setUp();
 
-        $this->resources = $this->createMock(Resources::class);
+        $this->resources = $this->createStub(Resources::class);
         $this->originalServer = $_SERVER;
         $this->originalCookies = $_COOKIE;
     }
@@ -86,12 +86,13 @@ class LibreBookingExtensionTest extends TestCase
      */
     public function testTranslateWithoutArgumentsAsksForTheStringWithAnEmptyArgument(): void
     {
-        $this->resources->expects($this->once())
+        $resources = $this->createMock(Resources::class);
+        $resources->expects($this->once())
             ->method('GetString')
             ->with('Greeting', '')
             ->willReturn('Hello');
 
-        $environment = $this->environmentWithTemplate(source: "{{ translate('Greeting') }}");
+        $environment = $this->environmentWithTemplate(source: "{{ translate('Greeting') }}", resources: $resources);
 
         $this->assertSame('Hello', $environment->render(name: self::TEMPLATE));
     }
@@ -103,12 +104,16 @@ class LibreBookingExtensionTest extends TestCase
     #[DataProvider('translateArguments')]
     public function testTranslatePassesItsArgumentsToTheResources(mixed $args, string|array $expected): void
     {
-        $this->resources->expects($this->once())
+        $resources = $this->createMock(Resources::class);
+        $resources->expects($this->once())
             ->method('GetString')
             ->with('Greeting', $this->identicalTo($expected))
             ->willReturn('Hello');
 
-        $environment = $this->environmentWithTemplate(source: "{{ translate('Greeting', args) }}");
+        $environment = $this->environmentWithTemplate(
+            source: "{{ translate('Greeting', args) }}",
+            resources: $resources
+        );
 
         $this->assertSame('Hello', $environment->render(name: self::TEMPLATE, context: ['args' => $args]));
     }
@@ -147,12 +152,13 @@ class LibreBookingExtensionTest extends TestCase
      */
     public function testTranslateAcceptsAKeyThatIsNull(): void
     {
-        $this->resources->expects($this->once())
+        $resources = $this->createMock(Resources::class);
+        $resources->expects($this->once())
             ->method('GetString')
             ->with(null, '')
             ->willReturn('?');
 
-        $environment = $this->environmentWithTemplate(source: '{{ translate(key) }}');
+        $environment = $this->environmentWithTemplate(source: '{{ translate(key) }}', resources: $resources);
 
         $this->assertSame('?', $environment->render(name: self::TEMPLATE, context: ['key' => null]));
     }
@@ -965,10 +971,13 @@ class LibreBookingExtensionTest extends TestCase
         return $environment;
     }
 
-    private function environmentWithTemplate(string $source): Environment
+    /**
+     * @param Resources|null $resources the stub of the test when it is null
+     */
+    private function environmentWithTemplate(string $source, ?Resources $resources = null): Environment
     {
         $environment = new Environment(loader: new ArrayLoader(templates: [self::TEMPLATE => $source]));
-        $environment->addExtension(extension: $this->extension(resources: $this->resources));
+        $environment->addExtension(extension: $this->extension(resources: $resources ?? $this->resources));
 
         return $environment;
     }
