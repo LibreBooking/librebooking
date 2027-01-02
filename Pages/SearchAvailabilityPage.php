@@ -135,7 +135,6 @@ class SearchAvailabilityPage extends ActionPage implements ISearchAvailabilityPa
 
     public function ProcessDataRequest($dataRequest)
     {
-        // TODO: Implement ProcessDataRequest() method.
     }
 
     public function ProcessPageLoad()

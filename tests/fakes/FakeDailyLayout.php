@@ -41,7 +41,6 @@ class FakeDailyLayout implements IDailyLayout
      */
     public function GetPeriods(Date $displayDate)
     {
-        // TODO: Implement GetPeriods() method.
     }
 
     /**

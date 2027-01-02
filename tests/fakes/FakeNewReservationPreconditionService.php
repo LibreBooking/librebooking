@@ -11,6 +11,5 @@ class FakeNewReservationPreconditionService implements INewReservationPreconditi
      */
     public function CheckAll(INewReservationPage $page, UserSession $user)
     {
-        // TODO: Implement CheckAll() method.
     }
 }

@@ -175,12 +175,10 @@ class FakeRegistrationPage extends FakePageBase implements IRegistrationPage
 
     public function SetOrganization($organization)
     {
-        // TODO: Implement SetOrganization() method.
     }
 
     public function GetOrganization()
     {
-        // TODO: Implement GetOrganization() method.
     }
 
     public function SetCaptchaImageUrl($captchaUrl)
@@ -190,7 +188,6 @@ class FakeRegistrationPage extends FakePageBase implements IRegistrationPage
 
     public function GetCaptcha()
     {
-        // TODO: Implement GetCaptcha() method.
     }
 
     public function TakingAction()
@@ -205,12 +202,10 @@ class FakeRegistrationPage extends FakePageBase implements IRegistrationPage
 
     public function RequestingData()
     {
-        // TODO: Implement RequestingData() method.
     }
 
     public function GetDataRequest()
     {
-        // TODO: Implement GetDataRequest() method.
     }
 
     public function SetAttributes($attributeValues)

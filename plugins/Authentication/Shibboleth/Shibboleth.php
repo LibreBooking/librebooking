@@ -37,8 +37,6 @@ class Shibboleth extends Authentication
     protected $_config;
 
     /**
-     * Constructor.
-     *
      * @param IAuthentication $authentication Authentication class to decorate.
      */
     public function __construct(IAuthentication $authentication)

@@ -52,13 +52,10 @@ class adSAML
     private $userAttributes;
 
     /**
-     * Default Constructor
-     *
      * Instantiate an instance of the SimpleSAML\Auth\Simple class
      * and call requireAuth() to validate a user
      *
      * @param array $options Array of options to pass to the constructor
-     *
      */
     public function __construct($options = [])
     {

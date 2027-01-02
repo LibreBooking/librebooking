@@ -67,8 +67,6 @@ interface IConfigurationFile
 }
 
 /**
- * Class Configuration
- *
  * This class implements the IConfiguration interface and provides methods to manage configuration settings.
  * It allows registering configuration files, retrieving configuration values, and managing admin emails.
  */
@@ -288,8 +286,6 @@ class Configuration implements IConfiguration
 }
 
 /**
- * Class ConfigurationFile
- *
  * This class implements the IConfigurationFile interface and provides methods to manage configuration settings.
  * It rewrites legacy keys, validates configuration data, and provides access to configuration values.
  */

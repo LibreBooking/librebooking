@@ -81,7 +81,6 @@ class FakeRestServer implements IRestServer
 
     public function GetHeader($headerName): ?string
     {
-        // TODO: Implement GetHeader() method.
         return null;
     }
 

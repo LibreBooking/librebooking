@@ -279,7 +279,6 @@ class FakeGuestReservationPage implements IGuestReservationPage
 
     public function MakeUnavailable()
     {
-        // TODO: Implement MakeUnavailable() method.
     }
 
     public function IsUnavailable()
@@ -289,7 +288,6 @@ class FakeGuestReservationPage implements IGuestReservationPage
 
     public function SetTermsAccepted($accepted)
     {
-        // TODO: Implement SetTermsAccepted() method.
     }
 
     public function GetTermsOfServiceAcknowledgement()
@@ -299,6 +297,5 @@ class FakeGuestReservationPage implements IGuestReservationPage
 
     public function SetMaximumResources($maximum)
     {
-        // TODO: Implement SetMaximumResources() method.
     }
 }

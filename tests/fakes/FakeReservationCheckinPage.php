@@ -15,7 +15,6 @@ class FakeReservationCheckinPage implements IReservationCheckinPage
      */
     public function SetSaveSuccessfulMessage($succeeded)
     {
-        // TODO: Implement SetSaveSuccessfulMessage() method.
     }
 
     /**
@@ -23,7 +22,6 @@ class FakeReservationCheckinPage implements IReservationCheckinPage
      */
     public function SetErrors($errors)
     {
-        // TODO: Implement SetErrors() method.
     }
 
     /**
@@ -31,7 +29,6 @@ class FakeReservationCheckinPage implements IReservationCheckinPage
      */
     public function SetWarnings($warnings)
     {
-        // TODO: Implement SetWarnings() method.
     }
 
     /**
@@ -39,7 +36,6 @@ class FakeReservationCheckinPage implements IReservationCheckinPage
      */
     public function SetRetryMessages($messages)
     {
-        // TODO: Implement SetRetryMessages() method.
     }
 
     /**
@@ -47,7 +43,6 @@ class FakeReservationCheckinPage implements IReservationCheckinPage
      */
     public function SetCanBeRetried($canBeRetried)
     {
-        // TODO: Implement SetCanBeRetried() method.
     }
 
     /**
@@ -87,6 +82,5 @@ class FakeReservationCheckinPage implements IReservationCheckinPage
      */
     public function SetCanJoinWaitList($canJoinWaitlist)
     {
-        // TODO: Implement SetCanJoinWaitList() method.
     }
 }

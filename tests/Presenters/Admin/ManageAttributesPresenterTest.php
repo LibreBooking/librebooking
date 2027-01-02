@@ -222,7 +222,6 @@ class FakeAttributePage extends FakeActionPageBase implements IManageAttributesP
 
     public function SetCategory($categoryId)
     {
-        // TODO: Implement SetCategory() method.
     }
 
     public function GetAttributeId(): ?int

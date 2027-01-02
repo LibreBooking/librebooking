@@ -12,7 +12,6 @@
 class ShibbolethUser
 {
     /**
-     * The username.
      * @var string
      */
     private $_username;
@@ -49,7 +48,6 @@ class ShibbolethUser
     private $_organization;
 
     /**
-     * Constructor.
      * Populates the object's members with given values.
      *
      * @param array $values A map of user attributes.

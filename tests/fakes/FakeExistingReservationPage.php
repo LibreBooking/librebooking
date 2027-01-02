@@ -263,21 +263,17 @@ class FakeExistingReservationPage extends FakePageBase implements IExistingReser
 
     public function SetTerms($termsOfService)
     {
-        // TODO: Implement SetTerms() method.
     }
 
     public function SetTermsAccepted($accepted)
     {
-        // TODO: Implement SetTermsAccepted() method.
     }
 
     public function SetCustomRepeatDates($customRepeatDates)
     {
-        // TODO: Implement SetCustomRepeatDates() method.
     }
 
     public function SetMaximumResources($maximum)
     {
-        // TODO: Implement SetMaximumResources() method.
     }
 }

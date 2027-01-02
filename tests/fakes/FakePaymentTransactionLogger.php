@@ -15,6 +15,5 @@ class FakePaymentTransactionLogger implements IPaymentTransactionLogger
 
     public function LogRefund($paymentTransactionLogId, $status, $transactionId, $totalRefundAmount, $paymentRefundAmount, $feeRefundAmount, $transactionHref, $dateCreated, $gatewayDateCreated, $refundResponse)
     {
-        // TODO: Implement LogRefund() method.
     }
 }

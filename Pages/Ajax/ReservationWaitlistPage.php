@@ -98,7 +98,6 @@ class ReservationWaitlistPage extends SecurePage implements IReservationWaitlist
      */
     public function SetErrors($errors)
     {
-        // TODO: Implement SetErrors() method.
     }
 
     public function SetWarnings($warnings)

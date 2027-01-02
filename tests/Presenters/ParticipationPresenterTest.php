@@ -376,6 +376,5 @@ class FakeParticipationNotification implements IParticipationNotification
 
     public function NotifyGuest(ExistingReservationSeries $series, $guestEmail, $invitationAction)
     {
-        // TODO: Implement NotifyGuest() method.
     }
 }

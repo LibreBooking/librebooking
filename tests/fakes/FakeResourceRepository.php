@@ -111,7 +111,6 @@ class FakeResourceRepository implements IResourceRepository
 
     public function Delete(BookableResource $resource)
     {
-        // TODO: Implement Delete() method.
     }
 
     public function GetResourceList()
@@ -136,12 +135,10 @@ class FakeResourceRepository implements IResourceRepository
 
     public function AddResourceToGroup($resourceId, $groupId)
     {
-        // TODO: Implement AddResourceToGroup() method.
     }
 
     public function RemoveResourceFromGroup($resourceId, $groupId)
     {
-        // TODO: Implement RemoveResourceFromGroup() method.
     }
 
     public function AddResourceGroup(ResourceGroup $group)
@@ -161,12 +158,10 @@ class FakeResourceRepository implements IResourceRepository
 
     public function UpdateResourceGroup(ResourceGroup $group)
     {
-        // TODO: Implement UpdateResourceGroup() method.
     }
 
     public function DeleteResourceGroup($groupId)
     {
-        // TODO: Implement DeleteResourceGroup() method.
     }
 
     public function GetResourceTypes()
@@ -186,12 +181,10 @@ class FakeResourceRepository implements IResourceRepository
 
     public function UpdateResourceType(ResourceType $type)
     {
-        // TODO: Implement UpdateResourceType() method.
     }
 
     public function RemoveResourceType($id)
     {
-        // TODO: Implement RemoveResourceType() method.
     }
 
     public function GetStatusReasons()
@@ -206,12 +199,10 @@ class FakeResourceRepository implements IResourceRepository
 
     public function UpdateStatusReason($reasonId, $reasonDescription)
     {
-        // TODO: Implement UpdateStatusReason() method.
     }
 
     public function RemoveStatusReason($reasonId)
     {
-        // TODO: Implement RemoveStatusReason() method.
     }
 
     public function GetUsersWithPermission(
@@ -236,12 +227,10 @@ class FakeResourceRepository implements IResourceRepository
 
     public function ChangeResourceGroupPermission($resourceId, $groupId, $type)
     {
-        // TODO: Implement ChangeResourceGroupPermission() method.
     }
 
     public function ChangeResourceUserPermission($resourceId, $userId, $type)
     {
-        // TODO: Implement ChangeResourceUserPermission() method.
     }
 
     public function GetPublicResourceIds()

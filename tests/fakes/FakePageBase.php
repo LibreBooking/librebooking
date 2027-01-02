@@ -53,22 +53,18 @@ class FakePageBase implements IPage
 
     public function PageLoad()
     {
-        // TODO: Implement PageLoad() method.
     }
 
     public function EnforceCSRFCheck()
     {
-        // TODO: Implement EnforceCSRFCheck() method.
     }
 
     public function GetSortField()
     {
-        // TODO: Implement GetSortField() method.
     }
 
     public function GetSortDirection()
     {
-        // TODO: Implement GetSortDirection() method.
     }
 }
 
@@ -76,26 +72,21 @@ class FakeActionPageBase extends FakePageBase implements IActionPage
 {
     public function TakingAction()
     {
-        // TODO: Implement TakingAction() method.
     }
 
     public function GetAction()
     {
-        // TODO: Implement GetAction() method.
     }
 
     public function RequestingData()
     {
-        // TODO: Implement RequestingData() method.
     }
 
     public function GetDataRequest()
     {
-        // TODO: Implement GetDataRequest() method.
     }
 
     public function EnforceCSRFCheck()
     {
-        // TODO: Implement EnforceCSRFCheck() method.
     }
 }
