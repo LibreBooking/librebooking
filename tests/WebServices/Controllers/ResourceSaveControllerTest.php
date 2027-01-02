@@ -7,27 +7,31 @@ require_once(ROOT_DIR . 'WebServices/Controllers/ResourceSaveController.php');
 class ResourceSaveControllerTest extends TestBase
 {
     /**
-     * @var ResourceSaveController
-     */
-    private $controller;
-
-    /**
      * @var WebServiceUserSession
      */
     private $session;
 
-    private IResourceRepository&\PHPUnit\Framework\MockObject\MockObject $repository;
+    private IResourceRepository&\PHPUnit\Framework\MockObject\Stub $repository;
 
-    private IResourceRequestValidator&\PHPUnit\Framework\MockObject\MockObject $validator;
+    private IResourceRequestValidator&\PHPUnit\Framework\MockObject\Stub $validator;
 
     public function setUp(): void
     {
-        $this->validator = $this->createMock('IResourceRequestValidator');
-        $this->repository = $this->createMock('IResourceRepository');
+        $this->validator = $this->createStub('IResourceRequestValidator');
+        $this->repository = $this->createStub('IResourceRepository');
         $this->session = new FakeWebServiceUserSession(1);
-        $this->controller = new ResourceSaveController($this->repository, $this->validator);
 
         parent::setup();
+    }
+
+    private function createController(
+        ?IResourceRepository $repository = null,
+        ?IResourceRequestValidator $validator = null
+    ): ResourceSaveController {
+        return new ResourceSaveController(
+            repository: $repository ?? $this->repository,
+            validator: $validator ?? $this->validator
+        );
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('adminGroupAssignments')]
@@ -40,11 +44,13 @@ class ResourceSaveControllerTest extends TestBase
             $request->adminGroupId = $adminGroupId;
         }
         $this->validator->method('ValidateCreateRequest')->willReturn([]);
-        $this->repository->expects($this->once())->method('Add')->willReturn($resourceId);
-        $this->repository->expects($this->once())->method('Update')
+        $repository = $this->createMock(IResourceRepository::class);
+        $repository->expects($this->once())->method('Add')->willReturn($resourceId);
+        $repository->expects($this->once())->method('Update')
             ->with($this->callback(fn (BookableResource $resource) => $resource->GetAdminGroupId() === $adminGroupId));
+        $controller = $this->createController(repository: $repository);
 
-        $result = $this->controller->Create(request: $request, session: $this->session);
+        $result = $controller->Create(request: $request, session: $this->session);
 
         $this->assertTrue($result->WasSuccessful());
     }
@@ -63,11 +69,13 @@ class ResourceSaveControllerTest extends TestBase
         }
         $expectedAdminGroupId = $provided ? $adminGroupId : $oldAdminGroupId;
         $this->validator->method('ValidateUpdateRequest')->willReturn([]);
-        $this->repository->expects($this->once())->method('LoadById')->with($resourceId)->willReturn($oldResource);
-        $this->repository->expects($this->once())->method('Update')
+        $repository = $this->createMock(IResourceRepository::class);
+        $repository->expects($this->once())->method('LoadById')->with($resourceId)->willReturn($oldResource);
+        $repository->expects($this->once())->method('Update')
             ->with($this->callback(fn (BookableResource $resource) => $resource->GetAdminGroupId() === $expectedAdminGroupId));
+        $controller = $this->createController(repository: $repository);
 
-        $result = $this->controller->Update(resourceId: $resourceId, request: $request, session: $this->session);
+        $result = $controller->Update(resourceId: $resourceId, request: $request, session: $this->session);
 
         $this->assertTrue($result->WasSuccessful());
     }
@@ -125,21 +133,24 @@ class ResourceSaveControllerTest extends TestBase
         $expectedUpdateResource->SetCreditsPerSlot($request->creditsPerSlot);
         $expectedUpdateResource->SetPeakCreditsPerSlot($request->peakCreditsPerSlot);
 
-        $this->validator->expects($this->once())
+        $validator = $this->createMock(IResourceRequestValidator::class);
+        $validator->expects($this->once())
                 ->method('ValidateCreateRequest')
                 ->with($this->equalTo($request))
                 ->willReturn([]);
 
-        $this->repository->expects($this->once())
+        $repository = $this->createMock(IResourceRepository::class);
+        $repository->expects($this->once())
                 ->method('Add')
                 ->with($this->equalTo($expectedCreateResource))
                 ->willReturn($resourceId);
 
-        $this->repository->expects($this->once())
+        $repository->expects($this->once())
                 ->method('Update')
                 ->with($this->equalTo($expectedUpdateResource));
 
-        $response = $this->controller->Create($request, $this->session);
+        $controller = $this->createController(repository: $repository, validator: $validator);
+        $response = $controller->Create(request: $request, session: $this->session);
 
         $this->assertTrue($response->WasSuccessful());
         $this->assertEquals($resourceId, $response->ResourceId());
@@ -149,16 +160,19 @@ class ResourceSaveControllerTest extends TestBase
     public function testWhenAddValidationFails()
     {
         $errors = ['something failed'];
-        $this->repository->expects($this->never())->method('Add');
-        $this->repository->expects($this->never())->method('Update');
+        $repository = $this->createMock(IResourceRepository::class);
+        $repository->expects($this->never())->method('Add');
+        $repository->expects($this->never())->method('Update');
 
         $request = ResourceRequest::Example();
-        $this->validator->expects($this->once())
+        $validator = $this->createMock(IResourceRequestValidator::class);
+        $validator->expects($this->once())
                 ->method('ValidateCreateRequest')
                 ->with($this->anything())
                 ->willReturn($errors);
 
-        $response = $this->controller->Create($request, $this->session);
+        $controller = $this->createController(repository: $repository, validator: $validator);
+        $response = $controller->Create(request: $request, session: $this->session);
 
         $this->assertFalse($response->WasSuccessful());
         $this->assertNull($response->ResourceId());
@@ -202,16 +216,18 @@ class ResourceSaveControllerTest extends TestBase
         $expectedUpdateResource->SetCreditsPerSlot($request->creditsPerSlot);
         $expectedUpdateResource->SetPeakCreditsPerSlot($request->peakCreditsPerSlot);
 
-        $this->validator->expects($this->once())
+        $validator = $this->createMock(IResourceRequestValidator::class);
+        $validator->expects($this->once())
                 ->method('ValidateUpdateRequest')
                 ->with($this->equalTo($resourceId), $this->equalTo($request))
                 ->willReturn([]);
 
-        $this->repository->expects($this->once())
+        $repository = $this->createMock(IResourceRepository::class);
+        $repository->expects($this->once())
                 ->method('Update')
                 ->with($this->equalTo($expectedUpdateResource));
 
-        $this->repository->expects($this->once())
+        $repository->expects($this->once())
                 ->method('LoadById')
                 ->willReturnMap(
                     [
@@ -219,7 +235,8 @@ class ResourceSaveControllerTest extends TestBase
                     ]
                 );
 
-        $response = $this->controller->Update($resourceId, $request, $this->session);
+        $controller = $this->createController(repository: $repository, validator: $validator);
+        $response = $controller->Update(resourceId: $resourceId, request: $request, session: $this->session);
 
         $this->assertTrue($response->WasSuccessful());
         $this->assertEquals($resourceId, $response->ResourceId());
@@ -230,16 +247,19 @@ class ResourceSaveControllerTest extends TestBase
     {
         $resourceId = 123;
         $errors = ['something failed'];
-        $this->repository->expects($this->never())->method('Add');
-        $this->repository->expects($this->never())->method('Update');
+        $repository = $this->createMock(IResourceRepository::class);
+        $repository->expects($this->never())->method('Add');
+        $repository->expects($this->never())->method('Update');
 
         $request = ResourceRequest::Example();
-        $this->validator->expects($this->once())
+        $validator = $this->createMock(IResourceRequestValidator::class);
+        $validator->expects($this->once())
                 ->method('ValidateUpdateRequest')
                 ->with($this->anything(), $this->anything())
                 ->willReturn($errors);
 
-        $response = $this->controller->Update($resourceId, $request, $this->session);
+        $controller = $this->createController(repository: $repository, validator: $validator);
+        $response = $controller->Update(resourceId: $resourceId, request: $request, session: $this->session);
 
         $this->assertFalse($response->WasSuccessful());
         $this->assertNull($response->ResourceId());
@@ -251,21 +271,24 @@ class ResourceSaveControllerTest extends TestBase
         $resourceId = 998;
         $resource = new FakeBookableResource($resourceId);
 
-        $this->validator->expects($this->once())
+        $validator = $this->createMock(IResourceRequestValidator::class);
+        $validator->expects($this->once())
                 ->method('ValidateDeleteRequest')
                 ->with($this->equalTo($resourceId))
                 ->willReturn([]);
 
-        $this->repository->expects($this->once())
+        $repository = $this->createMock(IResourceRepository::class);
+        $repository->expects($this->once())
                 ->method('LoadById')
                 ->with($this->equalTo($resourceId))
                 ->willReturn($resource);
 
-        $this->repository->expects($this->once())
+        $repository->expects($this->once())
                 ->method('Delete')
                 ->with($this->equalTo($resource));
 
-        $response = $this->controller->Delete($resourceId, $this->session);
+        $controller = $this->createController(repository: $repository, validator: $validator);
+        $response = $controller->Delete(resourceId: $resourceId, session: $this->session);
 
         $this->assertTrue($response->WasSuccessful());
         $this->assertEquals($resourceId, $response->ResourceId());
@@ -277,12 +300,14 @@ class ResourceSaveControllerTest extends TestBase
         $resourceId = 998;
         $errors = ['error'];
 
-        $this->validator->expects($this->once())
+        $validator = $this->createMock(IResourceRequestValidator::class);
+        $validator->expects($this->once())
                 ->method('ValidateDeleteRequest')
                 ->with($this->equalTo($resourceId))
                 ->willReturn($errors);
 
-        $response = $this->controller->Delete($resourceId, $this->session);
+        $controller = $this->createController(validator: $validator);
+        $response = $controller->Delete(resourceId: $resourceId, session: $this->session);
 
         $this->assertFalse($response->WasSuccessful());
         $this->assertEquals($errors, $response->Errors());

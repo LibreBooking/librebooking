@@ -11,24 +11,28 @@ class GroupsWebServiceTest extends TestBase
      */
     private $server;
 
-    /**
-     * @var GroupsWebService
-     */
-    private $service;
+    private IGroupRepository&\PHPUnit\Framework\MockObject\Stub $groupRepository;
 
-    private IGroupRepository&\PHPUnit\Framework\MockObject\MockObject $groupRepository;
-
-    private IGroupViewRepository&\PHPUnit\Framework\MockObject\MockObject $groupViewRepository;
+    private IGroupViewRepository&\PHPUnit\Framework\MockObject\Stub $groupViewRepository;
 
     public function setUp(): void
     {
         parent::setup();
 
         $this->server = new FakeRestServer();
-        $this->groupRepository = $this->createMock('IGroupRepository');
-        $this->groupViewRepository = $this->createMock('IGroupViewRepository');
+        $this->groupRepository = $this->createStub('IGroupRepository');
+        $this->groupViewRepository = $this->createStub('IGroupViewRepository');
+    }
 
-        $this->service = new GroupsWebService($this->server, $this->groupRepository, $this->groupViewRepository);
+    private function createService(
+        ?IGroupRepository $groupRepository = null,
+        ?IGroupViewRepository $groupViewRepository = null
+    ): GroupsWebService {
+        return new GroupsWebService(
+            server: $this->server,
+            groupRepository: $groupRepository ?? $this->groupRepository,
+            groupViewRepository: $groupViewRepository ?? $this->groupViewRepository
+        );
     }
 
     public function testGetsAllGroups()
@@ -40,12 +44,13 @@ class GroupsWebServiceTest extends TestBase
         $list = [$groupItemView];
         $groups = new PageableData($list);
 
-        $this->groupViewRepository->expects($this->once())
+        $groupViewRepository = $this->createMock(IGroupViewRepository::class);
+        $groupViewRepository->expects($this->once())
                 ->method('GetList')
                 ->with($this->isNull(), $this->isNull())
                 ->willReturn($groups);
 
-        $this->service->GetGroups();
+        $this->createService(groupViewRepository: $groupViewRepository)->GetGroups();
 
         $expectedResponse = new GroupsResponse($this->server, $list);
         $this->assertEquals($expectedResponse, $this->server->_LastResponse);
@@ -56,14 +61,15 @@ class GroupsWebServiceTest extends TestBase
         $groupId = 999;
         $group = new FakeGroup($groupId);
 
-        $this->groupRepository->expects($this->once())
+        $groupRepository = $this->createMock(IGroupRepository::class);
+        $groupRepository->expects($this->once())
                 ->method('LoadById')
                 ->with($this->equalTo($groupId))
                 ->willReturn($group);
 
         $expectedResponse = new GroupResponse($this->server, $group);
 
-        $this->service->GetGroup($groupId);
+        $this->createService(groupRepository: $groupRepository)->GetGroup($groupId);
 
         $this->assertEquals($expectedResponse, $this->server->_LastResponse);
     }
@@ -71,14 +77,15 @@ class GroupsWebServiceTest extends TestBase
     public function testWhenGroupIsNotFound()
     {
         $groupId = 999;
-        $this->groupRepository->expects($this->once())
+        $groupRepository = $this->createMock(IGroupRepository::class);
+        $groupRepository->expects($this->once())
                 ->method('LoadById')
                 ->with($this->equalTo($groupId))
                 ->willReturn(null);
 
         $expectedResponse = RestResponse::NotFound();
 
-        $this->service->GetGroup($groupId);
+        $this->createService(groupRepository: $groupRepository)->GetGroup($groupId);
 
         $this->assertEquals($expectedResponse, $this->server->_LastResponse);
         $this->assertEquals(RestResponse::NOT_FOUND_CODE, $this->server->_LastResponseCode);

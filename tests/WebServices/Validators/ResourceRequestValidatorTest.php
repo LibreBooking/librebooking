@@ -15,18 +15,25 @@ class ResourceRequestValidatorTest extends TestBase
      */
     private $validator;
 
-    private IAttributeService&\PHPUnit\Framework\MockObject\MockObject $attributeService;
-    private IGroupRepository&\PHPUnit\Framework\MockObject\MockObject $groupRepository;
+    private IAttributeService&\PHPUnit\Framework\MockObject\Stub $attributeService;
+    private IGroupRepository&\PHPUnit\Framework\MockObject\Stub $groupRepository;
 
     public function setUp(): void
     {
-        $this->attributeService = $this->createMock('IAttributeService');
-        $this->groupRepository = $this->createMock(IGroupRepository::class);
-        $this->validator = new ResourceRequestValidator(
-            attributeService: $this->attributeService,
-            groupRepository: $this->groupRepository
-        );
+        $this->attributeService = $this->createStub('IAttributeService');
+        $this->groupRepository = $this->createStub(IGroupRepository::class);
+        $this->validator = $this->createValidator();
         parent::setup();
+    }
+
+    private function createValidator(
+        ?IAttributeService $attributeService = null,
+        ?IGroupRepository $groupRepository = null
+    ): ResourceRequestValidator {
+        return new ResourceRequestValidator(
+            attributeService: $attributeService ?? $this->attributeService,
+            groupRepository: $groupRepository ?? $this->groupRepository
+        );
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('invalidAdminGroupIds')]
@@ -35,11 +42,13 @@ class ResourceRequestValidatorTest extends TestBase
         $request = ResourceRequest::Example();
         $request->customAttributes = [];
         $request->adminGroupId = $adminGroupId;
-        $this->groupRepository->expects($this->never())->method('LoadById');
+        $groupRepository = $this->createMock(IGroupRepository::class);
+        $groupRepository->expects($this->never())->method('LoadById');
+        $validator = $this->createValidator(groupRepository: $groupRepository);
 
         $expected = ['adminGroupId must be a positive integer or null'];
-        $this->assertSame($expected, $this->validator->ValidateCreateRequest($request));
-        $this->assertSame($expected, $this->validator->ValidateUpdateRequest(resourceId: 1, updateRequest: $request));
+        $this->assertSame($expected, $validator->ValidateCreateRequest($request));
+        $this->assertSame($expected, $validator->ValidateUpdateRequest(resourceId: 1, updateRequest: $request));
     }
 
     public static function invalidAdminGroupIds(): array
@@ -52,22 +61,24 @@ class ResourceRequestValidatorTest extends TestBase
         $request = ResourceRequest::Example();
         $request->customAttributes = [];
         $request->adminGroupId = 42;
-        $this->groupRepository->expects($this->exactly(3))
+        $groupRepository = $this->createMock(IGroupRepository::class);
+        $groupRepository->expects($this->exactly(3))
             ->method('LoadById')
             ->with($request->adminGroupId)
             ->willReturnOnConsecutiveCalls(null, Group::Null(), new Group(id: 42, name: 'Regular group'));
+        $validator = $this->createValidator(groupRepository: $groupRepository);
 
         $this->assertSame(
             ['adminGroupId must identify an existing group'],
-            $this->validator->ValidateCreateRequest($request)
+            $validator->ValidateCreateRequest($request)
         );
         $this->assertSame(
             ['adminGroupId must identify an existing group'],
-            $this->validator->ValidateUpdateRequest(resourceId: 1, updateRequest: $request)
+            $validator->ValidateUpdateRequest(resourceId: 1, updateRequest: $request)
         );
         $this->assertSame(
             ['adminGroupId must identify a group with the Resource Administrator role'],
-            $this->validator->ValidateCreateRequest($request)
+            $validator->ValidateCreateRequest($request)
         );
     }
 
@@ -78,11 +89,13 @@ class ResourceRequestValidatorTest extends TestBase
         $request->adminGroupId = 42;
         $group = new Group(id: 42, name: 'Resource administrators');
         $group->WithRole(RoleLevel::RESOURCE_ADMIN);
-        $this->groupRepository->expects($this->exactly(2))
+        $groupRepository = $this->createMock(IGroupRepository::class);
+        $groupRepository->expects($this->exactly(2))
             ->method('LoadById')->with($request->adminGroupId)->willReturn($group);
+        $validator = $this->createValidator(groupRepository: $groupRepository);
 
-        $this->assertSame([], $this->validator->ValidateCreateRequest($request));
-        $this->assertSame([], $this->validator->ValidateUpdateRequest(resourceId: 1, updateRequest: $request));
+        $this->assertSame([], $validator->ValidateCreateRequest($request));
+        $this->assertSame([], $validator->ValidateUpdateRequest(resourceId: 1, updateRequest: $request));
     }
 
     public function testAcceptsNullOrOmittedAdminGroupWithoutLookup(): void
@@ -90,13 +103,15 @@ class ResourceRequestValidatorTest extends TestBase
         $request = new ResourceRequest(jsonObject: ResourceRequest::Example());
         $request->adminGroupId = null;
         $request->customAttributes = [];
-        $this->groupRepository->expects($this->never())->method('LoadById');
+        $groupRepository = $this->createMock(IGroupRepository::class);
+        $groupRepository->expects($this->never())->method('LoadById');
+        $validator = $this->createValidator(groupRepository: $groupRepository);
 
-        $this->assertSame([], $this->validator->ValidateCreateRequest($request));
-        $this->assertSame([], $this->validator->ValidateUpdateRequest(resourceId: 1, updateRequest: $request));
+        $this->assertSame([], $validator->ValidateCreateRequest($request));
+        $this->assertSame([], $validator->ValidateUpdateRequest(resourceId: 1, updateRequest: $request));
         unset($request->adminGroupId);
-        $this->assertSame([], $this->validator->ValidateCreateRequest($request));
-        $this->assertSame([], $this->validator->ValidateUpdateRequest(resourceId: 1, updateRequest: $request));
+        $this->assertSame([], $validator->ValidateCreateRequest($request));
+        $this->assertSame([], $validator->ValidateUpdateRequest(resourceId: 1, updateRequest: $request));
     }
 
     public function testBasicRequiredFields()
@@ -138,16 +153,18 @@ class ResourceRequestValidatorTest extends TestBase
         $request->adminGroupId = null;
 
         $result = new AttributeServiceValidationResult(false, ['error']);
-        $this->attributeService->expects($this->atLeastOnce())
+        $attributeService = $this->createMock(IAttributeService::class);
+        $attributeService->expects($this->atLeastOnce())
                 ->method('Validate')
                 ->with(
                     $this->equalTo(CustomAttributeCategory::RESOURCE),
                     $this->equalTo([new AttributeValue($request->customAttributes[0]->attributeId, $request->customAttributes[0]->attributeValue)])
                 )
                 ->willReturn($result);
+        $validator = $this->createValidator(attributeService: $attributeService);
 
-        $createErrors = $this->validator->ValidateCreateRequest($request);
-        $updateErrors = $this->validator->ValidateUpdateRequest(1, $request);
+        $createErrors = $validator->ValidateCreateRequest($request);
+        $updateErrors = $validator->ValidateUpdateRequest(resourceId: 1, updateRequest: $request);
 
         $this->assertEquals(1, count($createErrors));
         $this->assertEquals(1, count($updateErrors));

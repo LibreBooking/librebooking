@@ -11,13 +11,13 @@ class ResourcesWebServiceTest extends TestBase
      */
     private $server;
 
-    private IResourceRepository&\PHPUnit\Framework\MockObject\MockObject $repository;
+    private IResourceRepository&\PHPUnit\Framework\MockObject\Stub $repository;
 
-    private IReservationViewRepository&\PHPUnit\Framework\MockObject\MockObject $reservationRepository;
+    private IReservationViewRepository&\PHPUnit\Framework\MockObject\Stub $reservationRepository;
 
-    private IAttributeService&\PHPUnit\Framework\MockObject\MockObject $attributeService;
+    private IAttributeService&\PHPUnit\Framework\MockObject\Stub $attributeService;
 
-    private IScheduleRepository&\PHPUnit\Framework\MockObject\MockObject $scheduleRepository;
+    private IScheduleRepository&\PHPUnit\Framework\MockObject\Stub $scheduleRepository;
 
     /**
      * @var ResourcesWebService
@@ -29,23 +29,36 @@ class ResourcesWebServiceTest extends TestBase
         parent::setup();
 
         $this->server = new FakeRestServer();
-        $this->repository = $this->createMock('IResourceRepository');
-        $this->reservationRepository = $this->createMock('IReservationViewRepository');
-        $this->attributeService = $this->createMock('IAttributeService');
-        $this->scheduleRepository = $this->createMock('IScheduleRepository');
+        $this->repository = $this->createStub('IResourceRepository');
+        $this->reservationRepository = $this->createStub('IReservationViewRepository');
+        $this->attributeService = $this->createStub('IAttributeService');
+        $this->scheduleRepository = $this->createStub('IScheduleRepository');
 
-        $this->service = new ResourcesWebService(
+        $this->service = $this->createService();
+    }
+
+    private function createService(
+        ?IResourceRepository $repository = null,
+        ?IAttributeService $attributeService = null,
+        ?IReservationViewRepository $reservationRepository = null,
+        ?IScheduleRepository $scheduleRepository = null
+    ): ResourcesWebService {
+        return new ResourcesWebService(
             server: $this->server,
-            resourceRepository: $this->repository,
-            attributeService: $this->attributeService,
-            reservationRepository: $this->reservationRepository,
-            scheduleRepository: $this->scheduleRepository
+            resourceRepository: $repository ?? $this->repository,
+            attributeService: $attributeService ?? $this->attributeService,
+            reservationRepository: $reservationRepository ?? $this->reservationRepository,
+            scheduleRepository: $scheduleRepository ?? $this->scheduleRepository
         );
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('adminGroupIds')]
     public function testGetsResourceById(int|string|null $adminGroupId, ?int $expectedAdminGroupId)
     {
+        $repository = $this->createMock(IResourceRepository::class);
+        $attributeService = $this->createMock(IAttributeService::class);
+        $service = $this->createService(repository: $repository, attributeService: $attributeService);
+
         $resourceId = 8282;
         $resource = new FakeBookableResource($resourceId);
         $resource->SetBufferTime(3600);
@@ -53,16 +66,16 @@ class ResourcesWebServiceTest extends TestBase
 
         $attributes = new AttributeList();
 
-        $this->repository->expects($this->once())
+        $repository->expects($this->once())
                          ->method('LoadById')
                          ->with($this->equalTo($resourceId))
                          ->willReturn($resource);
 
-        $this->repository->expects($this->once())
+        $repository->expects($this->once())
                          ->method('GetUserResourceIdList')
                          ->willReturn([$resourceId]);
 
-        $this->attributeService->expects($this->once())
+        $attributeService->expects($this->once())
                                ->method('GetAttributes')
                                ->with(
                                    $this->equalTo(CustomAttributeCategory::RESOURCE),
@@ -70,7 +83,7 @@ class ResourcesWebServiceTest extends TestBase
                                )
                                ->willReturn($attributes);
 
-        $this->service->GetResource($resourceId);
+        $service->GetResource($resourceId);
 
         $this->assertEquals(new ResourceResponse($this->server, $resource, $attributes), $this->server->_LastResponse);
         $response = json_decode(json_encode($this->server->_LastResponse), true);
@@ -89,23 +102,30 @@ class ResourcesWebServiceTest extends TestBase
 
     public function testWhenNotFound()
     {
+        $repository = $this->createMock(IResourceRepository::class);
+        $service = $this->createService(repository: $repository);
+
         $resourceId = 8282;
-        $this->repository->expects($this->once())
+        $repository->expects($this->once())
                          ->method('LoadById')
                          ->with($this->equalTo($resourceId))
                          ->willReturn(BookableResource::Null());
 
-        $this->repository->expects($this->once())
+        $repository->expects($this->once())
                          ->method('GetUserResourceIdList')
                          ->willReturn([$resourceId]);
 
-        $this->service->GetResource($resourceId);
+        $service->GetResource($resourceId);
 
         $this->assertEquals(RestResponse::NotFound(), $this->server->_LastResponse);
     }
 
     public function testGetsResourceList()
     {
+        $repository = $this->createMock(IResourceRepository::class);
+        $attributeService = $this->createMock(IAttributeService::class);
+        $service = $this->createService(repository: $repository, attributeService: $attributeService);
+
         $resourceId = 123;
         $assignedResource = new FakeBookableResource($resourceId);
         $assignedResource->SetAdminGroupId(42);
@@ -113,11 +133,11 @@ class ResourcesWebServiceTest extends TestBase
         $resources = [$assignedResource, new FakeBookableResource($unassignedResourceId)];
         $attributes = new AttributeList();
 
-        $this->repository->expects($this->once())
+        $repository->expects($this->once())
                          ->method('GetUserResourceList')
                          ->willReturn($resources);
 
-        $this->attributeService->expects($this->once())
+        $attributeService->expects($this->once())
                                ->method('GetAttributes')
                                ->with(
                                    $this->equalTo(CustomAttributeCategory::RESOURCE),
@@ -125,7 +145,7 @@ class ResourcesWebServiceTest extends TestBase
                                )
                                ->willReturn($attributes);
 
-        $this->service->GetAll();
+        $service->GetAll();
 
         $response = $this->server->_LastResponse;
         $this->assertInstanceOf(ResourcesResponse::class, $response);
@@ -140,6 +160,15 @@ class ResourcesWebServiceTest extends TestBase
 
     public function testFiltersResourceListByScheduleId()
     {
+        $repository = $this->createMock(IResourceRepository::class);
+        $attributeService = $this->createMock(IAttributeService::class);
+        $scheduleRepository = $this->createMock(IScheduleRepository::class);
+        $service = $this->createService(
+            repository: $repository,
+            attributeService: $attributeService,
+            scheduleRepository: $scheduleRepository
+        );
+
         $scheduleId = 5;
         $matchingResourceId = 123;
         $otherResourceId = 456;
@@ -152,17 +181,17 @@ class ResourcesWebServiceTest extends TestBase
 
         $this->server->SetQueryString(WebServiceQueryStringKeys::SCHEDULE_ID, $scheduleId);
 
-        $this->scheduleRepository->expects($this->once())
+        $scheduleRepository->expects($this->once())
                                  ->method('LoadById')
                                  ->with($scheduleId)
                                  ->willReturn(new Schedule(id: $scheduleId, name: null, isDefault: false, weekdayStart: null, daysVisible: null));
 
-        $this->repository->expects($this->once())
+        $repository->expects($this->once())
                          ->method('GetUserResourceList')
                          ->willReturn([$matchingResource, $otherResource]);
 
         $attributes = new AttributeList();
-        $this->attributeService->expects($this->once())
+        $attributeService->expects($this->once())
                                ->method('GetAttributes')
                                ->with(
                                    $this->equalTo(CustomAttributeCategory::RESOURCE),
@@ -170,7 +199,7 @@ class ResourcesWebServiceTest extends TestBase
                                )
                                ->willReturn($attributes);
 
-        $this->service->GetAll();
+        $service->GetAll();
 
         $this->assertEquals(
             new ResourcesResponse($this->server, [$matchingResource], $attributes),
@@ -180,6 +209,15 @@ class ResourcesWebServiceTest extends TestBase
 
     public function testFiltersResourceListByMultipleScheduleIds()
     {
+        $repository = $this->createMock(IResourceRepository::class);
+        $attributeService = $this->createMock(IAttributeService::class);
+        $scheduleRepository = $this->createMock(IScheduleRepository::class);
+        $service = $this->createService(
+            repository: $repository,
+            attributeService: $attributeService,
+            scheduleRepository: $scheduleRepository
+        );
+
         $scheduleId1 = 5;
         $scheduleId2 = 7;
         $resourceId1 = 123;
@@ -197,19 +235,19 @@ class ResourcesWebServiceTest extends TestBase
 
         $this->server->SetQueryString(WebServiceQueryStringKeys::SCHEDULE_ID, "$scheduleId1,$scheduleId2");
 
-        $this->scheduleRepository->expects($this->exactly(2))
+        $scheduleRepository->expects($this->exactly(2))
                                  ->method('LoadById')
                                  ->willReturnMap([
                                      [$scheduleId1, new Schedule(id: $scheduleId1, name: null, isDefault: false, weekdayStart: null, daysVisible: null)],
                                      [$scheduleId2, new Schedule(id: $scheduleId2, name: null, isDefault: false, weekdayStart: null, daysVisible: null)],
                                  ]);
 
-        $this->repository->expects($this->once())
+        $repository->expects($this->once())
                          ->method('GetUserResourceList')
                          ->willReturn([$resource1, $resource2, $otherResource]);
 
         $attributes = new AttributeList();
-        $this->attributeService->expects($this->once())
+        $attributeService->expects($this->once())
                                ->method('GetAttributes')
                                ->with(
                                    $this->equalTo(CustomAttributeCategory::RESOURCE),
@@ -217,7 +255,7 @@ class ResourcesWebServiceTest extends TestBase
                                )
                                ->willReturn($attributes);
 
-        $this->service->GetAll();
+        $service->GetAll();
 
         $this->assertEquals(
             new ResourcesResponse($this->server, [$resource1, $resource2], $attributes),
@@ -227,17 +265,21 @@ class ResourcesWebServiceTest extends TestBase
 
     public function testReturns404ForNonExistentScheduleId()
     {
+        $repository = $this->createMock(IResourceRepository::class);
+        $scheduleRepository = $this->createMock(IScheduleRepository::class);
+        $service = $this->createService(repository: $repository, scheduleRepository: $scheduleRepository);
+
         $this->server->SetQueryString(WebServiceQueryStringKeys::SCHEDULE_ID, '999');
 
-        $this->scheduleRepository->expects($this->once())
+        $scheduleRepository->expects($this->once())
                                  ->method('LoadById')
                                  ->with(999)
                                  ->willReturn(null);
 
-        $this->repository->expects($this->never())
+        $repository->expects($this->never())
                          ->method('GetUserResourceList');
 
-        $this->service->GetAll();
+        $service->GetAll();
 
         $this->assertEquals(RestResponse::NOT_FOUND_CODE, $this->server->_LastResponseCode);
         $this->assertEquals(RestResponse::NotFound(), $this->server->_LastResponse);
@@ -245,20 +287,24 @@ class ResourcesWebServiceTest extends TestBase
 
     public function testReturns404WhenOneOfMultipleScheduleIdsDoesNotExist()
     {
+        $repository = $this->createMock(IResourceRepository::class);
+        $scheduleRepository = $this->createMock(IScheduleRepository::class);
+        $service = $this->createService(repository: $repository, scheduleRepository: $scheduleRepository);
+
         // ID 1 exists, ID 999 does not — the endpoint must return 404 regardless.
         $this->server->SetQueryString(WebServiceQueryStringKeys::SCHEDULE_ID, '1,999');
 
-        $this->scheduleRepository->expects($this->exactly(2))
+        $scheduleRepository->expects($this->exactly(2))
                                  ->method('LoadById')
                                  ->willReturnMap([
                                      [1, new Schedule(id: 1, name: null, isDefault: false, weekdayStart: null, daysVisible: null)],
                                      [999, null],
                                  ]);
 
-        $this->repository->expects($this->never())
+        $repository->expects($this->never())
                          ->method('GetUserResourceList');
 
-        $this->service->GetAll();
+        $service->GetAll();
 
         $this->assertEquals(RestResponse::NOT_FOUND_CODE, $this->server->_LastResponseCode);
         $this->assertEquals(RestResponse::NotFound(), $this->server->_LastResponse);
@@ -266,6 +312,10 @@ class ResourcesWebServiceTest extends TestBase
 
     public function testDeduplicatesScheduleIds()
     {
+        $repository = $this->createMock(IResourceRepository::class);
+        $scheduleRepository = $this->createMock(IScheduleRepository::class);
+        $service = $this->createService(repository: $repository, scheduleRepository: $scheduleRepository);
+
         $scheduleId = 1;
         $resource = new FakeBookableResource(resourceId: 1, name: 'resource-1');
         $resource->SetScheduleId($scheduleId);
@@ -275,29 +325,32 @@ class ResourcesWebServiceTest extends TestBase
 
         // The core assertion: LoadById must be called exactly once, not three times,
         // proving de-duplication happened before the existence-check loop.
-        $this->scheduleRepository->expects($this->once())
+        $scheduleRepository->expects($this->once())
                                  ->method('LoadById')
                                  ->with($scheduleId)
                                  ->willReturn(new Schedule(id: $scheduleId, name: null, isDefault: false, weekdayStart: null, daysVisible: null));
 
-        $this->repository->expects($this->once())
+        $repository->expects($this->once())
                          ->method('GetUserResourceList')
                          ->willReturn([$resource]);
 
         // Stub with an empty AttributeList so the response can be built; content is not under test here.
         $this->attributeService->method('GetAttributes')->willReturn(new AttributeList());
 
-        $this->service->GetAll();
+        $service->GetAll();
     }
 
     public function testReturns400ForNonIntegerScheduleId()
     {
+        $repository = $this->createMock(IResourceRepository::class);
+        $service = $this->createService(repository: $repository);
+
         $this->server->SetQueryString(WebServiceQueryStringKeys::SCHEDULE_ID, '1,abc,2');
 
-        $this->repository->expects($this->never())
+        $repository->expects($this->never())
                          ->method('GetUserResourceList');
 
-        $this->service->GetAll();
+        $service->GetAll();
 
         $this->assertEquals(RestResponse::BAD_REQUEST_CODE, $this->server->_LastResponseCode);
         $this->assertEquals(
@@ -308,12 +361,15 @@ class ResourcesWebServiceTest extends TestBase
 
     public function testReturns400ForZeroScheduleId()
     {
+        $repository = $this->createMock(IResourceRepository::class);
+        $service = $this->createService(repository: $repository);
+
         $this->server->SetQueryString(WebServiceQueryStringKeys::SCHEDULE_ID, '1,0,2');
 
-        $this->repository->expects($this->never())
+        $repository->expects($this->never())
                          ->method('GetUserResourceList');
 
-        $this->service->GetAll();
+        $service->GetAll();
 
         $this->assertEquals(RestResponse::BAD_REQUEST_CODE, $this->server->_LastResponseCode);
         $this->assertEquals(
@@ -324,12 +380,15 @@ class ResourcesWebServiceTest extends TestBase
 
     public function testReturns400ForZeroScheduleIdAlone()
     {
+        $repository = $this->createMock(IResourceRepository::class);
+        $service = $this->createService(repository: $repository);
+
         $this->server->SetQueryString(WebServiceQueryStringKeys::SCHEDULE_ID, '0');
 
-        $this->repository->expects($this->never())
+        $repository->expects($this->never())
                          ->method('GetUserResourceList');
 
-        $this->service->GetAll();
+        $service->GetAll();
 
         $this->assertEquals(RestResponse::BAD_REQUEST_CODE, $this->server->_LastResponseCode);
         $this->assertEquals(
@@ -366,6 +425,10 @@ class ResourcesWebServiceTest extends TestBase
 
     public function testFiltersResourceListByGroupId()
     {
+        $repository = $this->createMock(IResourceRepository::class);
+        $attributeService = $this->createMock(IAttributeService::class);
+        $service = $this->createService(repository: $repository, attributeService: $attributeService);
+
         $groupId = 3;
         $matchingResourceId = 123;
         $otherResourceId = 456;
@@ -375,17 +438,17 @@ class ResourcesWebServiceTest extends TestBase
 
         $this->server->SetQueryString(WebServiceQueryStringKeys::GROUP_ID, $groupId);
 
-        $this->repository->expects($this->once())
+        $repository->expects($this->once())
                          ->method('GetUserResourceList')
                          ->willReturn([$matchingResource, $otherResource]);
 
         $groupTree = $this->buildGroupTree($groupId, [$matchingResourceId]);
-        $this->repository->expects($this->once())
+        $repository->expects($this->once())
                          ->method('GetResourceGroups')
                          ->willReturn($groupTree);
 
         $attributes = new AttributeList();
-        $this->attributeService->expects($this->once())
+        $attributeService->expects($this->once())
                                ->method('GetAttributes')
                                ->with(
                                    $this->equalTo(CustomAttributeCategory::RESOURCE),
@@ -393,7 +456,7 @@ class ResourcesWebServiceTest extends TestBase
                                )
                                ->willReturn($attributes);
 
-        $this->service->GetAll();
+        $service->GetAll();
 
         $this->assertEquals(
             new ResourcesResponse($this->server, [$matchingResource], $attributes),
@@ -403,6 +466,10 @@ class ResourcesWebServiceTest extends TestBase
 
     public function testFiltersResourceListByMultipleGroupIds()
     {
+        $repository = $this->createMock(IResourceRepository::class);
+        $attributeService = $this->createMock(IAttributeService::class);
+        $service = $this->createService(repository: $repository, attributeService: $attributeService);
+
         $groupId1 = 3;
         $groupId2 = 7;
         $resourceId1 = 123;
@@ -415,7 +482,7 @@ class ResourcesWebServiceTest extends TestBase
 
         $this->server->SetQueryString(WebServiceQueryStringKeys::GROUP_ID, "$groupId1,$groupId2");
 
-        $this->repository->expects($this->once())
+        $repository->expects($this->once())
                          ->method('GetUserResourceList')
                          ->willReturn([$resource1, $resource2, $otherResource]);
 
@@ -457,12 +524,12 @@ class ResourcesWebServiceTest extends TestBase
             maxConcurrentReservations: null
         ));
 
-        $this->repository->expects($this->once())
+        $repository->expects($this->once())
                          ->method('GetResourceGroups')
                          ->willReturn($tree);
 
         $attributes = new AttributeList();
-        $this->attributeService->expects($this->once())
+        $attributeService->expects($this->once())
                                ->method('GetAttributes')
                                ->with(
                                    $this->equalTo(CustomAttributeCategory::RESOURCE),
@@ -470,7 +537,7 @@ class ResourcesWebServiceTest extends TestBase
                                )
                                ->willReturn($attributes);
 
-        $this->service->GetAll();
+        $service->GetAll();
 
         $this->assertEquals(
             new ResourcesResponse($this->server, [$resource1, $resource2], $attributes),
@@ -480,6 +547,10 @@ class ResourcesWebServiceTest extends TestBase
 
     public function testFiltersResourceListByGroupIdIncludesSubGroups()
     {
+        $repository = $this->createMock(IResourceRepository::class);
+        $attributeService = $this->createMock(IAttributeService::class);
+        $service = $this->createService(repository: $repository, attributeService: $attributeService);
+
         $parentGroupId = 3;
         $childGroupId = 5;
         $matchingResourceId = 123;
@@ -490,7 +561,7 @@ class ResourcesWebServiceTest extends TestBase
 
         $this->server->SetQueryString(WebServiceQueryStringKeys::GROUP_ID, $parentGroupId);
 
-        $this->repository->expects($this->once())
+        $repository->expects($this->once())
                          ->method('GetUserResourceList')
                          ->willReturn([$matchingResource, $otherResource]);
 
@@ -515,12 +586,12 @@ class ResourcesWebServiceTest extends TestBase
             maxConcurrentReservations: null
         ));
 
-        $this->repository->expects($this->once())
+        $repository->expects($this->once())
                          ->method('GetResourceGroups')
                          ->willReturn($tree);
 
         $attributes = new AttributeList();
-        $this->attributeService->expects($this->once())
+        $attributeService->expects($this->once())
                                ->method('GetAttributes')
                                ->with(
                                    $this->equalTo(CustomAttributeCategory::RESOURCE),
@@ -528,7 +599,7 @@ class ResourcesWebServiceTest extends TestBase
                                )
                                ->willReturn($attributes);
 
-        $this->service->GetAll();
+        $service->GetAll();
 
         $this->assertEquals(
             new ResourcesResponse($this->server, [$matchingResource], $attributes),
@@ -538,12 +609,15 @@ class ResourcesWebServiceTest extends TestBase
 
     public function testReturns400ForNonIntegerGroupId()
     {
+        $repository = $this->createMock(IResourceRepository::class);
+        $service = $this->createService(repository: $repository);
+
         $this->server->SetQueryString(WebServiceQueryStringKeys::GROUP_ID, '1,abc,2');
 
-        $this->repository->expects($this->never())
+        $repository->expects($this->never())
                          ->method('GetUserResourceList');
 
-        $this->service->GetAll();
+        $service->GetAll();
 
         $this->assertEquals(RestResponse::BAD_REQUEST_CODE, $this->server->_LastResponseCode);
         $this->assertEquals(
@@ -554,12 +628,15 @@ class ResourcesWebServiceTest extends TestBase
 
     public function testReturns400ForZeroGroupId()
     {
+        $repository = $this->createMock(IResourceRepository::class);
+        $service = $this->createService(repository: $repository);
+
         $this->server->SetQueryString(WebServiceQueryStringKeys::GROUP_ID, '0');
 
-        $this->repository->expects($this->never())
+        $repository->expects($this->never())
                          ->method('GetUserResourceList');
 
-        $this->service->GetAll();
+        $service->GetAll();
 
         $this->assertEquals(RestResponse::BAD_REQUEST_CODE, $this->server->_LastResponseCode);
         $this->assertEquals(
@@ -570,18 +647,21 @@ class ResourcesWebServiceTest extends TestBase
 
     public function testReturns404ForNonExistentGroupId()
     {
+        $repository = $this->createMock(IResourceRepository::class);
+        $service = $this->createService(repository: $repository);
+
         $this->server->SetQueryString(WebServiceQueryStringKeys::GROUP_ID, '999');
 
-        $this->repository->expects($this->once())
+        $repository->expects($this->once())
                          ->method('GetUserResourceList')
                          ->willReturn([]);
 
         $groupTree = new ResourceGroupTree();
-        $this->repository->expects($this->once())
+        $repository->expects($this->once())
                          ->method('GetResourceGroups')
                          ->willReturn($groupTree);
 
-        $this->service->GetAll();
+        $service->GetAll();
 
         $this->assertEquals(RestResponse::NOT_FOUND_CODE, $this->server->_LastResponseCode);
         $this->assertEquals(RestResponse::NotFound(), $this->server->_LastResponse);
@@ -596,19 +676,26 @@ class ResourcesWebServiceTest extends TestBase
 
     public function testGetsStatusReasons()
     {
+        $repository = $this->createMock(IResourceRepository::class);
+        $service = $this->createService(repository: $repository);
+
         $reasons = [new ResourceStatusReason(1, ResourceStatus::AVAILABLE)];
 
-        $this->repository->expects($this->once())
+        $repository->expects($this->once())
                          ->method('GetStatusReasons')
                          ->willReturn($reasons);
 
-        $this->service->GetStatusReasons();
+        $service->GetStatusReasons();
 
         $this->assertEquals(new ResourceStatusReasonsResponse($reasons), $this->server->_LastResponse);
     }
 
     public function testGetsAllResourceAvailability()
     {
+        $repository = $this->createMock(IResourceRepository::class);
+        $reservationRepository = $this->createMock(IReservationViewRepository::class);
+        $service = $this->createService(repository: $repository, reservationRepository: $reservationRepository);
+
         $resourceId1 = 1;
         $resourceId2 = 2;
         $resourceId3 = 3;
@@ -617,7 +704,7 @@ class ResourcesWebServiceTest extends TestBase
         $endTime = Date::Now()->AddHours(1);
         $resources = [new FakeBookableResource($resourceId1), new FakeBookableResource($resourceId2), new FakeBookableResource($resourceId3)];
 
-        $this->repository->expects($this->once())
+        $repository->expects($this->once())
                          ->method('GetUserResourceList')
                          ->willReturn($resources);
 
@@ -630,11 +717,11 @@ class ResourcesWebServiceTest extends TestBase
         $reservations = [$conflicting, $upcoming, $upcoming2, $upcoming3, $upcoming4, $upcoming5];
 
         $endDate = Date::Now()->AddDays(7);
-        $this->reservationRepository->expects($this->once())
+        $reservationRepository->expects($this->once())
                                     ->method('GetReservations')
                                     ->willReturn($reservations);
 
-        $this->service->GetAvailability();
+        $service->GetAvailability();
 
         $resources = [
             new ResourceAvailabilityResponse($this->server, $resources[0], $conflicting, null, $upcoming2->EndDate, $endDate),
@@ -647,19 +734,23 @@ class ResourcesWebServiceTest extends TestBase
 
     public function testGetsAllResourceAvailabilityForARequestTime()
     {
+        $repository = $this->createMock(IResourceRepository::class);
+        $reservationRepository = $this->createMock(IReservationViewRepository::class);
+        $service = $this->createService(repository: $repository, reservationRepository: $reservationRepository);
+
         $date = Date::Parse('2014-01-01 04:30:00', 'America/Chicago');
         $this->server->SetQueryString(WebServiceQueryStringKeys::DATE_TIME, $date->ToIso());
 
         $resources = [new FakeBookableResource(1)];
 
-        $this->repository->expects($this->once())
+        $repository->expects($this->once())
                          ->method('GetUserResourceList')
                          ->willReturn($resources);
 
         $reservations = [];
 
         $endDate = $date->AddDays(7);
-        $this->reservationRepository->expects($this->once())
+        $reservationRepository->expects($this->once())
                                     ->method('GetReservations')
                                     ->with(
                                         $this->equalTo($date->ToUtc()),
@@ -667,28 +758,32 @@ class ResourcesWebServiceTest extends TestBase
                                     )
                                     ->willReturn($reservations);
 
-        $this->service->GetAvailability();
+        $service->GetAvailability();
     }
 
     public function testGetsSingleResourceAvailability()
     {
+        $repository = $this->createMock(IResourceRepository::class);
+        $reservationRepository = $this->createMock(IReservationViewRepository::class);
+        $service = $this->createService(repository: $repository, reservationRepository: $reservationRepository);
+
         $resourceId1 = 1;
         $resource = new FakeBookableResource($resourceId1);
         $this->server->SetQueryString(WebServiceQueryStringKeys::RESOURCE_ID, $resourceId1);
 
-        $this->repository->expects($this->once())
+        $repository->expects($this->once())
                          ->method('LoadById')
                          ->with($this->equalTo($resourceId1))
                          ->willReturn($resource);
 
-        $this->repository->expects($this->once())
+        $repository->expects($this->once())
                          ->method('GetUserResourceIdList')
                          ->willReturn([$resourceId1]);
 
         $reservations = [];
 
         $endDate = Date::Now()->AddDays(7);
-        $this->reservationRepository->expects($this->once())
+        $reservationRepository->expects($this->once())
                                     ->method('GetReservations')
                                     ->with(
                                         $this->equalTo(Date::Now()),
@@ -700,28 +795,32 @@ class ResourcesWebServiceTest extends TestBase
                                     )
                                     ->willReturn($reservations);
 
-        $this->service->GetAvailability();
+        $service->GetAvailability();
     }
 
     public function testGetsSingleResourceAvailabilityFromRoute()
     {
+        $repository = $this->createMock(IResourceRepository::class);
+        $reservationRepository = $this->createMock(IReservationViewRepository::class);
+        $service = $this->createService(repository: $repository, reservationRepository: $reservationRepository);
+
         $resourceId = 1;
         $resource = new FakeBookableResource($resourceId);
 
-        $this->repository->expects($this->never())
+        $repository->expects($this->never())
                          ->method('GetUserResourceList');
 
-        $this->repository->expects($this->once())
+        $repository->expects($this->once())
                          ->method('GetUserResourceIdList')
                          ->willReturn([$resourceId]);
 
-        $this->repository->expects($this->once())
+        $repository->expects($this->once())
                          ->method('LoadById')
                          ->with($this->identicalTo($resourceId))
                          ->willReturn($resource);
 
         $endDate = Date::Now()->AddDays(7);
-        $this->reservationRepository->expects($this->once())
+        $reservationRepository->expects($this->once())
                                     ->method('GetReservations')
                                     ->with(
                                         $this->equalTo(Date::Now()),
@@ -733,7 +832,7 @@ class ResourcesWebServiceTest extends TestBase
                                     )
                                     ->willReturn([]);
 
-        $this->service->GetAvailability(resourceId: $resourceId);
+        $service->GetAvailability(resourceId: $resourceId);
 
         $expected = new ResourcesAvailabilityResponse([
             new ResourceAvailabilityResponse($this->server, $resource, null, null, null, $endDate),
@@ -743,83 +842,97 @@ class ResourcesWebServiceTest extends TestBase
 
     public function testRouteResourceIdTakesPrecedenceOverQueryString()
     {
+        $repository = $this->createMock(IResourceRepository::class);
+        $reservationRepository = $this->createMock(IReservationViewRepository::class);
+        $service = $this->createService(repository: $repository, reservationRepository: $reservationRepository);
+
         $routeResourceId = 1;
         $this->server->SetQueryString(WebServiceQueryStringKeys::RESOURCE_ID, '2');
 
-        $this->repository->expects($this->once())
+        $repository->expects($this->once())
                          ->method('GetUserResourceIdList')
                          ->willReturn([1, 2]);
 
-        $this->repository->expects($this->once())
+        $repository->expects($this->once())
                          ->method('LoadById')
                          ->with($this->identicalTo($routeResourceId))
                          ->willReturn(new FakeBookableResource($routeResourceId));
 
-        $this->reservationRepository->expects($this->once())
+        $reservationRepository->expects($this->once())
                                     ->method('GetReservations')
                                     ->willReturn([]);
 
-        $this->service->GetAvailability(resourceId: $routeResourceId);
+        $service->GetAvailability(resourceId: $routeResourceId);
     }
 
     public function testRouteResourceIdZeroDoesNotReturnAllResources()
     {
-        $this->repository->expects($this->never())
+        $repository = $this->createMock(IResourceRepository::class);
+        $service = $this->createService(repository: $repository);
+
+        $repository->expects($this->never())
                          ->method('GetUserResourceList');
 
-        $this->repository->expects($this->once())
+        $repository->expects($this->once())
                          ->method('GetUserResourceIdList')
                          ->willReturn([1, 2]);
 
-        $this->repository->expects($this->never())
+        $repository->expects($this->never())
                          ->method('LoadById');
 
         $this->reservationRepository->method('GetReservations')
                                     ->willReturn([]);
 
-        $this->service->GetAvailability(resourceId: 0);
+        $service->GetAvailability(resourceId: 0);
 
         $this->assertEquals(new ResourcesAvailabilityResponse([]), $this->server->_LastResponse);
     }
 
     public function testRouteResourceIdNotAvailableToUserReturnsNoResources()
     {
-        $this->repository->expects($this->once())
+        $repository = $this->createMock(IResourceRepository::class);
+        $service = $this->createService(repository: $repository);
+
+        $repository->expects($this->once())
                          ->method('GetUserResourceIdList')
                          ->willReturn([2]);
 
-        $this->repository->expects($this->never())
+        $repository->expects($this->never())
                          ->method('LoadById');
 
         $this->reservationRepository->method('GetReservations')
                                     ->willReturn([]);
 
-        $this->service->GetAvailability(resourceId: 1);
+        $service->GetAvailability(resourceId: 1);
 
         $this->assertEquals(new ResourcesAvailabilityResponse([]), $this->server->_LastResponse);
     }
 
     public function testGetsSingleResourceAvailabilityForARequestTime()
     {
+        $repository = $this->createMock(IResourceRepository::class);
+        $reservationRepository = $this->createMock(IReservationViewRepository::class);
+        $service = $this->createService(repository: $repository, reservationRepository: $reservationRepository);
+
         $date = Date::Parse('2014-01-01 04:30:00', 'America/Chicago');
         $this->server->SetQueryString(WebServiceQueryStringKeys::DATE_TIME, $date->ToIso());
         $resourceId1 = 1;
         $resource = new FakeBookableResource($resourceId1);
         $this->server->SetQueryString(WebServiceQueryStringKeys::RESOURCE_ID, $resourceId1);
 
-        $this->repository->expects($this->once())
+        $repository->expects($this->once())
                          ->method('LoadById')
                          ->with($this->equalTo($resourceId1))
                          ->willReturn($resource);
 
-        $this->repository->expects($this->once())
+        $repository->expects($this->once())
                          ->method('GetUserResourceIdList')
                          ->willReturn([$resourceId1]);
 
         $reservations = [];
 
         $endDate = $date->AddDays(7);
-        $this->reservationRepository->expects($this->once())
+        $reservationRepository->expects($this->once())
                                     ->method('GetReservations')
                                     ->with(
                                         $this->equalTo($date->ToUtc()),
@@ -831,6 +944,6 @@ class ResourcesWebServiceTest extends TestBase
                                     )
                                     ->willReturn($reservations);
 
-        $this->service->GetAvailability();
+        $service->GetAvailability();
     }
 }

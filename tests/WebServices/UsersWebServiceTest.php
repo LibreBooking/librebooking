@@ -26,10 +26,7 @@ class UsersWebServiceTest extends TestBase
      */
     private $userRepositoryFactory;
 
-    /**
-     * @var IAttributeService|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $attributeService;
+    private IAttributeService&\PHPUnit\Framework\MockObject\Stub $attributeService;
 
     public function setUp(): void
     {
@@ -38,9 +35,18 @@ class UsersWebServiceTest extends TestBase
         $this->server = new FakeRestServer();
         $this->userRepository = $this->createMock('IUserRepository');
         $this->userRepositoryFactory = $this->createMock('IUserRepositoryFactory');
-        $this->attributeService = $this->createMock('IAttributeService');
+        $this->attributeService = $this->createStub('IAttributeService');
 
-        $this->service = new UsersWebService($this->server, $this->userRepositoryFactory, $this->attributeService);
+        $this->service = $this->createService();
+    }
+
+    private function createService(?IAttributeService $attributeService = null): UsersWebService
+    {
+        return new UsersWebService(
+            server: $this->server,
+            repositoryFactory: $this->userRepositoryFactory,
+            attributeService: $attributeService ?? $this->attributeService
+        );
     }
 
     public function testGetsAllUsers()
@@ -75,14 +81,15 @@ class UsersWebServiceTest extends TestBase
                 ->with($this->isNull(), $this->isNull(), $this->isNull(), $this->isNull(), $expectedFilter->GetFilter(), AccountStatus::ACTIVE)
                 ->willReturn($users);
 
-        $this->attributeService->expects($this->once())
+        $attributeService = $this->createMock(IAttributeService::class);
+        $attributeService->expects($this->once())
                 ->method('GetByCategory')
                 ->with($this->equalTo(CustomAttributeCategory::USER))
                 ->willReturn($attributes);
 
         $expectedResponse = new UsersResponse($this->server, $userList, [1 => 'fakeCustomAttribute1', 2 => 'fakeCustomAttribute2']);
 
-        $this->service->GetUsers();
+        $this->createService(attributeService: $attributeService)->GetUsers();
 
         $this->assertEquals($expectedResponse, $this->server->_LastResponse);
     }
@@ -114,14 +121,15 @@ class UsersWebServiceTest extends TestBase
                     ]
                 );
 
-        $this->attributeService->expects($this->once())
+        $attributeService = $this->createMock(IAttributeService::class);
+        $attributeService->expects($this->once())
                 ->method('GetAttributes')
                 ->with($this->equalTo(CustomAttributeCategory::USER), $this->equalTo([$userId]))
                 ->willReturn($attributes);
 
         $expectedResponse = new UserResponse($this->server, $user, $attributes);
 
-        $this->service->GetUser($userId);
+        $this->createService(attributeService: $attributeService)->GetUser($userId);
 
         $this->assertEquals($expectedResponse, $this->server->_LastResponse);
     }
@@ -145,14 +153,15 @@ class UsersWebServiceTest extends TestBase
                 ->with($this->equalTo($userId))
                 ->willReturn($user);
 
-        $this->attributeService->expects($this->once())
+        $attributeService = $this->createMock(IAttributeService::class);
+        $attributeService->expects($this->once())
                 ->method('GetAttributes')
                 ->with($this->equalTo(CustomAttributeCategory::USER), $this->equalTo([$userId]))
                 ->willReturn($attributes);
 
         $expectedResponse = new UserResponse($this->server, $user, $attributes);
 
-        $this->service->GetUser($userId);
+        $this->createService(attributeService: $attributeService)->GetUser($userId);
 
         $this->assertEquals($expectedResponse, $this->server->_LastResponse);
     }
@@ -206,12 +215,13 @@ class UsersWebServiceTest extends TestBase
                     ]
                 );
 
-        $this->attributeService->expects($this->once())
+        $attributeService = $this->createMock(IAttributeService::class);
+        $attributeService->expects($this->once())
                 ->method('GetAttributes')
                 ->with($this->equalTo(CustomAttributeCategory::USER), $this->equalTo([$userId]))
                 ->willReturn($attributes);
 
-        $this->service->GetUser($userId);
+        $this->createService(attributeService: $attributeService)->GetUser($userId);
 
         $this->assertEquals(RestResponse::Unauthorized(), $this->server->_LastResponse);
         $this->assertEquals(RestResponse::UNAUTHORIZED_CODE, $this->server->_LastResponseCode);
@@ -236,14 +246,15 @@ class UsersWebServiceTest extends TestBase
                 ->with($this->equalTo($userId))
                 ->willReturn($user);
 
-        $this->attributeService->expects($this->once())
+        $attributeService = $this->createMock(IAttributeService::class);
+        $attributeService->expects($this->once())
                 ->method('GetAttributes')
                 ->with($this->equalTo(CustomAttributeCategory::USER), $this->equalTo([$userId]))
                 ->willReturn($attributes);
 
         $expectedResponse = new UserResponse($this->server, $user, $attributes);
 
-        $this->service->GetUser($userId);
+        $this->createService(attributeService: $attributeService)->GetUser($userId);
 
         $this->assertEquals($expectedResponse, $this->server->_LastResponse);
     }

@@ -7,20 +7,19 @@ require_once(ROOT_DIR . 'WebServices/Requests/Group/GroupRequest.php');
 
 class GroupSaveControllerTest extends TestBase
 {
-    private GroupRepository&\PHPUnit\Framework\MockObject\MockObject $groupRepository;
-
-    private GroupSaveController $controller;
-
     private WebServiceUserSession $session;
 
     public function setUp(): void
     {
         parent::setup();
 
-        $this->groupRepository = $this->createMock('GroupRepository');
         $this->session = new FakeWebServiceUserSession(1);
-        $this->controller = new GroupSaveController(
-            groupRepository: $this->groupRepository,
+    }
+
+    private function createController(GroupRepository $groupRepository): GroupSaveController
+    {
+        return new GroupSaveController(
+            groupRepository: $groupRepository,
             resourceRepository: $this->createStub('ResourceRepository'),
             scheduleRepository: $this->createStub('IScheduleRepository')
         );
@@ -28,12 +27,14 @@ class GroupSaveControllerTest extends TestBase
 
     public function testCreatesGroupWhenRequestOmitsIsDefault(): void
     {
-        $this->groupRepository->expects($this->once())
+        $groupRepository = $this->createMock(GroupRepository::class);
+        $groupRepository->expects($this->once())
             ->method('Add')
             ->with($this->callback(fn (Group $group) => $group->Name() === 'new group' && !$group->IsDefault()))
             ->willReturn(12);
+        $controller = $this->createController($groupRepository);
 
-        $result = $this->controller->Create(request: $this->RequestWithoutIsDefault(name: 'new group'), session: $this->session);
+        $result = $controller->Create(request: $this->RequestWithoutIsDefault(name: 'new group'), session: $this->session);
 
         $this->assertTrue($result->WasSuccessful());
         $this->assertSame(12, $result->GroupId());
@@ -43,10 +44,12 @@ class GroupSaveControllerTest extends TestBase
     {
         $group = new Group(id: 5, name: 'old name');
         $group->ChangeDefault(isDefault: true);
-        $this->groupRepository->method('LoadById')->willReturn($group);
-        $this->groupRepository->expects($this->once())->method('Update')->with($this->identicalTo($group));
+        $groupRepository = $this->createMock(GroupRepository::class);
+        $groupRepository->method('LoadById')->willReturn($group);
+        $groupRepository->expects($this->once())->method('Update')->with($this->identicalTo($group));
+        $controller = $this->createController($groupRepository);
 
-        $result = $this->controller->Update(groupId: 5, request: $this->RequestWithoutIsDefault(name: 'new name'), session: $this->session);
+        $result = $controller->Update(groupId: 5, request: $this->RequestWithoutIsDefault(name: 'new name'), session: $this->session);
 
         $this->assertTrue($result->WasSuccessful());
         $this->assertSame('new name', $group->Name());

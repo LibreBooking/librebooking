@@ -18,15 +18,15 @@ class ReservationsWebServiceTest extends TestBase
      */
     private $service;
 
-    private IReservationViewRepository&\PHPUnit\Framework\MockObject\MockObject $reservationViewRepository;
+    private IReservationViewRepository&\PHPUnit\Framework\MockObject\Stub $reservationViewRepository;
 
-    private IPrivacyFilter&\PHPUnit\Framework\MockObject\MockObject $privacyFilter;
+    private IPrivacyFilter&\PHPUnit\Framework\MockObject\Stub $privacyFilter;
 
-    private IAttributeService&\PHPUnit\Framework\MockObject\MockObject $attributeService;
+    private IAttributeService&\PHPUnit\Framework\MockObject\Stub $attributeService;
 
-    private IResourceRepository&\PHPUnit\Framework\MockObject\MockObject $resourceRepository;
+    private IResourceRepository&\PHPUnit\Framework\MockObject\Stub $resourceRepository;
 
-    private IReservationAuthorization&\PHPUnit\Framework\MockObject\MockObject $reservationAuthorization;
+    private IReservationAuthorization&\PHPUnit\Framework\MockObject\Stub $reservationAuthorization;
 
     /**
      * @var WebServiceUserSession
@@ -56,19 +56,28 @@ class ReservationsWebServiceTest extends TestBase
         $this->server = new FakeRestServer();
         $this->server->SetSession($this->userSession);
 
-        $this->reservationViewRepository = $this->createMock('IReservationViewRepository');
-        $this->privacyFilter = $this->createMock('IPrivacyFilter');
-        $this->attributeService = $this->createMock('IAttributeService');
-        $this->resourceRepository = $this->createMock('IResourceRepository');
-        $this->reservationAuthorization = $this->createMock('IReservationAuthorization');
+        $this->reservationViewRepository = $this->createStub('IReservationViewRepository');
+        $this->privacyFilter = $this->createStub('IPrivacyFilter');
+        $this->attributeService = $this->createStub('IAttributeService');
+        $this->resourceRepository = $this->createStub('IResourceRepository');
+        $this->reservationAuthorization = $this->createStub('IReservationAuthorization');
 
-        $this->service = new ReservationsWebService(
+        $this->service = $this->createService();
+    }
+
+    private function createService(
+        ?IReservationViewRepository $reservationViewRepository = null,
+        ?IAttributeService $attributeService = null,
+        ?IReservationAuthorization $reservationAuthorization = null,
+        ?IResourceRepository $resourceRepository = null
+    ): ReservationsWebService {
+        return new ReservationsWebService(
             server: $this->server,
-            reservationViewRepository: $this->reservationViewRepository,
+            reservationViewRepository: $reservationViewRepository ?? $this->reservationViewRepository,
             privacyFilter: $this->privacyFilter,
-            attributeService: $this->attributeService,
-            reservationAuthorization: $this->reservationAuthorization,
-            resourceRepository: $this->resourceRepository,
+            attributeService: $attributeService ?? $this->attributeService,
+            reservationAuthorization: $reservationAuthorization ?? $this->reservationAuthorization,
+            resourceRepository: $resourceRepository ?? $this->resourceRepository,
         );
     }
 
@@ -80,12 +89,14 @@ class ReservationsWebServiceTest extends TestBase
 
         $reservations = [];
 
-        $this->reservationViewRepository->expects($this->once())
+        $reservationViewRepository = $this->createMock(IReservationViewRepository::class);
+        $reservationViewRepository->expects($this->once())
                 ->method('GetReservations')
                 ->with($this->equalTo($this->defaultStartDate), $this->equalTo($this->defaultEndDate))
                 ->willReturn($reservations);
 
-        $this->service->GetReservations();
+        $service = $this->createService(reservationViewRepository: $reservationViewRepository);
+        $service->GetReservations();
 
         $expectedResponse = new ReservationsResponse($this->server, $reservations, $this->privacyFilter, $this->defaultStartDate, $this->defaultEndDate);
         $this->assertEquals($expectedResponse, $this->server->_LastResponse);
@@ -99,12 +110,14 @@ class ReservationsWebServiceTest extends TestBase
 
         $this->server->SetQueryString(WebServiceQueryStringKeys::USER_ID, $userId);
 
-        $this->reservationViewRepository->expects($this->once())
+        $reservationViewRepository = $this->createMock(IReservationViewRepository::class);
+        $reservationViewRepository->expects($this->once())
                 ->method('GetReservations')
                 ->with($this->anything(), $this->anything(), $this->equalTo($userId))
                 ->willReturn([]);
 
-        $this->service->GetReservations();
+        $service = $this->createService(reservationViewRepository: $reservationViewRepository);
+        $service->GetReservations();
     }
 
     public function testWhenResourceIdIsProvided()
@@ -113,7 +126,8 @@ class ReservationsWebServiceTest extends TestBase
 
         $this->server->SetQueryString(WebServiceQueryStringKeys::RESOURCE_ID, $resourceId);
 
-        $this->reservationViewRepository->expects($this->once())
+        $reservationViewRepository = $this->createMock(IReservationViewRepository::class);
+        $reservationViewRepository->expects($this->once())
                 ->method('GetReservations')
                 ->with(
                     $this->equalTo($this->defaultStartDate),
@@ -125,7 +139,8 @@ class ReservationsWebServiceTest extends TestBase
                 )
                 ->willReturn([]);
 
-        $this->service->GetReservations();
+        $service = $this->createService(reservationViewRepository: $reservationViewRepository);
+        $service->GetReservations();
     }
 
     public function testWhenScheduleIdIsProvided()
@@ -134,7 +149,8 @@ class ReservationsWebServiceTest extends TestBase
 
         $this->server->SetQueryString(WebServiceQueryStringKeys::SCHEDULE_ID, $scheduleId);
 
-        $this->reservationViewRepository->expects($this->once())
+        $reservationViewRepository = $this->createMock(IReservationViewRepository::class);
+        $reservationViewRepository->expects($this->once())
                 ->method('GetReservations')
                 ->with(
                     $this->equalTo($this->defaultStartDate),
@@ -146,7 +162,8 @@ class ReservationsWebServiceTest extends TestBase
                 )
                 ->willReturn([]);
 
-        $this->service->GetReservations();
+        $service = $this->createService(reservationViewRepository: $reservationViewRepository);
+        $service->GetReservations();
     }
 
     public function testLoadsASingleReservation()
@@ -161,15 +178,17 @@ class ReservationsWebServiceTest extends TestBase
         $reservation->OwnerId = self::OWNER_ID;
         $attributes = [new LBAttribute(attributeDefinition: new FakeCustomAttribute())];
 
-        $this->reservationViewRepository->expects($this->once())
+        $reservationViewRepository = $this->createMock(IReservationViewRepository::class);
+        $reservationViewRepository->expects($this->once())
                 ->method('GetReservationForEditing')
                 ->with($this->equalTo($referenceNumber))
                 ->willReturn($reservation);
 
         // the attribute service applies the private and admin only rules,
         // against the stored owner and the stored resources
-        $this->attributeService->expects($this->never())->method('GetByCategory');
-        $this->attributeService->expects($this->once())
+        $attributeService = $this->createMock(IAttributeService::class);
+        $attributeService->expects($this->never())->method('GetByCategory');
+        $attributeService->expects($this->once())
                 ->method('GetReservationAttributes')
                 ->with(
                     $this->identicalTo($this->server->GetSession()),
@@ -178,7 +197,11 @@ class ReservationsWebServiceTest extends TestBase
                 )
                 ->willReturn($attributes);
 
-        $this->service->GetReservation($referenceNumber);
+        $service = $this->createService(
+            reservationViewRepository: $reservationViewRepository,
+            attributeService: $attributeService
+        );
+        $service->GetReservation($referenceNumber);
 
         $expectedResponse = new ReservationResponse(
             server: $this->server,
@@ -197,12 +220,14 @@ class ReservationsWebServiceTest extends TestBase
 
         $referenceNumber = '12323';
 
-        $this->reservationViewRepository->expects($this->once())
+        $reservationViewRepository = $this->createMock(IReservationViewRepository::class);
+        $reservationViewRepository->expects($this->once())
                 ->method('GetReservationForEditing')
                 ->with($this->equalTo($referenceNumber))
                 ->willReturn($reservation);
 
-        $this->service->GetReservation($referenceNumber);
+        $service = $this->createService(reservationViewRepository: $reservationViewRepository);
+        $service->GetReservation($referenceNumber);
 
         $expectedResponse = RestResponse::NotFound();
         $this->assertEquals($expectedResponse, $this->server->_LastResponse);
@@ -212,11 +237,13 @@ class ReservationsWebServiceTest extends TestBase
     {
         $reservation = $this->NewReservation('abc', ownerId: 999, resourceId: 5);
         $this->resourceRepository->method('GetUserResourceIdList')->willReturn([1, 2]);
-        $this->attributeService->expects($this->never())->method('GetByCategory');
-        $this->attributeService->expects($this->never())->method('GetReservationAttributes');
+        $attributeService = $this->createMock(IAttributeService::class);
+        $attributeService->expects($this->never())->method('GetByCategory');
+        $attributeService->expects($this->never())->method('GetReservationAttributes');
 
         $this->reservationViewRepository->method('GetReservationForEditing')->willReturn($reservation);
-        $this->service->GetReservation('abc');
+        $service = $this->createService(attributeService: $attributeService);
+        $service->GetReservation('abc');
 
         $this->assertEquals(RestResponse::NotFound(), $this->server->_LastResponse);
     }
@@ -290,11 +317,13 @@ class ReservationsWebServiceTest extends TestBase
     {
         $this->userSession->IsAdmin = true;
         $reservation = $this->NewReservation('abc', ownerId: 999, resourceId: 5);
-        $this->resourceRepository->expects($this->never())->method('GetUserResourceIdList');
+        $resourceRepository = $this->createMock(IResourceRepository::class);
+        $resourceRepository->expects($this->never())->method('GetUserResourceIdList');
         $this->attributeService->method('GetByCategory')->willReturn([]);
 
         $this->reservationViewRepository->method('GetReservationForEditing')->willReturn($reservation);
-        $this->service->GetReservation('abc');
+        $service = $this->createService(resourceRepository: $resourceRepository);
+        $service->GetReservation('abc');
 
         $this->assertInstanceOf(ReservationResponse::class, $this->server->_LastResponse);
     }
@@ -316,12 +345,14 @@ class ReservationsWebServiceTest extends TestBase
     public function testGetReservationOmitsAttachmentsWhenUserCannotViewAttachments()
     {
         $reservation = $this->ArrangeReservationWithAttachment();
-        $this->reservationAuthorization->expects($this->once())
+        $reservationAuthorization = $this->createMock(IReservationAuthorization::class);
+        $reservationAuthorization->expects($this->once())
             ->method('CanViewAttachments')
             ->with($this->identicalTo($reservation), $this->identicalTo($this->userSession))
             ->willReturn(false);
 
-        $this->service->GetReservation('abc');
+        $service = $this->createService(reservationAuthorization: $reservationAuthorization);
+        $service->GetReservation('abc');
 
         /** @var ReservationResponse $response */
         $response = $this->server->_LastResponse;
