@@ -579,7 +579,6 @@ class adLDAP
     *
     * @param array $options Array of options to pass to the constructor
     * @throws Exception - if unable to bind to Domain Controller
-    * @return bool
     */
     public function __construct($options = [])
     {
@@ -630,7 +629,7 @@ class adLDAP
             throw new adLDAPException('No LDAP support for PHP.  See: http://www.php.net/ldap');
         }
 
-        return $this->connect();
+        $this->connect();
     }
 
     /**
