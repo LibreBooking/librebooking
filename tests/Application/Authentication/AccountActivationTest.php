@@ -9,10 +9,7 @@ class AccountActivationTest extends TestBase
      */
     private $activationRepo;
 
-    /**
-     * @var IUserRepository|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $userRepo;
+    private IUserRepository&\PHPUnit\Framework\MockObject\Stub $userRepo;
 
     /**
      * @var AccountActivation
@@ -24,7 +21,7 @@ class AccountActivationTest extends TestBase
         parent::setup();
 
         $this->activationRepo = $this->createMock('IAccountActivationRepository');
-        $this->userRepo = $this->createMock('IUserRepository');
+        $this->userRepo = $this->createStub('IUserRepository');
         $this->activation = new AccountActivation($this->activationRepo, $this->userRepo);
     }
 
@@ -59,16 +56,19 @@ class AccountActivationTest extends TestBase
                 ->method('DeleteActivation')
                 ->with($this->equalTo($activationCode));
 
-        $this->userRepo->expects($this->once())
+        $userRepo = $this->createMock('IUserRepository');
+        $userRepo->expects($this->once())
                 ->method('LoadById')
                 ->with($this->equalTo($userId))
                 ->willReturn($user);
 
-        $this->userRepo->expects($this->once())
+        $userRepo->expects($this->once())
                 ->method('Update')
                 ->with($this->equalTo($user));
 
-        $result = $this->activation->Activate($activationCode);
+        $activation = new AccountActivation(activationRepository: $this->activationRepo, userRepository: $userRepo);
+
+        $result = $activation->Activate($activationCode);
 
         $this->assertTrue($result->Activated());
         $this->assertEquals($user, $result->User());

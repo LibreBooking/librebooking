@@ -6,38 +6,41 @@ require_once(ROOT_DIR . 'lib/Application/Schedule/ResourceService.php');
 
 class ResourceServiceTest extends TestBase
 {
-    private IPermissionService&\PHPUnit\Framework\MockObject\MockObject $permissionService;
+    private IPermissionService&\PHPUnit\Framework\MockObject\Stub $permissionService;
 
-    private IResourceRepository&\PHPUnit\Framework\MockObject\MockObject $resourceRepository;
+    private IResourceRepository&\PHPUnit\Framework\MockObject\Stub $resourceRepository;
 
-    private IAttributeService&\PHPUnit\Framework\MockObject\MockObject $attributeService;
+    private IAttributeService&\PHPUnit\Framework\MockObject\Stub $attributeService;
 
-    private IUserRepository&\PHPUnit\Framework\MockObject\MockObject $userRepository;
+    private IUserRepository&\PHPUnit\Framework\MockObject\Stub $userRepository;
 
-    /**
-     * @var ResourceService
-     */
-    private $resourceService;
-
-    private IAccessoryRepository&\PHPUnit\Framework\MockObject\MockObject $accessoryRepository;
+    private IAccessoryRepository&\PHPUnit\Framework\MockObject\Stub $accessoryRepository;
 
     public function setUp(): void
     {
-        $this->permissionService = $this->createMock('IPermissionService');
-        $this->resourceRepository = $this->createMock('IResourceRepository');
-        $this->attributeService = $this->createMock('IAttributeService');
-        $this->userRepository = $this->createMock('IUserRepository');
-        $this->accessoryRepository = $this->createMock('IAccessoryRepository');
-
-        $this->resourceService = new ResourceService(
-            $this->resourceRepository,
-            $this->permissionService,
-            $this->attributeService,
-            $this->userRepository,
-            $this->accessoryRepository
-        );
+        $this->permissionService = $this->createStub('IPermissionService');
+        $this->resourceRepository = $this->createStub('IResourceRepository');
+        $this->attributeService = $this->createStub('IAttributeService');
+        $this->userRepository = $this->createStub('IUserRepository');
+        $this->accessoryRepository = $this->createStub('IAccessoryRepository');
 
         parent::setup();
+    }
+
+    private function createResourceService(
+        ?IResourceRepository $resourceRepository = null,
+        ?IPermissionService $permissionService = null,
+        ?IAttributeService $attributeService = null,
+        ?IUserRepository $userRepository = null,
+        ?IAccessoryRepository $accessoryRepository = null
+    ): ResourceService {
+        return new ResourceService(
+            resourceRepository: $resourceRepository ?? $this->resourceRepository,
+            permissionService: $permissionService ?? $this->permissionService,
+            attributeService: $attributeService ?? $this->attributeService,
+            userRepository: $userRepository ?? $this->userRepository,
+            accessoryRepository: $accessoryRepository ?? $this->accessoryRepository
+        );
     }
 
     public function testResourceServiceChecksPermissionForEachResource()
@@ -51,14 +54,16 @@ class ResourceServiceTest extends TestBase
         $resource4 = new FakeBookableResource(4, 'resource4');
         $resources = [$resource1, $resource2, $resource3, $resource4];
 
-        $this->resourceRepository
+        $resourceRepository = $this->createMock('IResourceRepository');
+        $resourceRepository
                 ->expects($this->once())
                 ->method('GetScheduleResources')
                 ->with($this->equalTo($scheduleId))
                 ->willReturn($resources);
 
         $matcher = $this->exactly(4);
-        $this->permissionService
+        $permissionService = $this->createMock('IPermissionService');
+        $permissionService
                 ->expects($matcher)
                 ->method('CanAccessResource')
                 ->willReturnCallback(function ($res, $u) use ($matcher, $resource1, $resource2, $resource3, $resource4, $user) {
@@ -73,10 +78,15 @@ class ResourceServiceTest extends TestBase
                     return $matcher->numberOfInvocations() == 4 ? false : true;
                 });
 
-        $this->permissionService
+        $permissionService
                 ->expects($this->exactly(3))
                 ->method('CanBookResource')
                 ->willReturn(true);
+
+        $resourceService = $this->createResourceService(
+            resourceRepository: $resourceRepository,
+            permissionService: $permissionService
+        );
 
         $resourceDto1 = new ResourceDto(
             1,
@@ -152,7 +162,7 @@ class ResourceServiceTest extends TestBase
         );
         $expected = [$resourceDto1, $resourceDto2, $resourceDto3, $resourceDto4];
 
-        $actual = $this->resourceService->GetScheduleResources($scheduleId, true, $user);
+        $actual = $resourceService->GetScheduleResources($scheduleId, true, $user);
 
         $this->assertEquals($expected, $actual);
     }
@@ -168,13 +178,15 @@ class ResourceServiceTest extends TestBase
         $user = new FakeUser();
         $user->_IsResourceAdmin = true;
 
-        $this->resourceRepository
+        $resourceRepository = $this->createMock('IResourceRepository');
+        $resourceRepository
                 ->expects($this->once())
                 ->method('GetResourceList')
                 ->willReturn($resources);
 
         $matcher = $this->exactly(2);
-        $this->permissionService
+        $permissionService = $this->createMock('IPermissionService');
+        $permissionService
                 ->expects($matcher)
                 ->method('CanAccessResource')
                 ->willReturnCallback(function ($res, $ses) use ($resource1, $resource2, $session, $matcher) {
@@ -187,7 +199,7 @@ class ResourceServiceTest extends TestBase
                     return $matcher->numberOfInvocations() == 2;
                 });
 
-        $this->permissionService
+        $permissionService
                 ->expects($this->once())
                 ->method('CanBookResource')
                 ->with(
@@ -197,10 +209,16 @@ class ResourceServiceTest extends TestBase
                 ->willReturn(true);
 
 
-        $this->userRepository->expects($this->any())
-                             ->method('LoadById')
+        $userRepository = $this->createMock('IUserRepository');
+        $userRepository->method('LoadById')
                              ->with($this->equalTo($session->UserId))
                              ->willReturn($user);
+
+        $resourceService = $this->createResourceService(
+            resourceRepository: $resourceRepository,
+            permissionService: $permissionService,
+            userRepository: $userRepository
+        );
 
         $resourceDto1 = new ResourceDto(
             1,
@@ -241,7 +259,7 @@ class ResourceServiceTest extends TestBase
 
         $expected = [$resourceDto1, $resourceDto2];
 
-        $actual = $this->resourceService->GetAllResources(true, $session);
+        $actual = $resourceService->GetAllResources(true, $session);
 
         $this->assertEquals($expected, $actual);
     }
@@ -258,14 +276,14 @@ class ResourceServiceTest extends TestBase
         $resource1->ChangeStatus(ResourceStatus::UNAVAILABLE);
         $resources = [$resource1];
 
-        $this->resourceRepository
-                ->expects($this->any())
+        $resourceRepository = $this->createMock('IResourceRepository');
+        $resourceRepository
                 ->method('GetScheduleResources')
                 ->with($this->equalTo($scheduleId))
                 ->willReturn($resources);
 
-        $this->permissionService
-                ->expects($this->any())
+        $permissionService = $this->createMock('IPermissionService');
+        $permissionService
                 ->method('CanAccessResource')
                 ->with(
                     $this->equalTo($resource1),
@@ -273,10 +291,16 @@ class ResourceServiceTest extends TestBase
                 )
                 ->willReturn(true);
 
-        $this->userRepository->expects($this->any())
-                             ->method('LoadById')
+        $userRepository = $this->createMock('IUserRepository');
+        $userRepository->method('LoadById')
                              ->with($this->equalTo($session->UserId))
                              ->willReturn($user);
+
+        $resourceService = $this->createResourceService(
+            resourceRepository: $resourceRepository,
+            permissionService: $permissionService,
+            userRepository: $userRepository
+        );
 
         $resourceDto1 = new ResourceDto(
             1,
@@ -299,11 +323,11 @@ class ResourceServiceTest extends TestBase
 
         $expected = [$resourceDto1];
 
-        $actualInclusive = $this->resourceService->GetScheduleResources($scheduleId, true, $session);
+        $actualInclusive = $resourceService->GetScheduleResources($scheduleId, true, $session);
 
         $this->assertEquals($expected, $actualInclusive);
 
-        $actualExcluded = $this->resourceService->GetScheduleResources($scheduleId, false, $session);
+        $actualExcluded = $resourceService->GetScheduleResources($scheduleId, false, $session);
         $this->assertEquals([], $actualExcluded);
     }
 
@@ -314,20 +338,27 @@ class ResourceServiceTest extends TestBase
 
         $resource1 = new FakeBookableResource(1, 'resource1');
 
-        $this->resourceRepository
+        $resourceRepository = $this->createMock('IResourceRepository');
+        $resourceRepository
                 ->expects($this->once())
                 ->method('GetScheduleResources')
                 ->with($this->equalTo($scheduleId))
                 ->willReturn([$resource1]);
 
-        $this->permissionService
+        $permissionService = $this->createMock('IPermissionService');
+        $permissionService
                 ->expects($this->once())
                 ->method('CanAccessResource')
                 ->with($this->equalTo($resource1))
                 ->willReturn(false);
 
+        $resourceService = $this->createResourceService(
+            resourceRepository: $resourceRepository,
+            permissionService: $permissionService
+        );
+
         $includeInaccessibleResources = false;
-        $actual = $this->resourceService->GetScheduleResources($scheduleId, $includeInaccessibleResources, $user);
+        $actual = $resourceService->GetScheduleResources($scheduleId, $includeInaccessibleResources, $user);
 
         $this->assertEquals(0, count($actual));
     }
@@ -336,12 +367,14 @@ class ResourceServiceTest extends TestBase
     {
         $accessories = [new Accessory(4, 'lksjdf', 23)];
 
-        $this->accessoryRepository
+        $accessoryRepository = $this->createMock('IAccessoryRepository');
+        $accessoryRepository
                 ->expects($this->once())
                 ->method('LoadAll')
                 ->willReturn($accessories);
+        $resourceService = $this->createResourceService(accessoryRepository: $accessoryRepository);
 
-        $actualAccessories = $this->resourceService->GetAccessories();
+        $actualAccessories = $resourceService->GetAccessories();
 
         $this->assertEquals($accessories, $actualAccessories);
     }
@@ -357,26 +390,27 @@ class ResourceServiceTest extends TestBase
         $resource4 = new FakeBookableResource(4, 'resource4');
         $resources = [$resource1, $resource2, $resource3, $resource4];
 
-        $this->resourceRepository
+        $resourceRepository = $this->createMock('IResourceRepository');
+        $resourceRepository
                 ->expects($this->once())
                 ->method('GetScheduleResources')
                 ->with($this->equalTo($scheduleId))
                 ->willReturn($resources);
 
         $this->permissionService
-                ->expects($this->any())
                 ->method('CanAccessResource')
-                ->with($this->anything(), $this->anything())
                 ->willReturn(true);
 
         $filter = $this->createMock('IScheduleResourceFilter');
 
         $filter->expects($this->once())
                ->method('FilterResources')
-               ->with($this->equalTo($resources), $this->equalTo($this->resourceRepository))
+               ->with($this->equalTo($resources), $this->equalTo($resourceRepository))
                ->willReturn([$resourceId]);
 
-        $resources = $this->resourceService->GetScheduleResources($scheduleId, true, $this->fakeUser, $filter);
+        $resourceService = $this->createResourceService(resourceRepository: $resourceRepository);
+
+        $resources = $resourceService->GetScheduleResources($scheduleId, true, $this->fakeUser, $filter);
 
         $this->assertEquals(1, count($resources));
         $this->assertEquals(4, $resources[0]->GetId());
@@ -386,12 +420,14 @@ class ResourceServiceTest extends TestBase
     {
         $customAttributes = [new FakeCustomAttribute(1)];
 
-        $this->attributeService->expects($this->once())
+        $attributeService = $this->createMock('IAttributeService');
+        $attributeService->expects($this->once())
                                ->method('GetByCategory')
                                ->with($this->equalTo(CustomAttributeCategory::RESOURCE))
                                ->willReturn($customAttributes);
+        $resourceService = $this->createResourceService(attributeService: $attributeService);
 
-        $attributes = $this->resourceService->GetResourceAttributes();
+        $attributes = $resourceService->GetResourceAttributes();
 
         $this->assertEquals(1, count($attributes));
         $this->assertEquals($customAttributes[0]->Id(), $attributes[0]->Id());
@@ -401,12 +437,14 @@ class ResourceServiceTest extends TestBase
     {
         $customAttributes = [new FakeCustomAttribute(1)];
 
-        $this->attributeService->expects($this->once())
+        $attributeService = $this->createMock('IAttributeService');
+        $attributeService->expects($this->once())
                                ->method('GetByCategory')
                                ->with($this->equalTo(CustomAttributeCategory::RESOURCE_TYPE))
                                ->willReturn($customAttributes);
+        $resourceService = $this->createResourceService(attributeService: $attributeService);
 
-        $attributes = $this->resourceService->GetResourceTypeAttributes();
+        $attributes = $resourceService->GetResourceTypeAttributes();
 
         $this->assertEquals(1, count($attributes));
         $this->assertEquals($customAttributes[0]->Id(), $attributes[0]->Id());
@@ -418,12 +456,14 @@ class ResourceServiceTest extends TestBase
         $expectedGroups = new FakeResourceGroupTree();
         $expectedGroups->AddGroup(new ResourceGroup(1, 'g'));
 
-        $this->resourceRepository->expects($this->once())
+        $resourceRepository = $this->createMock('IResourceRepository');
+        $resourceRepository->expects($this->once())
                                  ->method('GetResourceGroups')
                                  ->with($this->equalTo($scheduleId), $this->anything())
                                  ->willReturn($expectedGroups);
+        $resourceService = $this->createResourceService(resourceRepository: $resourceRepository);
 
-        $groups = $this->resourceService->GetResourceGroups($scheduleId, $this->fakeUser);
+        $groups = $resourceService->GetResourceGroups($scheduleId, $this->fakeUser);
 
         $this->assertEquals($expectedGroups, $groups);
     }

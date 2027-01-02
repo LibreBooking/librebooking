@@ -11,16 +11,13 @@ class AuthorizationServiceTest extends TestBase
      */
     private $authorizationService;
 
-    /**
-     * @var IUserRepository|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $userRepository;
+    private IUserRepository&\PHPUnit\Framework\MockObject\Stub $userRepository;
 
     public function setUp(): void
     {
         parent::setup();
 
-        $this->userRepository = $this->createMock('IUserRepository');
+        $this->userRepository = $this->createStub('IUserRepository');
         $this->authorizationService = new AuthorizationService($this->userRepository);
     }
 
@@ -42,14 +39,16 @@ class AuthorizationServiceTest extends TestBase
                 ->method('IsGroupAdmin')
                 ->willReturn(false);
 
-        $this->userRepository->expects($this->exactly(2))
+        $userRepository = $this->createMock('IUserRepository');
+        $userRepository->expects($this->exactly(2))
                 ->method('LoadById')
                 ->with($this->equalTo($userId))
                 ->willReturn($groupAdmin, $normalDude);
+        $authorizationService = new AuthorizationService($userRepository);
 
-        $asAdmin = $this->authorizationService->CanReserveForOthers($adminUser);
-        $asGroupAdmin = $this->authorizationService->CanReserveForOthers($user);
-        $asNormalDude = $this->authorizationService->CanReserveForOthers($user);
+        $asAdmin = $authorizationService->CanReserveForOthers($adminUser);
+        $asGroupAdmin = $authorizationService->CanReserveForOthers($user);
+        $asNormalDude = $authorizationService->CanReserveForOthers($user);
 
         $this->assertTrue($asAdmin);
         $this->assertTrue($asGroupAdmin);
@@ -70,9 +69,11 @@ class AuthorizationServiceTest extends TestBase
         $reserveForUser = $this->createStub('User');
 
         // group admin
-        $this->userRepository->expects($this->exactly(4))
+        $userRepository = $this->createMock('IUserRepository');
+        $userRepository->expects($this->exactly(4))
                 ->method('LoadById')
                 ->willReturn($groupAdmin, $reserveForUser, $normalDude, $reserveForUser);
+        $authorizationService = new AuthorizationService($userRepository);
 
         $groupAdmin->expects($this->once())
                 ->method('IsAdminFor')
@@ -84,9 +85,9 @@ class AuthorizationServiceTest extends TestBase
                 ->with($this->equalTo($reserveForUser))
                 ->willReturn(false);
 
-        $asAdmin = $this->authorizationService->CanReserveFor($adminUser, $reserveForId);
-        $asGroupAdmin = $this->authorizationService->CanReserveFor($user, $reserveForId);
-        $asNormalDude = $this->authorizationService->CanReserveFor($user, $reserveForId);
+        $asAdmin = $authorizationService->CanReserveFor($adminUser, $reserveForId);
+        $asGroupAdmin = $authorizationService->CanReserveFor($user, $reserveForId);
+        $asNormalDude = $authorizationService->CanReserveFor($user, $reserveForId);
 
         $this->assertTrue($asAdmin);
         $this->assertTrue($asGroupAdmin);
@@ -108,9 +109,11 @@ class AuthorizationServiceTest extends TestBase
         $reserveForUser = $this->createStub('User');
 
         // group admin
-        $this->userRepository->expects($this->exactly(4))
+        $userRepository = $this->createMock('IUserRepository');
+        $userRepository->expects($this->exactly(4))
                 ->method('LoadById')
                 ->willReturn($groupAdmin, $reserveForUser, $normalDude, $reserveForUser);
+        $authorizationService = new AuthorizationService($userRepository);
 
         $groupAdmin->expects($this->once())
                 ->method('IsAdminFor')
@@ -123,9 +126,9 @@ class AuthorizationServiceTest extends TestBase
                 ->with($this->equalTo($reserveForUser))
                 ->willReturn(false);
 
-        $asAdmin = $this->authorizationService->CanApproveFor($adminUser, $reserveForId);
-        $asGroupAdmin = $this->authorizationService->CanApproveFor($user, $reserveForId);
-        $asNormalDude = $this->authorizationService->CanApproveFor($user, $reserveForId);
+        $asAdmin = $authorizationService->CanApproveFor($adminUser, $reserveForId);
+        $asGroupAdmin = $authorizationService->CanApproveFor($user, $reserveForId);
+        $asNormalDude = $authorizationService->CanApproveFor($user, $reserveForId);
 
         $this->assertTrue($asAdmin);
         $this->assertTrue($asGroupAdmin);
@@ -208,17 +211,19 @@ class AuthorizationServiceTest extends TestBase
         $groupAdmin = $this->createMock('User');
         $resource = $this->createStub('IResource');
 
-        $this->userRepository->expects($this->once())
+        $userRepository = $this->createMock('IUserRepository');
+        $userRepository->expects($this->once())
                 ->method('LoadById')
                 ->with($this->equalTo($userId))
                 ->willReturn($groupAdmin);
+        $authorizationService = new AuthorizationService($userRepository);
 
         $groupAdmin->expects($this->once())
                 ->method('IsResourceAdminFor')
                 ->with($this->equalTo($resource))
                 ->willReturn(true);
 
-        $canEdit = $this->authorizationService->CanEditForResource($userSession, $resource);
+        $canEdit = $authorizationService->CanEditForResource($userSession, $resource);
 
         $this->assertTrue($canEdit, 'should be able to edit because user is in admin group');
     }
@@ -232,17 +237,19 @@ class AuthorizationServiceTest extends TestBase
         $groupAdmin = $this->createMock('User');
         $resource = $this->createStub('IResource');
 
-        $this->userRepository->expects($this->once())
+        $userRepository = $this->createMock('IUserRepository');
+        $userRepository->expects($this->once())
                 ->method('LoadById')
                 ->with($this->equalTo($userId))
                 ->willReturn($groupAdmin);
+        $authorizationService = new AuthorizationService($userRepository);
 
         $groupAdmin->expects($this->once())
                 ->method('IsResourceAdminFor')
                 ->with($this->equalTo($resource))
                 ->willReturn(true);
 
-        $canApprove = $this->authorizationService->CanApproveForResource($userSession, $resource);
+        $canApprove = $authorizationService->CanApproveForResource($userSession, $resource);
 
         $this->assertTrue($canApprove, 'should be able to approve because user is in admin group');
     }

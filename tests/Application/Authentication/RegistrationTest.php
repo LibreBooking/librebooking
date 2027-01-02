@@ -7,16 +7,9 @@ require_once(ROOT_DIR . 'lib/Application/Authentication/namespace.php');
 class RegistrationTest extends TestBase
 {
     /**
-     * @var Registration
-     */
-    private $registration;
-
-    /**
      * @var FakePasswordEncryption
      */
     private $fakeEncryption;
-
-    private IUserRepository&\PHPUnit\Framework\MockObject\MockObject $userRepository;
 
     /**
      * @var FakeGroupViewRepository
@@ -43,14 +36,21 @@ class RegistrationTest extends TestBase
     {
         parent::setup();
 
-        $this->userRepository = $this->createMock('IUserRepository');
         $this->groupRepository = new FakeGroupViewRepository();
 
         $this->fakeEncryption = new FakePasswordEncryption();
-        $this->registration = new Registration($this->fakeEncryption, $this->userRepository, null, null, $this->groupRepository);
 
         $this->additionalFields = ['phone' => $this->phone, 'organization' => $this->organization, 'position' => $this->position];
         $this->attributes = [new AttributeValue(1, 1)];
+    }
+
+    private function createRegistration(IUserRepository $userRepository): Registration
+    {
+        return new Registration(
+            passwordEncryption: $this->fakeEncryption,
+            userRepository: $userRepository,
+            groupRepository: $this->groupRepository
+        );
     }
 
     public function teardown(): void
@@ -81,11 +81,13 @@ class RegistrationTest extends TestBase
         $user->WithGroups($this->groups);
         $user->AcceptTerms($this->acceptTerms);
 
-        $this->userRepository->expects($this->once())
+        $userRepository = $this->createMock('IUserRepository');
+        $userRepository->expects($this->once())
             ->method('Add')
             ->with($this->equalTo($user));
+        $registration = $this->createRegistration(userRepository: $userRepository);
 
-        $registeredUser = $this->registration->Register(
+        $registeredUser = $registration->Register(
             $this->login,
             $this->email,
             $this->fname,
@@ -124,11 +126,13 @@ class RegistrationTest extends TestBase
         $user->ChangeAttributes($this->phone, $this->organization, $this->position);
         $user->ChangeCustomAttributes($this->attributes);
 
-        $this->userRepository->expects($this->once())
+        $userRepository = $this->createMock('IUserRepository');
+        $userRepository->expects($this->once())
             ->method('Add')
             ->with($this->equalTo($user));
+        $registration = $this->createRegistration(userRepository: $userRepository);
 
-        $registeredUser = $this->registration->Register(
+        $registeredUser = $registration->Register(
             $this->login,
             $this->email,
             $this->fname,
@@ -165,11 +169,15 @@ class RegistrationTest extends TestBase
         $user->ChangeAttributes($this->phone, $this->organization, $this->position);
         $user->ChangeCustomAttributes($this->attributes);
 
-        $this->userRepository->expects($this->once())
+        $userRepository = $this->createMock('IUserRepository');
+        $userRepository->expects($this->once())
             ->method('Add')
             ->with($this->equalTo($user));
 
-        $adminRegistration = new AdminRegistration($this->fakeEncryption, $this->userRepository);
+        $adminRegistration = new AdminRegistration(
+            passwordEncryption: $this->fakeEncryption,
+            userRepository: $userRepository
+        );
 
         $registeredUser = $adminRegistration->Register(
             $this->login,
@@ -192,12 +200,14 @@ class RegistrationTest extends TestBase
     public function testAutoAssignsAllResourcesForThisUser()
     {
         $expectedUserId = 100;
-        $this->userRepository->expects($this->once())
+        $userRepository = $this->createMock('IUserRepository');
+        $userRepository->expects($this->once())
             ->method('Add')
             ->with($this->anything())
             ->willReturn($expectedUserId);
+        $registration = $this->createRegistration(userRepository: $userRepository);
 
-        $this->registration->Register(
+        $registration->Register(
             $this->login,
             $this->email,
             $this->fname,
@@ -239,11 +249,13 @@ class RegistrationTest extends TestBase
         $user->ChangeEmailPreference(new ReservationSeriesEndingEvent(), true);
         $user->ChangeEmailPreference(new ParticipationChangedEvent(), true);
 
-        $this->userRepository->expects($this->once())
+        $userRepository = $this->createMock('IUserRepository');
+        $userRepository->expects($this->once())
             ->method('Add')
             ->with($this->equalTo($user));
+        $registration = $this->createRegistration(userRepository: $userRepository);
 
-        $this->registration->Register(
+        $registration->Register(
             $this->login,
             $this->email,
             $this->fname,
@@ -277,25 +289,27 @@ class RegistrationTest extends TestBase
         $updatedUser = new User();
         $updatedUser->ChangeGroups($groups);
 
-        $this->userRepository->expects($this->once())
+        $userRepository = $this->createMock('IUserRepository');
+        $userRepository->expects($this->once())
             ->method('UserExists')
             ->with($this->equalTo($email), $this->equalTo($username))
             ->willReturn(true);
 
-        $this->userRepository->expects($this->once())
+        $userRepository->expects($this->once())
             ->method('LoadByUsername')
             ->with($this->equalTo($username))
             ->willReturn($updatedUser);
 
-        $this->userRepository->expects($this->once())
+        $userRepository->expects($this->once())
             ->method('Update')
             ->with($this->equalTo($updatedUser))
             ->willReturn($updatedUser);
+        $registration = $this->createRegistration(userRepository: $userRepository);
 
         $user = new AuthenticatedUser($username, $email, $fname, $lname, 'password', 'en_US', 'UTC', $phone, $inst, $title, ['1', '2']);
         $expectedCommand = new UpdateUserFromLdapCommand($username, $email, $fname, $lname, $encryptedPassword, $salt, $phone, $inst, $title);
 
-        $this->registration->Synchronize($user);
+        $registration->Synchronize($user);
 
         $this->assertTrue($this->db->ContainsCommand($expectedCommand));
     }
@@ -337,16 +351,18 @@ class RegistrationTest extends TestBase
         $expectedUser->ChangeAttributes($phone, $inst, $title);
         $expectedUser->WithGroups([new UserGroup(1, 'group1'), new UserGroup(2, 'g2')]);
 
-        $this->userRepository->expects($this->once())
+        $userRepository = $this->createMock('IUserRepository');
+        $userRepository->expects($this->once())
             ->method('UserExists')
             ->with($this->equalTo($email), $this->equalTo($username))
             ->willReturn(null);
 
-        $this->userRepository->expects($this->once())
+        $userRepository->expects($this->once())
             ->method('Add')
             ->with($this->equalTo($expectedUser));
+        $registration = $this->createRegistration(userRepository: $userRepository);
 
-        $this->registration->Synchronize($user);
+        $registration->Synchronize($user);
     }
 
     public function testAuthenticatedUserReturnsNullsForAllBlankValues()

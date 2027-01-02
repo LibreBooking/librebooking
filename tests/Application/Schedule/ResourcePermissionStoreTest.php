@@ -64,9 +64,8 @@ class ResourcePermissionStoreTest extends TestBase
         $userId = 1;
         $user = new ScheduleUser($userId, $full, $view, $groupPermissions, $groupAdminPermissions);
 
-        $userRepository = $this->createMock('IScheduleUserRepository');
-        $userRepository->expects($this->any())
-            ->method('GetUser')
+        $userRepository = $this->createStub('IScheduleUserRepository');
+        $userRepository->method('GetUser')
             ->willReturn($user);
 
         $rps = new ResourcePermissionStore($userRepository);

@@ -38,20 +38,14 @@ class AuthenticationTest extends TestBase
      */
     private $fakeMigration;
 
-    /**
-     * @var IRoleService|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $authorization;
+    private IRoleService&\PHPUnit\Framework\MockObject\Stub $authorization;
 
     /**
      * @var FakeUser
      */
     private $user;
 
-    /**
-     * @var IUserRepository|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $userRepository;
+    private IUserRepository&\PHPUnit\Framework\MockObject\Stub $userRepository;
     private IGroupRepository&\PHPUnit\Framework\MockObject\Stub $groupRepository;
 
     /**
@@ -92,14 +86,27 @@ class AuthenticationTest extends TestBase
         $this->fakeMigration = new FakeMigration();
         $this->fakeMigration->_Password = $this->fakePassword;
 
-        $this->authorization = $this->createMock('IRoleService');
-        $this->userRepository = $this->createMock('IUserRepository');
+        $this->authorization = $this->createStub('IRoleService');
+        $this->userRepository = $this->createStub('IUserRepository');
         $this->groupRepository = $this->createStub('IGroupRepository');
         $this->fakeFirstRegistration = new FakeFirstRegistrationStrategy();
 
-        $this->auth = new Authentication($this->authorization, $this->userRepository, $this->groupRepository);
-        $this->auth->SetMigration($this->fakeMigration);
-        $this->auth->SetFirstRegistrationStrategy($this->fakeFirstRegistration);
+        $this->auth = $this->createAuthentication();
+    }
+
+    private function createAuthentication(
+        ?IRoleService $authorization = null,
+        ?IUserRepository $userRepository = null
+    ): Authentication {
+        $auth = new Authentication(
+            roleService: $authorization ?? $this->authorization,
+            userRepository: $userRepository ?? $this->userRepository,
+            groupRepository: $this->groupRepository
+        );
+        $auth->SetMigration($this->fakeMigration);
+        $auth->SetFirstRegistrationStrategy($this->fakeFirstRegistration);
+
+        return $auth;
     }
 
     public function testValidateChecksAgainstDB()
@@ -119,16 +126,19 @@ class AuthenticationTest extends TestBase
 
     public function testLoginWithoutALanguageDoesNotSaveTheLoadedLanguage()
     {
-        $this->userRepository->expects($this->once())
+        $userRepository = $this->createMock('IUserRepository');
+        $userRepository->expects($this->once())
             ->method('LoadByUsername')
             ->with($this->equalTo($this->username))
             ->willReturn($this->user);
 
-        $this->userRepository->expects($this->once())
+        $userRepository->expects($this->once())
             ->method('UpdateLoginData')
             ->with($this->equalTo($this->user), $this->isNull());
 
-        $actualSession = $this->auth->Login($this->username, new WebLoginContext(new LoginData()));
+        $auth = $this->createAuthentication(userRepository: $userRepository);
+
+        $actualSession = $auth->Login($this->username, new WebLoginContext(new LoginData()));
 
         $this->assertSame($this->user->Language(), $actualSession->LanguageCode);
     }
@@ -138,7 +148,8 @@ class AuthenticationTest extends TestBase
         CSRFToken::$_Token = 'token';
         $language = 'en_gb';
 
-        $this->userRepository->expects($this->once())
+        $userRepository = $this->createMock('IUserRepository');
+        $userRepository->expects($this->once())
             ->method('LoadByUsername')
             ->with($this->equalTo($this->username))
             ->willReturn($this->user);
@@ -147,35 +158,38 @@ class AuthenticationTest extends TestBase
 
         $this->user->Login(LoginTime::Now(), $language);
 
-        $this->userRepository->expects($this->once())
+        $userRepository->expects($this->once())
             ->method('UpdateLoginData')
             ->with($this->equalTo($this->user), $this->equalTo($language));
 
-        $this->userRepository->expects($this->never())
+        $userRepository->expects($this->never())
             ->method('Update');
 
-        $this->authorization->expects($this->once())
+        $authorization = $this->createMock('IRoleService');
+        $authorization->expects($this->once())
             ->method('IsApplicationAdministrator')
             ->with($this->equalTo($this->user))
             ->willReturn(true);
 
-        $this->authorization->expects($this->once())
+        $authorization->expects($this->once())
             ->method('IsGroupAdministrator')
             ->with($this->equalTo($this->user))
             ->willReturn(true);
 
-        $this->authorization->expects($this->once())
+        $authorization->expects($this->once())
             ->method('IsResourceAdministrator')
             ->with($this->equalTo($this->user))
             ->willReturn(true);
 
-        $this->authorization->expects($this->once())
+        $authorization->expects($this->once())
             ->method('IsScheduleAdministrator')
             ->with($this->equalTo($this->user))
             ->willReturn(true);
 
+        $auth = $this->createAuthentication(authorization: $authorization, userRepository: $userRepository);
+
         $context = new WebLoginContext(new LoginData(false, $language));
-        $actualSession = $this->auth->Login($this->username, $context);
+        $actualSession = $auth->Login($this->username, $context);
 
         $user = new UserSession($this->id);
         $user->FirstName = $this->fname;

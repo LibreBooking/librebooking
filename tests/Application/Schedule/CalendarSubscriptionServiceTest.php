@@ -11,30 +11,33 @@ class CalendarSubscriptionServiceTest extends TestBase
      */
     private $service;
 
-    /**
-     * @var IUserRepository|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $userRepo;
+    private IUserRepository&\PHPUnit\Framework\MockObject\Stub $userRepo;
 
-    /**
-     * @var IResourceRepository|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $resourceRepo;
+    private IResourceRepository&\PHPUnit\Framework\MockObject\Stub $resourceRepo;
 
-    /**
-     * @var IScheduleRepository|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $scheduleRepo;
+    private IScheduleRepository&\PHPUnit\Framework\MockObject\Stub $scheduleRepo;
 
     public function setUp(): void
     {
         parent::setup();
 
-        $this->userRepo = $this->createMock('IUserRepository');
-        $this->resourceRepo = $this->createMock('IResourceRepository');
-        $this->scheduleRepo = $this->createMock('IScheduleRepository');
+        $this->userRepo = $this->createStub('IUserRepository');
+        $this->resourceRepo = $this->createStub('IResourceRepository');
+        $this->scheduleRepo = $this->createStub('IScheduleRepository');
 
-        $this->service = new CalendarSubscriptionService($this->userRepo, $this->resourceRepo, $this->scheduleRepo);
+        $this->service = $this->createService();
+    }
+
+    private function createService(
+        ?IUserRepository $userRepo = null,
+        ?IResourceRepository $resourceRepo = null,
+        ?IScheduleRepository $scheduleRepo = null
+    ): CalendarSubscriptionService {
+        return new CalendarSubscriptionService(
+            userRepository: $userRepo ?? $this->userRepo,
+            resourceRepository: $resourceRepo ?? $this->resourceRepo,
+            scheduleRepository: $scheduleRepo ?? $this->scheduleRepo
+        );
     }
 
     public function testGetsUserByPublicId()
@@ -42,12 +45,14 @@ class CalendarSubscriptionServiceTest extends TestBase
         $expected = new FakeUser();
         $publicId = uniqid();
 
-        $this->userRepo->expects($this->once())
+        $userRepo = $this->createMock('IUserRepository');
+        $userRepo->expects($this->once())
                 ->method('LoadByPublicId')
                 ->with($this->equalTo($publicId))
                 ->willReturn($expected);
+        $service = $this->createService(userRepo: $userRepo);
 
-        $actual = $this->service->GetUser($publicId);
+        $actual = $service->GetUser($publicId);
 
         $this->assertEquals($expected, $actual);
     }
@@ -57,12 +62,14 @@ class CalendarSubscriptionServiceTest extends TestBase
         $expected = new FakeBookableResource(123);
         $publicId = uniqid();
 
-        $this->resourceRepo->expects($this->once())
+        $resourceRepo = $this->createMock('IResourceRepository');
+        $resourceRepo->expects($this->once())
                 ->method('LoadByPublicId')
                 ->with($this->equalTo($publicId))
                 ->willReturn($expected);
+        $service = $this->createService(resourceRepo: $resourceRepo);
 
-        $actual = $this->service->GetResource($publicId);
+        $actual = $service->GetResource($publicId);
 
         $this->assertEquals($expected, $actual);
     }
@@ -72,12 +79,14 @@ class CalendarSubscriptionServiceTest extends TestBase
         $expected = new FakeSchedule();
         $publicId = uniqid();
 
-        $this->scheduleRepo->expects($this->once())
+        $scheduleRepo = $this->createMock('IScheduleRepository');
+        $scheduleRepo->expects($this->once())
                 ->method('LoadByPublicId')
                 ->with($this->equalTo($publicId))
                 ->willReturn($expected);
+        $service = $this->createService(scheduleRepo: $scheduleRepo);
 
-        $actual = $this->service->GetSchedule($publicId);
+        $actual = $service->GetSchedule($publicId);
 
         $this->assertEquals($expected, $actual);
     }
@@ -87,12 +96,14 @@ class CalendarSubscriptionServiceTest extends TestBase
         $publicId = uniqid();
         $group = new ResourceGroup(5, 'Engineering Rooms');
 
-        $this->resourceRepo->expects($this->once())
+        $resourceRepo = $this->createMock('IResourceRepository');
+        $resourceRepo->expects($this->once())
                 ->method('LoadResourceGroupByPublicId')
                 ->with($this->equalTo($publicId))
                 ->willReturn($group);
+        $service = $this->createService(resourceRepo: $resourceRepo);
 
-        $actual = $this->service->GetResourceGroup($publicId);
+        $actual = $service->GetResourceGroup($publicId);
 
         $this->assertEquals($group, $actual);
     }
@@ -101,12 +112,14 @@ class CalendarSubscriptionServiceTest extends TestBase
     {
         $publicId = uniqid();
 
-        $this->resourceRepo->expects($this->once())
+        $resourceRepo = $this->createMock('IResourceRepository');
+        $resourceRepo->expects($this->once())
                 ->method('LoadResourceGroupByPublicId')
                 ->with($this->equalTo($publicId))
                 ->willReturn(null);
+        $service = $this->createService(resourceRepo: $resourceRepo);
 
-        $actual = $this->service->GetResourceGroup($publicId);
+        $actual = $service->GetResourceGroup($publicId);
 
         $this->assertNull($actual);
     }
@@ -117,12 +130,13 @@ class CalendarSubscriptionServiceTest extends TestBase
         $group = new ResourceGroup(5, 'Engineering Rooms');
         $groups = $this->createMock('ResourceGroupTree');
 
-        $this->resourceRepo->expects($this->once())
+        $resourceRepo = $this->createMock('IResourceRepository');
+        $resourceRepo->expects($this->once())
                 ->method('LoadResourceGroupByPublicId')
                 ->with($this->equalTo($publicId))
                 ->willReturn($group);
 
-        $this->resourceRepo->expects($this->once())
+        $resourceRepo->expects($this->once())
                 ->method('GetResourceGroups')
                 ->willReturn($groups);
 
@@ -131,8 +145,10 @@ class CalendarSubscriptionServiceTest extends TestBase
                 ->with($this->equalTo($group->id))
                 ->willReturn([1, 2]);
 
-        $this->service->GetResourcesInGroup($publicId);
-        $actual = $this->service->GetResourceGroup($publicId);
+        $service = $this->createService(resourceRepo: $resourceRepo);
+
+        $service->GetResourcesInGroup($publicId);
+        $actual = $service->GetResourceGroup($publicId);
 
         $this->assertEquals($group, $actual);
     }
@@ -142,12 +158,14 @@ class CalendarSubscriptionServiceTest extends TestBase
         $publicScheduleId = uniqid();
         $schedule = new FakeSchedule(1, 'Engineering Schedule');
 
-        $this->scheduleRepo->expects($this->once())
+        $scheduleRepo = $this->createMock('IScheduleRepository');
+        $scheduleRepo->expects($this->once())
                 ->method('LoadByPublicId')
                 ->with($this->equalTo($publicScheduleId))
                 ->willReturn($schedule);
+        $service = $this->createService(scheduleRepo: $scheduleRepo);
 
-        $actual = $this->service->ResolveCalendarName($publicScheduleId, null, null);
+        $actual = $service->ResolveCalendarName($publicScheduleId, null, null);
 
         $this->assertEquals('Engineering Schedule', $actual);
     }
@@ -157,12 +175,14 @@ class CalendarSubscriptionServiceTest extends TestBase
         $publicResourceId = uniqid();
         $resource = new FakeBookableResource(1, 'Meeting Room 3');
 
-        $this->resourceRepo->expects($this->once())
+        $resourceRepo = $this->createMock('IResourceRepository');
+        $resourceRepo->expects($this->once())
                 ->method('LoadByPublicId')
                 ->with($this->equalTo($publicResourceId))
                 ->willReturn($resource);
+        $service = $this->createService(resourceRepo: $resourceRepo);
 
-        $actual = $this->service->ResolveCalendarName(null, $publicResourceId, null);
+        $actual = $service->ResolveCalendarName(null, $publicResourceId, null);
 
         $this->assertEquals('Meeting Room 3', $actual);
     }
@@ -189,17 +209,21 @@ class CalendarSubscriptionServiceTest extends TestBase
         $schedule = new FakeSchedule(1, 'Engineering Schedule');
         $group = new ResourceGroup(5, 'Engineering Rooms');
 
-        $this->scheduleRepo->expects($this->once())
+        $scheduleRepo = $this->createMock('IScheduleRepository');
+        $scheduleRepo->expects($this->once())
                 ->method('LoadByPublicId')
                 ->with($this->equalTo($publicScheduleId))
                 ->willReturn($schedule);
 
-        $this->resourceRepo->expects($this->once())
+        $resourceRepo = $this->createMock('IResourceRepository');
+        $resourceRepo->expects($this->once())
                 ->method('LoadResourceGroupByPublicId')
                 ->with($this->equalTo($publicGroupId))
                 ->willReturn($group);
 
-        $actual = $this->service->ResolveCalendarName($publicScheduleId, null, $publicGroupId);
+        $service = $this->createService(resourceRepo: $resourceRepo, scheduleRepo: $scheduleRepo);
+
+        $actual = $service->ResolveCalendarName($publicScheduleId, null, $publicGroupId);
 
         $this->assertEquals('Engineering Rooms', $actual);
     }
@@ -210,17 +234,21 @@ class CalendarSubscriptionServiceTest extends TestBase
         $publicGroupId = uniqid();
         $schedule = new FakeSchedule(1, 'Engineering Schedule');
 
-        $this->scheduleRepo->expects($this->once())
+        $scheduleRepo = $this->createMock('IScheduleRepository');
+        $scheduleRepo->expects($this->once())
                 ->method('LoadByPublicId')
                 ->with($this->equalTo($publicScheduleId))
                 ->willReturn($schedule);
 
-        $this->resourceRepo->expects($this->once())
+        $resourceRepo = $this->createMock('IResourceRepository');
+        $resourceRepo->expects($this->once())
                 ->method('LoadResourceGroupByPublicId')
                 ->with($this->equalTo($publicGroupId))
                 ->willReturn(null);
 
-        $actual = $this->service->ResolveCalendarName($publicScheduleId, null, $publicGroupId);
+        $service = $this->createService(resourceRepo: $resourceRepo, scheduleRepo: $scheduleRepo);
+
+        $actual = $service->ResolveCalendarName($publicScheduleId, null, $publicGroupId);
 
         $this->assertEquals('Engineering Schedule', $actual);
     }

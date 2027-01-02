@@ -11,16 +11,13 @@ class PrivacyFilterTest extends TestBase
      */
     private $privacyFilter;
 
-    /**
-     * @var IReservationAuthorization|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $reservationAuthorization;
+    private IReservationAuthorization&\PHPUnit\Framework\MockObject\Stub $reservationAuthorization;
 
     public function setUp(): void
     {
         parent::setup();
 
-        $this->reservationAuthorization = $this->createMock('IReservationAuthorization');
+        $this->reservationAuthorization = $this->createStub('IReservationAuthorization');
 
         $this->privacyFilter = new PrivacyFilter($this->reservationAuthorization);
     }
@@ -78,13 +75,15 @@ class PrivacyFilterTest extends TestBase
         $user = new UserSession(1);
         $reservation = new ReservationView();
 
-        $this->reservationAuthorization->expects($this->once())
+        $reservationAuthorization = $this->createMock('IReservationAuthorization');
+        $reservationAuthorization->expects($this->once())
                                        ->method('CanViewDetails')
                                        ->with($this->equalTo($reservation), $this->equalTo($user))
                                        ->willReturn(true);
+        $privacyFilter = new PrivacyFilter($reservationAuthorization);
 
-        $canView = $this->privacyFilter->CanViewUser($user, $reservation);
-        $canView2 = $this->privacyFilter->CanViewUser($user, $reservation);
+        $canView = $privacyFilter->CanViewUser($user, $reservation);
+        $canView2 = $privacyFilter->CanViewUser($user, $reservation);
 
         $this->assertTrue($canView);
         $this->assertTrue($canView2);
@@ -143,13 +142,15 @@ class PrivacyFilterTest extends TestBase
         $user = new UserSession(1);
         $reservation = new ReservationView();
 
-        $this->reservationAuthorization->expects($this->once())
+        $reservationAuthorization = $this->createMock('IReservationAuthorization');
+        $reservationAuthorization->expects($this->once())
                                        ->method('CanViewDetails')
                                        ->with($this->equalTo($reservation), $this->equalTo($user))
                                        ->willReturn(true);
+        $privacyFilter = new PrivacyFilter($reservationAuthorization);
 
-        $canView = $this->privacyFilter->CanViewDetails($user, $reservation);
-        $canView2 = $this->privacyFilter->CanViewDetails($user, $reservation);
+        $canView = $privacyFilter->CanViewDetails($user, $reservation);
+        $canView2 = $privacyFilter->CanViewDetails($user, $reservation);
 
         $this->assertTrue($canView);
         $this->assertTrue($canView2);
@@ -164,12 +165,14 @@ class PrivacyFilterTest extends TestBase
         $res->StartDate = Date::Now()->AddDays(-2);
         $res->EndDate = Date::Now()->AddDays(-1);
 
-        $this->reservationAuthorization->expects($this->once())
+        $reservationAuthorization = $this->createMock('IReservationAuthorization');
+        $reservationAuthorization->expects($this->once())
                                        ->method('CanViewDetails')
                                        ->with($this->equalTo($res), $this->equalTo($user))
                                        ->willReturn(false);
+        $privacyFilter = new PrivacyFilter($reservationAuthorization);
 
-        $canView = $this->privacyFilter->CanViewDetails($user, $res);
+        $canView = $privacyFilter->CanViewDetails($user, $res);
 
         $this->assertFalse($canView);
     }
@@ -183,12 +186,14 @@ class PrivacyFilterTest extends TestBase
         $res->StartDate = Date::Now()->AddDays(1);
         $res->EndDate = Date::Now()->AddDays(2);
 
-        $this->reservationAuthorization->expects($this->once())
+        $reservationAuthorization = $this->createMock('IReservationAuthorization');
+        $reservationAuthorization->expects($this->once())
                                        ->method('CanViewDetails')
                                        ->with($this->equalTo($res), $this->equalTo($user))
                                        ->willReturn(false);
+        $privacyFilter = new PrivacyFilter($reservationAuthorization);
 
-        $canView = $this->privacyFilter->CanViewDetails($user, $res);
+        $canView = $privacyFilter->CanViewDetails($user, $res);
 
         $this->assertFalse($canView);
     }

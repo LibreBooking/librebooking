@@ -11,16 +11,16 @@ class ManageUsersServiceTest extends TestBase
      */
     private $service;
 
-    private IRegistration&\PHPUnit\Framework\MockObject\MockObject $registration;
+    private IRegistration&\PHPUnit\Framework\MockObject\Stub $registration;
 
     /**
      * @var FakeUserRepository
      */
     private $userRepo;
 
-    private IGroupRepository&\PHPUnit\Framework\MockObject\MockObject $groupRepo;
+    private IGroupRepository&\PHPUnit\Framework\MockObject\Stub $groupRepo;
 
-    private IUserViewRepository&\PHPUnit\Framework\MockObject\MockObject $userViewRepo;
+    private IUserViewRepository&\PHPUnit\Framework\MockObject\Stub $userViewRepo;
 
     /**
      * @var FakePasswordEncryption
@@ -31,18 +31,26 @@ class ManageUsersServiceTest extends TestBase
     {
         parent::setup();
 
-        $this->registration = $this->createMock('IRegistration');
+        $this->registration = $this->createStub('IRegistration');
         $this->userRepo = new FakeUserRepository();
-        $this->groupRepo = $this->createMock('IGroupRepository');
-        $this->userViewRepo = $this->createMock('IUserRepository');
+        $this->groupRepo = $this->createStub('IGroupRepository');
+        $this->userViewRepo = $this->createStub('IUserRepository');
         $this->passwordEncryption = new FakePasswordEncryption();
 
-        $this->service = new ManageUsersService(
-            $this->registration,
-            $this->userRepo,
-            $this->groupRepo,
-            $this->userViewRepo,
-            $this->passwordEncryption
+        $this->service = $this->createService();
+    }
+
+    private function createService(
+        ?IRegistration $registration = null,
+        ?IGroupRepository $groupRepo = null,
+        ?IUserViewRepository $userViewRepo = null
+    ): ManageUsersService {
+        return new ManageUsersService(
+            registration: $registration ?? $this->registration,
+            userRepository: $this->userRepo,
+            groupRepository: $groupRepo ?? $this->groupRepo,
+            userViewRepository: $userViewRepo ?? $this->userViewRepo,
+            passwordEncryption: $this->passwordEncryption
         );
     }
 
@@ -70,7 +78,8 @@ class ManageUsersServiceTest extends TestBase
 
         $extraAttributes = [UserAttribute::Phone => $phone, UserAttribute::Organization => $org, UserAttribute::Position => $position];
         $customAttributes = [new AttributeValue($attributeId, $attributeValue)];
-        $this->registration->expects($this->once())
+        $registration = $this->createMock('IRegistration');
+        $registration->expects($this->once())
                            ->method('Register')
                            ->with(
                                $this->equalTo($username),
@@ -85,8 +94,9 @@ class ManageUsersServiceTest extends TestBase
                                $this->equalTo($customAttributes)
                            )
                            ->willReturn($user);
+        $service = $this->createService(registration: $registration);
 
-        $actualUser = $this->service->AddUser(
+        $actualUser = $service->AddUser(
             $username,
             $email,
             $fname,
@@ -153,16 +163,18 @@ class ManageUsersServiceTest extends TestBase
 
         $this->userRepo->_User = $user;
 
-        $this->userViewRepo->expects($this->once())
+        $userViewRepo = $this->createMock('IUserRepository');
+        $userViewRepo->expects($this->once())
                            ->method('GetApplicationAdmins')
                            ->willReturn($appAdmins);
 
-        $this->userViewRepo->expects($this->once())
+        $userViewRepo->expects($this->once())
                            ->method('GetGroupAdmins')
                            ->with($this->equalTo($userId))
                            ->willReturn($groupAdmins);
+        $service = $this->createService(userViewRepo: $userViewRepo);
 
-        $this->service->DeleteUser($userId);
+        $service->DeleteUser($userId);
 
         $this->assertEquals(2, count($this->fakeEmailService->_Messages));
         $this->assertEquals($userId, $this->userRepo->_DeletedUserId);
@@ -253,20 +265,24 @@ class ManageUsersServiceTest extends TestBase
         $this->fakeUser->IsAdmin = false;
         $this->fakeUser->IsGroupAdmin = true;
 
-        $this->registration->expects($this->never())
+        $registration = $this->createMock('IRegistration');
+        $registration->expects($this->never())
                            ->method('Register');
+        $service = $this->createService(registration: $registration);
 
-        $actualUser = $this->service->AddUser('un', 'e@mail.com', 'f', 'l', 'pw', 'America/Chicago', 'en_us', 1, [], []);
+        $actualUser = $service->AddUser('un', 'e@mail.com', 'f', 'l', 'pw', 'America/Chicago', 'en_us', 1, [], []);
 
         $this->assertNull($actualUser);
     }
 
     public function testChangeGroupsIgnoresNullUser()
     {
-        $this->groupRepo->expects($this->never())
+        $groupRepo = $this->createMock('IGroupRepository');
+        $groupRepo->expects($this->never())
                         ->method('LoadById');
+        $service = $this->createService(groupRepo: $groupRepo);
 
-        $this->service->ChangeGroups(null, [1, 2]);
+        $service->ChangeGroups(null, [1, 2]);
     }
 
     public function testUpdateUserIsDeniedWhenNotApplicationAdmin()
@@ -300,15 +316,17 @@ class ManageUsersServiceTest extends TestBase
         $group4 = new FakeGroup(4);
         $group4->WithUser($userId);
 
-        $this->groupRepo->expects($this->exactly(3))
+        $groupRepo = $this->createMock('IGroupRepository');
+        $groupRepo->expects($this->exactly(3))
                         ->method('LoadById')
                         ->willReturnMap([
                             [2, $group2],
                             [3, $group3],
                             [4, $group4]
                         ]);
+        $service = $this->createService(groupRepo: $groupRepo);
 
-        $this->service->ChangeGroups($user, $groupids);
+        $service->ChangeGroups($user, $groupids);
 
         $this->assertTrue(in_array($userId, $group2->AddedUsers()));
         $this->assertTrue(in_array($userId, $group3->AddedUsers()));
