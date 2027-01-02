@@ -7,9 +7,7 @@ require_once(ROOT_DIR . 'lib/Application/Reservation/namespace.php');
 
 class SchedulePeriodRuleTest extends TestBase
 {
-    private IScheduleRepository&\PHPUnit\Framework\MockObject\MockObject $scheduleRepository;
-
-    private IScheduleLayout&\PHPUnit\Framework\MockObject\MockObject $layout;
+    private IScheduleRepository&\PHPUnit\Framework\MockObject\Stub $scheduleRepository;
 
     /**
      * @var SchedulePeriodRule
@@ -20,8 +18,7 @@ class SchedulePeriodRuleTest extends TestBase
     {
         parent::setup();
 
-        $this->scheduleRepository = $this->createMock('IScheduleRepository');
-        $this->layout = $this->createMock('IScheduleLayout');
+        $this->scheduleRepository = $this->createStub('IScheduleRepository');
 
         $this->rule = new SchedulePeriodRule($this->scheduleRepository, $this->fakeUser);
     }
@@ -44,22 +41,25 @@ class SchedulePeriodRuleTest extends TestBase
             bookedBy: $this->fakeUser
         );
 
-        $this->scheduleRepository
+        $layout = $this->createMock(IScheduleLayout::class);
+        $scheduleRepository = $this->createMock(IScheduleRepository::class);
+        $scheduleRepository
                 ->expects($this->once())
                 ->method('GetLayout')
                 ->with(
                     $this->equalTo($scheduleId),
                     $this->equalTo(new ScheduleLayoutFactory($this->fakeUser->Timezone))
                 )
-                ->willReturn($this->layout);
+                ->willReturn($layout);
 
-        $this->layout
+        $layout
                 ->expects($this->atLeastOnce())
                 ->method('GetPeriod')
                 ->with($this->equalTo($series->CurrentInstance()->StartDate()))
                 ->willReturn(new SchedulePeriod($date->AddMinutes(1), $date));
 
-        $result = $this->rule->Validate($series, null);
+        $rule = new SchedulePeriodRule(repository: $scheduleRepository, session: $this->fakeUser);
+        $result = $rule->Validate(reservationSeries: $series, retryParameters: null);
 
         $this->assertFalse($result->IsValid());
     }
@@ -82,17 +82,19 @@ class SchedulePeriodRuleTest extends TestBase
             bookedBy: $this->fakeUser
         );
 
-        $this->scheduleRepository
+        $layout = $this->createMock(IScheduleLayout::class);
+        $scheduleRepository = $this->createMock(IScheduleRepository::class);
+        $scheduleRepository
                 ->expects($this->once())
                 ->method('GetLayout')
                 ->with(
                     $this->equalTo($scheduleId),
                     $this->equalTo(new ScheduleLayoutFactory($this->fakeUser->Timezone))
                 )
-                ->willReturn($this->layout);
+                ->willReturn($layout);
 
         $matcher = $this->exactly(2);
-        $this->layout
+        $layout
                 ->expects($matcher)
                 ->method('GetPeriod')
                 ->willReturnCallback(function (Date $d) use ($matcher, $series, $date) {
@@ -108,7 +110,8 @@ class SchedulePeriodRuleTest extends TestBase
                         : new SchedulePeriod($date->AddMinutes(1), $date->AddMinutes(1));
                 });
 
-        $result = $this->rule->Validate($series, null);
+        $rule = new SchedulePeriodRule(repository: $scheduleRepository, session: $this->fakeUser);
+        $result = $rule->Validate(reservationSeries: $series, retryParameters: null);
 
         $this->assertFalse($result->IsValid());
     }
@@ -131,22 +134,25 @@ class SchedulePeriodRuleTest extends TestBase
             bookedBy: $this->fakeUser
         );
 
-        $this->scheduleRepository
+        $layout = $this->createMock(IScheduleLayout::class);
+        $scheduleRepository = $this->createMock(IScheduleRepository::class);
+        $scheduleRepository
                 ->expects($this->once())
                 ->method('GetLayout')
                 ->with(
                     $this->equalTo($scheduleId),
                     $this->equalTo(new ScheduleLayoutFactory($this->fakeUser->Timezone))
                 )
-                ->willReturn($this->layout);
+                ->willReturn($layout);
 
         $period = new SchedulePeriod($date, $date);
-        $this->layout
+        $layout
                 ->expects($this->exactly(2))
                 ->method('GetPeriod')
                 ->willReturn($period);
 
-        $result = $this->rule->Validate($series, null);
+        $rule = new SchedulePeriodRule(repository: $scheduleRepository, session: $this->fakeUser);
+        $result = $rule->Validate(reservationSeries: $series, retryParameters: null);
 
         $this->assertTrue($result->IsValid());
     }

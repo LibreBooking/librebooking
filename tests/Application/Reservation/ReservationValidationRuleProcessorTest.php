@@ -57,6 +57,7 @@ class ReservationValidationRuleProcessorTest extends TestBase
         $rule1 = $this->createMock(IReservationValidationRule::class);
         $rule2 = $this->createMock(IReservationValidationRule::class);
         $rule3 = $this->createMock(IReservationValidationRule::class);
+        $rule3->expects($this->never())->method('Validate');
 
         $rules = [$rule1, $rule2, $rule3];
 

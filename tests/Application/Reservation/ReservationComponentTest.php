@@ -18,25 +18,9 @@ class ReservationComponentTest extends TestBase
      */
     private $scheduleRepository;
 
-    /**
-     * @var IUserRepository|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $userRepository;
+    private IReservationAuthorization&\PHPUnit\Framework\MockObject\Stub $reservationAuthorization;
 
-    /**
-     * @var IResourceService|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $resourceService;
-
-    /**
-     * @var IReservationAuthorization|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $reservationAuthorization;
-
-    /**
-     * @var IReservationComponentInitializer|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $initializer;
+    private IReservationComponentInitializer&\PHPUnit\Framework\MockObject\Stub $initializer;
 
     /**
      * @var ReservationDetailsBinder
@@ -44,19 +28,11 @@ class ReservationComponentTest extends TestBase
     private $reservationDetailsBinder;
 
     /**
-     * @var IExistingReservationPage|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $page;
-
-    /**
      * @var ReservationView
      */
     private $reservationView;
 
-    /**
-     * @var IPrivacyFilter|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $privacyFilter;
+    private IPrivacyFilter&\PHPUnit\Framework\MockObject\Stub $privacyFilter;
 
     public function setUp(): void
     {
@@ -65,61 +41,57 @@ class ReservationComponentTest extends TestBase
         $this->userId = 9999;
 
         $this->scheduleRepository = new FakeScheduleRepository();
-        $this->userRepository = $this->createMock('IUserRepository');
 
-        $this->resourceService = $this->createMock('IResourceService');
-        $this->reservationAuthorization = $this->createMock('IReservationAuthorization');
+        $this->reservationAuthorization = $this->createStub('IReservationAuthorization');
 
-        $this->initializer = $this->createMock('IReservationComponentInitializer');
-        $this->page = $this->createMock('IExistingReservationPage');
+        $this->initializer = $this->createStub('IReservationComponentInitializer');
         $this->reservationView = new ReservationView();
-        $this->privacyFilter = $this->createMock('IPrivacyFilter');
-
-        $this->reservationDetailsBinder = new ReservationDetailsBinder(
-            $this->reservationAuthorization,
-            $this->page,
-            $this->reservationView,
-            $this->privacyFilter
-        );
+        $this->privacyFilter = $this->createStub('IPrivacyFilter');
     }
 
     public function testBindsUserData()
     {
         $userDto = new UserDto($this->userId, 'f', 'l', 'email');
 
-        $this->initializer->expects($this->once())
+        $initializer = $this->createMock(IReservationComponentInitializer::class);
+        $initializer->expects($this->once())
                           ->method('GetOwnerId')
                           ->willReturn($this->userId);
 
-        $this->initializer->expects($this->atLeastOnce())
+        $initializer->expects($this->atLeastOnce())
                           ->method('CurrentUser')
                           ->willReturn($this->fakeUser);
 
-        $this->userRepository->expects($this->once())
+        $userRepository = $this->createMock(IUserRepository::class);
+        $userRepository->expects($this->once())
                              ->method('GetById')
                              ->with($this->equalTo($this->userId))
                              ->willReturn($userDto);
 
-        $this->reservationAuthorization->expects($this->once())
+        $reservationAuthorization = $this->createMock(IReservationAuthorization::class);
+        $reservationAuthorization->expects($this->once())
                                        ->method('CanChangeUsers')
                                        ->with($this->fakeUser)
                                        ->willReturn(true);
 
         $this->fakeConfig->SetKey(ConfigKeys::PRIVACY_HIDE_USER_DETAILS, 'true');
-        $this->initializer->expects($this->once())
+        $initializer->expects($this->once())
                           ->method('SetShowParticipation')
                           ->with($this->equalTo(false));
 
-        $this->initializer->expects($this->once())
+        $initializer->expects($this->once())
                           ->method('SetCanChangeUser')
                           ->with($this->equalTo(true));
 
-        $this->initializer->expects($this->once())
+        $initializer->expects($this->once())
                           ->method('SetReservationUser')
                           ->with($this->equalTo($userDto));
 
-        $binder = new ReservationUserBinder($this->userRepository, $this->reservationAuthorization);
-        $binder->Bind($this->initializer);
+        $binder = new ReservationUserBinder(
+            userRepository: $userRepository,
+            reservationAuthorization: $reservationAuthorization
+        );
+        $binder->Bind($initializer);
     }
 
     public function testBindsResourceData()
@@ -128,15 +100,16 @@ class ReservationComponentTest extends TestBase
         $requestedResourceId = 90;
         $maxResources = 1000;
 
-        $this->initializer->expects($this->atLeastOnce())
+        $initializer = $this->createMock(IReservationComponentInitializer::class);
+        $initializer->expects($this->atLeastOnce())
                           ->method('GetScheduleId')
                           ->willReturn($requestedScheduleId);
 
-        $this->initializer->expects($this->atLeastOnce())
+        $initializer->expects($this->atLeastOnce())
                           ->method('GetResourceId')
                           ->willReturn($requestedResourceId);
 
-        $this->initializer->expects($this->atLeastOnce())
+        $initializer->expects($this->atLeastOnce())
                           ->method('CurrentUser')
                           ->willReturn($this->fakeUser);
 
@@ -197,39 +170,43 @@ class ReservationComponentTest extends TestBase
         $this->scheduleRepository->_Schedule = new FakeSchedule();
         $this->scheduleRepository->_Schedule->SetMaxResourcesPerReservation($maxResources);
 
-        $this->resourceService->expects($this->once())
+        $resourceService = $this->createMock(IResourceService::class);
+        $resourceService->expects($this->once())
                               ->method('GetResourceGroups')
                               ->with($this->equalTo($requestedScheduleId), $this->equalTo($this->fakeUser))
                               ->willReturn($groups);
 
         // accessories
         $accessoryList = [new Accessory(1, 'a1', 30), new Accessory(2, 'a2', 20)];
-        $this->resourceService->expects($this->once())
+        $resourceService->expects($this->once())
                               ->method('GetAccessories')
                               ->willReturn($accessoryList);
 
-        $this->initializer->expects($this->once())
+        $initializer->expects($this->once())
                           ->method('BindResourceGroups')
                           ->with($this->equalTo($groups));
 
-        $this->initializer->expects($this->once())
+        $initializer->expects($this->once())
                           ->method('ShowAdditionalResources')
                           ->with($this->equalTo(true));
 
-        $this->initializer->expects($this->once())
+        $initializer->expects($this->once())
                           ->method('BindAvailableAccessories')
                           ->with($this->equalTo($accessoryList));
 
-        $this->initializer->expects($this->once())
+        $initializer->expects($this->once())
                           ->method('SetReservationResource')
                           ->with($this->equalTo($bookedResource));
 
-        $this->initializer->expects($this->once())
+        $initializer->expects($this->once())
                           ->method('SetMaximumResources')
                           ->with($this->equalTo($maxResources));
 
-        $binder = new ReservationResourceBinder($this->resourceService, $this->scheduleRepository);
-        $binder->Bind($this->initializer);
+        $binder = new ReservationResourceBinder(
+            resourceService: $resourceService,
+            scheduleRepository: $this->scheduleRepository
+        );
+        $binder->Bind($initializer);
     }
 
     public function testRedirectsIfUserHasPermissionToZeroResources()
@@ -237,15 +214,16 @@ class ReservationComponentTest extends TestBase
         $requestedScheduleId = 10;
         $requestedResourceId = null;
 
-        $this->initializer->expects($this->once())
+        $initializer = $this->createMock(IReservationComponentInitializer::class);
+        $initializer->expects($this->once())
                           ->method('GetScheduleId')
                           ->willReturn($requestedScheduleId);
 
-        $this->initializer->expects($this->once())
+        $initializer->expects($this->once())
                           ->method('GetResourceId')
                           ->willReturn($requestedResourceId);
 
-        $this->initializer->expects($this->once())
+        $initializer->expects($this->once())
                           ->method('CurrentUser')
                           ->willReturn($this->fakeUser);
 
@@ -253,17 +231,21 @@ class ReservationComponentTest extends TestBase
         $groups = new FakeResourceGroupTree();
         $groups->WithAllResources($resourceList);
 
-        $this->resourceService->expects($this->once())
+        $resourceService = $this->createMock(IResourceService::class);
+        $resourceService->expects($this->once())
                               ->method('GetResourceGroups')
                               ->with($this->equalTo($requestedScheduleId), $this->equalTo($this->fakeUser))
                               ->willReturn($groups);
 
-        $this->initializer->expects($this->once())
+        $initializer->expects($this->once())
                           ->method('RedirectToError')
                           ->with($this->equalTo(ErrorMessages::INSUFFICIENT_PERMISSIONS));
 
-        $binder = new ReservationResourceBinder($this->resourceService, $this->scheduleRepository);
-        $binder->Bind($this->initializer);
+        $binder = new ReservationResourceBinder(
+            resourceService: $resourceService,
+            scheduleRepository: $this->scheduleRepository
+        );
+        $binder->Bind($initializer);
     }
 
     public function testBindsDates()
@@ -285,31 +267,32 @@ class ReservationComponentTest extends TestBase
 
         $resourceDto = new TestResourceDto(1, 'resource', true, true, $scheduleId, null);
 
-        $this->initializer->expects($this->any())
+        $initializer = $this->createMock(IReservationComponentInitializer::class);
+        $initializer->expects($this->any())
                           ->method('CurrentUser')
                           ->willReturn($this->fakeUser);
 
-        $this->initializer->expects($this->any())
+        $initializer->expects($this->any())
                           ->method('GetTimezone')
                           ->willReturn($timezone);
 
-        $this->initializer->expects($this->any())
+        $initializer->expects($this->any())
                           ->method('GetReservationDate')
                           ->willReturn($dateInUserTimezone);
 
-        $this->initializer->expects($this->any())
+        $initializer->expects($this->any())
                           ->method('GetStartDate')
                           ->willReturn($startDate);
 
-        $this->initializer->expects($this->any())
+        $initializer->expects($this->any())
                           ->method('GetEndDate')
                           ->willReturn($endDate);
 
-        $this->initializer->expects($this->any())
+        $initializer->expects($this->any())
                           ->method('GetScheduleId')
                           ->willReturn($scheduleId);
 
-        $this->initializer->expects($this->any())
+        $initializer->expects($this->any())
                           ->method('PrimaryResource')
                           ->willReturn($resourceDto);
 
@@ -332,7 +315,7 @@ class ReservationComponentTest extends TestBase
                    throw new Exception('Unexpected arguments');
                });
 
-        $this->initializer->expects($this->once())
+        $initializer->expects($this->once())
                           ->method('SetDates')
                           ->with(
                               $this->equalTo($startDate),
@@ -341,16 +324,16 @@ class ReservationComponentTest extends TestBase
                               $this->equalTo($endPeriods)
                           );
 
-        $this->initializer->expects($this->once())
+        $initializer->expects($this->once())
             ->method('SetAvailability')
             ->with($this->equalTo($schedule->GetAvailability()));
 
-        $this->initializer->expects($this->once())
+        $initializer->expects($this->once())
                           ->method('HideRecurrence')
                           ->with($this->equalTo(false));
 
         $binder = new ReservationDateBinder($this->scheduleRepository);
-        $binder->Bind($this->initializer);
+        $binder->Bind($initializer);
     }
 
     public function testBindsDatesWhenResourceHasMinimumTime()
@@ -368,31 +351,32 @@ class ReservationComponentTest extends TestBase
 
         $resourceDto = new TestResourceDto(1, 'resource', true, true, $scheduleId, TimeInterval::FromHours(2));
 
-        $this->initializer->expects($this->any())
+        $initializer = $this->createMock(IReservationComponentInitializer::class);
+        $initializer->expects($this->any())
                           ->method('CurrentUser')
                           ->willReturn($this->fakeUser);
 
-        $this->initializer->expects($this->any())
+        $initializer->expects($this->any())
                           ->method('GetTimezone')
                           ->willReturn($timezone);
 
-        $this->initializer->expects($this->any())
+        $initializer->expects($this->any())
                           ->method('GetReservationDate')
                           ->willReturn($dateInUserTimezone);
 
-        $this->initializer->expects($this->any())
+        $initializer->expects($this->any())
                           ->method('GetStartDate')
                           ->willReturn($startDate);
 
-        $this->initializer->expects($this->any())
+        $initializer->expects($this->any())
                           ->method('GetEndDate')
                           ->willReturn($endDate);
 
-        $this->initializer->expects($this->any())
+        $initializer->expects($this->any())
                           ->method('GetScheduleId')
                           ->willReturn($scheduleId);
 
-        $this->initializer->expects($this->any())
+        $initializer->expects($this->any())
                           ->method('PrimaryResource')
                           ->willReturn($resourceDto);
 
@@ -415,7 +399,7 @@ class ReservationComponentTest extends TestBase
                    throw new Exception('Unexpeced argument');
                });
 
-        $this->initializer->expects($this->once())
+        $initializer->expects($this->once())
                           ->method('SetDates')
                           ->with(
                               $this->equalTo($startDate),
@@ -424,16 +408,16 @@ class ReservationComponentTest extends TestBase
                               $this->equalTo($endPeriods)
                           );
 
-        $this->initializer->expects($this->once())
+        $initializer->expects($this->once())
                           ->method('HideRecurrence')
                           ->with($this->equalTo(false));
 
-        $this->initializer->expects($this->once())
+        $initializer->expects($this->once())
                           ->method('IsNew')
                           ->willReturn(true);
 
         $binder = new ReservationDateBinder($this->scheduleRepository);
-        $binder->Bind($this->initializer);
+        $binder->Bind($initializer);
     }
 
     public function testMovesFirstPeriodToEndIfTimeIsLaterInTheDay()
@@ -445,27 +429,28 @@ class ReservationComponentTest extends TestBase
 
         $requestedDate = Date::Parse($dateString, $timezone);
 
-        $this->initializer->expects($this->any())
+        $initializer = $this->createMock(IReservationComponentInitializer::class);
+        $initializer->expects($this->any())
                           ->method('CurrentUser')
                           ->willReturn($this->fakeUser);
 
-        $this->initializer->expects($this->any())
+        $initializer->expects($this->any())
                           ->method('GetTimezone')
                           ->willReturn($timezone);
 
-        $this->initializer->expects($this->any())
+        $initializer->expects($this->any())
                           ->method('GetReservationDate')
                           ->willReturn($dateInUserTimezone);
 
-        $this->initializer->expects($this->any())
+        $initializer->expects($this->any())
                           ->method('GetStartDate')
                           ->willReturn($requestedDate);
 
-        $this->initializer->expects($this->any())
+        $initializer->expects($this->any())
                           ->method('GetEndDate')
                           ->willReturn($requestedDate);
 
-        $this->initializer->expects($this->any())
+        $initializer->expects($this->any())
                           ->method('GetScheduleId')
                           ->willReturn($scheduleId);
 
@@ -491,7 +476,7 @@ class ReservationComponentTest extends TestBase
                ->with($this->equalTo($requestedDate))
                ->willReturn($periods);
 
-        $this->initializer->expects($this->once())
+        $initializer->expects($this->once())
                           ->method('SetDates')
                           ->with(
                               $this->equalTo($requestedDate),
@@ -501,7 +486,7 @@ class ReservationComponentTest extends TestBase
                           );
 
         $binder = new ReservationDateBinder($this->scheduleRepository);
-        $binder->Bind($this->initializer);
+        $binder->Bind($initializer);
     }
 
     public function testBindsReservationDetails()
@@ -580,135 +565,145 @@ class ReservationComponentTest extends TestBase
         $this->reservationView->InvitedGuests = $invitedGuests;
         $this->reservationView->CustomRepeatDates = [Date::Now()];
 
-        $this->page->expects($this->once())
+        $page = $this->createMock(IExistingReservationPage::class);
+        $page->expects($this->once())
                    ->method('SetAdditionalResources')
                    ->with($this->equalTo($additionalResourceIds));
 
-        $this->page->expects($this->once())
+        $page->expects($this->once())
                    ->method('SetParticipants')
                    ->with($this->equalTo($participants));
 
-        $this->page->expects($this->once())
+        $page->expects($this->once())
                    ->method('SetInvitees')
                    ->with($this->equalTo($invitees));
 
-        $this->page->expects($this->once())
+        $page->expects($this->once())
              ->method('SetParticipatingGuests')
              ->with($this->equalTo($participatingGuests));
 
-        $this->page->expects($this->once())
+        $page->expects($this->once())
              ->method('SetInvitedGuests')
              ->with($this->equalTo($invitedGuests));
 
-        $this->page->expects($this->once())
+        $page->expects($this->once())
                    ->method('SetTitle')
                    ->with($this->equalTo($title));
 
-        $this->page->expects($this->once())
+        $page->expects($this->once())
                    ->method('SetDescription')
                    ->with($this->equalTo($description));
 
-        $this->page->expects($this->once())
+        $page->expects($this->once())
                    ->method('SetRepeatType')
                    ->with($this->equalTo($repeatType));
 
-        $this->page->expects($this->once())
+        $page->expects($this->once())
                    ->method('SetRepeatInterval')
                    ->with($this->equalTo($repeatInterval));
 
-        $this->page->expects($this->once())
+        $page->expects($this->once())
                    ->method('SetRepeatMonthlyType')
                    ->with($this->equalTo($repeatMonthlyType));
 
-        $this->page->expects($this->any())
+        $page->expects($this->any())
                    ->method('SetRepeatTerminationDate')
                    ->with($repeatTerminationDate->ToTimezone($timezone));
 
-        $this->page->expects($this->once())
+        $page->expects($this->once())
                    ->method('SetRepeatWeekdays')
                    ->with($this->equalTo($repeatWeekdays));
 
-        $this->page->expects($this->once())
+        $page->expects($this->once())
             ->method('SetCustomRepeatDates')
             ->with($this->equalTo($this->reservationView->CustomRepeatDates));
 
-        $this->page->expects($this->once())
+        $page->expects($this->once())
                    ->method('SetAccessories')
                    ->with($this->equalTo($accessories));
 
-        $this->page->expects($this->once())
+        $page->expects($this->once())
                    ->method('SetAttachments')
                    ->with($this->equalTo($attachments));
 
-        $this->reservationAuthorization->method('CanViewAttachments')->willReturn(true);
+        $reservationAuthorization = $this->createMock(IReservationAuthorization::class);
+        $reservationAuthorization->method('CanViewAttachments')->willReturn(true);
 
         $isEditable = false;
 
-        $this->reservationAuthorization->expects($this->once())
+        $reservationAuthorization->expects($this->once())
                                        ->method('CanEdit')
                                        ->with($this->equalTo($this->reservationView), $this->equalTo($this->fakeUser))
                                        ->willReturn($isEditable);
 
-        $this->page->expects($this->once())
+        $page->expects($this->once())
                    ->method('SetIsEditable')
                    ->with($this->equalTo($isEditable));
 
         $isApprovable = true;
-        $this->reservationAuthorization->expects($this->once())
+        $reservationAuthorization->expects($this->once())
                                        ->method('CanApprove')
                                        ->with($this->equalTo($this->reservationView), $this->equalTo($this->fakeUser))
                                        ->willReturn($isApprovable);
 
-        $this->page->expects($this->once())
+        $page->expects($this->once())
                    ->method('SetIsApprovable')
                    ->with($this->equalTo($isApprovable));
 
         $isParticipating = false;
-        $this->page->expects($this->once())
+        $page->expects($this->once())
                    ->method('SetCurrentUserParticipating')
                    ->with($this->equalTo($isParticipating));
 
-        $this->page->expects($this->once())
+        $page->expects($this->once())
                    ->method('SetStartReminder')
                    ->with($this->equalTo($startReminderValue), $this->equalTo($startReminderInterval));
 
-        $this->page->expects($this->never())
+        $page->expects($this->never())
                    ->method('SetEndReminder');
 
         $isInvited = true;
-        $this->page->expects($this->once())
+        $page->expects($this->once())
                    ->method('SetCurrentUserInvited')
                    ->with($this->equalTo($isInvited));
 
-        $this->initializer->expects($this->atLeastOnce())
+        $initializer = $this->createMock(IReservationComponentInitializer::class);
+        $initializer->expects($this->atLeastOnce())
                           ->method('GetTimezone')
                           ->willReturn($timezone);
 
-        $this->initializer->expects($this->atLeastOnce())
+        $initializer->expects($this->atLeastOnce())
                           ->method('CurrentUser')
                           ->willReturn($this->fakeUser);
 
         $canViewDetails = true;
         $canViewUser = true;
-        $this->privacyFilter->expects($this->once())
+        $privacyFilter = $this->createMock(IPrivacyFilter::class);
+        $privacyFilter->expects($this->once())
                             ->method('CanViewDetails')
                             ->with($this->equalTo($this->fakeUser), $this->equalTo($this->reservationView))
                             ->willReturn($canViewDetails);
 
-        $this->privacyFilter->expects($this->once())
+        $privacyFilter->expects($this->once())
                             ->method('CanViewUser')
                             ->with($this->equalTo($this->fakeUser), $this->equalTo($this->reservationView))
                             ->willReturn($canViewUser);
 
-        $this->initializer->expects($this->once())
+        $initializer->expects($this->once())
                           ->method('ShowUserDetails')
                           ->with($this->equalTo($canViewDetails));
 
-        $this->initializer->expects($this->once())
+        $initializer->expects($this->once())
                           ->method('ShowReservationDetails')
                           ->with($this->equalTo($canViewDetails));
 
-        $this->reservationDetailsBinder->Bind($this->initializer);
+        $this->reservationDetailsBinder = new ReservationDetailsBinder(
+            reservationAuthorization: $reservationAuthorization,
+            page: $page,
+            reservationView: $this->reservationView,
+            privacyFilter: $privacyFilter
+        );
+        $this->reservationDetailsBinder->Bind($initializer);
     }
 
     public function testCheckInIsRequiredIfAtLeastOneResourceRequiresIt_And_ReservationIsNotCheckedIn_And_WithinCheckinWindow()
@@ -725,19 +720,19 @@ class ReservationComponentTest extends TestBase
         ];
         $this->reservationView->CheckinDate = new NullDate();
 
-        $this->initializer->expects($this->any())
-                          ->method('CurrentUser')
+        $this->initializer->method('CurrentUser')
                           ->willReturn($this->fakeUser);
 
-        $this->reservationAuthorization->expects($this->once())
+        $reservationAuthorization = $this->createMock(IReservationAuthorization::class);
+        $reservationAuthorization->expects($this->once())
             ->method('CanEdit')
             ->willReturn(true);
 
         $this->reservationDetailsBinder = new ReservationDetailsBinder(
-            $this->reservationAuthorization,
-            $page,
-            $this->reservationView,
-            $this->privacyFilter
+            reservationAuthorization: $reservationAuthorization,
+            page: $page,
+            reservationView: $this->reservationView,
+            privacyFilter: $this->privacyFilter
         );
         $this->reservationDetailsBinder->Bind($this->initializer);
 
@@ -758,8 +753,7 @@ class ReservationComponentTest extends TestBase
         ];
         $this->reservationView->CheckinDate = Date::Now();
 
-        $this->initializer->expects($this->any())
-                          ->method('CurrentUser')
+        $this->initializer->method('CurrentUser')
                           ->willReturn($this->fakeUser);
 
         $this->reservationDetailsBinder = new ReservationDetailsBinder(
@@ -833,8 +827,7 @@ class ReservationComponentTest extends TestBase
         ];
         $this->reservationView->CheckinDate = new NullDate();
 
-        $this->initializer->expects($this->any())
-                          ->method('CurrentUser')
+        $this->initializer->method('CurrentUser')
                           ->willReturn($this->fakeUser);
 
         $this->reservationDetailsBinder = new ReservationDetailsBinder(
@@ -860,8 +853,7 @@ class ReservationComponentTest extends TestBase
         ];
         $this->reservationView->CheckinDate = new NullDate();
 
-        $this->initializer->expects($this->any())
-                          ->method('CurrentUser')
+        $this->initializer->method('CurrentUser')
                           ->willReturn($this->fakeUser);
 
         $this->reservationDetailsBinder = new ReservationDetailsBinder(
@@ -889,19 +881,19 @@ class ReservationComponentTest extends TestBase
         $this->reservationView->CheckinDate = Date::Now();
         $this->reservationView->CheckoutDate = new NullDate();
 
-        $this->initializer->expects($this->any())
-                          ->method('CurrentUser')
+        $this->initializer->method('CurrentUser')
                           ->willReturn($this->fakeUser);
 
-        $this->reservationAuthorization->expects($this->once())
+        $reservationAuthorization = $this->createMock(IReservationAuthorization::class);
+        $reservationAuthorization->expects($this->once())
             ->method('CanEdit')
             ->willReturn(true);
 
         $this->reservationDetailsBinder = new ReservationDetailsBinder(
-            $this->reservationAuthorization,
-            $page,
-            $this->reservationView,
-            $this->privacyFilter
+            reservationAuthorization: $reservationAuthorization,
+            page: $page,
+            reservationView: $this->reservationView,
+            privacyFilter: $this->privacyFilter
         );
         $this->reservationDetailsBinder->Bind($this->initializer);
 
@@ -920,8 +912,7 @@ class ReservationComponentTest extends TestBase
         ];
         $this->reservationView->CheckinDate = Date::Now();
 
-        $this->initializer->expects($this->any())
-                          ->method('CurrentUser')
+        $this->initializer->method('CurrentUser')
                           ->willReturn($this->fakeUser);
 
         $this->reservationDetailsBinder = new ReservationDetailsBinder(
@@ -947,8 +938,7 @@ class ReservationComponentTest extends TestBase
         ];
         $this->reservationView->CheckoutDate = Date::Now();
 
-        $this->initializer->expects($this->any())
-                          ->method('CurrentUser')
+        $this->initializer->method('CurrentUser')
                           ->willReturn($this->fakeUser);
 
         $this->reservationDetailsBinder = new ReservationDetailsBinder(
@@ -975,8 +965,7 @@ class ReservationComponentTest extends TestBase
         $this->reservationView->CheckinDate = new NullDate();
         $this->reservationView->CheckoutDate = new NullDate();
 
-        $this->initializer->expects($this->any())
-                          ->method('CurrentUser')
+        $this->initializer->method('CurrentUser')
                           ->willReturn($this->fakeUser);
 
         $this->reservationDetailsBinder = new ReservationDetailsBinder(
@@ -1002,8 +991,7 @@ class ReservationComponentTest extends TestBase
         ];
         $this->reservationView->CheckoutDate = new NullDate();
 
-        $this->initializer->expects($this->any())
-                          ->method('CurrentUser')
+        $this->initializer->method('CurrentUser')
                           ->willReturn($this->fakeUser);
 
         $this->reservationDetailsBinder = new ReservationDetailsBinder(
@@ -1029,19 +1017,19 @@ class ReservationComponentTest extends TestBase
         ];
         $this->reservationView->CheckinDate = new NullDate();
 
-        $this->initializer->expects($this->any())
-                          ->method('CurrentUser')
+        $this->initializer->method('CurrentUser')
                           ->willReturn($this->fakeUser);
 
-        $this->reservationAuthorization->expects($this->once())
+        $reservationAuthorization = $this->createMock(IReservationAuthorization::class);
+        $reservationAuthorization->expects($this->once())
             ->method('CanEdit')
             ->willReturn(true);
 
         $this->reservationDetailsBinder = new ReservationDetailsBinder(
-            $this->reservationAuthorization,
-            $page,
-            $this->reservationView,
-            $this->privacyFilter
+            reservationAuthorization: $reservationAuthorization,
+            page: $page,
+            reservationView: $this->reservationView,
+            privacyFilter: $this->privacyFilter
         );
         $this->reservationDetailsBinder->Bind($this->initializer);
 
@@ -1060,8 +1048,7 @@ class ReservationComponentTest extends TestBase
         ];
         $this->reservationView->CheckinDate = Date::Now();
 
-        $this->initializer->expects($this->any())
-                          ->method('CurrentUser')
+        $this->initializer->method('CurrentUser')
                           ->willReturn($this->fakeUser);
 
         $this->reservationDetailsBinder = new ReservationDetailsBinder(

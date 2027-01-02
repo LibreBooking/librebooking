@@ -2,30 +2,12 @@
 
 declare(strict_types=1);
 
-use PHPUnit\Framework\MockObject\MockObject;
-
 require_once(ROOT_DIR . 'Domain/namespace.php');
 require_once(ROOT_DIR . 'lib/Application/Reservation/namespace.php');
 
 class ExistingResourceAvailabilityRuleTest extends TestBase
 {
     private $timezone = 'UTC';
-    /**
-     * @var IResourceAvailabilityStrategy|MockObject
-     */
-    private $strategy;
-
-    public function setUp(): void
-    {
-        parent::setup();
-
-        $this->strategy = $this->createMock('IResourceAvailabilityStrategy');
-    }
-
-    public function teardown(): void
-    {
-        parent::teardown();
-    }
 
     public function testDoesNotConflictIfBeingDeletedOrUpdated()
     {
@@ -56,12 +38,16 @@ class ExistingResourceAvailabilityRuleTest extends TestBase
             new TestReservationItemView($id2, Date::Now(), Date::Now(), $resourceId),
         ];
 
-        $this->strategy->expects($this->exactly(2))
+        $strategy = $this->createMock(IResourceAvailabilityStrategy::class);
+        $strategy->expects($this->exactly(2))
                        ->method('GetItemsBetween')
                        ->with($this->anything(), $this->anything())
                        ->willReturn($reservations);
 
-        $rule = new ExistingResourceAvailabilityRule(new ReservationConflictIdentifier($this->strategy), $this->timezone);
+        $rule = new ExistingResourceAvailabilityRule(
+            conflictIdentifier: new ReservationConflictIdentifier($strategy),
+            timezone: $this->timezone
+        );
         $ruleResult = $rule->Validate($series, null);
 
         $this->assertTrue($ruleResult->IsValid());
@@ -83,12 +69,16 @@ class ExistingResourceAvailabilityRuleTest extends TestBase
             new TestReservationItemView($currentId, Date::Now(), Date::Now(), $resourceId),
         ];
 
-        $this->strategy->expects($this->once())
+        $strategy = $this->createMock(IResourceAvailabilityStrategy::class);
+        $strategy->expects($this->once())
                        ->method('GetItemsBetween')
                        ->with($this->anything(), $this->anything())
                        ->willReturn($reservations);
 
-        $rule = new ExistingResourceAvailabilityRule(new ReservationConflictIdentifier($this->strategy), $this->timezone);
+        $rule = new ExistingResourceAvailabilityRule(
+            conflictIdentifier: new ReservationConflictIdentifier($strategy),
+            timezone: $this->timezone
+        );
         $ruleResult = $rule->Validate($series, null);
 
         $this->assertTrue($ruleResult->IsValid());
@@ -111,12 +101,16 @@ class ExistingResourceAvailabilityRuleTest extends TestBase
             new TestReservationItemView($currentId + 1, $currentDate->GetBegin(), $currentDate->GetEnd(), $resourceId),
         ];
 
-        $this->strategy->expects($this->once())
+        $strategy = $this->createMock(IResourceAvailabilityStrategy::class);
+        $strategy->expects($this->once())
                        ->method('GetItemsBetween')
                        ->with($this->anything(), $this->anything())
                        ->willReturn($reservations);
 
-        $rule = new ExistingResourceAvailabilityRule(new ReservationConflictIdentifier($this->strategy), $this->timezone);
+        $rule = new ExistingResourceAvailabilityRule(
+            conflictIdentifier: new ReservationConflictIdentifier($strategy),
+            timezone: $this->timezone
+        );
         $ruleResult = $rule->Validate($series, null);
 
         $this->assertFalse($ruleResult->IsValid());
@@ -141,12 +135,16 @@ class ExistingResourceAvailabilityRuleTest extends TestBase
             new TestReservationItemView($currentId + 1, Date::Now(), Date::Now(), $resourceId3),
         ];
 
-        $this->strategy->expects($this->once())
+        $strategy = $this->createMock(IResourceAvailabilityStrategy::class);
+        $strategy->expects($this->once())
                        ->method('GetItemsBetween')
                        ->with($this->anything(), $this->anything())
                        ->willReturn($reservations);
 
-        $rule = new ExistingResourceAvailabilityRule(new ReservationConflictIdentifier($this->strategy), $this->timezone);
+        $rule = new ExistingResourceAvailabilityRule(
+            conflictIdentifier: new ReservationConflictIdentifier($strategy),
+            timezone: $this->timezone
+        );
         $ruleResult = $rule->Validate($series, null);
 
         $this->assertTrue($ruleResult->IsValid());
@@ -286,12 +284,16 @@ class ExistingResourceAvailabilityRuleTest extends TestBase
             new TestReservationItemView($currentId + 1, $currentDate->GetEnd(), $currentDate->GetEnd()->AddMinutes(30), $resourceId, 'r2'),
         ];
 
-        $this->strategy->expects($this->once())
+        $strategy = $this->createMock(IResourceAvailabilityStrategy::class);
+        $strategy->expects($this->once())
                        ->method('GetItemsBetween')
                        ->with($this->anything(), $this->anything())
                        ->willReturn($reservations);
 
-        $rule = new ExistingResourceAvailabilityRule(new ReservationConflictIdentifier($this->strategy), $this->timezone);
+        $rule = new ExistingResourceAvailabilityRule(
+            conflictIdentifier: new ReservationConflictIdentifier($strategy),
+            timezone: $this->timezone
+        );
         $ruleResult = $rule->Validate($series, null);
 
         $this->assertTrue($ruleResult->IsValid());
@@ -353,11 +355,15 @@ class ExistingResourceAvailabilityRuleTest extends TestBase
             new TestReservationItemView(++$currentId, $instance->StartDate(), $instance->EndDate(), $resourceId, "r$currentId"),
         ];
 
-        $this->strategy->expects($this->exactly(2))
+        $strategy = $this->createMock(IResourceAvailabilityStrategy::class);
+        $strategy->expects($this->exactly(2))
                        ->method('GetItemsBetween')
                        ->willReturn($reservationsInstance1, $reservationsInstance2);
 
-        $rule = new ExistingResourceAvailabilityRule(new ReservationConflictIdentifier($this->strategy), $this->timezone);
+        $rule = new ExistingResourceAvailabilityRule(
+            conflictIdentifier: new ReservationConflictIdentifier($strategy),
+            timezone: $this->timezone
+        );
         $ruleResult = $rule->Validate($series, null);
 
         $this->assertFalse($ruleResult->IsValid());

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 
 require_once(ROOT_DIR . 'lib/Application/Reservation/ManageBlackoutsService.php');
 
@@ -13,20 +13,11 @@ class BlackoutsServiceTest extends TestBase
      */
     private $service;
 
-    /**
-     * @var IReservationViewRepository|MockObject
-     */
-    private $reservationViewRepository;
+    private IReservationViewRepository&Stub $reservationViewRepository;
 
-    /**
-     * @var IUserRepository|MockObject
-     */
-    private $userRepository;
+    private IUserRepository&Stub $userRepository;
 
-    /**
-     * @var IReservationConflictResolution|MockObject
-     */
-    private $conflictHandler;
+    private IReservationConflictResolution&Stub $conflictHandler;
 
     /**
      * @var FakeBlackoutRepository
@@ -37,12 +28,23 @@ class BlackoutsServiceTest extends TestBase
     {
         parent::setup();
 
-        $this->reservationViewRepository = $this->createMock('IReservationViewRepository');
-        $this->conflictHandler = $this->createMock('IReservationConflictResolution');
+        $this->reservationViewRepository = $this->createStub('IReservationViewRepository');
+        $this->conflictHandler = $this->createStub('IReservationConflictResolution');
         $this->blackoutRepository = new FakeBlackoutRepository();
-        $this->userRepository = $this->createMock('IUserRepository');
+        $this->userRepository = $this->createStub('IUserRepository');
 
-        $this->service = new ManageBlackoutsService($this->reservationViewRepository, $this->blackoutRepository, $this->userRepository);
+        $this->service = $this->createService();
+    }
+
+    private function createService(
+        ?IReservationViewRepository $reservationViewRepository = null,
+        ?IUserRepository $userRepository = null
+    ): ManageBlackoutsService {
+        return new ManageBlackoutsService(
+            reservationViewRepository: $reservationViewRepository ?? $this->reservationViewRepository,
+            blackoutRepository: $this->blackoutRepository,
+            userRepository: $userRepository ?? $this->userRepository
+        );
     }
 
     public function testCreatesBlackoutForEachResourceWhenNoConflicts()
@@ -57,7 +59,8 @@ class BlackoutsServiceTest extends TestBase
         $blackoutBefore = new TestBlackoutItemView(1, Date::Parse('2010-01-01'), $start, 3);
         $blackoutAfter = new TestBlackoutItemView(2, $end, Date::Parse('2012-01-01'), 1);
         $blackoutDuring = new TestBlackoutItemView(3, $start, $end, 4);
-        $this->reservationViewRepository->expects($this->once())
+        $reservationViewRepository = $this->createMock(IReservationViewRepository::class);
+        $reservationViewRepository->expects($this->once())
                                         ->method('GetBlackoutsWithin')
                                         ->with($this->equalTo($date))
                                         ->willReturn([$blackoutBefore, $blackoutAfter, $blackoutDuring]);
@@ -65,7 +68,7 @@ class BlackoutsServiceTest extends TestBase
         $reservationBefore = new TestReservationItemView(1, Date::Parse('2010-01-01'), $start, 1);
         $reservationAfter = new TestReservationItemView(2, $end, Date::Parse('2012-01-01'), 2);
 
-        $this->reservationViewRepository->expects($this->once())
+        $reservationViewRepository->expects($this->once())
                                         ->method('GetReservations')
                                         ->with($this->equalTo($start), $this->equalTo($end))
                                         ->willReturn([$reservationBefore, $reservationAfter]);
@@ -75,7 +78,14 @@ class BlackoutsServiceTest extends TestBase
         $series->AddResourceId($resourceIds[1]);
         $series->AddResourceId($resourceIds[2]);
 
-        $result = $this->service->Add($date, $resourceIds, $title, $this->conflictHandler, new RepeatNone());
+        $service = $this->createService(reservationViewRepository: $reservationViewRepository);
+        $result = $service->Add(
+            blackoutDate: $date,
+            resourceIds: $resourceIds,
+            title: $title,
+            reservationConflictResolution: $this->conflictHandler,
+            repeatOptions: new RepeatNone()
+        );
 
         $this->assertTrue($result->WasSuccessful());
         $series->_ResetBlackoutIteration();
@@ -92,12 +102,20 @@ class BlackoutsServiceTest extends TestBase
         $title = 'title';
 
         $blackoutDuring = new TestBlackoutItemView(1, $start, $end, 3);
-        $this->reservationViewRepository->expects($this->atLeastOnce())
+        $reservationViewRepository = $this->createMock(IReservationViewRepository::class);
+        $reservationViewRepository->expects($this->atLeastOnce())
                                         ->method('GetBlackoutsWithin')
                                         ->with($this->anything())
                                         ->willReturn([$blackoutDuring]);
 
-        $result = $this->service->Add($date, $resourceIds, $title, $this->conflictHandler, new RepeatNone());
+        $service = $this->createService(reservationViewRepository: $reservationViewRepository);
+        $result = $service->Add(
+            blackoutDate: $date,
+            resourceIds: $resourceIds,
+            title: $title,
+            reservationConflictResolution: $this->conflictHandler,
+            repeatOptions: new RepeatNone()
+        );
 
         $this->assertFalse($result->WasSuccessful());
     }
@@ -115,23 +133,32 @@ class BlackoutsServiceTest extends TestBase
         $series = BlackoutSeries::Create($userId, $title, $date);
         $series->AddResourceId(2);
 
-        $this->reservationViewRepository->expects($this->once())
+        $reservationViewRepository = $this->createMock(IReservationViewRepository::class);
+        $reservationViewRepository->expects($this->once())
                                         ->method('GetBlackoutsWithin')
                                         ->with($this->equalTo($date))
                                         ->willReturn([]);
 
         $reservation1 = new TestReservationItemView(1, $start, $end, 2);
         $reservation2 = new TestReservationItemView(2, $start, $end, 2);
-        $this->reservationViewRepository->expects($this->once())
+        $reservationViewRepository->expects($this->once())
                                         ->method('GetReservations')
                                         ->with($this->equalTo($start), $this->equalTo($end))
                                         ->willReturn([$reservation1, $reservation2]);
 
-        $this->conflictHandler->expects($this->exactly(2))
+        $conflictHandler = $this->createMock(IReservationConflictResolution::class);
+        $conflictHandler->expects($this->exactly(2))
                               ->method('Handle')
                               ->willReturn(true);
 
-        $result = $this->service->Add($date, $resourceIds, $title, $this->conflictHandler, new RepeatNone());
+        $service = $this->createService(reservationViewRepository: $reservationViewRepository);
+        $result = $service->Add(
+            blackoutDate: $date,
+            resourceIds: $resourceIds,
+            title: $title,
+            reservationConflictResolution: $conflictHandler,
+            repeatOptions: new RepeatNone()
+        );
 
         $this->assertTrue($result->WasSuccessful());
         $series->_ResetBlackoutIteration();
@@ -148,25 +175,34 @@ class BlackoutsServiceTest extends TestBase
         $resourceIds = [$resourceId];
         $title = 'title';
 
-        $this->reservationViewRepository->expects($this->once())
+        $reservationViewRepository = $this->createMock(IReservationViewRepository::class);
+        $reservationViewRepository->expects($this->once())
                                         ->method('GetBlackoutsWithin')
                                         ->with($this->equalTo($date))
                                         ->willReturn([]);
 
         $reservation1 = new TestReservationItemView(1, $start, $end, 2);
         $reservation2 = new TestReservationItemView(2, $start, $end, 2);
-        $this->reservationViewRepository->expects($this->once())
+        $reservationViewRepository->expects($this->once())
                                         ->method('GetReservations')
                                         ->with($this->equalTo($start), $this->equalTo($end))
                                         ->willReturn([$reservation1, $reservation2]);
 
-        $this->conflictHandler->expects($this->exactly(2))
+        $conflictHandler = $this->createMock(IReservationConflictResolution::class);
+        $conflictHandler->expects($this->exactly(2))
                               ->method('Handle')
                               ->willReturnCallback(function ($reservation) use ($reservation2) {
                                   return $this->equalTo($reservation2)->evaluate($reservation, '', true);
                               });
 
-        $result = $this->service->Add($date, $resourceIds, $title, $this->conflictHandler, new RepeatNone());
+        $service = $this->createService(reservationViewRepository: $reservationViewRepository);
+        $result = $service->Add(
+            blackoutDate: $date,
+            resourceIds: $resourceIds,
+            title: $title,
+            reservationConflictResolution: $conflictHandler,
+            repeatOptions: new RepeatNone()
+        );
 
         $this->assertFalse($result->WasSuccessful());
     }
@@ -198,17 +234,25 @@ class BlackoutsServiceTest extends TestBase
 
         $this->assertEquals(4, count($allDates), 'should create 4 blackouts');
 
-        $this->reservationViewRepository
+        $reservationViewRepository = $this->createMock(IReservationViewRepository::class);
+        $reservationViewRepository
             ->expects($this->exactly(count($allDates)))
             ->method('GetBlackoutsWithin')
             ->willReturn([]);
 
-        $this->reservationViewRepository
+        $reservationViewRepository
             ->expects($this->exactly(count($allDates)))
             ->method('GetReservations')
             ->willReturn([]);
 
-        $result = $this->service->Add($range, $resourceIds, $title, $this->conflictHandler, $repeatDaily);
+        $service = $this->createService(reservationViewRepository: $reservationViewRepository);
+        $result = $service->Add(
+            blackoutDate: $range,
+            resourceIds: $resourceIds,
+            title: $title,
+            reservationConflictResolution: $this->conflictHandler,
+            repeatOptions: $repeatDaily
+        );
         $this->assertTrue($result->WasSuccessful());
         $series->_ResetBlackoutIteration();
         $this->blackoutRepository->_Added->_ResetBlackoutIteration();
@@ -276,15 +320,23 @@ class BlackoutsServiceTest extends TestBase
         $title = 'title';
         $repeatCustom = new RepeatCustom([Date::Parse('2011-01-03'), Date::Parse('2011-01-05')]);
 
-        $this->reservationViewRepository->expects($this->exactly(3))
+        $reservationViewRepository = $this->createMock(IReservationViewRepository::class);
+        $reservationViewRepository->expects($this->exactly(3))
                                         ->method('GetBlackoutsWithin')
                                         ->willReturn([]);
 
-        $this->reservationViewRepository->expects($this->exactly(3))
+        $reservationViewRepository->expects($this->exactly(3))
                                         ->method('GetReservations')
                                         ->willReturn([]);
 
-        $result = $this->service->Add($date, $resourceIds, $title, $this->conflictHandler, $repeatCustom);
+        $service = $this->createService(reservationViewRepository: $reservationViewRepository);
+        $result = $service->Add(
+            blackoutDate: $date,
+            resourceIds: $resourceIds,
+            title: $title,
+            reservationConflictResolution: $this->conflictHandler,
+            repeatOptions: $repeatCustom
+        );
 
         $this->assertTrue($result->WasSuccessful());
         $this->assertNotNull($this->blackoutRepository->_Added);
@@ -338,12 +390,14 @@ class BlackoutsServiceTest extends TestBase
         $blackouts = [$b1, $b2];
 
         $roles = [RoleLevel::RESOURCE_ADMIN, RoleLevel::SCHEDULE_ADMIN];
-        $this->userRepository->expects($this->once())
+        $userRepository = $this->createMock(IUserRepository::class);
+        $userRepository->expects($this->once())
                              ->method('LoadGroups')
                              ->with($this->equalTo($userId), $this->equalTo($roles))
                              ->willReturn($groups);
 
-        $this->reservationViewRepository->expects($this->once())
+        $reservationViewRepository = $this->createMock(IReservationViewRepository::class);
+        $reservationViewRepository->expects($this->once())
                                         ->method('GetBlackoutList')
                                         ->with(
                                             $this->equalTo($pageNumber),
@@ -354,7 +408,18 @@ class BlackoutsServiceTest extends TestBase
                                         )
                                         ->willReturn(new PageableData($blackouts));
 
-        $this->service->LoadFiltered($pageNumber, $pageSize, null, null, $filter, $this->fakeUser);
+        $service = $this->createService(
+            reservationViewRepository: $reservationViewRepository,
+            userRepository: $userRepository
+        );
+        $service->LoadFiltered(
+            pageNumber: $pageNumber,
+            pageSize: $pageSize,
+            sortField: null,
+            sortDirection: null,
+            filter: $filter,
+            user: $this->fakeUser
+        );
     }
 
     public function testLoadsBlackoutByInstanceId()
@@ -367,7 +432,8 @@ class BlackoutsServiceTest extends TestBase
         $series = BlackoutSeries::Create(1, 'title', new TestDateRange());
         $series->AddResource($resource);
 
-        $this->userRepository->expects($this->once())
+        $userRepository = $this->createMock(IUserRepository::class);
+        $userRepository->expects($this->once())
                              ->method('LoadById')
                              ->with($this->equalTo($userId))
                              ->willReturn($user);
@@ -379,7 +445,8 @@ class BlackoutsServiceTest extends TestBase
              ->with($this->equalTo($resource))
              ->willReturn(true);
 
-        $actualSeries = $this->service->LoadBlackout($id, $userId);
+        $service = $this->createService(userRepository: $userRepository);
+        $actualSeries = $service->LoadBlackout(blackoutId: $id, userId: $userId);
 
         $this->assertEquals($series, $actualSeries);
         $this->assertEquals($id, $this->blackoutRepository->_LoadedBlackoutId);
@@ -388,9 +455,12 @@ class BlackoutsServiceTest extends TestBase
     public function testLoadBlackoutReturnsNullWhenBlackoutDoesNotExist(): void
     {
         $this->blackoutRepository->_Series = null;
-        $this->userRepository->expects($this->never())->method('LoadById');
+        $userRepository = $this->createMock(IUserRepository::class);
+        $userRepository->expects($this->never())->method('LoadById');
 
-        $this->assertNull($this->service->LoadBlackout(blackoutId: 999, userId: 1));
+        $service = $this->createService(userRepository: $userRepository);
+
+        $this->assertNull($service->LoadBlackout(blackoutId: 999, userId: 1));
     }
 
     public function testUpdatesBlackoutForEachResourceWhenNoConflicts()
@@ -411,41 +481,45 @@ class BlackoutsServiceTest extends TestBase
 
         $series = BlackoutSeries::Create(1, 'old title', new TestDateRange());
         $series->WithId($seriesId);
-        $user = $this->createMock('User');
+        $user = $this->createStub('User');
 
         $reservationBefore = new TestReservationItemView(1, Date::Parse('2010-01-01'), $start, 1);
         $reservationAfter = new TestReservationItemView(2, $end, Date::Parse('2012-01-01'), 2);
 
-        $this->reservationViewRepository->expects($this->once())
+        $reservationViewRepository = $this->createMock(IReservationViewRepository::class);
+        $reservationViewRepository->expects($this->once())
                                         ->method('GetBlackoutsWithin')
                                         ->with($this->equalTo($date))
                                         ->willReturn([$blackoutBefore, $blackoutAfter, $blackoutDuringDiffResource, $blackoutDuringSameSeries]);
 
-        $this->reservationViewRepository->expects($this->once())
+        $reservationViewRepository->expects($this->once())
                                         ->method('GetReservations')
                                         ->with($this->equalTo($start), $this->equalTo($end))
                                         ->willReturn([$reservationBefore, $reservationAfter]);
 
-        $user->expects($this->any())
-             ->method('IsResourceAdminFor')
-             ->with($this->anything())
+        $user->method('IsResourceAdminFor')
              ->willReturn(true);
 
-        $this->userRepository->expects($this->once())
+        $userRepository = $this->createMock(IUserRepository::class);
+        $userRepository->expects($this->once())
                              ->method('LoadById')
                              ->with($this->equalTo($userId))
                              ->willReturn($user);
 
         $this->blackoutRepository->_Series = $series;
 
-        $result = $this->service->Update(
-            $blackoutInstanceId,
-            $date,
-            $resourceIds,
-            $title,
-            $this->conflictHandler,
-            new RepeatNone(),
-            SeriesUpdateScope::FullSeries
+        $service = $this->createService(
+            reservationViewRepository: $reservationViewRepository,
+            userRepository: $userRepository
+        );
+        $result = $service->Update(
+            blackoutInstanceId: $blackoutInstanceId,
+            blackoutDate: $date,
+            resourceIds: $resourceIds,
+            title: $title,
+            reservationConflictResolution: $this->conflictHandler,
+            repeatOptions: new RepeatNone(),
+            scope: SeriesUpdateScope::FullSeries
         );
 
         $this->assertTrue($result->WasSuccessful());
@@ -464,36 +538,40 @@ class BlackoutsServiceTest extends TestBase
         $title = 'title';
         $blackoutInstanceId = 199;
 
-        $user = $this->createMock('User');
+        $user = $this->createStub('User');
         $series = BlackoutSeries::Create(1, 'old title', new TestDateRange());
         $series->WithId(1);
 
         $blackoutDuring = new TestBlackoutItemView(1, $start, $end, 3, 10);
-        $this->reservationViewRepository->expects($this->atLeastOnce())
+        $reservationViewRepository = $this->createMock(IReservationViewRepository::class);
+        $reservationViewRepository->expects($this->atLeastOnce())
                                         ->method('GetBlackoutsWithin')
                                         ->with($this->anything())
                                         ->willReturn([$blackoutDuring]);
 
-        $user->expects($this->any())
-             ->method('IsResourceAdminFor')
-             ->with($this->anything())
+        $user->method('IsResourceAdminFor')
              ->willReturn(true);
 
-        $this->userRepository->expects($this->once())
+        $userRepository = $this->createMock(IUserRepository::class);
+        $userRepository->expects($this->once())
                              ->method('LoadById')
                              ->with($this->equalTo($userId))
                              ->willReturn($user);
 
         $this->blackoutRepository->_Series = $series;
 
-        $result = $this->service->Update(
-            $blackoutInstanceId,
-            $date,
-            $resourceIds,
-            $title,
-            $this->conflictHandler,
-            new RepeatNone(),
-            SeriesUpdateScope::FullSeries
+        $service = $this->createService(
+            reservationViewRepository: $reservationViewRepository,
+            userRepository: $userRepository
+        );
+        $result = $service->Update(
+            blackoutInstanceId: $blackoutInstanceId,
+            blackoutDate: $date,
+            resourceIds: $resourceIds,
+            title: $title,
+            reservationConflictResolution: $this->conflictHandler,
+            repeatOptions: new RepeatNone(),
+            scope: SeriesUpdateScope::FullSeries
         );
 
         $this->assertFalse($result->WasSuccessful());
@@ -514,44 +592,49 @@ class BlackoutsServiceTest extends TestBase
 
         $series = BlackoutSeries::Create(1, 'old title', new TestDateRange());
         $series->WithId($seriesId);
-        $user = $this->createMock('User');
+        $user = $this->createStub('User');
 
-        $user->expects($this->any())
-             ->method('IsResourceAdminFor')
-             ->with($this->anything())
+        $user->method('IsResourceAdminFor')
              ->willReturn(true);
 
-        $this->userRepository->expects($this->once())
+        $userRepository = $this->createMock(IUserRepository::class);
+        $userRepository->expects($this->once())
                              ->method('LoadById')
                              ->with($this->equalTo($userId))
                              ->willReturn($user);
 
-        $this->reservationViewRepository->expects($this->once())
+        $reservationViewRepository = $this->createMock(IReservationViewRepository::class);
+        $reservationViewRepository->expects($this->once())
                                         ->method('GetBlackoutsWithin')
                                         ->with($this->equalTo($date))
                                         ->willReturn([]);
 
         $reservation1 = new TestReservationItemView(1, $start, $end, 2);
         $reservation2 = new TestReservationItemView(2, $start, $end, 2);
-        $this->reservationViewRepository->expects($this->once())
+        $reservationViewRepository->expects($this->once())
                                         ->method('GetReservations')
                                         ->with($this->equalTo($start), $this->equalTo($end))
                                         ->willReturn([$reservation1, $reservation2]);
 
-        $this->conflictHandler->expects($this->exactly(2))
+        $conflictHandler = $this->createMock(IReservationConflictResolution::class);
+        $conflictHandler->expects($this->exactly(2))
                               ->method('Handle')
                               ->willReturn(true);
 
         $this->blackoutRepository->_Series = $series;
 
-        $result = $this->service->Update(
-            $blackoutInstanceId,
-            $date,
-            $resourceIds,
-            $title,
-            $this->conflictHandler,
-            new RepeatNone(),
-            SeriesUpdateScope::FullSeries
+        $service = $this->createService(
+            reservationViewRepository: $reservationViewRepository,
+            userRepository: $userRepository
+        );
+        $result = $service->Update(
+            blackoutInstanceId: $blackoutInstanceId,
+            blackoutDate: $date,
+            resourceIds: $resourceIds,
+            title: $title,
+            reservationConflictResolution: $conflictHandler,
+            repeatOptions: new RepeatNone(),
+            scope: SeriesUpdateScope::FullSeries
         );
 
         $this->assertTrue($result->WasSuccessful());
@@ -573,44 +656,49 @@ class BlackoutsServiceTest extends TestBase
 
         $series = BlackoutSeries::Create(1, 'old title', new TestDateRange());
         $series->WithId($seriesId);
-        $user = $this->createMock('User');
+        $user = $this->createStub('User');
 
-        $user->expects($this->any())
-             ->method('IsResourceAdminFor')
-             ->with($this->anything())
+        $user->method('IsResourceAdminFor')
              ->willReturn(true);
 
-        $this->userRepository->expects($this->once())
+        $userRepository = $this->createMock(IUserRepository::class);
+        $userRepository->expects($this->once())
                              ->method('LoadById')
                              ->with($this->equalTo($userId))
                              ->willReturn($user);
 
-        $this->reservationViewRepository->expects($this->once())
+        $reservationViewRepository = $this->createMock(IReservationViewRepository::class);
+        $reservationViewRepository->expects($this->once())
                                         ->method('GetBlackoutsWithin')
                                         ->with($this->equalTo($date))
                                         ->willReturn([]);
 
         $reservation1 = new TestReservationItemView(1, $start, $end, 2);
         $reservation2 = new TestReservationItemView(2, $start, $end, 2);
-        $this->reservationViewRepository->expects($this->once())
+        $reservationViewRepository->expects($this->once())
                                         ->method('GetReservations')
                                         ->with($this->equalTo($start), $this->equalTo($end))
                                         ->willReturn([$reservation1, $reservation2]);
 
-        $this->conflictHandler->expects($this->exactly(2))
+        $conflictHandler = $this->createMock(IReservationConflictResolution::class);
+        $conflictHandler->expects($this->exactly(2))
                               ->method('Handle')
                               ->willReturn(false);
 
         $this->blackoutRepository->_Series = $series;
 
-        $result = $this->service->Update(
-            $blackoutInstanceId,
-            $date,
-            $resourceIds,
-            $title,
-            $this->conflictHandler,
-            new RepeatNone(),
-            SeriesUpdateScope::FullSeries
+        $service = $this->createService(
+            reservationViewRepository: $reservationViewRepository,
+            userRepository: $userRepository
+        );
+        $result = $service->Update(
+            blackoutInstanceId: $blackoutInstanceId,
+            blackoutDate: $date,
+            resourceIds: $resourceIds,
+            title: $title,
+            reservationConflictResolution: $conflictHandler,
+            repeatOptions: new RepeatNone(),
+            scope: SeriesUpdateScope::FullSeries
         );
 
         $this->assertFalse($result->WasSuccessful());
