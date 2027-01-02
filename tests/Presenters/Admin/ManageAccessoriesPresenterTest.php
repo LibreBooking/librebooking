@@ -6,39 +6,19 @@ require_once(ROOT_DIR . 'Pages/Admin/ManageAccessoriesPage.php');
 
 class ManageAccessoriesPresenterTest extends TestBase
 {
-    /**
-     * @var IManageAccessoriesPage|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $page;
+    private IManageAccessoriesPage&\PHPUnit\Framework\MockObject\Stub $page;
 
-    /**
-     * @var IResourceRepository|PHPUnit\Framework\MockObject\MockObject
-     */
-    public $resourceRepository;
+    public IResourceRepository&\PHPUnit\Framework\MockObject\Stub $resourceRepository;
 
-    /**
-     * @var IAccessoryRepository|PHPUnit\Framework\MockObject\MockObject
-     */
-    public $accessoryRepository;
-
-    /**
-     * @var ManageAccessoriesPresenter
-     */
-    private $presenter;
+    public IAccessoryRepository&\PHPUnit\Framework\MockObject\Stub $accessoryRepository;
 
     public function setUp(): void
     {
         parent::setup();
 
-        $this->page = $this->createMock('IManageAccessoriesPage');
-        $this->resourceRepository = $this->createMock('IResourceRepository');
-        $this->accessoryRepository = $this->createMock('IAccessoryRepository');
-
-        $this->presenter = new ManageAccessoriesPresenter(
-            $this->page,
-            $this->resourceRepository,
-            $this->accessoryRepository
-        );
+        $this->page = $this->createStub('IManageAccessoriesPage');
+        $this->resourceRepository = $this->createStub('IResourceRepository');
+        $this->accessoryRepository = $this->createStub('IAccessoryRepository');
     }
 
     public function teardown(): void
@@ -46,28 +26,42 @@ class ManageAccessoriesPresenterTest extends TestBase
         parent::teardown();
     }
 
+    private function CreatePresenter(
+        ?IManageAccessoriesPage $page = null,
+        ?IResourceRepository $resourceRepository = null,
+        ?IAccessoryRepository $accessoryRepository = null,
+    ): ManageAccessoriesPresenter {
+        return new ManageAccessoriesPresenter(
+            page: $page ?? $this->page,
+            resourceRepository: $resourceRepository ?? $this->resourceRepository,
+            accessoryRepository: $accessoryRepository ?? $this->accessoryRepository,
+        );
+    }
+
     public function testWhenInitializing()
     {
         $accessories = [];
         $resources = [];
 
-        $this->resourceRepository->expects($this->once())
+        $resourceRepository = $this->createMock('IResourceRepository');
+        $resourceRepository->expects($this->once())
             ->method('GetAccessoryList')
             ->willReturn($accessories);
 
-        $this->resourceRepository->expects($this->once())
+        $resourceRepository->expects($this->once())
             ->method('GetResourceList')
             ->willReturn($resources);
 
-        $this->page->expects($this->once())
+        $page = $this->createMock('IManageAccessoriesPage');
+        $page->expects($this->once())
             ->method('BindAccessories')
             ->with($this->equalTo($accessories));
 
-        $this->page->expects($this->once())
+        $page->expects($this->once())
             ->method('BindResources')
             ->with($this->equalTo($resources));
 
-        $this->presenter->PageLoad();
+        $this->CreatePresenter(page: $page, resourceRepository: $resourceRepository)->PageLoad();
     }
 
     public function testWhenAdding()
@@ -77,19 +71,21 @@ class ManageAccessoriesPresenterTest extends TestBase
 
         $expectedAccessory = Accessory::Create($name, $quantity);
 
-        $this->page->expects($this->once())
+        $page = $this->createMock('IManageAccessoriesPage');
+        $page->expects($this->once())
                 ->method('GetAccessoryName')
                 ->willReturn($name);
 
-        $this->page->expects($this->once())
+        $page->expects($this->once())
                 ->method('GetQuantityAvailable')
                 ->willReturn($quantity);
 
-        $this->accessoryRepository->expects($this->once())
+        $accessoryRepository = $this->createMock('IAccessoryRepository');
+        $accessoryRepository->expects($this->once())
             ->method('Add')
             ->with($this->equalTo($expectedAccessory));
 
-        $this->presenter->AddAccessory();
+        $this->CreatePresenter(page: $page, accessoryRepository: $accessoryRepository)->AddAccessory();
     }
 
     public function testWhenEditing()
@@ -101,43 +97,47 @@ class ManageAccessoriesPresenterTest extends TestBase
         $currentAccessory = new Accessory($id, 'lskdjfl', 18181);
         $expectedAccessory = new Accessory($id, $name, $quantity);
 
-        $this->page->expects($this->once())
+        $page = $this->createMock('IManageAccessoriesPage');
+        $page->expects($this->once())
                 ->method('GetAccessoryId')
                 ->willReturn($id);
 
-        $this->page->expects($this->once())
+        $page->expects($this->once())
                 ->method('GetAccessoryName')
                 ->willReturn($name);
 
-        $this->page->expects($this->once())
+        $page->expects($this->once())
                 ->method('GetQuantityAvailable')
                 ->willReturn($quantity);
 
-        $this->accessoryRepository->expects($this->once())
+        $accessoryRepository = $this->createMock('IAccessoryRepository');
+        $accessoryRepository->expects($this->once())
             ->method('LoadById')
             ->with($this->equalTo($id))
             ->willReturn($currentAccessory);
 
-        $this->accessoryRepository->expects($this->once())
+        $accessoryRepository->expects($this->once())
             ->method('Update')
             ->with($this->equalTo($expectedAccessory));
 
-        $this->presenter->ChangeAccessory();
+        $this->CreatePresenter(page: $page, accessoryRepository: $accessoryRepository)->ChangeAccessory();
     }
 
     public function testWhenDeleting()
     {
         $id = 1982;
 
-        $this->page->expects($this->once())
+        $page = $this->createMock('IManageAccessoriesPage');
+        $page->expects($this->once())
                 ->method('GetAccessoryId')
                 ->willReturn($id);
 
-        $this->accessoryRepository->expects($this->once())
+        $accessoryRepository = $this->createMock('IAccessoryRepository');
+        $accessoryRepository->expects($this->once())
             ->method('Delete')
             ->with($this->equalTo($id));
 
-        $this->presenter->DeleteAccessory();
+        $this->CreatePresenter(page: $page, accessoryRepository: $accessoryRepository)->DeleteAccessory();
     }
 
     public function testEditingUnknownAccessoryChangesNothing(): void
@@ -145,21 +145,23 @@ class ManageAccessoriesPresenterTest extends TestBase
         $this->page->method('GetAccessoryId')->willReturn(999);
         $this->page->method('GetAccessoryName')->willReturn('name');
         $this->page->method('GetQuantityAvailable')->willReturn(1);
-        $this->accessoryRepository->method('LoadById')->willReturn(null);
-        $this->accessoryRepository->expects($this->never())->method('Update');
+        $accessoryRepository = $this->createMock('IAccessoryRepository');
+        $accessoryRepository->method('LoadById')->willReturn(null);
+        $accessoryRepository->expects($this->never())->method('Update');
 
-        $this->presenter->ChangeAccessory();
+        $this->CreatePresenter(accessoryRepository: $accessoryRepository)->ChangeAccessory();
     }
 
     public function testLoadingResourcesOfUnknownAccessoryBindsNoResources(): void
     {
-        $this->page->method('GetAccessoryId')->willReturn(999);
+        $page = $this->createMock('IManageAccessoriesPage');
+        $page->method('GetAccessoryId')->willReturn(999);
         $this->accessoryRepository->method('LoadById')->willReturn(null);
-        $this->page->expects($this->once())
+        $page->expects($this->once())
             ->method('SetAccessoryResources')
             ->with($this->equalTo([]));
 
-        $this->presenter->ProcessDataRequest('accessoryResources');
+        $this->CreatePresenter(page: $page)->ProcessDataRequest('accessoryResources');
     }
 
     public function testChangingResourcesOfUnknownAccessoryChangesNothing(): void
@@ -168,10 +170,11 @@ class ManageAccessoriesPresenterTest extends TestBase
         $this->page->method('GetAccessoryResources')->willReturn([]);
         $this->page->method('GetAccessoryResourcesMinimums')->willReturn([]);
         $this->page->method('GetAccessoryResourcesMaximums')->willReturn([]);
-        $this->accessoryRepository->method('LoadById')->willReturn(null);
-        $this->accessoryRepository->expects($this->never())->method('Update');
+        $accessoryRepository = $this->createMock('IAccessoryRepository');
+        $accessoryRepository->method('LoadById')->willReturn(null);
+        $accessoryRepository->expects($this->never())->method('Update');
 
-        $this->presenter->ChangeAccessoryResources();
+        $this->CreatePresenter(accessoryRepository: $accessoryRepository)->ChangeAccessoryResources();
     }
 
     public function testChangesAccessoryResources(): void
@@ -184,12 +187,13 @@ class ManageAccessoriesPresenterTest extends TestBase
         $this->page->method('GetAccessoryResources')->willReturn([5 => '5', 7 => '7']);
         $this->page->method('GetAccessoryResourcesMinimums')->willReturn([5 => '1', 6 => '', 7 => '']);
         $this->page->method('GetAccessoryResourcesMaximums')->willReturn([5 => '3', 6 => '', 7 => '']);
-        $this->accessoryRepository->method('LoadById')->willReturn($accessory);
-        $this->accessoryRepository->expects($this->once())
+        $accessoryRepository = $this->createMock('IAccessoryRepository');
+        $accessoryRepository->method('LoadById')->willReturn($accessory);
+        $accessoryRepository->expects($this->once())
             ->method('Update')
             ->with($this->identicalTo($accessory));
 
-        $this->presenter->ChangeAccessoryResources();
+        $this->CreatePresenter(accessoryRepository: $accessoryRepository)->ChangeAccessoryResources();
 
         // A blank quantity means no limit.
         $this->assertEquals(
@@ -209,10 +213,11 @@ class ManageAccessoriesPresenterTest extends TestBase
         $this->page->method('GetAccessoryResources')->willReturn([]);
         $this->page->method('GetAccessoryResourcesMinimums')->willReturn([5 => '1']);
         $this->page->method('GetAccessoryResourcesMaximums')->willReturn([5 => '3']);
-        $this->accessoryRepository->method('LoadById')->willReturn($accessory);
-        $this->accessoryRepository->expects($this->once())->method('Update');
+        $accessoryRepository = $this->createMock('IAccessoryRepository');
+        $accessoryRepository->method('LoadById')->willReturn($accessory);
+        $accessoryRepository->expects($this->once())->method('Update');
 
-        $this->presenter->ChangeAccessoryResources();
+        $this->CreatePresenter(accessoryRepository: $accessoryRepository)->ChangeAccessoryResources();
 
         $this->assertSame([], $accessory->Resources());
     }
@@ -249,10 +254,11 @@ class ManageAccessoriesPresenterTest extends TestBase
         $this->page->method('GetAccessoryResources')->willReturn($resources);
         $this->page->method('GetAccessoryResourcesMinimums')->willReturn($min);
         $this->page->method('GetAccessoryResourcesMaximums')->willReturn($max);
-        $this->accessoryRepository->method('LoadById')->willReturn($accessory);
-        $this->accessoryRepository->expects($this->never())->method('Update');
+        $accessoryRepository = $this->createMock('IAccessoryRepository');
+        $accessoryRepository->method('LoadById')->willReturn($accessory);
+        $accessoryRepository->expects($this->never())->method('Update');
 
-        $this->presenter->ChangeAccessoryResources();
+        $this->CreatePresenter(accessoryRepository: $accessoryRepository)->ChangeAccessoryResources();
 
         $this->assertSame($existing, $accessory->Resources());
     }

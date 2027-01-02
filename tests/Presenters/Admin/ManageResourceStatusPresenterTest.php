@@ -10,7 +10,7 @@ class ManageResourceStatusPresenterTest extends TestBase
     {
         $reason = new ResourceStatusReason(id: 1, statusId: ResourceStatus::UNAVAILABLE, description: 'Maintenance');
 
-        $resourceRepository = $this->createMock(IResourceRepository::class);
+        $resourceRepository = $this->createStub(IResourceRepository::class);
         $resourceRepository->method('GetStatusReasons')->willReturn([$reason]);
 
         $page = $this->createMock(IManageResourceStatusPage::class);

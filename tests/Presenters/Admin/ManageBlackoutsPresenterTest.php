@@ -23,10 +23,7 @@ class ManageBlackoutsPresenterTest extends TestBase
 
     private IScheduleRepository&\PHPUnit\Framework\MockObject\Stub $scheduleRepository;
 
-    /**
-     * @var IResourceRepository|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $resourceRepository;
+    private IResourceRepository&\PHPUnit\Framework\MockObject\Stub $resourceRepository;
 
     public function setUp(): void
     {
@@ -35,13 +32,18 @@ class ManageBlackoutsPresenterTest extends TestBase
         $this->page = $this->createMock('IManageBlackoutsPage');
         $this->blackoutsService = $this->createMock('IManageBlackoutsService');
         $this->scheduleRepository = $this->createStub('IScheduleRepository');
-        $this->resourceRepository = $this->createMock('IResourceRepository');
+        $this->resourceRepository = $this->createStub('IResourceRepository');
 
-        $this->presenter = new ManageBlackoutsPresenter(
-            $this->page,
-            $this->blackoutsService,
-            $this->scheduleRepository,
-            $this->resourceRepository
+        $this->presenter = $this->CreatePresenter();
+    }
+
+    private function CreatePresenter(?IResourceRepository $resourceRepository = null): ManageBlackoutsPresenter
+    {
+        return new ManageBlackoutsPresenter(
+            page: $this->page,
+            manageBlackoutsService: $this->blackoutsService,
+            scheduleRepository: $this->scheduleRepository,
+            resourceRepository: $resourceRepository ?? $this->resourceRepository,
         );
     }
 
@@ -178,7 +180,8 @@ class ManageBlackoutsPresenterTest extends TestBase
             ->willReturn(true);
 
         $resources = [new FakeBookableResource(1), new FakeBookableResource(2), new FakeBookableResource(3)];
-        $this->resourceRepository->expects($this->once())
+        $resourceRepository = $this->createMock('IResourceRepository');
+        $resourceRepository->expects($this->once())
             ->method('GetScheduleResources')
             ->with($this->equalTo($scheduleId))
             ->willReturn($resources);
@@ -195,7 +198,7 @@ class ManageBlackoutsPresenterTest extends TestBase
             )
             ->willReturn($result);
 
-        $this->presenter->AddBlackout();
+        $this->CreatePresenter(resourceRepository: $resourceRepository)->AddBlackout();
     }
 
     public function testDeletesBlackoutById()

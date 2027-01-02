@@ -10,8 +10,8 @@ class ManageGroupsPresenterTest extends TestBase
     private FakeManageGroupsPage $page;
     private FakeUserRepository $userRepo;
     private FakeResourceRepository $resourceRepo;
-    private IGroupRepository&IGroupViewRepository&\PHPUnit\Framework\MockObject\MockObject $groupRepository;
-    private IScheduleRepository&\PHPUnit\Framework\MockObject\MockObject $scheduleRepository;
+    private IGroupRepository&IGroupViewRepository&\PHPUnit\Framework\MockObject\Stub $groupRepository;
+    private IScheduleRepository&\PHPUnit\Framework\MockObject\Stub $scheduleRepository;
     private ManageGroupsPresenter $presenter;
 
     public function setUp(): void
@@ -21,15 +21,22 @@ class ManageGroupsPresenterTest extends TestBase
         $this->page = new FakeManageGroupsPage();
         $this->userRepo = new FakeUserRepository();
         $this->resourceRepo = new FakeResourceRepository();
-        $this->groupRepository = $this->createMockForIntersectionOfInterfaces([IGroupRepository::class, IGroupViewRepository::class]);
-        $this->scheduleRepository = $this->createMock(IScheduleRepository::class);
+        $this->groupRepository = self::createStubForIntersectionOfInterfaces([IGroupRepository::class, IGroupViewRepository::class]);
+        $this->scheduleRepository = $this->createStub(IScheduleRepository::class);
 
-        $this->presenter = new ManageGroupsPresenter(
-            $this->page,
-            $this->groupRepository,
-            $this->resourceRepo,
-            $this->scheduleRepository,
-            $this->userRepo,
+        $this->presenter = $this->CreatePresenter();
+    }
+
+    private function CreatePresenter(
+        (IGroupRepository&IGroupViewRepository)|null $groupRepository = null,
+        ?IScheduleRepository $scheduleRepository = null,
+    ): ManageGroupsPresenter {
+        return new ManageGroupsPresenter(
+            page: $this->page,
+            groupRepository: $groupRepository ?? $this->groupRepository,
+            resourceRepository: $this->resourceRepo,
+            scheduleRepository: $scheduleRepository ?? $this->scheduleRepository,
+            userRepository: $this->userRepo,
         );
     }
 
@@ -69,18 +76,19 @@ class ManageGroupsPresenterTest extends TestBase
 
         $this->userRepo->_UserById[$adminUserId] = $adminUser;
 
-        $this->groupRepository
+        $groupRepository = $this->createMockForIntersectionOfInterfaces([IGroupRepository::class, IGroupViewRepository::class]);
+        $groupRepository
             ->expects($this->once())
             ->method('LoadById')
             ->with($groupId)
             ->willReturn($group);
 
-        $this->groupRepository
+        $groupRepository
             ->expects($this->once())
             ->method('Update')
             ->with($group);
 
-        $this->presenter->ChangePermissions();
+        $this->CreatePresenter(groupRepository: $groupRepository)->ChangePermissions();
 
         $actualFull = $group->AllowedResourceIds();
         $actualView = $group->AllowedViewResourceIds();
@@ -122,16 +130,17 @@ class ManageGroupsPresenterTest extends TestBase
 
         $this->userRepo->_UserById[$adminUserId] = $adminUser;
 
-        $this->groupRepository
+        $groupRepository = $this->createMockForIntersectionOfInterfaces([IGroupRepository::class, IGroupViewRepository::class]);
+        $groupRepository
             ->method('LoadById')
             ->willReturn($group);
 
-        $this->groupRepository
+        $groupRepository
             ->expects($this->once())
             ->method('Update')
             ->with($group);
 
-        $this->presenter->ChangePermissions();
+        $this->CreatePresenter(groupRepository: $groupRepository)->ChangePermissions();
 
         $this->assertEquals([], $group->AllowedResourceIds());
         $this->assertEquals([], $group->AllowedViewResourceIds());
@@ -147,18 +156,19 @@ class ManageGroupsPresenterTest extends TestBase
 
         $this->page->_GroupId = $groupId;
 
-        $this->groupRepository
+        $groupRepository = $this->createMockForIntersectionOfInterfaces([IGroupRepository::class, IGroupViewRepository::class]);
+        $groupRepository
             ->expects($this->once())
             ->method('LoadById')
             ->with($groupId)
             ->willReturn($group);
 
-        $this->groupRepository
+        $groupRepository
             ->expects($this->once())
             ->method('Update')
             ->with($group);
 
-        $this->presenter->ChangeRoles();
+        $this->CreatePresenter(groupRepository: $groupRepository)->ChangeRoles();
     }
 
     public function testChangeRolesIsDeniedWhenNotApplicationAdmin()
@@ -167,10 +177,11 @@ class ManageGroupsPresenterTest extends TestBase
         $this->fakeUser->IsGroupAdmin = true;
         $this->page->_GroupId = 100;
 
-        $this->groupRepository->expects($this->never())->method('LoadById');
-        $this->groupRepository->expects($this->never())->method('Update');
+        $groupRepository = $this->createMockForIntersectionOfInterfaces([IGroupRepository::class, IGroupViewRepository::class]);
+        $groupRepository->expects($this->never())->method('LoadById');
+        $groupRepository->expects($this->never())->method('Update');
 
-        $this->presenter->ChangeRoles();
+        $this->CreatePresenter(groupRepository: $groupRepository)->ChangeRoles();
     }
 
     public function testChangeGroupAdminIsDeniedWhenNotApplicationAdmin()
@@ -179,10 +190,11 @@ class ManageGroupsPresenterTest extends TestBase
         $this->fakeUser->IsGroupAdmin = true;
         $this->page->_GroupId = 100;
 
-        $this->groupRepository->expects($this->never())->method('LoadById');
-        $this->groupRepository->expects($this->never())->method('Update');
+        $groupRepository = $this->createMockForIntersectionOfInterfaces([IGroupRepository::class, IGroupViewRepository::class]);
+        $groupRepository->expects($this->never())->method('LoadById');
+        $groupRepository->expects($this->never())->method('Update');
 
-        $this->presenter->ChangeGroupAdmin();
+        $this->CreatePresenter(groupRepository: $groupRepository)->ChangeGroupAdmin();
     }
 
     public function testChangeAdminGroupsIsDeniedWhenNotApplicationAdmin()
@@ -191,10 +203,11 @@ class ManageGroupsPresenterTest extends TestBase
         $this->fakeUser->IsGroupAdmin = true;
         $this->page->_GroupId = 100;
 
-        $this->groupRepository->expects($this->never())->method('LoadById');
-        $this->groupRepository->expects($this->never())->method('Update');
+        $groupRepository = $this->createMockForIntersectionOfInterfaces([IGroupRepository::class, IGroupViewRepository::class]);
+        $groupRepository->expects($this->never())->method('LoadById');
+        $groupRepository->expects($this->never())->method('Update');
 
-        $this->presenter->ChangeAdminGroups();
+        $this->CreatePresenter(groupRepository: $groupRepository)->ChangeAdminGroups();
     }
 
     public function testChangeResourceGroupsIsDeniedWhenNotApplicationAdmin()
@@ -214,9 +227,10 @@ class ManageGroupsPresenterTest extends TestBase
         $this->fakeUser->IsGroupAdmin = true;
         $this->page->_GroupId = 100;
 
-        $this->scheduleRepository->expects($this->never())->method('Update');
+        $scheduleRepository = $this->createMock(IScheduleRepository::class);
+        $scheduleRepository->expects($this->never())->method('Update');
 
-        $this->presenter->ChangeScheduleGroups();
+        $this->CreatePresenter(scheduleRepository: $scheduleRepository)->ChangeScheduleGroups();
     }
 
     public function testExportIsDeniedWhenNotApplicationAdmin()
@@ -224,10 +238,11 @@ class ManageGroupsPresenterTest extends TestBase
         $this->fakeUser->IsAdmin = false;
         $this->fakeUser->IsGroupAdmin = true;
 
-        $this->groupRepository->expects($this->never())->method('GetList');
-        $this->groupRepository->expects($this->never())->method('GetPermissionList');
+        $groupRepository = $this->createMockForIntersectionOfInterfaces([IGroupRepository::class, IGroupViewRepository::class]);
+        $groupRepository->expects($this->never())->method('GetList');
+        $groupRepository->expects($this->never())->method('GetPermissionList');
 
-        $this->presenter->Export();
+        $this->CreatePresenter(groupRepository: $groupRepository)->Export();
 
         $this->assertFalse($this->page->_Exported);
     }
@@ -237,10 +252,11 @@ class ManageGroupsPresenterTest extends TestBase
         $this->fakeUser->IsAdmin = false;
         $this->fakeUser->IsGroupAdmin = true;
 
-        $this->groupRepository->expects($this->never())->method('Add');
-        $this->groupRepository->expects($this->never())->method('Update');
+        $groupRepository = $this->createMockForIntersectionOfInterfaces([IGroupRepository::class, IGroupViewRepository::class]);
+        $groupRepository->expects($this->never())->method('Add');
+        $groupRepository->expects($this->never())->method('Update');
 
-        $this->presenter->Import();
+        $this->CreatePresenter(groupRepository: $groupRepository)->Import();
 
         $this->assertEquals(0, $this->page->_ImportResult->importCount);
         $this->assertEquals(['User is not an admin'], $this->page->_ImportResult->messages);

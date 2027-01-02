@@ -18,11 +18,7 @@ class ManageConfigurationPresenterTest extends TestBase
      */
     private $page;
 
-    /**
-     * @var IConfigurationSettings|PHPUnit\Framework\MockObject\MockObject
-     * @var IConfigurationSettings|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $configSettings;
+    private IConfigurationSettings&PHPUnit\Framework\MockObject\Stub $configSettings;
 
     /**
      * @var string
@@ -34,12 +30,20 @@ class ManageConfigurationPresenterTest extends TestBase
         parent::setup();
 
         $this->page = new FakeManageConfigurationPage();
-        $this->configSettings = $this->createMock('IConfigurationSettings');
+        $this->configSettings = $this->createStub('IConfigurationSettings');
 
         $this->configFilePath = ROOT_DIR . 'config/config.php';
 
-        $this->presenter = new ManageConfigurationPresenter($this->page, $this->configSettings);
+        $this->presenter = $this->CreatePresenter();
         $this->fakeConfig->SetKey(ConfigKeys::PAGES_CONFIGURATION_ENABLED, 'true');
+    }
+
+    private function CreatePresenter(?IConfigurationSettings $configSettings = null): ManageConfigurationPresenter
+    {
+        return new ManageConfigurationPresenter(
+            page: $this->page,
+            settings: $configSettings ?? $this->configSettings,
+        );
     }
 
     public function testDoesNothingIfPageIsNotEnabled()
@@ -53,31 +57,33 @@ class ManageConfigurationPresenterTest extends TestBase
 
     public function testDoesNothingIfCannotOverwriteFile()
     {
-        $this->configSettings->expects($this->once())
+        $configSettings = $this->createMock('IConfigurationSettings');
+        $configSettings->expects($this->once())
                 ->method('CanOverwriteFile')
                 ->with($this->equalTo($this->configFilePath))
                 ->willReturn(false);
 
-        $this->presenter->PageLoad();
+        $this->CreatePresenter(configSettings: $configSettings)->PageLoad();
 
         $this->assertFalse($this->page->_ConfigFileWritable);
     }
 
     public function testPopulatesPageFromExistingValues()
     {
-        $this->configSettings->expects($this->once())
+        $configSettings = $this->createMock('IConfigurationSettings');
+        $configSettings->expects($this->once())
                 ->method('CanOverwriteFile')
                 ->with($this->equalTo($this->configFilePath))
                 ->willReturn(true);
 
         $configValues = $this->getDefaultConfigValues();
 
-        $this->configSettings->expects($this->once())
+        $configSettings->expects($this->once())
                 ->method('GetSettings')
                 ->with($this->equalTo($this->configFilePath))
                 ->willReturn($configValues);
 
-        $this->presenter->PageLoad();
+        $this->CreatePresenter(configSettings: $configSettings)->PageLoad();
 
         $this->assertSettingMatchesConfig(configValues: $configValues, configDefinition: ConfigKeys::ADMIN_EMAIL);
         $this->assertSettingMatchesConfig(
@@ -282,13 +288,14 @@ class ManageConfigurationPresenterTest extends TestBase
 
         $this->page->_SubmittedSettings = [$setting1, $setting2, $setting3];
 
-        $this->configSettings->expects($this->once())
+        $configSettings = $this->createMock('IConfigurationSettings');
+        $configSettings->expects($this->once())
                 ->method('GetSettings')
                 ->with($this->equalTo($this->configFilePath))
                 ->willReturn($existingValues);
 
         // Expect BuildConfig to be called with the right parameters
-        $this->configSettings->expects($this->once())
+        $configSettings->expects($this->once())
                 ->method('BuildConfig')
                 ->with(
                     $this->equalTo($existingValues),
@@ -297,24 +304,25 @@ class ManageConfigurationPresenterTest extends TestBase
                 )
                 ->willReturn($expectedMergedSettings);
 
-        $this->configSettings->expects($this->once())
+        $configSettings->expects($this->once())
                 ->method('WriteSettings')
                 ->with($this->equalTo($this->configFilePath), $this->equalTo($expectedMergedSettings));
 
-        $this->presenter->Update();
+        $this->CreatePresenter(configSettings: $configSettings)->Update();
     }
 
     public function testGeneratesIcsSubscriptionKeyWhenEnablingIcsWithoutExistingKey()
     {
         $this->page->_SubmittedSettings = [ConfigSetting::ParseForm('enabled|ics', 'true')];
 
-        $this->configSettings->method('GetSettings')->willReturn([]);
-        $this->configSettings->method('BuildConfig')->willReturn([
+        $configSettings = $this->createMock('IConfigurationSettings');
+        $configSettings->method('GetSettings')->willReturn([]);
+        $configSettings->method('BuildConfig')->willReturn([
             'ics' => ['enabled' => 'true', 'subscription.key' => ''],
         ]);
 
         $writtenSettings = null;
-        $this->configSettings->expects($this->once())
+        $configSettings->expects($this->once())
                 ->method('WriteSettings')
                 ->with(
                     $this->equalTo($this->configFilePath),
@@ -324,7 +332,7 @@ class ManageConfigurationPresenterTest extends TestBase
                     })
                 );
 
-        $this->presenter->Update();
+        $this->CreatePresenter(configSettings: $configSettings)->Update();
 
         $this->assertNotEmpty($writtenSettings['ics']['subscription.key']);
     }
@@ -333,13 +341,14 @@ class ManageConfigurationPresenterTest extends TestBase
     {
         $this->page->_SubmittedSettings = [ConfigSetting::ParseForm('enabled|ics', 'true')];
 
-        $this->configSettings->method('GetSettings')->willReturn([]);
-        $this->configSettings->method('BuildConfig')->willReturn([
+        $configSettings = $this->createMock('IConfigurationSettings');
+        $configSettings->method('GetSettings')->willReturn([]);
+        $configSettings->method('BuildConfig')->willReturn([
             'ics' => ['enabled' => 'true', 'subscription.key' => 'already-set-key'],
         ]);
 
         $writtenSettings = null;
-        $this->configSettings->expects($this->once())
+        $configSettings->expects($this->once())
                 ->method('WriteSettings')
                 ->with(
                     $this->equalTo($this->configFilePath),
@@ -349,7 +358,7 @@ class ManageConfigurationPresenterTest extends TestBase
                     })
                 );
 
-        $this->presenter->Update();
+        $this->CreatePresenter(configSettings: $configSettings)->Update();
 
         $this->assertSame('already-set-key', $writtenSettings['ics']['subscription.key']);
     }
@@ -358,13 +367,14 @@ class ManageConfigurationPresenterTest extends TestBase
     {
         $this->page->_SubmittedSettings = [ConfigSetting::ParseForm('enabled|ics', 'false')];
 
-        $this->configSettings->method('GetSettings')->willReturn([]);
-        $this->configSettings->method('BuildConfig')->willReturn([
+        $configSettings = $this->createMock('IConfigurationSettings');
+        $configSettings->method('GetSettings')->willReturn([]);
+        $configSettings->method('BuildConfig')->willReturn([
             'ics' => ['enabled' => 'false', 'subscription.key' => ''],
         ]);
 
         $writtenSettings = null;
-        $this->configSettings->expects($this->once())
+        $configSettings->expects($this->once())
                 ->method('WriteSettings')
                 ->with(
                     $this->equalTo($this->configFilePath),
@@ -374,7 +384,7 @@ class ManageConfigurationPresenterTest extends TestBase
                     })
                 );
 
-        $this->presenter->Update();
+        $this->CreatePresenter(configSettings: $configSettings)->Update();
 
         $this->assertSame('', $writtenSettings['ics']['subscription.key']);
     }

@@ -22,7 +22,7 @@ class ManageUsersPresenterTest extends TestBase
      */
     public $resourceRepo;
 
-    public IManageUsersService&\PHPUnit\Framework\MockObject\MockObject $manageUsersService;
+    public IManageUsersService&\PHPUnit\Framework\MockObject\Stub $manageUsersService;
 
     /**
      * @var ManageUsersPresenter
@@ -36,9 +36,9 @@ class ManageUsersPresenterTest extends TestBase
 
     public PasswordEncryption&\PHPUnit\Framework\MockObject\Stub $encryption;
 
-    public IGroupRepository&\PHPUnit\Framework\MockObject\MockObject $groupRepository;
+    public IGroupRepository&\PHPUnit\Framework\MockObject\Stub $groupRepository;
 
-    public IGroupViewRepository&\PHPUnit\Framework\MockObject\MockObject $groupViewRepository;
+    public IGroupViewRepository&\PHPUnit\Framework\MockObject\Stub $groupViewRepository;
 
     public function setUp(): void
     {
@@ -48,21 +48,12 @@ class ManageUsersPresenterTest extends TestBase
         $this->userRepo = new FakeUserRepository();
         $this->resourceRepo = new FakeResourceRepository();
         $this->encryption = $this->createStub('PasswordEncryption');
-        $this->manageUsersService = $this->createMock('IManageUsersService');
+        $this->manageUsersService = $this->createStub('IManageUsersService');
         $this->attributeService = new FakeAttributeService();
-        $this->groupRepository = $this->createMock('IGroupRepository');
-        $this->groupViewRepository = $this->createMock('IGroupViewRepository');
+        $this->groupRepository = $this->createStub('IGroupRepository');
+        $this->groupViewRepository = $this->createStub('IGroupViewRepository');
 
-        $this->presenter = new ManageUsersPresenter(
-            $this->page,
-            $this->userRepo,
-            $this->resourceRepo,
-            $this->encryption,
-            $this->manageUsersService,
-            $this->attributeService,
-            $this->groupRepository,
-            $this->groupViewRepository
-        );
+        $this->presenter = $this->CreatePresenter();
     }
 
     public function teardown(): void
@@ -100,12 +91,13 @@ class ManageUsersPresenterTest extends TestBase
 
         $groups = [new GroupItemView(1, 'gn')];
         $groupList = new PageableData($groups);
-        $this->groupViewRepository
+        $groupViewRepository = $this->createMock('IGroupViewRepository');
+        $groupViewRepository
                 ->expects($this->once())
                 ->method('GetList')
                 ->willReturn($groupList);
 
-        $this->presenter->PageLoad();
+        $this->CreatePresenter(groupViewRepository: $groupViewRepository)->PageLoad();
 
         $this->assertEquals($groups, $this->page->_BoundGroups);
         $this->assertEquals($userList->Results(), $this->page->_BoundUsers);
@@ -417,12 +409,13 @@ class ManageUsersPresenterTest extends TestBase
         $this->fakeUser->IsAdmin = false;
         $this->fakeUser->IsGroupAdmin = true;
 
-        $this->manageUsersService->expects($this->never())
-                                 ->method('AddUser');
-        $this->manageUsersService->expects($this->never())
-                                 ->method('LoadUser');
+        $manageUsersService = $this->createMock('IManageUsersService');
+        $manageUsersService->expects($this->never())
+                           ->method('AddUser');
+        $manageUsersService->expects($this->never())
+                           ->method('LoadUser');
 
-        $this->presenter->ImportUsers();
+        $this->CreatePresenter(manageUsersService: $manageUsersService)->ImportUsers();
 
         $this->assertEquals(0, $this->page->_ImportResult->importCount);
         $this->assertEquals(['User is not an admin'], $this->page->_ImportResult->messages);
@@ -480,11 +473,12 @@ class ManageUsersPresenterTest extends TestBase
         $this->page->_Name = FormKeys::ATTRIBUTE_PREFIX . '5';
         $this->page->_Value = 'value';
 
-        $this->manageUsersService->expects($this->once())
+        $manageUsersService = $this->createMock('IManageUsersService');
+        $manageUsersService->expects($this->once())
             ->method('ChangeAttribute')
             ->with($this->equalTo(9), $this->equalTo(new AttributeValue(attributeId: '5', value: 'value')));
 
-        $this->presenter->ChangeAttribute();
+        $this->CreatePresenter(manageUsersService: $manageUsersService)->ChangeAttribute();
     }
 
     /**
@@ -508,10 +502,11 @@ class ManageUsersPresenterTest extends TestBase
         $this->page->_Name = $attributeName;
         $this->page->_Value = 'value';
 
-        $this->manageUsersService->expects($this->never())
+        $manageUsersService = $this->createMock('IManageUsersService');
+        $manageUsersService->expects($this->never())
             ->method('ChangeAttribute');
 
-        $this->presenter->ChangeAttribute();
+        $this->CreatePresenter(manageUsersService: $manageUsersService)->ChangeAttribute();
     }
 
     #[\PHPUnit\Framework\Attributes\DataProvider('missingAttributeNameProvider')]
@@ -523,10 +518,11 @@ class ManageUsersPresenterTest extends TestBase
         $this->page->_Value = 'value';
         $this->page->_IsValid = false;
 
-        $this->manageUsersService->expects($this->never())
+        $manageUsersService = $this->createMock('IManageUsersService');
+        $manageUsersService->expects($this->never())
             ->method('ChangeAttribute');
 
-        $this->presenter->ProcessAction();
+        $this->CreatePresenter(manageUsersService: $manageUsersService)->ProcessAction();
 
         $validator = $this->page->_Validators['attributeValidator'];
         $this->assertInstanceOf(AttributeValidatorInline::class, $validator);
@@ -543,11 +539,12 @@ class ManageUsersPresenterTest extends TestBase
         $this->page->_UserId = $userId;
         $this->page->_Password = $password;
 
-        $this->manageUsersService->expects($this->once())
-                                 ->method('UpdatePassword')
-                                 ->with($this->equalTo($userId), $this->equalTo($password));
+        $manageUsersService = $this->createMock('IManageUsersService');
+        $manageUsersService->expects($this->once())
+                           ->method('UpdatePassword')
+                           ->with($this->equalTo($userId), $this->equalTo($password));
 
-        $this->presenter->ResetPassword();
+        $this->CreatePresenter(manageUsersService: $manageUsersService)->ResetPassword();
     }
 
     public function testCanUpdateUser()
@@ -583,21 +580,22 @@ class ManageUsersPresenterTest extends TestBase
             UserAttribute::Phone => $phone,
             UserAttribute::Position => $position];
 
-        $this->manageUsersService->expects($this->once())
-                                 ->method('UpdateUser')
-                                 ->with(
-                                     $this->equalTo($userId),
-                                     $this->equalTo($username),
-                                     $this->equalTo($email),
-                                     $this->equalTo($fname),
-                                     $this->equalTo($lname),
-                                     $this->equalTo($timezone),
-                                     $this->equalTo($extraAttributes),
-                                     $this->equalTo([new AttributeValue($attributeId, $attributeValue)])
-                                 )
-                                 ->willReturn($user);
+        $manageUsersService = $this->createMock('IManageUsersService');
+        $manageUsersService->expects($this->once())
+                           ->method('UpdateUser')
+                           ->with(
+                               $this->equalTo($userId),
+                               $this->equalTo($username),
+                               $this->equalTo($email),
+                               $this->equalTo($fname),
+                               $this->equalTo($lname),
+                               $this->equalTo($timezone),
+                               $this->equalTo($extraAttributes),
+                               $this->equalTo([new AttributeValue(attributeId: $attributeId, value: $attributeValue)])
+                           )
+                           ->willReturn($user);
 
-        $this->presenter->UpdateUser();
+        $this->CreatePresenter(manageUsersService: $manageUsersService)->UpdateUser();
     }
 
     public function testDeletesUser()
@@ -605,11 +603,12 @@ class ManageUsersPresenterTest extends TestBase
         $userId = 809;
         $this->page->_UserId = $userId;
 
-        $this->manageUsersService->expects($this->once())
-                                 ->method('DeleteUser')
-                                 ->with($this->equalTo($userId));
+        $manageUsersService = $this->createMock('IManageUsersService');
+        $manageUsersService->expects($this->once())
+                           ->method('DeleteUser')
+                           ->with($this->equalTo($userId));
 
-        $this->presenter->DeleteUser();
+        $this->CreatePresenter(manageUsersService: $manageUsersService)->DeleteUser();
     }
 
     public function testDeletesUsers()
@@ -618,17 +617,18 @@ class ManageUsersPresenterTest extends TestBase
         $this->page->_DeletedUserIds = $userIds;
 
         $matcher = $this->exactly(2);
-        $this->manageUsersService->expects($matcher)
-                                 ->method('DeleteUser')
-                                 ->willReturnCallback(function ($userId) use ($matcher) {
-                                     match ($matcher->numberOfInvocations()) {
-                                         1 => $this->assertEquals(809, $userId),
-                                         2 => $this->assertEquals(909, $userId),
-                                         default => $this->fail('Unexpected invocation ' . $matcher->numberOfInvocations()),
-                                     };
-                                 });
+        $manageUsersService = $this->createMock('IManageUsersService');
+        $manageUsersService->expects($matcher)
+                           ->method('DeleteUser')
+                           ->willReturnCallback(function ($userId) use ($matcher) {
+                               match ($matcher->numberOfInvocations()) {
+                                   1 => $this->assertEquals(809, $userId),
+                                   2 => $this->assertEquals(909, $userId),
+                                   default => $this->fail('Unexpected invocation ' . $matcher->numberOfInvocations()),
+                               };
+                           });
 
-        $this->presenter->DeleteMultipleUsers();
+        $this->CreatePresenter(manageUsersService: $manageUsersService)->DeleteMultipleUsers();
     }
 
     public function testAddsUser()
@@ -664,35 +664,41 @@ class ManageUsersPresenterTest extends TestBase
         $this->page->_Attributes = $attributeFormElements;
         $this->page->_UserGroup = $groupId;
 
-        $this->manageUsersService->expects($this->once())
-                                 ->method('AddUser')
-                                 ->with(
-                                     $this->equalTo($username),
-                                     $this->equalTo($email),
-                                     $this->equalTo($fname),
-                                     $this->equalTo($lname),
-                                     $this->equalTo($password),
-                                     $this->equalTo($timezone),
-                                     $this->equalTo($lang),
-                                     $this->equalTo(Pages::DEFAULT_HOMEPAGE_ID),
-                                     $this->equalTo([
-                                         UserAttribute::Organization => null,
-                                         UserAttribute::Phone => null,
-                                         UserAttribute::Position => null]),
-                                     $this->equalTo([new AttributeValue($attributeId, $attributeValue)])
-                                 )
-                                 ->willReturn($user);
+        $manageUsersService = $this->createMock('IManageUsersService');
+        $manageUsersService->expects($this->once())
+                           ->method('AddUser')
+                           ->with(
+                               $this->equalTo($username),
+                               $this->equalTo($email),
+                               $this->equalTo($fname),
+                               $this->equalTo($lname),
+                               $this->equalTo($password),
+                               $this->equalTo($timezone),
+                               $this->equalTo($lang),
+                               $this->equalTo(Pages::DEFAULT_HOMEPAGE_ID),
+                               $this->equalTo([
+                                   UserAttribute::Organization => null,
+                                   UserAttribute::Phone => null,
+                                   UserAttribute::Position => null]),
+                               $this->equalTo([new AttributeValue(attributeId: $attributeId, value: $attributeValue)])
+                           )
+                           ->willReturn($user);
 
-        $this->groupRepository->expects($this->once())
-                              ->method('LoadById')
-                              ->with($this->equalTo($groupId))
-                              ->willReturn($group);
+        $groupRepository = $this->createMock('IGroupRepository');
+        $groupRepository->expects($this->once())
+                        ->method('LoadById')
+                        ->with($this->equalTo($groupId))
+                        ->willReturn($group);
 
-        $this->groupRepository->expects($this->once())
-                              ->method('Update')
-                              ->with($this->equalTo($group));
+        $groupRepository->expects($this->once())
+                        ->method('Update')
+                        ->with($this->equalTo($group));
 
-        $this->presenter->AddUser();
+        $presenter = $this->CreatePresenter(
+            manageUsersService: $manageUsersService,
+            groupRepository: $groupRepository,
+        );
+        $presenter->AddUser();
     }
 
     public function testGetsAllUsers()
@@ -807,17 +813,21 @@ class ManageUsersPresenterTest extends TestBase
         $this->assertEquals($this->page->_BoundUpdateAttributes, $attributes);
     }
 
-    private function CreatePresenterWithImpersonationService($impersonationService)
-    {
+    private function CreatePresenter(
+        ?IManageUsersService $manageUsersService = null,
+        ?IGroupRepository $groupRepository = null,
+        ?IGroupViewRepository $groupViewRepository = null,
+        ?IImpersonationService $impersonationService = null,
+    ): ManageUsersPresenter {
         return new ManageUsersPresenter(
-            $this->page,
-            $this->userRepo,
-            $this->resourceRepo,
-            $this->encryption,
-            $this->manageUsersService,
-            $this->attributeService,
-            $this->groupRepository,
-            $this->groupViewRepository,
+            page: $this->page,
+            userRepository: $this->userRepo,
+            resourceRepository: $this->resourceRepo,
+            passwordEncryption: $this->encryption,
+            manageUsersService: $manageUsersService ?? $this->manageUsersService,
+            attributeService: $this->attributeService,
+            groupRepository: $groupRepository ?? $this->groupRepository,
+            groupViewRepository: $groupViewRepository ?? $this->groupViewRepository,
             impersonationService: $impersonationService,
         );
     }
@@ -828,7 +838,7 @@ class ManageUsersPresenterTest extends TestBase
 
         $impersonationService = $this->createMock('IImpersonationService');
         $impersonationService->expects($this->never())->method('StartImpersonation');
-        $presenter = $this->CreatePresenterWithImpersonationService($impersonationService);
+        $presenter = $this->CreatePresenter(impersonationService: $impersonationService);
 
         $this->page->_UserId = 55;
         $presenter->Impersonate();
@@ -844,7 +854,7 @@ class ManageUsersPresenterTest extends TestBase
 
         $impersonationService = $this->createMock('IImpersonationService');
         $impersonationService->expects($this->once())->method('StartImpersonation')->with($targetUser)->willReturn(false);
-        $presenter = $this->CreatePresenterWithImpersonationService($impersonationService);
+        $presenter = $this->CreatePresenter(impersonationService: $impersonationService);
 
         $this->page->_UserId = 55;
         $presenter->Impersonate();
@@ -860,7 +870,7 @@ class ManageUsersPresenterTest extends TestBase
 
         $impersonationService = $this->createMock('IImpersonationService');
         $impersonationService->expects($this->once())->method('StartImpersonation')->with($targetUser)->willReturn(true);
-        $presenter = $this->CreatePresenterWithImpersonationService($impersonationService);
+        $presenter = $this->CreatePresenter(impersonationService: $impersonationService);
 
         $this->page->_UserId = 55;
         $presenter->Impersonate();

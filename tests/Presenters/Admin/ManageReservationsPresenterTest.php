@@ -6,22 +6,17 @@ require_once(ROOT_DIR . 'Presenters/Admin/ManageReservationsPresenter.php');
 
 class ManageReservationsPresenterTest extends TestBase
 {
-    /**
-     * @var ManageReservationsPresenter
-     */
-    private $presenter;
-
     private IManageReservationsPage&\PHPUnit\Framework\MockObject\MockObject $page;
 
-    private IManageReservationsService&\PHPUnit\Framework\MockObject\MockObject $reservationsService;
+    private IManageReservationsService&\PHPUnit\Framework\MockObject\Stub $reservationsService;
 
     private IScheduleRepository&\PHPUnit\Framework\MockObject\Stub $scheduleRepository;
 
-    private IResourceRepository&\PHPUnit\Framework\MockObject\MockObject $resourceRepository;
+    private IResourceRepository&\PHPUnit\Framework\MockObject\Stub $resourceRepository;
 
-    private IAttributeService&\PHPUnit\Framework\MockObject\MockObject $attributeService;
+    private IAttributeService&\PHPUnit\Framework\MockObject\Stub $attributeService;
 
-    private IUserRepository&\PHPUnit\Framework\MockObject\MockObject $userRepository;
+    private IUserRepository&\PHPUnit\Framework\MockObject\Stub $userRepository;
 
     private ITermsOfServiceRepository&\PHPUnit\Framework\MockObject\Stub $termsOfServiceRepository;
 
@@ -30,27 +25,32 @@ class ManageReservationsPresenterTest extends TestBase
         parent::setup();
 
         $this->page = $this->createMock('IManageReservationsPage');
-        $this->reservationsService = $this->createMock('IManageReservationsService');
+        $this->reservationsService = $this->createStub('IManageReservationsService');
         $this->scheduleRepository = $this->createStub('IScheduleRepository');
-        $this->resourceRepository = $this->createMock('IResourceRepository');
-        $this->attributeService = $this->createMock('IAttributeService');
-        $this->userRepository = $this->createMock('IUserRepository');
+        $this->resourceRepository = $this->createStub('IResourceRepository');
+        $this->attributeService = $this->createStub('IAttributeService');
+        $this->userRepository = $this->createStub('IUserRepository');
         $this->termsOfServiceRepository = $this->createStub('ITermsOfServiceRepository');
 
-        $this->presenter = new ManageReservationsPresenter(
-            $this->page,
-            $this->reservationsService,
-            $this->scheduleRepository,
-            $this->resourceRepository,
-            $this->attributeService,
-            $this->userRepository,
-            $this->termsOfServiceRepository
-        );
-
-        $this->userRepository->expects($this->any())
-            ->method('LoadById')
-            ->with($this->anything())
+        $this->userRepository->method('LoadById')
             ->willReturn(new FakeUser());
+    }
+
+    private function CreatePresenter(
+        ?IManageReservationsService $reservationsService = null,
+        ?IResourceRepository $resourceRepository = null,
+        ?IAttributeService $attributeService = null,
+        ?IUserRepository $userRepository = null,
+    ): ManageReservationsPresenter {
+        return new ManageReservationsPresenter(
+            page: $this->page,
+            manageReservationsService: $reservationsService ?? $this->reservationsService,
+            scheduleRepository: $this->scheduleRepository,
+            resourceRepository: $resourceRepository ?? $this->resourceRepository,
+            attributeService: $attributeService ?? $this->attributeService,
+            userRepository: $userRepository ?? $this->userRepository,
+            termsOfServiceRepository: $this->termsOfServiceRepository,
+        );
     }
 
     public function testUsesTwoWeekSpanWhenNoDateFilterProvided()
@@ -71,7 +71,8 @@ class ManageReservationsPresenterTest extends TestBase
         /** @var LBAttribute[] $attributes */
         $attributes = [new LBAttribute($customAttributes[0], 'value')];
 
-        $this->resourceRepository->expects($this->once())
+        $resourceRepository = $this->createMock('IResourceRepository');
+        $resourceRepository->expects($this->once())
             ->method('GetStatusReasons')
             ->willReturn([]);
 
@@ -137,7 +138,8 @@ class ManageReservationsPresenterTest extends TestBase
         );
 
         $data = new PageableData($this->getReservations());
-        $this->reservationsService->expects($this->once())
+        $reservationsService = $this->createMock('IManageReservationsService');
+        $reservationsService->expects($this->once())
             ->method('LoadFiltered')
             ->with(
                 $this->anything(),
@@ -149,7 +151,8 @@ class ManageReservationsPresenterTest extends TestBase
             )
             ->willReturn($data);
 
-        $this->attributeService->expects($this->once())
+        $attributeService = $this->createMock('IAttributeService');
+        $attributeService->expects($this->once())
             ->method('GetByCategory')
             ->with($this->equalTo(CustomAttributeCategory::RESERVATION))
             ->willReturn($customAttributes);
@@ -202,30 +205,38 @@ class ManageReservationsPresenterTest extends TestBase
             ->method('SetResourceStatusReasonFilterId')
             ->with($this->equalTo($searchedResourceStatusReasonId));
 
-        $this->presenter->PageLoad($userTimezone);
+        $presenter = $this->CreatePresenter(
+            reservationsService: $reservationsService,
+            resourceRepository: $resourceRepository,
+            attributeService: $attributeService,
+        );
+        $presenter->PageLoad($userTimezone);
     }
 
     public function testPageLoadRequestsCurrentPage()
     {
-        $this->ExpectLoadFilteredPaging(format: null, expectedPageNumber: 3, expectedPageSize: 20);
+        $reservationsService = $this->ExpectLoadFilteredPaging(format: null, expectedPageNumber: 3, expectedPageSize: 20);
 
         $this->page->expects($this->once())->method('ShowPage');
 
-        $this->presenter->PageLoad('America/Chicago');
+        $this->CreatePresenter(reservationsService: $reservationsService)->PageLoad('America/Chicago');
     }
 
     public function testCsvExportLoadsAllReservations()
     {
-        $this->ExpectLoadFilteredPaging(format: 'csv', expectedPageNumber: null, expectedPageSize: null);
+        $reservationsService = $this->ExpectLoadFilteredPaging(format: 'csv', expectedPageNumber: null, expectedPageSize: null);
 
         $this->page->expects($this->once())->method('ShowCsv');
         $this->page->expects($this->never())->method('ShowPage');
 
-        $this->presenter->PageLoad('America/Chicago');
+        $this->CreatePresenter(reservationsService: $reservationsService)->PageLoad('America/Chicago');
     }
 
-    private function ExpectLoadFilteredPaging(?string $format, ?int $expectedPageNumber, ?int $expectedPageSize): void
-    {
+    private function ExpectLoadFilteredPaging(
+        ?string $format,
+        ?int $expectedPageNumber,
+        ?int $expectedPageSize,
+    ): IManageReservationsService&\PHPUnit\Framework\MockObject\MockObject {
         $this->page->method('GetFormat')->willReturn($format);
         $this->page->method('GetPageNumber')->willReturn(3);
         $this->page->method('GetPageSize')->willReturn(20);
@@ -234,10 +245,13 @@ class ManageReservationsPresenterTest extends TestBase
         $this->resourceRepository->method('GetStatusReasons')->willReturn([]);
         $this->attributeService->method('GetByCategory')->willReturn([]);
 
-        $this->reservationsService->expects($this->once())
+        $reservationsService = $this->createMock('IManageReservationsService');
+        $reservationsService->expects($this->once())
             ->method('LoadFiltered')
             ->with($this->identicalTo($expectedPageNumber), $this->identicalTo($expectedPageSize))
             ->willReturn(new PageableData([]));
+
+        return $reservationsService;
     }
 
     public function testUpdatesSingleResourceStatus()
@@ -274,16 +288,17 @@ class ManageReservationsPresenterTest extends TestBase
             ->method('GetResourceStatusReferenceNumber')
             ->willReturn($referenceNumber);
 
-        $this->resourceRepository->expects($this->once())
+        $resourceRepository = $this->createMock('IResourceRepository');
+        $resourceRepository->expects($this->once())
             ->method('LoadById')
             ->with($resourceId)
             ->willReturn($resource);
 
-        $this->resourceRepository->expects($this->once())
+        $resourceRepository->expects($this->once())
             ->method('Update')
             ->with($this->anything());
 
-        $this->presenter->UpdateResourceStatus();
+        $this->CreatePresenter(resourceRepository: $resourceRepository)->UpdateResourceStatus();
 
         $this->assertEquals($resourceStatusId, $resource->GetStatusId());
         $this->assertEquals($resourceStatusReasonId, $resource->GetStatusReasonId());
@@ -324,7 +339,8 @@ class ManageReservationsPresenterTest extends TestBase
             ->method('GetResourceStatusReferenceNumber')
             ->willReturn($referenceNumber);
 
-        $this->reservationsService->expects($this->once())
+        $reservationsService = $this->createMock('IManageReservationsService');
+        $reservationsService->expects($this->once())
             ->method('LoadFiltered')
             ->with(
                 $this->isNull(),
@@ -336,7 +352,8 @@ class ManageReservationsPresenterTest extends TestBase
             )
             ->willReturn($pageableReservations);
 
-        $this->resourceRepository->expects($this->exactly(2))
+        $resourceRepository = $this->createMock('IResourceRepository');
+        $resourceRepository->expects($this->exactly(2))
             ->method('LoadById')
             ->willReturnMap(
                 [
@@ -345,11 +362,15 @@ class ManageReservationsPresenterTest extends TestBase
                 ]
             );
 
-        $this->resourceRepository->expects($this->exactly(2))
+        $resourceRepository->expects($this->exactly(2))
             ->method('Update')
             ->with($this->anything());
 
-        $this->presenter->UpdateResourceStatus();
+        $presenter = $this->CreatePresenter(
+            reservationsService: $reservationsService,
+            resourceRepository: $resourceRepository,
+        );
+        $presenter->UpdateResourceStatus();
 
         $this->assertEquals($resourceStatusId, $resource1->GetStatusId());
         $this->assertEquals($resourceStatusReasonId, $resource1->GetStatusReasonId());
@@ -387,16 +408,22 @@ class ManageReservationsPresenterTest extends TestBase
             ->method('GetResourceStatusReferenceNumber')
             ->willReturn($referenceNumber);
 
-        $this->reservationsService->expects($this->never())
+        $reservationsService = $this->createMock('IManageReservationsService');
+        $reservationsService->expects($this->never())
             ->method('LoadFiltered');
 
-        $this->resourceRepository->expects($this->never())
+        $resourceRepository = $this->createMock('IResourceRepository');
+        $resourceRepository->expects($this->never())
             ->method('LoadById');
 
-        $this->resourceRepository->expects($this->never())
+        $resourceRepository->expects($this->never())
             ->method('Update');
 
-        $this->presenter->UpdateResourceStatus();
+        $presenter = $this->CreatePresenter(
+            reservationsService: $reservationsService,
+            resourceRepository: $resourceRepository,
+        );
+        $presenter->UpdateResourceStatus();
     }
 
     public function testLoadsReservation()
@@ -409,7 +436,8 @@ class ManageReservationsPresenterTest extends TestBase
             ->method('GetReferenceNumber')
             ->willReturn($referenceNumber);
 
-        $this->reservationsService->expects($this->once())
+        $reservationsService = $this->createMock('IManageReservationsService');
+        $reservationsService->expects($this->once())
             ->method('LoadByReferenceNumber')
             ->with($this->equalTo($referenceNumber), $this->equalTo($this->fakeUser))
             ->willReturn($reservationView);
@@ -418,7 +446,7 @@ class ManageReservationsPresenterTest extends TestBase
             ->method('SetReservationJson')
             ->with($this->equalTo($reservationView));
 
-        $this->presenter->ProcessDataRequest('load');
+        $this->CreatePresenter(reservationsService: $reservationsService)->ProcessDataRequest('load');
     }
 
     public function testUpdatesReservationAttribute()
@@ -439,12 +467,13 @@ class ManageReservationsPresenterTest extends TestBase
             ->method('GetValue')
             ->willReturn($attrValue);
 
-        $this->reservationsService->expects($this->once())
+        $reservationsService = $this->createMock('IManageReservationsService');
+        $reservationsService->expects($this->once())
             ->method('UpdateAttribute')
             ->with($this->equalTo($referenceNumber), $this->equalTo($attrId), $this->equalTo($attrValue), $this->equalTo($this->fakeUser))
             ->willReturn([]);
 
-        $this->presenter->UpdateAttribute();
+        $this->CreatePresenter(reservationsService: $reservationsService)->UpdateAttribute();
     }
 
     /**
@@ -472,14 +501,15 @@ class ManageReservationsPresenterTest extends TestBase
             ->method('GetName')
             ->willReturn($attributeName);
 
-        $this->reservationsService->expects($this->never())
+        $reservationsService = $this->createMock('IManageReservationsService');
+        $reservationsService->expects($this->never())
             ->method('UpdateAttribute');
 
         $this->page->expects($this->once())
             ->method('BindAttributeUpdateErrors')
             ->with($this->equalTo(['CustomAttributeInvalidAttribute']));
 
-        $this->presenter->UpdateAttribute();
+        $this->CreatePresenter(reservationsService: $reservationsService)->UpdateAttribute();
     }
 
     public function testDoesNotUpdateReservationAttributeWithNestedValue()
@@ -489,14 +519,15 @@ class ManageReservationsPresenterTest extends TestBase
         // Sent as value[][]=x.
         $this->page->method('GetValue')->willReturn([['nested']]);
 
-        $this->reservationsService->expects($this->never())
+        $reservationsService = $this->createMock('IManageReservationsService');
+        $reservationsService->expects($this->never())
             ->method('UpdateAttribute');
 
         $this->page->expects($this->once())
             ->method('BindAttributeUpdateErrors')
             ->with($this->equalTo(['CustomAttributeInvalidAttribute']));
 
-        $this->presenter->UpdateAttribute();
+        $this->CreatePresenter(reservationsService: $reservationsService)->UpdateAttribute();
     }
 
     public function testImportsReservations()
@@ -529,21 +560,25 @@ class ManageReservationsPresenterTest extends TestBase
             ->method('GetImportFile')
             ->willReturn($importFile);
 
-        $this->attributeService->expects($this->once())
+        $attributeService = $this->createMock('IAttributeService');
+        $attributeService->expects($this->once())
             ->method('GetByCategory')
             ->with($this->equalTo(CustomAttributeCategory::RESERVATION))
             ->willReturn($attributes);
 
-        $this->resourceRepository->expects($this->once())
+        $resourceRepository = $this->createMock('IResourceRepository');
+        $resourceRepository->expects($this->once())
             ->method('GetResourceList')
             ->willReturn($resources);
 
-        $this->userRepository->expects($this->once())
+        $userRepository = $this->createMock('IUserRepository');
+        $userRepository->expects($this->once())
             ->method('GetAll')
             ->willReturn($users);
 
         $matcher = $this->exactly(2);
-        $this->reservationsService->expects($matcher)
+        $reservationsService = $this->createMock('IManageReservationsService');
+        $reservationsService->expects($matcher)
             ->method('UnsafeAdd')
             ->willReturnCallback(function ($res) use ($matcher, $res1, $res2) {
                 match ($matcher->numberOfInvocations()) {
@@ -557,7 +592,13 @@ class ManageReservationsPresenterTest extends TestBase
             ->method('SetImportResult')
             ->with($this->equalTo(new CsvImportResult(2, [], ['Invalid data in row 3. Ensure the user and resource in this row exist.', 'Invalid data in row 4. Ensure the user and resource in this row exist.', 'Invalid data in row 5'])));
 
-        $this->presenter->ImportReservations();
+        $presenter = $this->CreatePresenter(
+            reservationsService: $reservationsService,
+            resourceRepository: $resourceRepository,
+            attributeService: $attributeService,
+            userRepository: $userRepository,
+        );
+        $presenter->ImportReservations();
     }
 
     public function testDeletesMultiple()
@@ -569,7 +610,8 @@ class ManageReservationsPresenterTest extends TestBase
             ->willReturn($ids);
 
         $matcher = $this->exactly(2);
-        $this->reservationsService->expects($matcher)
+        $reservationsService = $this->createMock('IManageReservationsService');
+        $reservationsService->expects($matcher)
             ->method('UnsafeDelete')
             ->willReturnCallback(function (int $id, UserSession $session) use ($matcher) {
                 $this->assertEquals($this->fakeUser, $session);
@@ -580,7 +622,7 @@ class ManageReservationsPresenterTest extends TestBase
                 };
             });
 
-        $this->presenter->DeleteMultiple();
+        $this->CreatePresenter(reservationsService: $reservationsService)->DeleteMultiple();
     }
 
     /**
