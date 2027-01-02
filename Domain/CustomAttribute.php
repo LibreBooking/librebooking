@@ -267,7 +267,6 @@ class CustomAttribute
     }
 
     /**
-     * @param $entityId
      * @return bool
      */
     public function AppliesToEntity($entityId)
@@ -404,7 +403,6 @@ class CustomAttribute
 
     /**
      * @param $value mixed
-     * @return bool
      */
     public function SatisfiesRequired(mixed $value): bool
     {
@@ -418,7 +416,6 @@ class CustomAttribute
 
     /**
      * @param $value mixed
-     * @return bool
      */
     public function SatisfiesConstraint(mixed $value): bool
     {

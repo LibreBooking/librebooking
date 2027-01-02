@@ -26,7 +26,6 @@ interface IReservationAttachmentPage
 
     /**
      * @abstract
-     * @param ReservationAttachment $attachment
      * @return void
      */
     public function BindAttachment(ReservationAttachment $attachment);
@@ -80,7 +79,6 @@ class ReservationAttachmentPage extends SecurePage implements IReservationAttach
     }
 
     /**
-     * @param ReservationAttachment $attachment
      * @return void
      */
     public function BindAttachment(ReservationAttachment $attachment)

@@ -152,9 +152,6 @@ class ReservationView
         $this->OriginalEndDate = new NullDate();
     }
 
-    /**
-     * @param AttributeValue $attribute
-     */
     public function AddAttribute(AttributeValue $attribute)
     {
         $this->Attributes[$attribute->AttributeId] = $attribute;
@@ -197,9 +194,6 @@ class ReservationView
         return $this->StatusId == ReservationStatus::Pending;
     }
 
-    /**
-     * @param ReservationAttachmentView $attachment
-     */
     public function AddAttachment(ReservationAttachmentView $attachment)
     {
         $this->Attachments[] = $attachment;

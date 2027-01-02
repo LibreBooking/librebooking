@@ -5,7 +5,6 @@ require_once(ROOT_DIR . 'Domain/TermsOfService.php');
 interface ITermsOfServiceRepository
 {
     /**
-     * @param TermsOfService $terms
      * @return int
      */
     public function Add(TermsOfService $terms);

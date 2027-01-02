@@ -3,37 +3,31 @@
 interface IPreReservationFactory
 {
     /**
-     * @param UserSession $userSession
      * @return IReservationValidationService
      */
     public function CreatePreAddService(UserSession $userSession);
 
     /**
-     * @param UserSession $userSession
      * @return IReservationValidationService
      */
     public function CreatePreUpdateService(UserSession $userSession);
 
     /**
-     * @param UserSession $userSession
      * @return IReservationValidationService
      */
     public function CreatePreDeleteService(UserSession $userSession);
 
     /**
-     * @param UserSession $userSession
      * @return IReservationValidationService
      */
     public function CreatePreApprovalService(UserSession $userSession);
 
     /**
-     * @param UserSession $userSession
      * @return IReservationValidationService
      */
     public function CreatePreCheckinService(UserSession $userSession);
 
     /**
-     * @param UserSession $userSession
      * @return IReservationValidationService
      */
     public function CreatePreCheckoutService(UserSession $userSession);
@@ -76,7 +70,6 @@ class PreReservationFactory implements IPreReservationFactory
     }
 
     /**
-     * @param UserSession $userSession
      * @return IReservationValidationService
      */
     public function CreatePreAddService(UserSession $userSession)
@@ -85,7 +78,6 @@ class PreReservationFactory implements IPreReservationFactory
     }
 
     /**
-     * @param UserSession $userSession
      * @return IReservationValidationService
      */
     public function CreatePreUpdateService(UserSession $userSession)
@@ -94,7 +86,6 @@ class PreReservationFactory implements IPreReservationFactory
     }
 
     /**
-     * @param UserSession $userSession
      * @return IReservationValidationService
      */
     public function CreatePreDeleteService(UserSession $userSession)
@@ -103,7 +94,6 @@ class PreReservationFactory implements IPreReservationFactory
     }
 
     /**
-     * @param UserSession $userSession
      * @return IReservationValidationService
      */
     public function CreatePreApprovalService(UserSession $userSession)
@@ -112,7 +102,6 @@ class PreReservationFactory implements IPreReservationFactory
     }
 
     /**
-     * @param UserSession $userSession
      * @return IReservationValidationService
      */
     public function CreatePreCheckinService(UserSession $userSession)
@@ -125,7 +114,6 @@ class PreReservationFactory implements IPreReservationFactory
     }
 
     /**
-     * @param UserSession $userSession
      * @return IReservationValidationService
      */
     public function CreatePreCheckoutService(UserSession $userSession)

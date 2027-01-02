@@ -5,8 +5,6 @@ require_once(ROOT_DIR . 'Domain/Access/namespace.php');
 interface IReservationConflictResolution
 {
     /**
-     * @param ReservationItemView $existingReservation
-     * @param Blackout $blackout
      * @return bool
      */
     public function Handle(ReservationItemView $existingReservation, Blackout $blackout);

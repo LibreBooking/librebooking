@@ -36,13 +36,6 @@ class ManageAnnouncementsPresenter extends ActionPresenter
      */
     private $userViewRepository;
 
-    /**
-     * @param IManageAnnouncementsPage $page
-     * @param IAnnouncementRepository $announcementRepository
-     * @param IGroupViewRepository $groupViewRepository
-     * @param IResourceRepository $resourceRepository
-     * @param IUserViewRepository $userViewRepository
-     */
     public function __construct(
         IManageAnnouncementsPage $page,
         IAnnouncementRepository $announcementRepository,
@@ -186,8 +179,6 @@ class ManageAnnouncementsPresenter extends ActionPresenter
     }
 
     /**
-     * @param Announcement $announcement
-     * @param UserSession $user
      * @return UserItemView[]
      */
     private function GetUsersToSendTo(Announcement $announcement, UserSession $user)

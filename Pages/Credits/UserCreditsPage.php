@@ -16,9 +16,6 @@ interface IUserCreditsPage extends IPage, IActionPage
      */
     public function SetCreditCosts($costs);
 
-    /**
-     * @param CreditCost $cost
-     */
     public function SetCreditCost(CreditCost $cost);
 
     /**

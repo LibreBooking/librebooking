@@ -20,7 +20,6 @@ class CalendarFilters
      * @param array|ResourceDto[] $resources
      * @param int|null $selectedScheduleId null when no schedule is selected
      * @param int|null $selectedResourceId null when no resource is selected
-     * @param ResourceGroupTree $resourceGroupTree
      */
     public function __construct($schedules, $resources, $selectedScheduleId, $selectedResourceId, ResourceGroupTree $resourceGroupTree)
     {
@@ -71,7 +70,6 @@ class CalendarFilters
     }
 
     /**
-     * @param Schedule $schedule
      * @param ResourceDto[] $resources
      * @return bool
      */

@@ -36,7 +36,6 @@ interface IUserRepository extends IUserViewRepository
     public function FindByEmail($emailAddress): ?User;
 
     /**
-     * @param User $user
      * @return void
      */
     public function Update(User $user);
@@ -51,7 +50,6 @@ interface IUserRepository extends IUserViewRepository
     public function UpdateLoginData(User $user, ?string $language): void;
 
     /**
-     * @param User $user
      * @return int
      */
     public function Add(User $user);
@@ -105,7 +103,6 @@ class UserFilter
     }
 
     /**
-     * @param ISqlFilter $filter
      * @return UserFilter
      */
     public function _And(ISqlFilter $filter)
@@ -223,7 +220,6 @@ interface IAccountActivationRepository
 {
     /**
      * @abstract
-     * @param User $user
      * @param string $activationCode
      * @return void
      */
@@ -285,7 +281,6 @@ class UserRepository implements IUserRepository, IAccountActivationRepository
     }
 
     /**
-     * @param $userId
      * @return null|UserDto
      */
     public function GetById($userId)
@@ -415,7 +410,6 @@ class UserRepository implements IUserRepository, IAccountActivationRepository
     }
 
     /**
-     * @param User $user
      * @return int
      */
     public function Add(User $user)
@@ -478,7 +472,6 @@ class UserRepository implements IUserRepository, IAccountActivationRepository
     }
 
     /**
-     * @param User $user
      * @return void
      */
     public function Update(User $user)

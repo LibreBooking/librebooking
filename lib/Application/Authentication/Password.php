@@ -20,9 +20,6 @@ interface IPassword
 class PasswordMigration
 {
     /**
-     * @param $plaintext
-     * @param $oldpassword
-     * @param $newpassword
      * @return IPassword
      */
     public function Create($plaintext, $oldpassword, $newpassword)

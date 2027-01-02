@@ -306,9 +306,6 @@ class FakeEmbeddedCalendarPage extends FakePageBase implements IEmbeddedCalendar
         return '';
     }
 
-    /**
-     * @param EmbeddedCalendarTitleFormatter $formatter
-     */
     public function BindTitleFormatter(EmbeddedCalendarTitleFormatter $formatter)
     {
         // TODO: Implement BindTitleFormatter() method.

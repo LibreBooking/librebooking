@@ -10,7 +10,6 @@ class SchedulesResponse extends RestResponse
     public $schedules = [];
 
     /**
-     * @param IRestServer $server
      * @param array|Schedule[] $schedules
      */
     public function __construct(IRestServer $server, $schedules)

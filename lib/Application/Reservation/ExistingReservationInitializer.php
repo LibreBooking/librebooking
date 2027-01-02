@@ -15,16 +15,6 @@ class ExistingReservationInitializer extends ReservationInitializerBase implemen
      */
     private $reservationBinder;
 
-    /**
-     * @param IExistingReservationPage $page
-     * @param IReservationComponentBinder $userBinder
-     * @param IReservationComponentBinder $dateBinder
-     * @param IReservationComponentBinder $resourceBinder
-     * @param IReservationComponentBinder $reservationBinder
-     * @param ReservationView $reservationView
-     * @param UserSession $userSession
-     * @param ITermsOfServiceRepository $termsOfServiceRepository
-     */
     public function __construct(
         IExistingReservationPage $page,
         IReservationComponentBinder $userBinder,

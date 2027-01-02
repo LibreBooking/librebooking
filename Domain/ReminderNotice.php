@@ -91,8 +91,6 @@ class ReminderNotice
      * @param int $seriesId
      * @param int $reservationId
      * @param string $referenceNumber
-     * @param Date $startDate
-     * @param Date $endDate
      * @param string $title
      * @param string $description
      * @param string $resourceNames

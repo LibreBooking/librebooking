@@ -5,14 +5,12 @@ require_once(ROOT_DIR . 'lib/Email/Messages/ReservationParticipationActivityEmai
 interface IParticipationNotification
 {
     /**
-     * @param ExistingReservationSeries $series
      * @param int $participantId
      * @param InvitationAction|string $invitationAction
      */
     public function Notify(ExistingReservationSeries $series, $participantId, $invitationAction);
 
     /**
-     * @param ExistingReservationSeries $series
      * @param string $guestEmail
      * @param InvitationAction|string $invitationAction
      */

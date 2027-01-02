@@ -28,7 +28,6 @@ interface IReservedItemView
     public function GetId();
 
     /**
-     * @param Date $date
      * @return bool
      */
     public function OccursOn(Date $date);
@@ -663,7 +662,6 @@ class ReservationItemView implements IReservedItemView
     }
 
     /**
-     * @param ReservationView $r
      * @return ReservationItemView
      */
     public static function FromReservationView(ReservationView $r)
@@ -719,7 +717,6 @@ class ReservationItemView implements IReservedItemView
     }
 
     /**
-     * @param Date $date
      * @return bool
      */
     public function OccursOn(Date $date)
@@ -787,7 +784,6 @@ class ReservationItemView implements IReservedItemView
 
     /**
      * @param $userId int
-     * @return bool
      */
     public function IsUserParticipating(int $userId): bool
     {
@@ -871,7 +867,6 @@ class ReservationItemView implements IReservedItemView
     }
 
     /**
-     * @param Date $date
      * @return bool
      */
     public function CollidesWith(Date $date)
@@ -1136,8 +1131,6 @@ class BlackoutItemView extends ReservationItemView
 
     /**
      * @param int $instanceId
-     * @param Date $startDate
-     * @param Date $endDate
      * @param int $resourceId
      * @param int|null $ownerId
      * @param int $scheduleId
@@ -1185,7 +1178,6 @@ class BlackoutItemView extends ReservationItemView
 
     /**
      * @static
-     * @param $row
      * @return BlackoutItemView
      */
     public static function Populate($row)
@@ -1241,7 +1233,6 @@ class BlackoutItemView extends ReservationItemView
     }
 
     /**
-     * @param Date $date
      * @return bool
      */
     public function OccursOn(Date $date)

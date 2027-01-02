@@ -303,9 +303,7 @@ class ReservationUserRow
     }
 
     /**
-     * @param Reservation $instance
      * @param array|int[] $participantIds
-     * @return ReservationUserRow
      */
     public function WithParticipants(Reservation $instance, array $participantIds): ReservationUserRow
     {
@@ -316,9 +314,7 @@ class ReservationUserRow
     }
 
     /**
-     * @param Reservation $instance
      * @param array|int[] $inviteeIds
-     * @return ReservationUserRow
      */
     public function WithInvitees(Reservation $instance, array $inviteeIds): ReservationUserRow
     {
@@ -346,9 +342,7 @@ class ReservationGuestRow
     }
 
     /**
-     * @param Reservation $instance
      * @param array|string[] $participants
-     * @return ReservationGuestRow
      */
     public function WithParticipants(Reservation $instance, array $participants): ReservationGuestRow
     {
@@ -359,9 +353,7 @@ class ReservationGuestRow
     }
 
     /**
-     * @param Reservation $instance
      * @param array|string[] $invitees
-     * @return ReservationGuestRow
      */
     public function WithInvitees(Reservation $instance, array $invitees): ReservationGuestRow
     {

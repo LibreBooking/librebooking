@@ -223,9 +223,6 @@ class SavedReport implements ISavedReport
         return $this->userId;
     }
 
-    /**
-     * @param Date $date
-     */
     public function WithDateCreated(Date $date)
     {
         $this->dateCreated = $date;
@@ -251,7 +248,6 @@ class SavedReport implements ISavedReport
      * @static
      * @param string $reportName
      * @param int $userId
-     * @param Date $dateCreated
      * @param string $serialized
      * @param int $reportId
      * @return SavedReport
@@ -269,7 +265,6 @@ class ReportSerializer
 {
     /**
      * @static
-     * @param SavedReport $report
      * @return string
      */
     public static function Serialize(SavedReport $report)

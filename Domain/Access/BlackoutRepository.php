@@ -5,14 +5,10 @@ require_once(ROOT_DIR . 'Domain/Blackout.php');
 interface IBlackoutRepository
 {
     /**
-     * @param BlackoutSeries $blackoutSeries
      * @return int
      */
     public function Add(BlackoutSeries $blackoutSeries);
 
-    /**
-     * @param BlackoutSeries $blackoutSeries
-     */
     public function Update(BlackoutSeries $blackoutSeries);
 
     /**
@@ -34,7 +30,6 @@ interface IBlackoutRepository
 class BlackoutRepository implements IBlackoutRepository
 {
     /**
-     * @param BlackoutSeries $blackoutSeries
      * @return int
      */
     public function Add(BlackoutSeries $blackoutSeries)
@@ -125,9 +120,6 @@ class BlackoutRepository implements IBlackoutRepository
         return null;
     }
 
-    /**
-     * @param BlackoutSeries $blackoutSeries
-     */
     public function Update(BlackoutSeries $blackoutSeries)
     {
         if ($blackoutSeries->IsNew()) {

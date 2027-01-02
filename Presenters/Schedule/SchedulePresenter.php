@@ -42,13 +42,6 @@ class SchedulePresenter extends ActionPresenter implements ISchedulePresenter
      */
     private $_reservationService;
 
-    /**
-     * @param ISchedulePage $page
-     * @param IScheduleService $scheduleService
-     * @param IResourceService $resourceService
-     * @param ISchedulePageBuilder $schedulePageBuilder
-     * @param IReservationService $reservationService
-     */
     public function __construct(
         ISchedulePage $page,
         IScheduleService $scheduleService,

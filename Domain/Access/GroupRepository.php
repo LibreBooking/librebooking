@@ -11,19 +11,16 @@ interface IGroupRepository
     public function LoadById($groupId);
 
     /**
-     * @param Group $group
      * @return int newly inserted group id
      */
     public function Add(Group $group);
 
     /**
-     * @param Group $group
      * @return void
      */
     public function Update(Group $group);
 
     /**
-     * @param Group $group
      * @return void
      */
     public function Remove(Group $group);
@@ -184,7 +181,6 @@ class GroupRepository implements IGroupRepository, IGroupViewRepository
     }
 
     /**
-     * @param Group $group
      * @return void
      */
     public function Update(Group $group)

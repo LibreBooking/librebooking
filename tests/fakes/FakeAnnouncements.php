@@ -72,9 +72,6 @@ class FakeAnnouncementRepository implements IAnnouncementRepository
         return [];
     }
 
-    /**
-     * @param Announcement $announcement
-     */
     public function Add(Announcement $announcement)
     {
     }
@@ -86,9 +83,6 @@ class FakeAnnouncementRepository implements IAnnouncementRepository
     {
     }
 
-    /**
-     * @param Announcement $announcement
-     */
     public function Update(Announcement $announcement)
     {
     }

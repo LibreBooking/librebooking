@@ -48,9 +48,6 @@ class AccessoryAggregation
         $this->duration = $duration;
     }
 
-    /**
-     * @param AccessoryReservation $accessoryReservation
-     */
     public function Add(AccessoryReservation $accessoryReservation)
     {
         if ($accessoryReservation->GetStartDate()->GreaterThanOrEqual($this->duration->GetEnd()) || $accessoryReservation->GetEndDate()->LessThanOrEqual($this->duration->GetBegin())) {

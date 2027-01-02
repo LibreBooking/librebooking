@@ -3,22 +3,16 @@
 interface IPermissionService
 {
     /**
-     * @param IPermissibleResource $resource
-     * @param UserSession $user
      * @return bool
      */
     public function CanAccessResource(IPermissibleResource $resource, UserSession $user);
 
     /**
-     * @param IPermissibleResource $resource
-     * @param UserSession $user
      * @return bool
      */
     public function CanBookResource(IPermissibleResource $resource, UserSession $user);
 
     /**
-     * @param IPermissibleResource $resource
-     * @param UserSession $user
      * @return bool
      */
     public function CanViewResource(IPermissibleResource $resource, UserSession $user);
@@ -38,17 +32,12 @@ class PermissionService implements IPermissionService
     private $_viewOnlyResourceIds;
 
 
-    /**
-     * @param IResourcePermissionStore $store
-     */
     public function __construct(IResourcePermissionStore $store)
     {
         $this->_store = $store;
     }
 
     /**
-     * @param IPermissibleResource $resource
-     * @param UserSession $user
      * @return bool
      */
     public function CanAccessResource(IPermissibleResource $resource, UserSession $user)
@@ -65,8 +54,6 @@ class PermissionService implements IPermissionService
     }
 
     /**
-     * @param IPermissibleResource $resource
-     * @param UserSession $user
      * @return bool
      */
     public function CanBookResource(IPermissibleResource $resource, UserSession $user)
@@ -83,8 +70,6 @@ class PermissionService implements IPermissionService
     }
 
     /**
-     * @param IPermissibleResource $resource
-     * @param UserSession $user
      * @return bool
      */
     public function CanViewResource(IPermissibleResource $resource, UserSession $user)

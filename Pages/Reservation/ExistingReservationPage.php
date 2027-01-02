@@ -78,14 +78,8 @@ interface IExistingReservationPage extends IReservationPage
      */
     public function SetIsApprovable($canBeApproved);
 
-    /**
-     * @param $amIParticipating
-     */
     public function SetCurrentUserParticipating($amIParticipating);
 
-    /**
-     * @param $amIInvited
-     */
     public function SetCurrentUserInvited($amIInvited);
 
     /**

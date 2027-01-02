@@ -6,7 +6,6 @@ class ResourceMaximumDurationRule implements IReservationValidationRule
      * @see IReservationValidationRule::Validate()
      *
      * @param ReservationSeries $reservationSeries
-     * @param $retryParameters
      * @return ReservationRuleResult
      * @throws Exception
      */

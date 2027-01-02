@@ -74,8 +74,6 @@ class FakeAttributeService implements IAttributeService
     }
 
     /**
-     * @param UserSession $userSession
-     * @param ReservationView $reservationView
      * @param int $requestedUserId
      * @return LBAttribute[]
      */

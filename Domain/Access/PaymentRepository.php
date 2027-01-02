@@ -25,14 +25,8 @@ interface IPaymentRepository
      */
     public function GetCreditCosts();
 
-    /**
-     * @param PayPalGateway $gateway
-     */
     public function UpdatePayPalGateway(PayPalGateway $gateway);
 
-    /**
-     * @param StripeGateway $gateway
-     */
     public function UpdateStripeGateway(StripeGateway $gateway);
 
     /**

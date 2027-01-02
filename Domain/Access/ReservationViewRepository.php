@@ -23,8 +23,6 @@ interface IReservationViewRepository
     public function GetReservationForEditing($referenceNumber);
 
     /**
-     * @param Date $startDate
-     * @param Date $endDate
      * @param int|null|int[] $userIds
      * @param int|ReservationUserLevel|null $userLevel
      * @param int|int[]|null $scheduleIds
@@ -45,7 +43,6 @@ interface IReservationViewRepository
     );
 
     /**
-     * @param Date $startDate
      * @param int|null|int[] $userIds
      * @param int|ReservationUserLevel|null $userLevel
      * @param int|int[]|null $scheduleIds
@@ -65,8 +62,6 @@ interface IReservationViewRepository
     );
 
     /**
-     * @param Date|null $startDate
-     * @param Date $endDate
      * @param int|null|int[] $userIds
      * @param int|ReservationUserLevel|null $userLevel
      * @param int|int[]|null $scheduleIds
@@ -87,8 +82,6 @@ interface IReservationViewRepository
     );
 
     /**
-     * @param Date $startDate
-     * @param Date $endDate
      * @param string $accessoryName
      * @return ReservationItemView[]
      */
@@ -105,7 +98,6 @@ interface IReservationViewRepository
     public function GetList($pageNumber, $pageSize, $sortField = null, $sortDirection = null, $filter = null);
 
     /**
-     * @param DateRange $dateRange
      * @param int|null $scheduleId
      * @param int|int[]|null $resourceIds
      * @return BlackoutItemView[]
@@ -123,7 +115,6 @@ interface IReservationViewRepository
     public function GetBlackoutList($pageNumber, $pageSize, $sortField = null, $sortDirection = null, $filter = null);
 
     /**
-     * @param DateRange $dateRange
      * @return array|AccessoryReservation[]
      */
     public function GetAccessoriesWithin(DateRange $dateRange);

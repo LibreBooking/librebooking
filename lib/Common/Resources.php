@@ -6,9 +6,7 @@ interface IResourceLocalization
 {
     /**
      * @abstract
-     * @param $key
      * @param array|string $args
-     * @return string
      */
     public function GetString($key, $args = []): string;
 
@@ -232,7 +230,6 @@ class Resources implements IResourceLocalization
     }
 
     /**
-     * @param $languageCode
      * @return bool
      */
     private function SetCurrentLanguage($languageCode)

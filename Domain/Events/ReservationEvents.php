@@ -276,9 +276,7 @@ class ResourceAddedEvent extends SeriesEvent
     private $resourceLevel;
 
     /**
-     * @param BookableResource $resource
      * @param int|ResourceLevel $resourceLevel
-     * @param ExistingReservationSeries $series
      */
     public function __construct(BookableResource $resource, $resourceLevel, ExistingReservationSeries $series)
     {
@@ -489,7 +487,6 @@ class OwnerChangedEvent extends SeriesEvent
     private $newOwnerId;
 
     /**
-     * @param ExistingReservationSeries $series
      * @param int $oldOwnerId
      * @param int $newOwnerId
      */
@@ -549,7 +546,6 @@ class AttachmentRemovedEvent extends SeriesEvent
     private $extension;
 
     /**
-     * @param ExistingReservationSeries $series
      * @param int $fileId
      * @param string $extension
      */
@@ -592,7 +588,6 @@ class ReminderAddedEvent extends SeriesEvent
     private $reminderType;
 
     /**
-     * @param ExistingReservationSeries $series
      * @param int $minutesPrior
      * @param ReservationReminderType|int $reminderType
      */
@@ -650,7 +645,6 @@ class ReminderRemovedEvent extends SeriesEvent
     }
 
     /**
-     * @param ExistingReservationSeries $series
      * @param int|ReservationReminderType $reminderType
      */
     public function __construct(ExistingReservationSeries $series, $reminderType)

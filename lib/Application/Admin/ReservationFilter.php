@@ -122,7 +122,6 @@ class ReservationFilter
     }
 
     /**
-     * @param ISqlFilter $filter
      * @return ReservationFilter
      */
     public function _And(ISqlFilter $filter)

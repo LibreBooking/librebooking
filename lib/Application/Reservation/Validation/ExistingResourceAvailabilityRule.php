@@ -13,9 +13,6 @@ class ExistingResourceAvailabilityRule extends ResourceAvailabilityRule implemen
     }
 
     /**
-     * @param Reservation $instance
-     * @param ReservationSeries $series
-     * @param IReservedItemView $existingItem
      * @param BookableResource[] $keyedResources
      * @return bool
      */

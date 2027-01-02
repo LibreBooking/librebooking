@@ -31,7 +31,6 @@ class LoginPresenter
     private OAuthLoginState $oauthLoginState;
 
     /**
-     * @param ILoginPage $page
      * @param IWebAuthentication $authentication
      * @param ICaptchaService $captchaService
      * @param IAnnouncementRepository $announcementRepository
@@ -174,9 +173,6 @@ class LoginPresenter
 
     /**
      * Returns a user-facing message for known LDAP failures, or null for generic auth failures.
-     *
-     * @param Throwable $ex
-     * @return string|null
      */
     private function GetLdapErrorMessage(Throwable $ex): ?string
     {

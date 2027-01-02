@@ -218,7 +218,6 @@ class ManageScheduleService
 
     /**
      * @param int $scheduleId
-     * @param PeakTimes $peakTimes
      * @return IScheduleLayout
      */
     public function ChangePeakTimes($scheduleId, PeakTimes $peakTimes)
@@ -367,8 +366,6 @@ class ManageScheduleService
 
     /**
      * @param int $scheduleId
-     * @param Date $start
-     * @param Date $end
      * @return SchedulePeriod|null
      */
     private function CustomLayoutPeriodOverlaps($scheduleId, Date $start, Date $end)

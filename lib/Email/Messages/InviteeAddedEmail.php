@@ -59,9 +59,7 @@ class InviteeAddedEmail extends ReservationEmailMessage
     }
 
     /**
-     * @param Reservation $currentInstance
      * @param string $action
-     * @return string
      */
     protected function GetAcceptUrl(Reservation $currentInstance, $action): string
     {

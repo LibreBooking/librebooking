@@ -22,7 +22,6 @@ class RestResponse
     public $message = null;
 
     /**
-     * @param IRestServer $server
      * @param string $serviceName
      * @param array $params
      * @return void

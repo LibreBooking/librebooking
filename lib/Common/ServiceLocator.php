@@ -42,9 +42,6 @@ class ServiceLocator
         self::$_database = $database;
     }
 
-    /**
-     * @return IRestServer|null
-     */
     public static function GetApiServer(): IRestServer|null
     {
         return self::$_apiServer;

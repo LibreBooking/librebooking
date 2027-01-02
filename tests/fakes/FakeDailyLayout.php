@@ -8,7 +8,6 @@ class FakeDailyLayout implements IDailyLayout
     private $_Layouts = [];
 
     /**
-     * @param Date $date
      * @param int $resourceId
      * @return array|IReservationSlot[]
      */
@@ -18,7 +17,6 @@ class FakeDailyLayout implements IDailyLayout
     }
 
     /**
-     * @param Date $date
      * @return bool
      */
     public function IsDateReservable(Date $date)
@@ -27,7 +25,6 @@ class FakeDailyLayout implements IDailyLayout
     }
 
     /**
-     * @param Date $displayDate
      * @return string[]
      */
     public function GetLabels(Date $displayDate)
@@ -36,7 +33,6 @@ class FakeDailyLayout implements IDailyLayout
     }
 
     /**
-     * @param Date $displayDate
      * @return mixed
      */
     public function GetPeriods(Date $displayDate)
@@ -45,7 +41,6 @@ class FakeDailyLayout implements IDailyLayout
     }
 
     /**
-     * @param Date $date
      * @param int $resourceId
      * @return DailyReservationSummary
      */
@@ -55,7 +50,6 @@ class FakeDailyLayout implements IDailyLayout
     }
 
     /**
-     * @param Date $date
      * @param int $resourceId
      * @param IReservationSlot[] $reservationSlots
      */

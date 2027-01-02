@@ -194,7 +194,6 @@ class Registration implements IRegistration
     }
 
     /**
-     * @param AuthenticatedUser $user
      * @return null|UserGroup[]
      */
     private function GetUserGroups(AuthenticatedUser $user)

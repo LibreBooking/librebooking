@@ -30,9 +30,6 @@ class ResourcePermissionStore implements IResourcePermissionStore
      */
     private $_scheduleUserRepository;
 
-    /**
-     * @param IScheduleUserRepository $scheduleUserRepository
-     */
     public function __construct(IScheduleUserRepository $scheduleUserRepository)
     {
         $this->_scheduleUserRepository = $scheduleUserRepository;

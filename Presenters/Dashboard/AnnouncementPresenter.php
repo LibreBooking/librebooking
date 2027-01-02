@@ -12,7 +12,6 @@ class AnnouncementPresenter
     /**
      * @param IAnnouncementsControl $control the control to populate
      * @param IAnnouncementRepository $announcements Announcements domain object
-     * @param IPermissionService $permissionService
      */
     public function __construct(IAnnouncementsControl $control, IAnnouncementRepository $announcements, IPermissionService $permissionService)
     {

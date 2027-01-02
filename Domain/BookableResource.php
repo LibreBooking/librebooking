@@ -1025,7 +1025,6 @@ class BookableResource implements IBookableResource
     }
 
     /**
-     * @param $customAttributeId
      * @return mixed
      */
     public function GetAttributeValue($customAttributeId)

@@ -11,7 +11,6 @@ class UsersResponse extends RestResponse
     public $users = [];
 
     /**
-     * @param IRestServer $server
      * @param array|UserItemView[] $users
      * @param array|string[] $attributeLabels
      */

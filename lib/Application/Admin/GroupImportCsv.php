@@ -160,9 +160,6 @@ class GroupImportCsv
      */
     private $skippedRowNumbers = [];
 
-    /**
-     * @param UploadedFile $file
-     */
     public function __construct(UploadedFile $file)
     {
         $this->file = $file;

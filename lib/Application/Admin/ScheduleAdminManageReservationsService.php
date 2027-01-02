@@ -13,9 +13,6 @@ class ScheduleAdminManageReservationsService extends ManageReservationsService i
     private $userRepository;
 
     /**
-     * @param IReservationViewRepository $reservationViewRepository
-     * @param IUserRepository $userRepository
-     * @param IReservationAuthorization $authorization
      * @param IReservationHandler|null $reservationHandler
      * @param IUpdateReservationPersistenceService|null $persistenceService
      */

@@ -112,7 +112,6 @@ class FakeReservationListing implements IReservationListing
     }
 
     /**
-     * @param Date $date
      * @param int $resourceId
      * @return array|ReservationListItem[]
      */

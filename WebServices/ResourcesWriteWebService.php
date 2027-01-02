@@ -27,7 +27,6 @@ class ResourcesWriteWebService
      */
     public function Create()
     {
-        /** @var ResourceRequest $request */
         $request = new ResourceRequest($this->server->GetRequest());
 
         Log::Debug(
@@ -60,12 +59,10 @@ class ResourcesWriteWebService
      * @description Updates an existing resource
      * @request ResourceRequest
      * @response ResourceUpdatedResponse
-     * @param int $resourceId
      * @return void
      */
     public function Update(int $resourceId)
     {
-        /** @var ResourceRequest $request */
         $request = new ResourceRequest($this->server->GetRequest());
 
         Log::Debug(
@@ -100,7 +97,6 @@ class ResourcesWriteWebService
      * @name DeleteResource
      * @description Deletes an existing resource
      * @response DeletedResponse
-     * @param int $resourceId
      * @return void
      */
     public function Delete(int $resourceId)

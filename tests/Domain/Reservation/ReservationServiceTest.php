@@ -135,7 +135,6 @@ class TestReservationListing implements IMutableReservationListing
     }
 
     /**
-     * @param Date $date
      * @param int $resourceId
      * @return array|ReservationListItem[]
      */

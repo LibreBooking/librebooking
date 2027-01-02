@@ -29,19 +29,12 @@ interface IResourceRepository
     public function LoadByName($resourceName);
 
     /**
-     * @param BookableResource $resource
      * @return int ID of created resource
      */
     public function Add(BookableResource $resource);
 
-    /**
-     * @param BookableResource $resource
-     */
     public function Update(BookableResource $resource);
 
-    /**
-     * @param BookableResource $resource
-     */
     public function Delete(BookableResource $resource);
 
     /**
@@ -149,7 +142,6 @@ interface IResourceRepository
     public function RemoveResourceFromGroup($resourceId, $groupId);
 
     /**
-     * @param ResourceGroup $group
      * @return ResourceGroup
      */
     public function AddResourceGroup(ResourceGroup $group);
@@ -166,14 +158,8 @@ interface IResourceRepository
      */
     public function LoadResourceGroupByPublicId($publicResourceGroupId);
 
-    /**
-     * @param ResourceGroup $group
-     */
     public function UpdateResourceGroup(ResourceGroup $group);
 
-    /**
-     * @param $groupId
-     */
     public function DeleteResourceGroup($groupId);
 
     /**
@@ -188,14 +174,10 @@ interface IResourceRepository
     public function LoadResourceType($resourceTypeId);
 
     /**
-     * @param ResourceType $type
      * @return int
      */
     public function AddResourceType(ResourceType $type);
 
-    /**
-     * @param ResourceType $type
-     */
     public function UpdateResourceType(ResourceType $type);
 
     /**

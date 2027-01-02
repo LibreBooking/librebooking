@@ -19,22 +19,16 @@ interface IManageBlackoutsService
     public function LoadFiltered($pageNumber, $pageSize, $sortField, $sortDirection, $filter, $user);
 
     /**
-     * @param DateRange $blackoutDate
      * @param array|int[] $resourceIds
      * @param string $title
-     * @param IReservationConflictResolution $reservationConflictResolution
-     * @param IRepeatOptions $repeatOptions
      * @return IBlackoutValidationResult
      */
     public function Add(DateRange $blackoutDate, $resourceIds, $title, IReservationConflictResolution $reservationConflictResolution, IRepeatOptions $repeatOptions);
 
     /**
      * @param int $blackoutInstanceId
-     * @param DateRange $blackoutDate
      * @param array|int[] $resourceIds
      * @param string $title
-     * @param IReservationConflictResolution $reservationConflictResolution
-     * @param IRepeatOptions $repeatOptions
      * @param SeriesUpdateScope|string $scope
      * @return IBlackoutValidationResult
      */

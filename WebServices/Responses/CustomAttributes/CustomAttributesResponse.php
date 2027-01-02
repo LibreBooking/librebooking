@@ -11,7 +11,6 @@ class CustomAttributesResponse extends RestResponse
     public $attributes = [];
 
     /**
-     * @param IRestServer $server
      * @param array|CustomAttribute[] $attributes
      */
     public function __construct(IRestServer $server, $attributes)

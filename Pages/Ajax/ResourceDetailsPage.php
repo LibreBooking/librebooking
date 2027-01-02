@@ -65,7 +65,6 @@ class ResourceDetailsPage extends Page implements IResourceDetailsPage
     }
 
     /**
-     * @param ResourceType $resourceType
      * @param LBAttribute[] $attributes
      */
     public function BindResourceType(ResourceType $resourceType, $attributes)
@@ -77,9 +76,6 @@ class ResourceDetailsPage extends Page implements IResourceDetailsPage
 
 interface IResourceDetailsPage
 {
-    /**
-     * @param BookableResource $resource
-     */
     public function BindResource(BookableResource $resource);
 
     /**
@@ -88,7 +84,6 @@ interface IResourceDetailsPage
     public function BindAttributes($attributes);
 
     /**
-     * @param ResourceType $resourceType
      * @param LBAttribute[] $attributes
      */
     public function BindResourceType(ResourceType $resourceType, $attributes);
@@ -116,11 +111,6 @@ class ResourceDetailsPresenter
      */
     private $attributeService;
 
-    /**
-     * @param IResourceDetailsPage $page
-     * @param IResourceRepository $resourceRepository
-     * @param IAttributeService $attributeService
-     */
     public function __construct(IResourceDetailsPage $page, IResourceRepository $resourceRepository, IAttributeService $attributeService)
     {
         $this->page = $page;

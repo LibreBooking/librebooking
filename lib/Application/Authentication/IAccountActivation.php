@@ -4,7 +4,6 @@ interface IAccountActivation
 {
     /**
      * @abstract
-     * @param User $user
      * @return void
      */
     public function Notify(User $user);

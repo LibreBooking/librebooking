@@ -3,73 +3,52 @@
 interface ISchedulePageBuilder
 {
     /**
-     * @param ISchedulePage $page
      * @param Schedule[] $schedules
      * @param ISchedule $currentSchedule
      */
     public function BindSchedules(ISchedulePage $page, $schedules, $currentSchedule);
 
     /**
-     * @param ISchedulePage $page
      * @param Schedule[] $schedules
-     * @param UserSession $user
      * @return Schedule
      */
     public function GetCurrentSchedule(ISchedulePage $page, $schedules, UserSession $user);
 
     /**
      * Returns range of dates to bind in UTC
-     * @param UserSession $userSession
-     * @param ISchedule $schedule
-     * @param ISchedulePage $page
      * @return DateRange
      */
     public function GetScheduleDates(UserSession $userSession, ISchedule $schedule, ISchedulePage $page);
 
     /**
-     * @param ISchedulePage $page
      * @param DateRange $dateRange display dates
-     * @param ISchedule $schedule
      */
     public function BindDisplayDates(ISchedulePage $page, DateRange $dateRange, ISchedule $schedule);
 
     /**
-     * @param UserSession $user
-     * @param ISchedulePage $page
      * @param Date[] $dates
-     * @param ISchedule $schedule
      */
     public function BindSpecificDates(UserSession $user, ISchedulePage $page, $dates, ISchedule $schedule);
 
     /**
-     * @param ISchedulePage $page
      * @param ResourceDto[] $resources
-     * @param IDailyLayout $dailyLayout
      */
     public function BindReservations(ISchedulePage $page, $resources, IDailyLayout $dailyLayout);
 
-    /**
-     * @param ISchedulePage $page
-     * @param ResourceGroupTree $resourceGroupTree
-     */
     public function BindResourceGroups(ISchedulePage $page, ResourceGroupTree $resourceGroupTree);
 
     /**
-     * @param ISchedulePage $page
      * @param ResourceType[] $resourceTypes
      */
     public function BindResourceTypes(ISchedulePage $page, $resourceTypes);
 
     /**
      * @param int $scheduleId
-     * @param ISchedulePage $page
      * @return ScheduleResourceFilter
      */
     public function GetResourceFilter($scheduleId, ISchedulePage $page);
 
     /**
-     * @param ISchedulePage $page
-     * @param ScheduleResourceFilter $filter
      * @param LBAttribute[] $resourceCustomAttributes
      * @param LBAttribute[] $resourceTypeCustomAttributes
      */
@@ -84,7 +63,6 @@ interface ISchedulePageBuilder
 class SchedulePageBuilder implements ISchedulePageBuilder
 {
     /**
-     * @param ISchedulePage $page
      * @param Schedule[] $schedules
      * @param ISchedule $currentSchedule
      */
@@ -106,9 +84,7 @@ class SchedulePageBuilder implements ISchedulePageBuilder
     }
 
     /**
-     * @param ISchedulePage $page
      * @param Schedule[] $schedules
-     * @param UserSession $user
      * @return Schedule
      */
     public function GetCurrentSchedule(ISchedulePage $page, $schedules, UserSession $user)
@@ -239,9 +215,7 @@ class SchedulePageBuilder implements ISchedulePageBuilder
     }
 
     /**
-     * @param ISchedulePage $page
      * @param ResourceDto[] $resources
-     * @param IDailyLayout $dailyLayout
      */
     public function BindReservations(ISchedulePage $page, $resources, IDailyLayout $dailyLayout)
     {
@@ -299,7 +273,6 @@ class SchedulePageBuilder implements ISchedulePageBuilder
 
     /**
      * @param int $scheduleId
-     * @param ISchedulePage $page
      * @return ScheduleResourceFilter
      */
     public function GetResourceFilter($scheduleId, ISchedulePage $page)

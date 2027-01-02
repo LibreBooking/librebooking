@@ -28,8 +28,6 @@ class DateRange
     private $weekends = 0;
 
     /**
-     * @param Date $begin
-     * @param Date $end
      * @param string $timezone
      */
     public function __construct(Date $begin, Date $end, $timezone = null)
@@ -67,7 +65,6 @@ class DateRange
 
     /**
      * Whether or not the $date is within the range.  Range boundaries are inclusive
-     * @param Date $date
      * @param bool $inclusive
      * @return bool
      */
@@ -81,7 +78,6 @@ class DateRange
     }
 
     /**
-     * @param DateRange $dateRange
      * @return bool
      */
     public function ContainsRange(DateRange $dateRange)
@@ -91,7 +87,6 @@ class DateRange
 
     /**
      * Whether or not the date ranges overlap.  Dates that start or end on boundaries are excluded
-     * @param DateRange $dateRange
      * @return bool
      */
     public function Overlaps(DateRange $dateRange)
@@ -103,7 +98,6 @@ class DateRange
 
     /**
      * Whether or not any date within this range occurs on the provided date
-     * @param Date $date
      * @return bool
      */
     public function OccursOn(Date $date)
@@ -186,7 +180,6 @@ class DateRange
     }
 
     /**
-     * @param DateRange $otherRange
      * @return bool
      */
     public function Equals(DateRange $otherRange)

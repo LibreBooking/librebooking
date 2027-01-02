@@ -177,7 +177,6 @@ class CalendarReservation
      * @param array|BlackoutItemView[] $blackouts
      * @param array|ReservableCalendarSlot[] $availablePeriods
      * @param IResource[] $resources
-     * @param UserSession $userSession
      * @param bool $groupSeriesByResource
      * @param SlotLabelFactory|null $factory
      * @return CalendarReservation[]

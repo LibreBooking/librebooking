@@ -15,7 +15,6 @@ interface IGuestUserService
     public function CreateOrLoad($email);
 
     /**
-     * @param $email
      * @return bool whether an active account with this email exists
      */
     public function EmailExists($email);
