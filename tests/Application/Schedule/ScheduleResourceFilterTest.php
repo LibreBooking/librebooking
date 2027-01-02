@@ -8,15 +8,12 @@ class ScheduleResourceFilterTest extends TestBase
 {
     private IResourceRepository&\PHPUnit\Framework\MockObject\Stub $resourceRepository;
 
-    /**
-     * @var IAttributeService|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $attributeService;
+    private IAttributeService&\PHPUnit\Framework\MockObject\Stub $attributeService;
 
     public function setUp(): void
     {
         $this->resourceRepository = $this->createStub('IResourceRepository');
-        $this->attributeService = $this->createMock('IAttributeService');
+        $this->attributeService = $this->createStub('IAttributeService');
 
         parent::setup();
     }
@@ -181,7 +178,8 @@ class ScheduleResourceFilterTest extends TestBase
         $attributeList->Add(1, new LBAttribute(new CustomAttribute($attributeId2, '', CustomAttributeTypes::MULTI_LINE_TEXTBOX, CustomAttributeCategory::RESOURCE, '', false, '', 0, [1]), $attributeValue2));
         $attributeList->Add(3, new LBAttribute(new CustomAttribute($attributeId2, '', CustomAttributeTypes::MULTI_LINE_TEXTBOX, CustomAttributeCategory::RESOURCE, '', false, '', 0, [3]), $attributeValue2));
 
-        $this->attributeService->expects($this->once())
+        $attributeService = $this->createMock('IAttributeService');
+        $attributeService->expects($this->once())
         ->method('GetAttributes')
         ->with($this->equalTo(CustomAttributeCategory::RESOURCE), $this->isNull())
         ->willReturn($attributeList);
@@ -198,7 +196,11 @@ class ScheduleResourceFilterTest extends TestBase
         $resource4 = new FakeBookableResource($resourceId, 'resource4');
         $resources = [$resource1, $resource2, $resource3, $resource4];
 
-        $resourceIds = $filter->FilterResources($resources, $this->resourceRepository, $this->attributeService);
+        $resourceIds = $filter->FilterResources(
+            resources: $resources,
+            resourceRepository: $this->resourceRepository,
+            attributeService: $attributeService
+        );
 
         $this->assertEquals(1, count($resourceIds));
         $this->assertEquals($resourceId, $resourceIds[0]);
@@ -221,7 +223,8 @@ class ScheduleResourceFilterTest extends TestBase
         $attributeList->Add(1, new LBAttribute(new CustomAttribute($attributeId2, '', CustomAttributeTypes::MULTI_LINE_TEXTBOX, CustomAttributeCategory::RESOURCE, '', false, '', 0, [1]), $attributeValue2));
         $attributeList->Add(3, new LBAttribute(new CustomAttribute($attributeId2, '', CustomAttributeTypes::MULTI_LINE_TEXTBOX, CustomAttributeCategory::RESOURCE, '', false, '', 0, [3]), $attributeValue2));
 
-        $this->attributeService->expects($this->once())
+        $attributeService = $this->createMock('IAttributeService');
+        $attributeService->expects($this->once())
         ->method('GetAttributes')
         ->with($this->equalTo(CustomAttributeCategory::RESOURCE_TYPE), $this->isNull())
         ->willReturn($attributeList);
@@ -241,7 +244,11 @@ class ScheduleResourceFilterTest extends TestBase
         $resource4 = new FakeBookableResource(4, 'resource4');
         $resources = [$resource1, $resource2, $resource3, $resource4];
 
-        $resourceIds = $filter->FilterResources($resources, $this->resourceRepository, $this->attributeService);
+        $resourceIds = $filter->FilterResources(
+            resources: $resources,
+            resourceRepository: $this->resourceRepository,
+            attributeService: $attributeService
+        );
 
         $this->assertEquals(1, count($resourceIds));
         $this->assertEquals($resourceId, $resourceIds[0]);

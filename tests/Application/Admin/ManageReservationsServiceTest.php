@@ -6,25 +6,13 @@ require_once(ROOT_DIR . 'lib/Application/Admin/namespace.php');
 
 class ManageReservationsServiceTest extends TestBase
 {
-    /**
-     * @var IReservationViewRepository|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $reservationViewRepository;
+    private IReservationViewRepository&\PHPUnit\Framework\MockObject\Stub $reservationViewRepository;
 
-    /**
-     * @var IReservationAuthorization|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $reservationAuthorization;
+    private IReservationAuthorization&\PHPUnit\Framework\MockObject\Stub $reservationAuthorization;
 
-    /**
-     * @var IReservationHandler|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $reservationHandler;
+    private IReservationHandler&\PHPUnit\Framework\MockObject\Stub $reservationHandler;
 
-    /**
-     * @var IUpdateReservationPersistenceService|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $persistenceService;
+    private IUpdateReservationPersistenceService&\PHPUnit\Framework\MockObject\Stub $persistenceService;
 
     /**
      * @var ManageReservationsService
@@ -40,13 +28,28 @@ class ManageReservationsServiceTest extends TestBase
     {
         parent::setup();
 
-        $this->reservationViewRepository = $this->createMock('IReservationViewRepository');
-        $this->reservationAuthorization = $this->createMock('IReservationAuthorization');
-        $this->reservationHandler = $this->createMock('IReservationHandler');
-        $this->persistenceService = $this->createMock('IUpdateReservationPersistenceService');
+        $this->reservationViewRepository = $this->createStub('IReservationViewRepository');
+        $this->reservationAuthorization = $this->createStub('IReservationAuthorization');
+        $this->reservationHandler = $this->createStub('IReservationHandler');
+        $this->persistenceService = $this->createStub('IUpdateReservationPersistenceService');
         $this->reservationRepository = new FakeReservationRepository();
 
-        $this->service = new ManageReservationsService($this->reservationViewRepository, $this->reservationAuthorization, $this->reservationHandler, $this->persistenceService, $this->reservationRepository);
+        $this->service = $this->createService();
+    }
+
+    private function createService(
+        ?IReservationViewRepository $reservationViewRepository = null,
+        ?IReservationAuthorization $reservationAuthorization = null,
+        ?IReservationHandler $reservationHandler = null,
+        ?IUpdateReservationPersistenceService $persistenceService = null
+    ): ManageReservationsService {
+        return new ManageReservationsService(
+            reservationViewRepository: $reservationViewRepository ?? $this->reservationViewRepository,
+            authorization: $reservationAuthorization ?? $this->reservationAuthorization,
+            reservationHandler: $reservationHandler ?? $this->reservationHandler,
+            persistenceService: $persistenceService ?? $this->persistenceService,
+            reservationRepository: $this->reservationRepository
+        );
     }
 
     public function testLoadsFilteredResultsAndChecksAuthorizationAgainstPendingReservations()
@@ -57,12 +60,14 @@ class ManageReservationsServiceTest extends TestBase
         $filter = new ReservationFilter();
 
         $data = new PageableData();
-        $this->reservationViewRepository->expects($this->once())
+        $reservationViewRepository = $this->createMock('IReservationViewRepository');
+        $reservationViewRepository->expects($this->once())
                 ->method('GetList')
                 ->with($pageNumber, $pageSize, null, null, $filter->GetFilter())
                 ->willReturn($data);
+        $service = $this->createService(reservationViewRepository: $reservationViewRepository);
 
-        $actualData = $this->service->LoadFiltered($pageNumber, $pageSize, null, null, $filter, $this->fakeUser);
+        $actualData = $service->LoadFiltered($pageNumber, $pageSize, null, null, $filter, $this->fakeUser);
 
         $this->assertEquals($data, $actualData);
     }
@@ -73,17 +78,24 @@ class ManageReservationsServiceTest extends TestBase
         $user = $this->fakeUser;
         $referenceNumber = 'rn';
 
-        $this->reservationViewRepository->expects($this->once())
+        $reservationViewRepository = $this->createMock('IReservationViewRepository');
+        $reservationViewRepository->expects($this->once())
                     ->method('GetReservationForEditing')
                     ->with($this->equalTo($referenceNumber))
                     ->willReturn($reservation);
 
-        $this->reservationAuthorization->expects($this->once())
+        $reservationAuthorization = $this->createMock('IReservationAuthorization');
+        $reservationAuthorization->expects($this->once())
                     ->method('CanEdit')
                     ->with($this->equalTo($reservation), $this->equalTo($user))
                     ->willReturn(true);
 
-        $res = $this->service->LoadByReferenceNumber($referenceNumber, $user);
+        $service = $this->createService(
+            reservationViewRepository: $reservationViewRepository,
+            reservationAuthorization: $reservationAuthorization
+        );
+
+        $res = $service->LoadByReferenceNumber($referenceNumber, $user);
 
         $this->assertEquals($reservation, $res);
     }
@@ -102,16 +114,23 @@ class ManageReservationsServiceTest extends TestBase
         $reservation->UpdateBookedBy($user);
         $reservation->AddAttributeValue(new AttributeValue($id, $value));
 
-        $this->persistenceService->expects($this->once())
+        $persistenceService = $this->createMock('IUpdateReservationPersistenceService');
+        $persistenceService->expects($this->once())
                     ->method('LoadByReferenceNumber')
                     ->with($this->equalTo($referenceNumber))
                     ->willReturn($reservation);
 
-        $this->reservationHandler->expects($this->once())
+        $reservationHandler = $this->createMock('IReservationHandler');
+        $reservationHandler->expects($this->once())
                     ->method('Handle')
                     ->with($this->equalTo($reservation), $this->equalTo($resultCollector));
 
-        $result = $this->service->UpdateAttribute($referenceNumber, $id, $value, $user);
+        $service = $this->createService(
+            reservationHandler: $reservationHandler,
+            persistenceService: $persistenceService
+        );
+
+        $result = $service->UpdateAttribute($referenceNumber, $id, $value, $user);
     }
 
     public function testUnsafeDeleteDeletesInstance()

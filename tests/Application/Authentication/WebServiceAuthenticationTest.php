@@ -19,7 +19,7 @@ class WebServiceAuthenticationTest extends TestBase
     private $username = 'LoGInName';
     private $password = 'password';
 
-    private IUserSessionRepository&\PHPUnit\Framework\MockObject\MockObject $userSessionRepository;
+    private IUserSessionRepository&\PHPUnit\Framework\MockObject\Stub $userSessionRepository;
 
     public function setUp(): void
     {
@@ -28,9 +28,17 @@ class WebServiceAuthenticationTest extends TestBase
         WebServiceSessionToken::$_Token = 'hard coded token';
 
         $this->fakeAuth = new FakeAuth();
-        $this->userSessionRepository = $this->createMock('IUserSessionRepository');
+        $this->userSessionRepository = $this->createStub('IUserSessionRepository');
 
-        $this->webAuth = new WebServiceAuthentication($this->fakeAuth, $this->userSessionRepository);
+        $this->webAuth = $this->createWebAuth();
+    }
+
+    private function createWebAuth(?IUserSessionRepository $userSessionRepository = null): WebServiceAuthentication
+    {
+        return new WebServiceAuthentication(
+            authentication: $this->fakeAuth,
+            userSessionRepository: $userSessionRepository ?? $this->userSessionRepository
+        );
     }
 
     public function testValidatePassesThrough()
@@ -50,16 +58,19 @@ class WebServiceAuthenticationTest extends TestBase
         $this->fakeAuth->_Session = $session;
         $expectedSession = WebServiceUserSession::FromSession($session);
 
-        $this->userSessionRepository->expects($this->once())
+        $userSessionRepository = $this->createMock('IUserSessionRepository');
+        $userSessionRepository->expects($this->once())
                 ->method('LoadBySessionToken')
                 ->with($this->equalTo($expectedSession->SessionToken))
                 ->willReturn(null);
 
-        $this->userSessionRepository->expects($this->once())
+        $userSessionRepository->expects($this->once())
                 ->method('Add')
                 ->with($this->equalTo($expectedSession));
 
-        $actualSession = $this->webAuth->Login($this->username);
+        $webAuth = $this->createWebAuth(userSessionRepository: $userSessionRepository);
+
+        $actualSession = $webAuth->Login($this->username);
 
         $this->assertEquals($expectedSession, $actualSession);
     }
@@ -70,16 +81,19 @@ class WebServiceAuthenticationTest extends TestBase
         $this->fakeAuth->_Session = $user;
         $expectedSession = WebServiceUserSession::FromSession($user);
 
-        $this->userSessionRepository->expects($this->once())
+        $userSessionRepository = $this->createMock('IUserSessionRepository');
+        $userSessionRepository->expects($this->once())
                 ->method('LoadBySessionToken')
                 ->with($this->equalTo($expectedSession->SessionToken))
                 ->willReturn(new WebServiceUserSession(123));
 
-        $this->userSessionRepository->expects($this->once())
+        $userSessionRepository->expects($this->once())
                 ->method('Update')
                 ->with($this->equalTo($expectedSession));
 
-        $actualSession = $this->webAuth->Login($this->username);
+        $webAuth = $this->createWebAuth(userSessionRepository: $userSessionRepository);
+
+        $actualSession = $webAuth->Login($this->username);
 
         $this->assertEquals($expectedSession, $actualSession);
     }
@@ -92,16 +106,19 @@ class WebServiceAuthenticationTest extends TestBase
         $userSession = new WebServiceUserSession($userId);
         $userSession->UserId = $userId;
 
-        $this->userSessionRepository->expects($this->once())
+        $userSessionRepository = $this->createMock('IUserSessionRepository');
+        $userSessionRepository->expects($this->once())
                 ->method('LoadBySessionToken')
                 ->with($this->equalTo($sessionToken))
                 ->willReturn($userSession);
 
-        $this->userSessionRepository->expects($this->once())
+        $userSessionRepository->expects($this->once())
                 ->method('Delete')
                 ->with($this->equalTo($userSession));
 
-        $this->webAuth->Logout($userId, $sessionToken);
+        $webAuth = $this->createWebAuth(userSessionRepository: $userSessionRepository);
+
+        $webAuth->Logout($userId, $sessionToken);
 
         $this->assertTrue($this->fakeAuth->_LogoutCalled);
     }
@@ -113,12 +130,15 @@ class WebServiceAuthenticationTest extends TestBase
 
         $userSession = new WebServiceUserSession(999);
 
-        $this->userSessionRepository->expects($this->once())
+        $userSessionRepository = $this->createMock('IUserSessionRepository');
+        $userSessionRepository->expects($this->once())
                 ->method('LoadBySessionToken')
                 ->with($this->equalTo($sessionToken))
                 ->willReturn($userSession);
 
-        $this->webAuth->Logout($userId, $sessionToken);
+        $webAuth = $this->createWebAuth(userSessionRepository: $userSessionRepository);
+
+        $webAuth->Logout($userId, $sessionToken);
 
         $this->assertFalse($this->fakeAuth->_LogoutCalled);
     }

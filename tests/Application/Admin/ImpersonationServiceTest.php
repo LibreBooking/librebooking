@@ -6,7 +6,7 @@ require_once(ROOT_DIR . 'lib/Application/Admin/ImpersonationService.php');
 
 class ImpersonationServiceTest extends TestBase
 {
-    private IRoleService $roleService;
+    private IRoleService&\PHPUnit\Framework\MockObject\Stub $roleService;
     private FakeUserRepository $userRepository;
     private ImpersonationService $service;
 
@@ -14,7 +14,7 @@ class ImpersonationServiceTest extends TestBase
     {
         parent::setup();
 
-        $this->roleService = $this->createMock('IRoleService');
+        $this->roleService = $this->createStub('IRoleService');
         $this->roleService->method('IsApplicationAdministrator')->willReturn(false);
         $this->roleService->method('IsGroupAdministrator')->willReturn(false);
         $this->roleService->method('IsResourceAdministrator')->willReturn(false);
@@ -119,7 +119,7 @@ class ImpersonationServiceTest extends TestBase
     public function testStartImpersonationDeniedWhenTargetIsAnApplicationAdministrator()
     {
         $this->AddTarget();
-        $roleService = $this->createMock('IRoleService');
+        $roleService = $this->createStub('IRoleService');
         $roleService->method('IsApplicationAdministrator')->willReturn(true);
         $service = new ImpersonationService($roleService, $this->userRepository);
 

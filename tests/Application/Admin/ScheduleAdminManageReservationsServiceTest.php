@@ -30,8 +30,8 @@ class ScheduleAdminManageReservationsServiceTest extends TestBase
         $this->reservationViewRepository = $this->createMock('IReservationViewRepository');
         $this->userRepository = $this->createMock('IUserRepository');
         $this->reservationAuthorization = $this->createStub('IReservationAuthorization');
-        $handler = $this->createMock('IReservationHandler');
-        $persistenceService = $this->createMock('IUpdateReservationPersistenceService');
+        $handler = $this->createStub('IReservationHandler');
+        $persistenceService = $this->createStub('IUpdateReservationPersistenceService');
 
         $this->service = new ScheduleAdminManageReservationsService($this->reservationViewRepository, $this->userRepository, $this->reservationAuthorization, $handler, $persistenceService);
     }

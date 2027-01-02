@@ -142,7 +142,7 @@ class DailyLayoutTest extends TestBase
             new SchedulePeriod(begin: Date::Parse('2010-03-17 8:30'), end: Date::Parse('2010-03-17 9:00')),
         ];
 
-        $scheduleLayout = $this->createMock(IScheduleLayout::class);
+        $scheduleLayout = $this->createStub(IScheduleLayout::class);
         $scheduleLayout->method('GetLayout')->willReturn($periods);
         $scheduleLayout->method('FitsToHours')->willReturn(true);
 

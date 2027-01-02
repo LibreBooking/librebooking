@@ -424,7 +424,7 @@ class AttributeServiceTest extends TestBase
      */
     private function AdminOnlyFor(int $userId): void
     {
-        $authorizationService = $this->createMock(IAuthorizationService::class);
+        $authorizationService = $this->createStub(IAuthorizationService::class);
         $authorizationService->method('CanReserveFor')->willReturn(true);
         $authorizationService->method('IsAdminFor')->willReturnCallback(
             fn (UserSession $userSession, $otherUserId): bool => $otherUserId == $userId
