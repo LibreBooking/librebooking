@@ -16,10 +16,7 @@ class ScheduleAdminManageReservationsServiceTest extends TestBase
      */
     private $userRepository;
 
-    /**
-     * @var IReservationAuthorization
-     */
-    private $reservationAuthorization;
+    private IReservationAuthorization&\PHPUnit\Framework\MockObject\Stub $reservationAuthorization;
 
     /**
      * @var ManageReservationsService
@@ -32,7 +29,7 @@ class ScheduleAdminManageReservationsServiceTest extends TestBase
 
         $this->reservationViewRepository = $this->createMock('IReservationViewRepository');
         $this->userRepository = $this->createMock('IUserRepository');
-        $this->reservationAuthorization = $this->createMock('IReservationAuthorization');
+        $this->reservationAuthorization = $this->createStub('IReservationAuthorization');
         $handler = $this->createMock('IReservationHandler');
         $persistenceService = $this->createMock('IUpdateReservationPersistenceService');
 

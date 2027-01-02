@@ -15,7 +15,7 @@ class ManageReservationsPresenterTest extends TestBase
 
     private IManageReservationsService&\PHPUnit\Framework\MockObject\MockObject $reservationsService;
 
-    private IScheduleRepository&\PHPUnit\Framework\MockObject\MockObject $scheduleRepository;
+    private IScheduleRepository&\PHPUnit\Framework\MockObject\Stub $scheduleRepository;
 
     private IResourceRepository&\PHPUnit\Framework\MockObject\MockObject $resourceRepository;
 
@@ -23,7 +23,7 @@ class ManageReservationsPresenterTest extends TestBase
 
     private IUserRepository&\PHPUnit\Framework\MockObject\MockObject $userRepository;
 
-    private ITermsOfServiceRepository&\PHPUnit\Framework\MockObject\MockObject $termsOfServiceRepository;
+    private ITermsOfServiceRepository&\PHPUnit\Framework\MockObject\Stub $termsOfServiceRepository;
 
     public function setUp(): void
     {
@@ -31,11 +31,11 @@ class ManageReservationsPresenterTest extends TestBase
 
         $this->page = $this->createMock('IManageReservationsPage');
         $this->reservationsService = $this->createMock('IManageReservationsService');
-        $this->scheduleRepository = $this->createMock('IScheduleRepository');
+        $this->scheduleRepository = $this->createStub('IScheduleRepository');
         $this->resourceRepository = $this->createMock('IResourceRepository');
         $this->attributeService = $this->createMock('IAttributeService');
         $this->userRepository = $this->createMock('IUserRepository');
-        $this->termsOfServiceRepository = $this->createMock('ITermsOfServiceRepository');
+        $this->termsOfServiceRepository = $this->createStub('ITermsOfServiceRepository');
 
         $this->presenter = new ManageReservationsPresenter(
             $this->page,

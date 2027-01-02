@@ -52,10 +52,7 @@ class AuthenticationTest extends TestBase
      * @var IUserRepository|PHPUnit\Framework\MockObject\MockObject
      */
     private $userRepository;
-    /**
-     * @var IGroupRepository|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $groupRepository;
+    private IGroupRepository&\PHPUnit\Framework\MockObject\Stub $groupRepository;
 
     /**
      * @var FakeFirstRegistrationStrategy
@@ -97,7 +94,7 @@ class AuthenticationTest extends TestBase
 
         $this->authorization = $this->createMock('IRoleService');
         $this->userRepository = $this->createMock('IUserRepository');
-        $this->groupRepository = $this->createMock('IGroupRepository');
+        $this->groupRepository = $this->createStub('IGroupRepository');
         $this->fakeFirstRegistration = new FakeFirstRegistrationStrategy();
 
         $this->auth = new Authentication($this->authorization, $this->userRepository, $this->groupRepository);

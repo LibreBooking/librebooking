@@ -34,7 +34,7 @@ class ManageUsersPresenterTest extends TestBase
      */
     public $attributeService;
 
-    public PasswordEncryption&\PHPUnit\Framework\MockObject\MockObject $encryption;
+    public PasswordEncryption&\PHPUnit\Framework\MockObject\Stub $encryption;
 
     public IGroupRepository&\PHPUnit\Framework\MockObject\MockObject $groupRepository;
 
@@ -47,7 +47,7 @@ class ManageUsersPresenterTest extends TestBase
         $this->page = new FakeManageUsersPage();
         $this->userRepo = new FakeUserRepository();
         $this->resourceRepo = new FakeResourceRepository();
-        $this->encryption = $this->createMock('PasswordEncryption');
+        $this->encryption = $this->createStub('PasswordEncryption');
         $this->manageUsersService = $this->createMock('IManageUsersService');
         $this->attributeService = new FakeAttributeService();
         $this->groupRepository = $this->createMock('IGroupRepository');

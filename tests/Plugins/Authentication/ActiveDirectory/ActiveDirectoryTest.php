@@ -36,10 +36,7 @@ class ActiveDirectoryTest extends TestBase
     private $username = 'username';
     private $password = 'password';
 
-    /**
-     * @var ILoginContext
-     */
-    private $loginContext;
+    private ILoginContext&\PHPUnit\Framework\MockObject\Stub $loginContext;
 
     public function setUp(): void
     {
@@ -71,7 +68,7 @@ class ActiveDirectoryTest extends TestBase
 
         $this->fakeLdap->_ExpectedLdapUser = $this->ldapUser;
 
-        $this->loginContext = $this->createMock('ILoginContext');
+        $this->loginContext = $this->createStub('ILoginContext');
     }
 
     public function testCanValidateUser()

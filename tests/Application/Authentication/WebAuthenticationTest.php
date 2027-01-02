@@ -236,7 +236,7 @@ class WebAuthenticationTest extends TestBase
 
     public function testHandlesLoginFailure()
     {
-        $page = $this->createMock('ILoginPage');
+        $page = $this->createStub('ILoginPage');
         $this->webAuth->HandleLoginFailure($page);
 
         $this->assertTrue($this->fakeAuth->_HandleLoginFailureCalled);

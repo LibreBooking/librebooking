@@ -11,10 +11,7 @@ class ReservationNotificationFactoryTest extends TestBase
      */
     private $plugin;
 
-    /**
-     * @var IReservationNotificationService|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $service;
+    private IReservationNotificationService&\PHPUnit\Framework\MockObject\Stub $service;
 
     public function setUp(): void
     {
@@ -23,7 +20,7 @@ class ReservationNotificationFactoryTest extends TestBase
         $this->plugin = $this->createMock('IPostReservationFactory');
         $pluginManager = new FakePluginManager();
         $pluginManager->postResPlugin = $this->plugin;
-        $this->service = $this->createMock('IReservationNotificationService');
+        $this->service = $this->createStub('IReservationNotificationService');
 
         PluginManager::SetInstance($pluginManager);
     }

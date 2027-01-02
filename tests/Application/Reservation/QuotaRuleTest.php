@@ -7,10 +7,7 @@ require_once(ROOT_DIR . 'lib/Application/Reservation/namespace.php');
 
 class QuotaRuleTest extends TestBase
 {
-    /**
-     * @var IReservationViewRepository|PHPUnit\Framework\MockObject\MockObject
-     */
-    public $reservationViewRepository;
+    public IReservationViewRepository&\PHPUnit\Framework\MockObject\Stub $reservationViewRepository;
 
     /**
      * @var IQuotaRepository|PHPUnit\Framework\MockObject\MockObject
@@ -36,7 +33,7 @@ class QuotaRuleTest extends TestBase
     {
         parent::setup();
 
-        $this->reservationViewRepository = $this->createMock('IReservationViewRepository');
+        $this->reservationViewRepository = $this->createStub('IReservationViewRepository');
         $this->quotaRepository = $this->createMock('IQuotaRepository');
         $this->userRepository = $this->createMock('IUserRepository');
         $this->scheduleRepository = $this->createMock('IScheduleRepository');

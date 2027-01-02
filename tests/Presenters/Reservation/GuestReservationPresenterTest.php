@@ -17,7 +17,7 @@ class GuestReservationPresenterTest extends TestBase
 
     private IReservationInitializerFactory&\PHPUnit\Framework\MockObject\MockObject $factory;
 
-    private INewReservationPreconditionService&\PHPUnit\Framework\MockObject\MockObject $preconditionService;
+    private INewReservationPreconditionService&\PHPUnit\Framework\MockObject\Stub $preconditionService;
     /**
      * @var FakeRegistration
      */
@@ -33,7 +33,7 @@ class GuestReservationPresenterTest extends TestBase
         $this->page = new FakeGuestReservationPage();
         $this->registration = new FakeRegistration();
         $this->factory = $this->createMock('IReservationInitializerFactory');
-        $this->preconditionService = $this->createMock('INewReservationPreconditionService');
+        $this->preconditionService = $this->createStub('INewReservationPreconditionService');
         $this->initializer = $this->createMock('IReservationInitializer');
         $this->authentication = new FakeWebAuthentication();
 

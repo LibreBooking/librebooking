@@ -64,7 +64,7 @@ class OwnerEmailNotificationTest extends TestBase
         $reservation->WithPrimaryResource($resource);
 
         $userRepo = $this->createMock('IUserRepository');
-        $attributeRepo = $this->createMock('IAttributeRepository');
+        $attributeRepo = $this->createStub('IAttributeRepository');
 
         $user = $this->LoadsUser($userRepo, $ownerId);
 
@@ -90,7 +90,7 @@ class OwnerEmailNotificationTest extends TestBase
         $reservation->WithPrimaryResource($resource);
 
         $userRepo = $this->createMock('IUserRepository');
-        $attributeRepo = $this->createMock('IAttributeRepository');
+        $attributeRepo = $this->createStub('IAttributeRepository');
 
         $user = $this->LoadsUser($userRepo, $ownerId);
 

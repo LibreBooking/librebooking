@@ -40,15 +40,9 @@ class ReservationInitializationTest extends TestBase
      */
     private $scheduleRepository;
 
-    /**
-     * @var IResourceRepository
-     */
-    private $resourceRepository;
+    private IResourceRepository&\PHPUnit\Framework\MockObject\Stub $resourceRepository;
 
-    /**
-     * @var ITermsOfServiceRepository
-     */
-    private $termsRepository;
+    private ITermsOfServiceRepository&\PHPUnit\Framework\MockObject\Stub $termsRepository;
 
     public function setUp(): void
     {
@@ -59,8 +53,8 @@ class ReservationInitializationTest extends TestBase
         $this->resourceBinder = $this->createMock('IReservationComponentBinder');
         $this->page = $this->createMock('INewReservationPage');
         $this->scheduleRepository = new FakeScheduleRepository();
-        $this->resourceRepository = $this->createMock('IResourceRepository');
-        $this->termsRepository = $this->createMock('ITermsOfServiceRepository');
+        $this->resourceRepository = $this->createStub('IResourceRepository');
+        $this->termsRepository = $this->createStub('ITermsOfServiceRepository');
 
         $this->initializer = new NewReservationInitializer(
             $this->page,
@@ -111,7 +105,7 @@ class ReservationInitializationTest extends TestBase
         Date::_SetNow(Date::Create(2026, 1, 15, 12, 0, 0, 'America/New_York'));
 
         $page = $this->createMock('INewReservationPage');
-        $binder = $this->createMock('IReservationComponentBinder');
+        $binder = $this->createStub('IReservationComponentBinder');
 
         $timezone = $this->fakeUser->Timezone;
 

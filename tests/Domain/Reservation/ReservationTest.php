@@ -77,7 +77,7 @@ class ReservationTest extends TestBase
         $endDate = $startDate->AddDays(1);
         $dateRange = new DateRange($startDate, $endDate);
 
-        $repeatOptions = $this->createMock('IRepeatOptions');
+        $repeatOptions = $this->createStub('IRepeatOptions');
 
         $series = ReservationSeries::Create(
             userId: 1,

@@ -51,7 +51,7 @@ class ReservationAttributesPrintPresenterTest extends TestBase
             privacyFilter: $this->privacyFilter,
             reservationViewRepository: $this->reservationRepository,
             reservationVisibility: $this->reservationVisibility,
-            reservationAuthorization: $this->createMock(IReservationAuthorization::class),
+            reservationAuthorization: $this->createStub(IReservationAuthorization::class),
         );
     }
 

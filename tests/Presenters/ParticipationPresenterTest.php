@@ -21,10 +21,7 @@ class ParticipationPresenterTest extends TestBase
      */
     private $reservationViewRepo;
 
-    /**
-     * @var IScheduleRepository|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $scheduleRepository;
+    private IScheduleRepository&\PHPUnit\Framework\MockObject\Stub $scheduleRepository;
 
     /**
      * @var ParticipationPresenter
@@ -42,7 +39,7 @@ class ParticipationPresenterTest extends TestBase
         $this->page = $this->createMock('IParticipationPage');
         $this->reservationRepo = $this->createMock('IReservationRepository');
         $this->reservationViewRepo = $this->createMock('IReservationViewRepository');
-        $this->scheduleRepository = $this->createMock('IScheduleRepository');
+        $this->scheduleRepository = $this->createStub('IScheduleRepository');
         $this->participationNotification = new FakeParticipationNotification();
         $rules = [new ReservationStartTimeRule($this->scheduleRepository), new ResourceMinimumNoticeRuleAdd($this->fakeUser), new ResourceMaximumNoticeRule($this->fakeUser)];
         $this->presenter = new ParticipationPresenter(

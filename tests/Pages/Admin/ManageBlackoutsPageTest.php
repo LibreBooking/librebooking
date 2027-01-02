@@ -111,8 +111,8 @@ class ManageBlackoutsPageTest extends TestBase
         $presenter = new ManageBlackoutsPresenter(
             page: $page,
             manageBlackoutsService: $blackoutsService,
-            scheduleRepository: $this->createMock(IScheduleRepository::class),
-            resourceRepository: $this->createMock(IResourceRepository::class),
+            scheduleRepository: $this->createStub(IScheduleRepository::class),
+            resourceRepository: $this->createStub(IResourceRepository::class),
         );
 
         $presenter->DeleteBlackout();
@@ -158,8 +158,8 @@ class ManageBlackoutsPageTest extends TestBase
         $presenter = new ManageBlackoutsPresenter(
             page: $this->CreatePage(),
             manageBlackoutsService: $blackoutsService,
-            scheduleRepository: $this->createMock(IScheduleRepository::class),
-            resourceRepository: $this->createMock(IResourceRepository::class),
+            scheduleRepository: $this->createStub(IScheduleRepository::class),
+            resourceRepository: $this->createStub(IResourceRepository::class),
         );
 
         $presenter->DeleteBlackout();

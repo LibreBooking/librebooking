@@ -14,7 +14,7 @@ class PersonalCalendarPresenterTest extends TestBase
      */
     private $presenter;
 
-    private IReservationViewRepository&\PHPUnit\Framework\MockObject\MockObject $repository;
+    private IReservationViewRepository&\PHPUnit\Framework\MockObject\Stub $repository;
 
     private ICalendarSubscriptionService&\PHPUnit\Framework\MockObject\MockObject $subscriptionService;
 
@@ -29,7 +29,7 @@ class PersonalCalendarPresenterTest extends TestBase
         parent::setup();
 
         $this->page = $this->createMock('ICommonCalendarPage');
-        $this->repository = $this->createMock('IReservationViewRepository');
+        $this->repository = $this->createStub('IReservationViewRepository');
         $this->subscriptionService = $this->createMock('ICalendarSubscriptionService');
         $this->userRepository = $this->createMock('IUserRepository');
         $this->resourceService = $this->createMock('IResourceService');

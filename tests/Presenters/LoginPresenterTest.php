@@ -33,10 +33,7 @@ class LoginPresenterTest extends TestBase
      */
     private $presenter;
 
-    /**
-     * @var ICaptchaService
-     */
-    private $captchaService;
+    private ICaptchaService&\PHPUnit\Framework\MockObject\Stub $captchaService;
 
     /**
      * @var FakeAnnouncementRepository
@@ -49,7 +46,7 @@ class LoginPresenterTest extends TestBase
 
         $this->auth = new FakeWebAuthentication();
         $this->page = new FakeLoginPage();
-        $this->captchaService = $this->createMock('ICaptchaService');
+        $this->captchaService = $this->createStub('ICaptchaService');
         $this->announcementRepository = new FakeAnnouncementRepository();
         $this->fakeConfig->_ScriptUrl = 'https://booked.example/Web';
 
