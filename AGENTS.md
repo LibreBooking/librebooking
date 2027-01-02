@@ -205,6 +205,11 @@ A PHP warning, notice or deprecation raised during a test fails the run, even
 when every assertion passes. The output names the file and line. Fix the cause
 rather than suppressing it; a clean run ends with `OK (N tests, N assertions)`.
 
+A PHPUnit notice fails the run in the same way. PHPUnit reports one for each
+mock object that a test sets no expectation on. Create a double with
+`createStub()` unless the test verifies the calls made to it, and use
+`createMock()` only in the tests that do.
+
 Test suites available:
 
 - `all` - All tests except integration (default)
