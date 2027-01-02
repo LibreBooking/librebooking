@@ -34,7 +34,7 @@ class ParticipantEmailNotificationTest extends TestBase
         $series->WithCurrentInstance($instance1);
 
         $userRepo = $this->createMock('IUserRepository');
-        $attributeRepo = $this->createMock('IAttributeRepository');
+        $attributeRepo = $this->createStub('IAttributeRepository');
 
         $userRepo->expects($this->exactly(3))
                  ->method('LoadById')
@@ -71,7 +71,7 @@ class ParticipantEmailNotificationTest extends TestBase
         $series->WithCurrentInstance($instance1);
 
         $userRepo = $this->createMock('IUserRepository');
-        $attributeRepo = $this->createMock('IAttributeRepository');
+        $attributeRepo = $this->createStub('IAttributeRepository');
 
         $userRepo->expects($this->exactly(3))
                  ->method('LoadById')

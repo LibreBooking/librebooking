@@ -98,7 +98,7 @@ class UsersWebServiceTest extends TestBase
         $me = new FakeUser($sessionUserId);
         $me->_SetIsAdminForUser(true);
 
-        $attributes = $this->createMock('IEntityAttributeList');
+        $attributes = $this->createStub('IEntityAttributeList');
 
         $this->userRepositoryFactory->expects($this->once())
                 ->method('Create')
@@ -133,7 +133,7 @@ class UsersWebServiceTest extends TestBase
 
         $this->HideUsers(true);
 
-        $attributes = $this->createMock('IEntityAttributeList');
+        $attributes = $this->createStub('IEntityAttributeList');
 
         $this->userRepositoryFactory->expects($this->once())
                 ->method('Create')
@@ -190,7 +190,7 @@ class UsersWebServiceTest extends TestBase
         $user = new FakeUser($userId);
         $me = new FakeUser($sessionUserId);
         $me->_SetIsAdminForUser(false);
-        $attributes = $this->createMock('IEntityAttributeList');
+        $attributes = $this->createStub('IEntityAttributeList');
 
         $this->userRepositoryFactory->expects($this->once())
                 ->method('Create')
@@ -224,7 +224,7 @@ class UsersWebServiceTest extends TestBase
         $userId = 999;
         $user = new FakeUser($userId);
 
-        $attributes = $this->createMock('IEntityAttributeList');
+        $attributes = $this->createStub('IEntityAttributeList');
 
         $this->userRepositoryFactory->expects($this->once())
                 ->method('Create')

@@ -38,10 +38,10 @@ class ManageResourcesPresenterTest extends TestBase
             $this->page,
             $this->resourceRepository,
             $scheduleRepository,
-            $this->createMock(IImageFactory::class),
+            $this->createStub(IImageFactory::class),
             $groupRepository,
             $attributeService,
-            $this->createMock(IReservationViewRepository::class)
+            $this->createStub(IReservationViewRepository::class)
         );
     }
 

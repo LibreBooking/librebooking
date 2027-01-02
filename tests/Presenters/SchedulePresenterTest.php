@@ -49,8 +49,8 @@ class SchedulePresenterTest extends TestBase
         $scheduleService = $this->createMock('IScheduleService');
         $resourceService = $this->createMock('IResourceService');
         $pageBuilder = $this->createMock('ISchedulePageBuilder');
-        $reservationService = $this->createMock('IReservationService');
-        $dailyLayout = $this->createMock('IDailyLayout');
+        $reservationService = $this->createStub('IReservationService');
+        $dailyLayout = $this->createStub('IDailyLayout');
 
         $presenter = new SchedulePresenter($page, $scheduleService, $resourceService, $pageBuilder, $reservationService);
 
@@ -275,7 +275,7 @@ class SchedulePresenterTest extends TestBase
 
         $schedules = [$s1, $s2];
 
-        $page = $this->createMock('ISchedulePage');
+        $page = $this->createStub('ISchedulePage');
 
         $pageBuilder = new SchedulePageBuilder();
         $actual = $pageBuilder->GetCurrentSchedule($page, $schedules, $this->fakeUser);
@@ -292,7 +292,7 @@ class SchedulePresenterTest extends TestBase
 
         $schedules = [$s1, $s2, $s3];
 
-        $page = $this->createMock('ISchedulePage');
+        $page = $this->createStub('ISchedulePage');
 
         $pageBuilder = new SchedulePageBuilder();
         $actual = $pageBuilder->GetCurrentSchedule($page, $schedules, $session);
@@ -613,7 +613,7 @@ class SchedulePresenterTest extends TestBase
     public function testBindReservationsSetsReservationsAndResourcesOnPage()
     {
         $page = $this->createMock('ISchedulePage');
-        $dailyLayout = $this->createMock('IDailyLayout');
+        $dailyLayout = $this->createStub('IDailyLayout');
         $resources = [];
 
         $page
@@ -810,9 +810,9 @@ class SchedulePresenterTest extends TestBase
         $user = $this->fakeUser;
         $page = $this->createMock('ISchedulePage');
         $scheduleService = $this->createMock('IScheduleService');
-        $resourceService = $this->createMock('IResourceService');
-        $pageBuilder = $this->createMock('ISchedulePageBuilder');
-        $reservationService = $this->createMock('IReservationService');
+        $resourceService = $this->createStub('IResourceService');
+        $pageBuilder = $this->createStub('ISchedulePageBuilder');
+        $reservationService = $this->createStub('IReservationService');
 
         $layout = $this->createMock('IScheduleLayout');
 

@@ -11,7 +11,7 @@ class ReservationValidationFactoryTest extends TestBase
         $preResPlugin = $this->createMock('IPreReservationFactory');
         $pluginManager = new FakePluginManager();
         $pluginManager->preResPlugin = $preResPlugin;
-        $validationService = $this->createMock('IReservationValidationService');
+        $validationService = $this->createStub('IReservationValidationService');
 
         PluginManager::SetInstance($pluginManager);
 
@@ -31,7 +31,7 @@ class ReservationValidationFactoryTest extends TestBase
         $preResPlugin = $this->createMock('IPreReservationFactory');
         $pluginManager = new FakePluginManager();
         $pluginManager->preResPlugin = $preResPlugin;
-        $validationService = $this->createMock('IReservationValidationService');
+        $validationService = $this->createStub('IReservationValidationService');
 
         PluginManager::SetInstance($pluginManager);
 
@@ -51,7 +51,7 @@ class ReservationValidationFactoryTest extends TestBase
         $preResPlugin = $this->createMock('IPreReservationFactory');
         $pluginManager = new FakePluginManager();
         $pluginManager->preResPlugin = $preResPlugin;
-        $validationService = $this->createMock('IReservationValidationService');
+        $validationService = $this->createStub('IReservationValidationService');
 
         PluginManager::SetInstance($pluginManager);
 

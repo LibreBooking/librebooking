@@ -108,7 +108,7 @@ class AdminEmailNotificationTest extends TestBase
         $appAdmins = [$admin3, $admin4, $admin1];
         $groupAdmins = [$admin5, $admin6, $admin2];
 
-        $attributeRepo = $this->createMock('IAttributeRepository');
+        $attributeRepo = $this->createStub('IAttributeRepository');
         $userRepo = $this->createMock('IUserRepository');
         $userRepo->expects($this->once())
                  ->method('LoadById')
@@ -169,7 +169,7 @@ class AdminEmailNotificationTest extends TestBase
         $appAdmins = [$admin3, $admin4, $admin1];
         $groupAdmins = [$admin5, $admin6, $admin2];
 
-        $attributeRepo = $this->createMock('IAttributeRepository');
+        $attributeRepo = $this->createStub('IAttributeRepository');
         $userRepo = $this->createMock('IUserRepository');
         $userRepo->expects($this->once())
                  ->method('LoadById')
@@ -218,8 +218,8 @@ class AdminEmailNotificationTest extends TestBase
         $reservation->WithResource($resource);
         $reservation->SetStatusId(ReservationStatus::Created);
 
-        $attributeRepo = $this->createMock('IAttributeRepository');
-        $userRepo = $this->createMock('IUserRepository');
+        $attributeRepo = $this->createStub('IAttributeRepository');
+        $userRepo = $this->createStub('IUserRepository');
 
         $this->EnableNotifyFor(ConfigKeys::RESERVATION_NOTIFY_RESOURCE_ADMIN_APPROVAL);
         $this->EnableNotifyFor(ConfigKeys::RESERVATION_NOTIFY_APPLICATION_ADMIN_APPROVAL);
@@ -255,7 +255,7 @@ class AdminEmailNotificationTest extends TestBase
         $appAdmins = [$admin3, $admin4, $admin1];
         $groupAdmins = [$admin5, $admin6, $admin2];
 
-        $attributeRepo = $this->createMock('IAttributeRepository');
+        $attributeRepo = $this->createStub('IAttributeRepository');
         $userRepo = $this->createMock('IUserRepository');
         $userRepo->expects($this->once())
                  ->method('LoadById')
@@ -315,7 +315,7 @@ class AdminEmailNotificationTest extends TestBase
         $appAdmins = [$admin3, $admin4, $admin1];
         $groupAdmins = [$admin5, $admin6, $admin2];
 
-        $attributeRepo = $this->createMock('IAttributeRepository');
+        $attributeRepo = $this->createStub('IAttributeRepository');
         $userRepo = $this->createMock('IUserRepository');
         $userRepo->expects($this->once())
                  ->method('LoadById')
@@ -358,9 +358,9 @@ class AdminEmailNotificationTest extends TestBase
         $this->EnableNotifyFor(ConfigKeys::RESERVATION_NOTIFY_GROUP_ADMIN_ADD, false);
 
         $notification = new AdminEmailCreatedNotification(
-            $this->createMock('IUserRepository'),
-            $this->createMock('IUserViewRepository'),
-            $this->createMock('IAttributeRepository')
+            $this->createStub('IUserRepository'),
+            $this->createStub('IUserViewRepository'),
+            $this->createStub('IAttributeRepository')
         );
         $notification->Notify(new TestReservationSeries());
 

@@ -110,7 +110,7 @@ class AdminExcludedRuleTest extends TestBase
         $this->fakeUser->IsGroupAdmin = true;
 
         $adminUser =  $this->createMock('User');
-        $reservationUser =  $this->createMock('User');
+        $reservationUser =  $this->createStub('User');
 
         $this->userRepository->expects($this->exactly(2))
                             ->method('LoadById')

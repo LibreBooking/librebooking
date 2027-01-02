@@ -31,7 +31,7 @@ class PreReservationFactoryTest extends TestBase
         $this->layout = new ScheduleLayout('UTC');
         $this->layout->AppendPeriod(Time::Parse('10:00'), Time::Parse('11:00'));
         $this->layout->AppendPeriod(Time::Parse('11:00'), Time::Parse('12:00'));
-        $schedules = $this->createMock(ScheduleRepository::class);
+        $schedules = $this->createStub(ScheduleRepository::class);
         $schedules->method('LoadById')->willReturn($this->schedule);
         $schedules->method('GetLayout')->willReturn($this->layout);
         $this->resource = new FakeBookableResource(self::RESOURCE_ID, 'Room');
@@ -52,12 +52,12 @@ class PreReservationFactoryTest extends TestBase
                 $this->reservationRepository = $reservations;
             }
         };
-        $plugins = $this->getMockBuilder(FakePluginManager::class)->onlyMethods(['LoadAuthorization'])->getMock();
+        $plugins = $this->getStubBuilder(FakePluginManager::class)->onlyMethods(['LoadAuthorization'])->getStub();
         $plugins->method('LoadAuthorization')->willReturn(new AuthorizationService($this->users));
         PluginManager::SetInstance($plugins);
         // Real permission/attribute/quota repositories, with rows selected by command,
         // so the test does not depend on the number or ordering of database reads.
-        $db = $this->getMockBuilder(FakeDatabase::class)->onlyMethods(['Query'])->getMock();
+        $db = $this->getStubBuilder(FakeDatabase::class)->onlyMethods(['Query'])->getStub();
         $db->method('Query')->willReturnCallback(fn (ISqlCommand $command) => new FakeReader($this->rows[get_class($command)] ?? []));
         ServiceLocator::SetDatabase($db);
         $permission = [ColumnNames::RESOURCE_ID => self::RESOURCE_ID, ColumnNames::RESOURCE_NAME => 'Room', ColumnNames::PERMISSION_TYPE => ResourcePermissionType::Full];
@@ -235,7 +235,7 @@ class PreReservationFactoryTest extends TestBase
     {
         $permission = $this->createMock(IPermissionService::class);
         $permission->expects($this->once())->method('CanBookResource')->willReturn(false);
-        $plugins = $this->getMockBuilder(FakePluginManager::class)->onlyMethods(['LoadPermission'])->getMock();
+        $plugins = $this->getStubBuilder(FakePluginManager::class)->onlyMethods(['LoadPermission'])->getStub();
         $plugins->method('LoadPermission')->willReturn($permission);
         PluginManager::SetInstance($plugins);
         $session = $this->adminSession('IsAdmin')->WithoutAdminPrivileges();

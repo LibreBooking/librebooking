@@ -13,10 +13,10 @@ class GroupAdminManageReservationsServiceTest extends TestBase
         $adminGroup3 = new UserGroup(groupId: 3, groupName: 'group3', adminGroupId: 1, roleLevel: RoleLevel::GROUP_ADMIN);
         $user->WithOwnedGroups([$adminGroup2, $adminGroup3]);
 
-        $reservationRepo = $this->createMock('IReservationViewRepository');
-        $reservationAuth = $this->createMock('IReservationAuthorization');
-        $handler = $this->createMock('IReservationHandler');
-        $persistenceService = $this->createMock('IUpdateReservationPersistenceService');
+        $reservationRepo = $this->createStub('IReservationViewRepository');
+        $reservationAuth = $this->createStub('IReservationAuthorization');
+        $handler = $this->createStub('IReservationHandler');
+        $persistenceService = $this->createStub('IUpdateReservationPersistenceService');
         $userRepo = $this->createMock('IUserRepository');
         $userRepo->expects($this->once())
                 ->method('LoadById')

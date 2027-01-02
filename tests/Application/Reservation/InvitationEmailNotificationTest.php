@@ -34,7 +34,7 @@ class InvitationEmailNotificationTest extends TestBase
         $series->WithOwnerId($ownerId);
 
         $userRepo = $this->createMock('IUserRepository');
-        $attributeRepo = $this->createMock('IAttributeRepository');
+        $attributeRepo = $this->createStub('IAttributeRepository');
 
         $userRepo->expects($this->exactly(3))
             ->method('LoadById')

@@ -20,7 +20,7 @@ class SchedulesWebServiceTest extends TestBase
 
     private IScheduleRepository&\PHPUnit\Framework\MockObject\MockObject $scheduleRepository;
 
-    private IPrivacyFilter&\PHPUnit\Framework\MockObject\MockObject $privacyFilter;
+    private IPrivacyFilter&\PHPUnit\Framework\MockObject\Stub $privacyFilter;
 
     public function setUp(): void
     {
@@ -28,7 +28,7 @@ class SchedulesWebServiceTest extends TestBase
 
         $this->server = new FakeRestServer();
         $this->scheduleRepository = $this->createMock('IScheduleRepository');
-        $this->privacyFilter = $this->createMock('IPrivacyFilter');
+        $this->privacyFilter = $this->createStub('IPrivacyFilter');
 
         $this->service = new SchedulesWebService($this->server, $this->scheduleRepository, $this->privacyFilter);
     }

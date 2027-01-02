@@ -19,7 +19,7 @@ class CreditLogPresenterTest extends TestBase
 
         $presenter = new CreditLogPresenter(
             page: $page,
-            creditRepository: $this->createMock(ICreditRepository::class),
+            creditRepository: $this->createStub(ICreditRepository::class),
             userRepository: $userRepository
         );
         $presenter->PageLoad(userSession: $this->fakeUser);

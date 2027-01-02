@@ -67,7 +67,7 @@ class AuthorizationServiceTest extends TestBase
 
         $groupAdmin = $this->createMock('User');
         $normalDude = $this->createMock('User');
-        $reserveForUser = $this->createMock('User');
+        $reserveForUser = $this->createStub('User');
 
         // group admin
         $this->userRepository->expects($this->exactly(4))
@@ -105,7 +105,7 @@ class AuthorizationServiceTest extends TestBase
         $groupAdmin = $this->createMock('User');
         $normalDude = $this->createMock('User');
 
-        $reserveForUser = $this->createMock('User');
+        $reserveForUser = $this->createStub('User');
 
         // group admin
         $this->userRepository->expects($this->exactly(4))
@@ -206,7 +206,7 @@ class AuthorizationServiceTest extends TestBase
         $userSession->IsResourceAdmin = true;
 
         $groupAdmin = $this->createMock('User');
-        $resource = $this->createMock('IResource');
+        $resource = $this->createStub('IResource');
 
         $this->userRepository->expects($this->once())
                 ->method('LoadById')
@@ -230,7 +230,7 @@ class AuthorizationServiceTest extends TestBase
         $userSession->IsResourceAdmin = true;
 
         $groupAdmin = $this->createMock('User');
-        $resource = $this->createMock('IResource');
+        $resource = $this->createStub('IResource');
 
         $this->userRepository->expects($this->once())
                 ->method('LoadById')

@@ -154,7 +154,7 @@ class ManageAccessoriesPageTest extends TestBase
 
         return new ManageAccessoriesPresenter(
             page: $this->CreatePage(),
-            resourceRepository: $this->createMock(IResourceRepository::class),
+            resourceRepository: $this->createStub(IResourceRepository::class),
             accessoryRepository: $accessoryRepository,
         );
     }

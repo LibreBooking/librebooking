@@ -21,10 +21,7 @@ class ManageBlackoutsPresenterTest extends TestBase
      */
     private $blackoutsService;
 
-    /**
-     * @var IScheduleRepository|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $scheduleRepository;
+    private IScheduleRepository&\PHPUnit\Framework\MockObject\Stub $scheduleRepository;
 
     /**
      * @var IResourceRepository|PHPUnit\Framework\MockObject\MockObject
@@ -37,7 +34,7 @@ class ManageBlackoutsPresenterTest extends TestBase
 
         $this->page = $this->createMock('IManageBlackoutsPage');
         $this->blackoutsService = $this->createMock('IManageBlackoutsService');
-        $this->scheduleRepository = $this->createMock('IScheduleRepository');
+        $this->scheduleRepository = $this->createStub('IScheduleRepository');
         $this->resourceRepository = $this->createMock('IResourceRepository');
 
         $this->presenter = new ManageBlackoutsPresenter(
@@ -131,7 +128,7 @@ class ManageBlackoutsPresenterTest extends TestBase
             ->method('GetApplyBlackoutToAllResources')
             ->willReturn(false);
 
-        $result = $this->createMock('IBlackoutValidationResult');
+        $result = $this->createStub('IBlackoutValidationResult');
         $this->blackoutsService->expects($this->once())
             ->method('Add')
             ->with(
@@ -186,7 +183,7 @@ class ManageBlackoutsPresenterTest extends TestBase
             ->with($this->equalTo($scheduleId))
             ->willReturn($resources);
 
-        $result = $this->createMock('IBlackoutValidationResult');
+        $result = $this->createStub('IBlackoutValidationResult');
         $this->blackoutsService->expects($this->once())
             ->method('Add')
             ->with(
@@ -382,7 +379,7 @@ class ManageBlackoutsPresenterTest extends TestBase
             ->method('GetSeriesUpdateScope')
             ->willReturn($scope);
 
-        $result = $this->createMock('IBlackoutValidationResult');
+        $result = $this->createStub('IBlackoutValidationResult');
 
         $this->blackoutsService->expects($this->once())
             ->method('Update')

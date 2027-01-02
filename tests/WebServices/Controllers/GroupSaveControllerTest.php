@@ -21,8 +21,8 @@ class GroupSaveControllerTest extends TestBase
         $this->session = new FakeWebServiceUserSession(1);
         $this->controller = new GroupSaveController(
             groupRepository: $this->groupRepository,
-            resourceRepository: $this->createMock('ResourceRepository'),
-            scheduleRepository: $this->createMock('IScheduleRepository')
+            resourceRepository: $this->createStub('ResourceRepository'),
+            scheduleRepository: $this->createStub('IScheduleRepository')
         );
     }
 

@@ -30,10 +30,7 @@ class SamlTest extends TestBase
      */
     private $fakeRegistration;
 
-    /**
-     * @var ILoginContext
-     */
-    private $loginContext;
+    private ILoginContext&\PHPUnit\Framework\MockObject\Stub $loginContext;
 
     /**
      * @var Saml
@@ -56,7 +53,7 @@ class SamlTest extends TestBase
             ]
         );
         $this->fakeRegistration = new FakeRegistration();
-        $this->loginContext = $this->createMock(ILoginContext::class);
+        $this->loginContext = $this->createStub(ILoginContext::class);
 
         $this->auth = new Saml(
             authentication: $this->fakeAuth,

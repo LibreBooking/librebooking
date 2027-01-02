@@ -27,7 +27,7 @@ class NewReservationPresenterTest extends TestBase
 
     public function testPageLoadValidatesAllPreconditionsAndGetsReservationInitializerAndInitializes()
     {
-        $page = $this->createMock('INewReservationPage');
+        $page = $this->createStub('INewReservationPage');
 
         $reservationPreconditionService = $this->createMock('INewReservationPreconditionService');
         $reservationPreconditionService->expects($this->once())

@@ -6,10 +6,7 @@ require_once(ROOT_DIR . 'lib/Application/Schedule/namespace.php');
 
 class ScheduleResourceFilterTest extends TestBase
 {
-    /**
-     * @var IResourceRepository|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $resourceRepository;
+    private IResourceRepository&\PHPUnit\Framework\MockObject\Stub $resourceRepository;
 
     /**
      * @var IAttributeService|PHPUnit\Framework\MockObject\MockObject
@@ -18,7 +15,7 @@ class ScheduleResourceFilterTest extends TestBase
 
     public function setUp(): void
     {
-        $this->resourceRepository = $this->createMock('IResourceRepository');
+        $this->resourceRepository = $this->createStub('IResourceRepository');
         $this->attributeService = $this->createMock('IAttributeService');
 
         parent::setup();

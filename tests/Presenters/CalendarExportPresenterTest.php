@@ -776,7 +776,7 @@ class CalendarExportPresenterTest extends TestBase
             res: $res,
             currentUser: $session,
             privacyFilter: new PrivacyFilter(
-                reservationAuthorization: $this->createMock(IReservationAuthorization::class),
+                reservationAuthorization: $this->createStub(IReservationAuthorization::class),
             ),
             summaryFormat: '{title}',
         );

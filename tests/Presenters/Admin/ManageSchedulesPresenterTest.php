@@ -22,10 +22,7 @@ class ManageSchedulesPresenterTest extends TestBase
      */
     private $resourceRepo;
 
-    /**
-     * @var IGroupViewRepository|PHPUnit\Framework\MockObject\MockObject
-     */
-    private $groupRepo;
+    private IGroupViewRepository&\PHPUnit\Framework\MockObject\Stub $groupRepo;
 
     /**
      * @var ManageScheduleService
@@ -39,7 +36,7 @@ class ManageSchedulesPresenterTest extends TestBase
         $this->page = $this->createMock('IManageSchedulesPage');
         $this->scheduleRepo = $this->createMock('IScheduleRepository');
         $this->resourceRepo = $this->createMock('IResourceRepository');
-        $this->groupRepo = $this->createMock('IGroupViewRepository');
+        $this->groupRepo = $this->createStub('IGroupViewRepository');
 
         $this->service = new ManageScheduleService($this->scheduleRepo, $this->resourceRepo);
     }
