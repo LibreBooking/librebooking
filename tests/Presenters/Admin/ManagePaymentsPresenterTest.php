@@ -394,13 +394,27 @@ class ManagePaymentsPresenterTest extends TestBase
 
         /** @var FakePayPalGateway $gateway */
         $gateway = $this->paymentRepository->_PayPal;
-        $gateway->_Refund->state = 'completed';
+        $gateway->_Refund->status = 'COMPLETED';
 
         $this->presenter->IssueRefund();
 
         $this->assertEquals($this->paymentRepository->_TransactionLogView, $gateway->_LastTransactionView);
         $this->assertEquals(100, $gateway->_LastRefundAmount);
-        $this->assertEquals(true, $this->page->_RefundIssued);
+        $this->assertTrue($this->page->_RefundIssued);
+    }
+
+    public function testPayPalRefundIsNotIssuedWhileItIsPending(): void
+    {
+        $this->page->_RefundTransactionLogId = 10;
+        $this->page->_RefundAmount = 100;
+        $this->paymentRepository->_TransactionLogView = $this->GetTransactionLogView();
+        $gateway = $this->paymentRepository->_PayPal;
+        $this->assertInstanceOf(FakePayPalGateway::class, $gateway);
+        $gateway->_Refund->status = 'PENDING';
+
+        $this->presenter->IssueRefund();
+
+        $this->assertFalse($this->page->_RefundIssued);
     }
 
     public function testRefundIsNotIssuedWhenTransactionLogDoesNotExist(): void
