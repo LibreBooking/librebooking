@@ -624,6 +624,7 @@ function ScheduleManagement(opts) {
         _fullCalendar.destroy();
       }
       var calendarElement = document.getElementById('calendar');
+      var timeFormat = dateHelper.fullCalendarTimeFormat(opts.calendarOptions.timeFormat);
       _fullCalendar = new FullCalendar.Calendar(calendarElement, {
         themeSystem: 'standard',
         headerToolbar: {
@@ -635,6 +636,12 @@ function ScheduleManagement(opts) {
           today: opts.calendarOptions.buttonText.today,
         },
         allDaySlot: false,
+        // The time slots have no title: show them as blocks with their start and end
+        // time in every view, not only the start time of a list item in the month view
+        eventDisplay: 'block',
+        displayEventEnd: true,
+        eventTimeFormat: timeFormat,
+        slotLabelFormat: timeFormat,
         initialDate: opts.calendarOptions.defaultDate,
         initialView: 'dayGridMonth',
         locale: document.documentElement.lang.slice(0, 2) || 'en',
